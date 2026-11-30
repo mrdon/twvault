@@ -43,7 +43,8 @@ web-build:
 # Pre-made games for the browser: each version's first-run setup, run
 # natively (where it is fast) into web/static/seeds, which web-build then
 # embeds in cmd/twweb. Optional: without seeds the browser runs the setup
-# itself. Not committed; the Docker build makes them.
+# itself. Committed: rerun and commit when the game archives or setup
+# behaviour change.
 SEEDS = $(WEB_STATIC)/seeds
 
 seeds:

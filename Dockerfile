@@ -21,16 +21,14 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 
 COPY . .
 
-# seeds runs every version's first-run setup (e.g. BIGBANG) natively in
-# the emulator and packages the results as web/static/seeds, so browsers
-# start a game straight away instead of running setup as WebAssembly. Each
-# build makes new (random) universes. web-build compiles the engine to
-# web/static/tw.wasm (plus .gz/.br) and copies the toolchain's
-# wasm_exec.js next to it; the server below embeds web/static (seeds
-# included) and the original game archives.
+# web-build compiles the engine to web/static/tw.wasm (plus .gz/.br) and
+# copies the toolchain's wasm_exec.js next to it; the server below embeds
+# web/static and the original game archives. The pre-made universes in
+# web/static/seeds are committed (regenerate with "make seeds"), so the
+# server never runs the slow first-run setups itself.
 RUN --mount=type=cache,target=/root/.cache/go-build \
     --mount=type=cache,target=/go/pkg/mod \
-    make seeds web-build && \
+    make web-build && \
     CGO_ENABLED=0 go build -trimpath -ldflags "-s -w" -o /twweb ./cmd/twweb
 
 # Runtime stage: just the one static binary.

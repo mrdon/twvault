@@ -1,0 +1,209 @@
+{
+	"built": "2026-11-30T06:38:48Z",
+	"seeds": {
+		"0.98": {
+			"file": "0.98.zip",
+			"sha256": "92314c01cc6a599fdac1d5c92875773bb631e22f5058bde93f0dc498c566df22",
+			"size": 25129,
+			"daily": true
+		},
+		"1.01": {
+			"file": "1.01.zip",
+			"sha256": "85d5d213f740a9dbb59c42464866298f70eb38cd101cc6c3122ac97c5e738a10",
+			"size": 25179,
+			"daily": true
+		},
+		"1.03": {
+			"file": "1.03.zip",
+			"sha256": "fdbe43225442917e6bf6abb59b24fde41f02b0194b4d821f2f9cf78de68d6f74",
+			"size": 25145,
+			"daily": true
+		},
+		"1.03d": {
+			"file": "1.03d.zip",
+			"sha256": "555344364124b9e52e87d8eb7a1c901782613153f2bc01521ebc0b9f50ca2727",
+			"size": 25208,
+			"daily": true
+		},
+		"2b1": {
+			"file": "2b1.zip",
+			"sha256": "0d6d8222c239a1016e1c7a72da8d61878dddd6bb5780fc8a6508abfee8ccfe36",
+			"size": 53303,
+			"daily": true
+		},
+		"2b2": {
+			"file": "2b2.zip",
+			"sha256": "8e55ecd99805691a7c4ffdb14211a56564ef329d538413a4de7828c0c4a222c8",
+			"size": 53255,
+			"daily": true
+		},
+		"2b3": {
+			"file": "2b3.zip",
+			"sha256": "89c1a36faaa89cd13d4e5f911fb085975159c86d05d14a88f638f77e2aef2ca4",
+			"size": 53228,
+			"daily": true
+		},
+		"2b4": {
+			"file": "2b4.zip",
+			"sha256": "90f4e171bb18594bf418996030468120a677c291043f68b1ca3dbc186a21fe41",
+			"size": 51906,
+			"daily": true
+		},
+		"2b5": {
+			"file": "2b5.zip",
+			"sha256": "db8b48afe93ad1b9827edb2f453d574a6ec34d9b243f03b5bf95fb834635e9d4",
+			"size": 51917,
+			"daily": true
+		},
+		"2b6": {
+			"file": "2b6.zip",
+			"sha256": "ac7fa829f05f06eab293b2e39cf14bd68d223cc3d7f2aaac3943a32d8910d46a",
+			"size": 52166,
+			"daily": true
+		},
+		"2b7": {
+			"file": "2b7.zip",
+			"sha256": "9153072e99813a27c6dde85abc91cfe331205ab3988d0f25fabd4d3b55a2b14c",
+			"size": 51992,
+			"daily": true
+		},
+		"2b8": {
+			"file": "2b8.zip",
+			"sha256": "43975cefb4561a8fd9bfae339cf3cc440889b320a5d987cd7ff3293cd6774e3d",
+			"size": 52045,
+			"daily": true
+		},
+		"2ba": {
+			"file": "2ba.zip",
+			"sha256": "16b19961e41e52995aa07e3f16daa1310d4a2015ea8485dc76017132da6730a7",
+			"size": 52143,
+			"daily": true
+		},
+		"2ba-p1": {
+			"file": "2ba-p1.zip",
+			"sha256": "a53b674537194f8b2a6297f517d2c53851602f914bfbc255b428a72366cd383b",
+			"size": 51966,
+			"daily": true
+		},
+		"3.01": {
+			"file": "3.01.zip",
+			"sha256": "868068ca621070e3b703cc0dd243c7f48e50bd3011d2af3c1304117915430781",
+			"size": 53314,
+			"daily": true
+		},
+		"3.02": {
+			"file": "3.02.zip",
+			"sha256": "7b31def7d5afe438af28b098a49590edc19bf7fc11361e7a6793cbe62b0453a7",
+			"size": 53043,
+			"daily": true
+		},
+		"3.04": {
+			"file": "3.04.zip",
+			"sha256": "67d36ac1d753309a3e97acd4ce3e7d612375a250170cd8eeb8cc83ae09928d33",
+			"size": 53285,
+			"daily": true
+		},
+		"3.05": {
+			"file": "3.05.zip",
+			"sha256": "50f4ab682a5ef879b85dff37c04ad7ee53edf4d4a70641f5d7c9ecd049858eac",
+			"size": 53026,
+			"daily": true
+		},
+		"3.08": {
+			"file": "3.08.zip",
+			"sha256": "d9498c4a0274d91e9bbf60373ff59226ff6c0bdce6c89695239e34a3c0b30db5",
+			"size": 52342,
+			"daily": true
+		},
+		"3.09": {
+			"file": "3.09.zip",
+			"sha256": "714a35493b34e1c17e03bd3842a44d4b975c1085eb820001289d98d60410f217",
+			"size": 46633,
+			"daily": true
+		},
+		"st1000-0.9b": {
+			"file": "st1000-0.9b.zip",
+			"sha256": "a5cb265dc65881f176dc09cbe8307594751f71c2dae40e3f078e8223dfbdaca5",
+			"size": 15827,
+			"daily": true
+		},
+		"tw2-10.0": {
+			"file": "tw2-10.0.zip",
+			"sha256": "1f5ec9521c889a39a5404c6df525f4328de5011e62851c9c589b6fb472284bf8",
+			"size": 22570,
+			"daily": true
+		},
+		"tw2-10.20": {
+			"file": "tw2-10.20.zip",
+			"sha256": "c2b3e2007a8220319851a0bd5304b473c4fb2c7534d0a074039fd83aa7fa9830",
+			"size": 22958,
+			"daily": true
+		},
+		"tw2-11.14": {
+			"file": "tw2-11.14.zip",
+			"sha256": "2f2439ee62deb5263b534c06964f4f7f268b96c29f9211a25d0aff1b0b5a0fd7",
+			"size": 21907,
+			"daily": true
+		},
+		"tw2-11.20": {
+			"file": "tw2-11.20.zip",
+			"sha256": "7dbc04ecc34e4bf2bc145f16a2f9432415fc3c6732f0291c7f9fb2b5e274a6bf",
+			"size": 22335,
+			"daily": true
+		},
+		"tw2-6.10": {
+			"file": "tw2-6.10.zip",
+			"sha256": "e81b191f71e70cf1ec18318e38b652321e5b755659204e982ae6d4e56727d17a",
+			"size": 10730,
+			"daily": false
+		},
+		"uu-2.04": {
+			"file": "uu-2.04.zip",
+			"sha256": "1093c51954971052aef98f87cd374b588e7493a69750a7ae5b9093b4bcf5d8a3",
+			"size": 655561,
+			"daily": true
+		},
+		"yt-1.0": {
+			"file": "yt-1.0.zip",
+			"sha256": "d437c9f67a782a540da8d0e9d5112844f068edce8a3a78932555cdc92c51f4a7",
+			"size": 21260,
+			"daily": true
+		},
+		"yt-2.0": {
+			"file": "yt-2.0.zip",
+			"sha256": "4a03b019014616cb7e2131e8419eba59b33870231a24ccf664192f4f0d310180",
+			"size": 21992,
+			"daily": true
+		},
+		"yt-2.8b": {
+			"file": "yt-2.8b.zip",
+			"sha256": "cba0e0105544bae6efa5e15e1bb1420eada0c7caece7b2cc3b821e3d70c3990d",
+			"size": 22419,
+			"daily": true
+		},
+		"yt-3.0": {
+			"file": "yt-3.0.zip",
+			"sha256": "de0412c61d7f9e1586656f512aede03de42313f1f99a58ba27f13af5fab06cd6",
+			"size": 22507,
+			"daily": true
+		},
+		"yt-3.1": {
+			"file": "yt-3.1.zip",
+			"sha256": "cb26f793646bad3a5a508b92d884faf5ff6b2e9fb91219c37cddfc1ace3b1a67",
+			"size": 22582,
+			"daily": true
+		},
+		"yt-3.2": {
+			"file": "yt-3.2.zip",
+			"sha256": "8f8311c7e52f9533656b69ffacd7da00e90404ca6d16f1d0a1fb5d81d2563939",
+			"size": 25942,
+			"daily": true
+		},
+		"yt-3.6": {
+			"file": "yt-3.6.zip",
+			"sha256": "5929a9f4b00ffc314e0b9ddea13e10beb86b86ddce97fbf7e846fd61e8b2e5f7",
+			"size": 88483,
+			"daily": true
+		}
+	}
+}
