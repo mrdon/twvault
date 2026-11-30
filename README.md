@@ -7,8 +7,19 @@ Pick a game from the menu and you're playing. The original 1990s DOS
 programs run unmodified on a built-in x86 emulator, with the BBS around
 them (drop files, serial port, nightly maintenance) emulated for you.
 
-> **Status:** early and moving fast. There are no release binaries yet;
-> until the first release, [build from source](#building-from-source).
+## Gallery
+
+![The version picker](docs/screenshots/picker.png)
+
+<table>
+<tr><td align="center"><img src="docs/screenshots/gallery-tradewars-2002.png" alt="TradeWars 2002 (1998)" width="100%"><br><sub>TradeWars 2002 (1998)</sub></td><td align="center"><img src="docs/screenshots/gallery-tradewars-2.png" alt="TradeWars 2 (1988)" width="100%"><br><sub>TradeWars 2 (1988)</sub></td><td align="center"><img src="docs/screenshots/gallery-yankee-trader.png" alt="Yankee Trader (1994)" width="100%"><br><sub>Yankee Trader (1994)</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/gallery-galactic-empire.png" alt="Galactic Empire (1997)" width="100%"><br><sub>Galactic Empire (1997)</sub></td><td align="center"><img src="docs/screenshots/gallery-ultimate-universe.png" alt="Ultimate Universe (1995)" width="100%"><br><sub>Ultimate Universe (1995)</sub></td><td align="center"><img src="docs/screenshots/gallery-star-trader-1000.png" alt="Star Trader 1000 (1994)" width="100%"><br><sub>Star Trader 1000 (1994)</sub></td></tr>
+<tr><td align="center"><img src="docs/screenshots/gallery-galactic-warzone.png" alt="Galactic Warzone (1990)" width="100%"><br><sub>Galactic Warzone (1990)</sub></td><td align="center"><img src="docs/screenshots/gallery-tradewars-2001.png" alt="TradeWars 2001 (1988)" width="100%"><br><sub>TradeWars 2001 (1988)</sub></td><td align="center"><img src="docs/screenshots/gallery-tradewars-ii-quixplus.png" alt="TradeWars II QuixPlus (1988)" width="100%"><br><sub>TradeWars II QuixPlus (1988)</sub></td></tr>
+</table>
+
+The original sysop tools run full-screen too, like TradeWars 2002's TEDIT:
+
+![TEDIT, the TradeWars 2002 sysop editor](docs/screenshots/tedit.png)
 
 ## Install
 
@@ -136,3 +147,8 @@ make test
 twvault's own code is licensed under the [Apache License 2.0](LICENSE).
 The bundled games and their documentation remain the property of their
 respective authors and publishers, and are included for preservation.
+
+Screenshots use the IBM VGA 9x16 font from
+[The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
+by VileR, licensed under
+[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
