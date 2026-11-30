@@ -136,6 +136,34 @@
 		if (bytes.length) worker.postMessage({ type: "input", data: new Uint8Array(bytes) });
 	}
 
+	// With an input method active (IBus/Fcitx on Linux, notably in Firefox)
+	// every keydown arrives as key "Process" (keyCode 229) and the character
+	// only in a later "input" event. xterm.js treats those as IME composition
+	// and diffs its hidden textarea afterwards, which drops keys typed in
+	// quick succession. Outside a real composition, take the character from
+	// the input event ourselves and have xterm.js ignore the keydown.
+	function fixProcessKeys(term) {
+		let composing = false, pending = false;
+		const ta = term.textarea;
+		ta.addEventListener("compositionstart", () => { composing = true; });
+		ta.addEventListener("compositionend", () => { composing = false; });
+		term.attachCustomKeyEventHandler((e) => {
+			if (e.type !== "keydown" || composing || e.isComposing) return true;
+			if (e.key === "Process" || e.keyCode === 229) {
+				pending = true;
+				return false;
+			}
+			return true;
+		});
+		ta.addEventListener("input", (e) => {
+			if (!pending || composing || e.isComposing) return;
+			pending = false;
+			// term.input raises onData like a typed key, so it reaches sendKeys.
+			if (e.inputType === "insertText" && e.data) term.input(e.data, true);
+			ta.value = "";
+		});
+	}
+
 	function onWorker(e) {
 		const m = e.data;
 		switch (m.type) {
@@ -179,6 +207,7 @@
 		});
 		term.open($("term"));
 		term.onData(sendKeys);
+		fixProcessKeys(term);
 		window.twTerm = term; // for debugging and tests
 
 		els.play.addEventListener("click", () => play());
