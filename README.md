@@ -6,6 +6,9 @@ one binary with no DOS, DOSBox or setup needed. The original 1990s DOS
 programs run unmodified on a built-in x86 emulator, which also emulates
 the BBS around them: drop files, the serial port and nightly maintenance.
 
+**Play in your browser at <https://twvault.twdata.org>**, or download the
+binary below for the full experience, sysop tools included.
+
 ## Gallery
 
 ![The version picker](docs/screenshots/picker.png)
@@ -81,11 +84,12 @@ Each release is bundled as it was originally distributed (see
 
 ## In a browser
 
-`make seeds web-serve` serves the same emulator as WebAssembly
-(`cmd/twweb`). Games run in the visitor's browser and start from a
-pre-made universe that `cmd/twseed` creates at build time with each
-version's own setup program. **New universe** runs that setup in the
-browser instead.
+<https://twvault.twdata.org> runs every game in your browser. The emulator
+runs as WebAssembly on your own computer, and each game starts from a
+pre-made universe. Nothing is saved when you close the tab.
+
+To host it yourself, `make web-serve` serves the same site locally
+(`cmd/twweb`); `make seeds` regenerates the pre-made universes.
 
 ## Known issues
 
