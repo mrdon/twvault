@@ -1,0 +1,87 @@
+# Game archives
+
+Original DOS distribution archives, embedded into the `tw` binary by
+`archives.go`. They are byte-for-byte copies of the files as originally
+distributed; `internal/game` verifies each one's SHA-256 before unpacking.
+Unless noted, the TradeWars 2002 archives come from
+<https://breakintochat.com/files/doors/Martech/TW2002/distributions/> and
+the Yankee Trader ones from
+<https://breakintochat.com/files/doors/Davenport/YT/distributions/>.
+
+| File | Version | Notes |
+|---|---|---|
+| `tw2002/2002V098.ZIP` | TradeWars 2002 v0.98 | Martech Software, Dec 1990 |
+| `tw2002/2002V101.EXE` | TradeWars 2002 v1.01 | Martech Software, Jun 1991; LHA self-extractor |
+| `tw2002/2002V103.EXE` | TradeWars 2002 v1.03 | Martech Software, Jul 1991; the original LHA self-extractor (07-16-91 files). The common `2002V103.ZIP` is an 08-04-92 recompression of the same files (identical game files once unpacked) and is no longer kept |
+| `tw2002/2002103D.ZIP` | TradeWars 2002 v1.03d | Bug-fix patch over 1.03, Aug 1992 |
+| `tw2002/TW2002V2.ZIP` | TradeWars 2002 v2.0 wide beta 1 | See [Wide beta 1](#wide-beta-1-a-warez-repack) |
+| `tw2002/2002V2B2.ZIP` | TradeWars 2002 v2.0 wide beta 2 | Dec 1993 |
+| `tw2002/2002V2B3.EXE` | TradeWars 2002 v2.0 wide beta 3 | Dec 1993; clean PKSFX original from The Mad Hatter's archive, <https://www.thestardock.com/files/The%20Mad%20Hatter's%20TW2002%20File%20Archive/Official%20Releases/TW2002%20Doors/> (sha256 `4cc6d92f…6831703a`) |
+| `tw2002/2002V2B4.ZIP` | TradeWars 2002 v2.0 wide beta 4 | Jan 1994 |
+| `tw2002/2002V2B5.ZIP` | TradeWars 2002 v2.0 wide beta 5 | Feb 1994 |
+| `tw2002/2002V2B6.ZIP` | TradeWars 2002 v2.0 wide beta 6 | May 1995 |
+| `tw2002/2002V2B7.ZIP` | TradeWars 2002 v2.0 wide beta 7 | Jul 1995 |
+| `tw2002/2002V2B8.ZIP` | TradeWars 2002 v2.0 wide beta 8 | Sep 1995 |
+| `tw2002/2002V2BA.ZIP` | TradeWars 2002 v2.0 wide beta A | Aug 1996 |
+| `tw2002/2002BAP1.ZIP` | TradeWars 2002 v2.0 wide beta A patch 1 | Sep 1996; new TW2002.EXE/OVR over wide beta A |
+| `tw2002/2002V301.ZIP` | TradeWars 2002 v3.01 | Martech Software, Apr 1997; from a discmaster CD image, where it is named `2002V301_19681.ZIP` |
+| `tw2002/2002V302.ZIP` | TradeWars 2002 v3.02 | May 1997; from <https://www.thestardock.com/files/Old%20BBS%20Files/TW%20Host%20Utils/> |
+| `tw2002/2002V304.ZIP` | TradeWars 2002 v3.04 | Jul 1997; same source |
+| `tw2002/2002V305.ZIP` | TradeWars 2002 v3.05 | Nov 1997; same source |
+| `tw2002/2002V308.ZIP` | TradeWars 2002 v3.08 | Apr 1998; real-mode build (needs a 386 and 387) |
+| `tw2002/2002V309.ZIP` | TradeWars 2002 v3.09 | Nov 1998; real-mode build |
+| `tw2001/TW2001.ZIP` | TradeWars 2001 v1.2 | Gary Martin, 1988; WWIV chain. From the GameWare Collection CD (CMS Software, 1993) |
+| `tw2-sherrick/TW2V601A.ZIP` | TradeWars 2 v6.10 | Chris Sherrick & John Morris, 1988; compiled QuickBASIC. From the Phoenix shareware CD |
+| `tw2-sherrick/TW2_100.ZIP` | TradeWars 2 v10.0 | Sherrick & Morris, 1989; first C release. From the Phoenix shareware CD |
+| `tw2-sherrick/TW2_1020.ZIP` | TradeWars 2 v10.20 | Sherrick & Morris, c. 1990 (I.EXE 08-26-90; the other files re-dated 04-11-93). From thestardock.com |
+| `tw2-sherrick/TW2_1114.ZIP` | TradeWars 2 v11.14 | Sherrick & Morris, Jun 1992. From thestardock.com |
+| `tw2-sherrick/TW2-1120.ZIP` | TradeWars 2 v11.20 | Sherrick & Morris, 1993. From workbench.cadenhead.org |
+| `tw2/SOURCE/` | TradeWars II/QuixPlus (Pascal) | WWIV chain source, program and data, 1986-88; the compiled TW2.COM runs emulated as `tw2-pascal` (see `tw2/README.md`) |
+| `yankee-trader/YT10.ZIP` | Yankee Trader v1.0 | Alan Davenport, 1990 (formerly TradeWars 1000); QuickBASIC 3 |
+| `yankee-trader/yt20.zip` | Yankee Trader v2.0 | Alan Davenport, Jul 1990 |
+| `yankee-trader/yt31.zip` | Yankee Trader v3.1 | Alan Davenport, 1991 |
+| `yankee-trader/yt32.zip` | Yankee Trader v3.2 | Alan Davenport, 1992 |
+| `yankee-trader/YT36.ZIP` | Yankee Trader v3.6 | Alan Davenport, 1994 |
+| `yankee-trader/yt28beta.zip` | Yankee Trader v2.8 beta | Alan Davenport, Sep 1990 (YT.EXE "Compiled 09/16/90"); 2018 repack with the files in `YT28/`, moved to the game root on install |
+| `yankee-trader/yt30.zip` | Yankee Trader v3.0 | Alan Davenport, Aug 1991 (YT.EXE "Compiled 08/09/91"); 2018 repack with the files in `YT30/`, moved to the game root on install |
+| `galactic-warzone/GALWAR61.ZIP` | Galactic Warzone v6.1 | Scott M. Baker, Jan 1990 |
+| `galactic-warzone/galwar75.zip` | Galactic Warzone v7.5 | Scott M. Baker, Jul 1990 |
+| `galactic-warzone/GALWAR76.ZIP` | Galactic Warzone v7.6 | Scott M. Baker, Aug 1990 |
+| `galactic-empire/GALEMP62.ZIP` | Galactic Empire v6.2 | Allen Walker & Gerald Albion, Oct 1997 |
+| `star-trader-1000/ST09B.ZIP` | Star Trader 1000 v0.9b | EasySoft shareware beta, 1994 |
+| `ultimate-universe/UU204.ZIP` | Ultimate Universe v2.04 | Garth Bigelow / TopherSoft Engineering, Jan 1995 |
+
+## Wide beta 1: a warez repack
+
+No clean copy of TradeWars 2002 v2.0 wide beta 1 is known. `tw2002/TW2002V2.ZIP`
+(sha256 `a9be9b1f544fffdbaf82c5d9115c31ee33e6a4230cb0728c4a0694164bd9917b`,
+from <https://discmaster.textfiles.com/file/43437/bbswarez-120610/2%20-%20BBS%20Doors/TW2002V2.ZIP>)
+is a warez group's repack of it, kept byte-for-byte as history. It holds
+Martech's original files (TWPGM.EXE, TWSUPP.EXE, README.WB1, ... dated
+12-18/19-93) plus files the group added:
+
+- `TWCRACK.COM`, `FIXBB.COM`, `TOP.COM`, `THE.EXE`, `LIVING.COM` (01-03/94,
+  `TOP.COM` 12-07-93)
+- `FILE_ID.DIZ`, `FILE_ID.OLD` (the group's descriptions)
+- `TWINSTAL.BAT` (01-09-94) was edited by the group: it runs `FIXBB` and
+  advertises the crack. tw does not run install batch files; it unpacks
+  TWSUPP/TWPGM itself.
+
+tw installs everything in the repack into the `2b1` game directory, as it
+shipped, but never runs or applies the added programs: the game runs as
+Martech shipped it. They are listed as tools (`tw tool --list --mode 2b1`)
+for a sysop who wants to run one deliberately.
+
+## Preserved, not embedded
+
+`artifacts/` holds files kept as history but not embedded or installed:
+
+| File | SHA-256 | Notes |
+|---|---|---|
+| `artifacts/2002D305.ZIP` | `5eac8f80147d3222b5aa429affbfcb241eb2904580bc737880ec1ccff01c0932` | TradeWars 2002 v3.05, DPMI build. Unsupported: its programs are 16-bit protected-mode (NE) executables run by Borland's RTM/DPMI16BI, which need a DPMI host |
+| `artifacts/2002D308.ZIP` | `2e4c83435eb5d292483d015f52424a770ecb671ec5cf669f59bcdba288141004` | TradeWars 2002 v3.08, DPMI build. Unsupported, as above |
+| `artifacts/2002V309-DPMI.ZIP` | `17fdbdbf553df3dbb383be74751249b0717b47a0b03f6fd111057bf7d2934bf4` | TradeWars 2002 v3.09, DPMI build (breakintochat). Unsupported, as above |
+| `artifacts/2002V2B3.ARJ` | `7ef39870805b8e3bd3007709daf15cce8b0c3eb0b56c35c1364523c59aeb8b03` | TradeWars 2002 v2.0 wide beta 3 as distributed on breakintochat.com: a cracked sysop install (not Martech's archive). `2b3` plays from the clean `tw2002/2002V2B3.EXE` instead |
+| `artifacts/yt34b10.zip` | `47df9daea97d2f0685f8e1bf5c706106b8c952132be33e3305efa1cb08c89712` | Yankee Trader v3.4 beta 10, 1993 (breakintochat). Not playable: YT.EXE exits with "ONLY REGISTERED SYSOPS CAN RUN BETA TEST COPIES!" without a registered sysop's YT.REG |
+| `artifacts/YT36B2.ZIP` | `7e932a9e24c961dbdbd7abc8efa98c95d152a015198ca3282d080a96f7949f34` | Yankee Trader v3.6 beta 2, 1993 (breakintochat; its zip comment is a Synchronet BBS ad, and the Mad Hatter copy has identical files). Not playable, as above |
+| `artifacts/YT36B14.ZIP` | `8372d11db74bfc684fffad4aac5566a15267570db7baa23d0bd8fc51522c4c3b` | Yankee Trader v3.6 beta 14, 1994 (breakintochat), an upgrade over beta 2 with no BRUN30.EXE. Not playable, as above |

@@ -1,0 +1,299 @@
+// Package dos runs real-mode DOS programs on the cpu interpreter, with DOS
+// and BIOS services implemented in Go and files mapped to a host directory.
+package dos
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"sync/atomic"
+	"time"
+
+	"github.com/mrdon/twvault/internal/cpu"
+	"github.com/mrdon/twvault/internal/log"
+)
+
+// Memory layout (paragraph segments).
+const (
+	stubSeg     = 0xF000 // host interrupt stubs
+	dosDataSeg  = 0x0050 // small DOS data area (DTA default, etc.)
+	firstMCBSeg = 0x0100
+	memTopSeg   = 0xA000 // end of conventional memory
+)
+
+// ErrExit is returned by Run when the program terminates normally.
+type ErrExit struct{ Code byte }
+
+func (e *ErrExit) Error() string { return fmt.Sprintf("program exited with code %d", e.Code) }
+
+// Console is the program's terminal: bytes the program writes go to Out,
+// keystrokes come from In.
+type Console struct {
+	Out io.Writer
+	In  *Input
+}
+
+// Machine is one DOS process running on its own CPU.
+type Machine struct {
+	CPU     *cpu.CPU
+	Console Console
+	FS      *FS
+
+	psp      uint16
+	dta      [2]uint16 // seg, off
+	exitCode byte
+	exited   bool
+	files    *handleTable
+	find     map[uint32]*findState // keyed by DTA linear address
+	start    time.Time
+	lastTick time.Time
+	idle     idleTracker
+	verifyOn bool
+	breakOn  bool
+	retrace  byte
+	con      conState
+	// local is the sysop's screen/keyboard seen by DOS and BIOS console
+	// services. It is the user's console unless a serial port is attached.
+	local Console
+	uart  *uart
+	com   comState // INT 14h serial/FOSSIL state
+	pic   pic
+	// scrape, when set, sends the user the text screen (screenscrape.go).
+	scrape *screenScraper
+	pit    pit
+	watch  watchState
+	// Requests from other goroutines (see Stop and Repaint).
+	stopReq    atomic.Bool
+	yieldedAt  time.Time // see yieldTick
+	repaintReq atomic.Bool
+	// TraceInts logs every interrupt call when debug logging is enabled.
+	TraceInts bool
+	// Share enforces file sharing modes and record locks (INT 21h AH=5Ch)
+	// as SHARE.EXE did, for multinode games. Off, sharing modes are
+	// ignored and lock calls succeed without locking, as on DOS without
+	// SHARE where single-node doors ran.
+	Share bool
+	// InputTimeout, if set, ends an unattended program that waits in a
+	// blocking keyboard read this long with no input; Run then returns
+	// ErrInputTimeout.
+	InputTimeout  time.Duration
+	inputTimedOut bool
+	// HangupExit ends the program once Console.In is closed and drained
+	// (see checkHangup); for doors whose remote link is DOS console I/O.
+	HangupExit bool
+}
+
+// New creates a machine whose C: drive is the host directory root.
+func New(root string, con Console) *Machine {
+	m := &Machine{Console: con, local: con, FS: NewFS(root), find: map[uint32]*findState{}, start: time.Now()}
+	m.CPU = cpu.New(m)
+	m.files = newHandleTable()
+	m.initBIOS()
+	m.initVideo()
+	m.initMemory()
+	// A booted PC's BIOS leaves unused IRQs (3, 4, 5, 7) masked; Protect!
+	// EXE (used by TW2002 v2 betas 5-8) checks the mask isn't all clear.
+	m.pic.imr = 0xB8
+	return m
+}
+
+// Enable386 makes the CPU an 80386 (real mode) with an 80387
+// coprocessor, as TradeWars 2002 v3 requires.
+func (m *Machine) Enable386() {
+	m.CPU.Enable386(true)
+}
+
+// Run executes until the program exits or a fault occurs.
+func (m *Machine) Run() error {
+	c := m.CPU
+	defer m.files.closeAll()
+	for !m.exited {
+		if m.stopReq.Load() {
+			m.scrapeFlush()
+			return ErrStopped
+		}
+		for i := 0; i < 4096 && !m.exited; i++ {
+			if err := c.Step(); err != nil {
+				return m.faultErr(err)
+			}
+			if i&63 == 0 && m.uart != nil {
+				m.checkIRQ()
+			}
+			if c.Halted {
+				c.Halted = false
+				m.idle.wait(m.Console.In, 10*time.Millisecond)
+			}
+		}
+		m.timerTick()
+		m.scrapeTick()
+		m.yieldTick()
+		m.checkWatches()
+		m.checkHangup()
+	}
+	m.scrapeDone() // the program's last screen
+	if m.inputTimedOut {
+		return ErrInputTimeout
+	}
+	return &ErrExit{Code: m.exitCode}
+}
+
+func (m *Machine) faultErr(err error) error {
+	var f *cpu.Fault
+	if errors.As(err, &f) {
+		log.Error("cpu fault", "cs", fmt.Sprintf("%04X", f.CS), "ip", fmt.Sprintf("%04X", f.IP), "msg", f.Msg,
+			"bytes", fmt.Sprintf("% X", m.CPU.Mem[cpu.Linear(f.CS, f.IP):cpu.Linear(f.CS, f.IP)+8]))
+	}
+	return err
+}
+
+// retry re-executes the current interrupt stub after waiting briefly for
+// input. Blocking services use it so the run loop keeps ticking while the
+// program waits for a keystroke.
+func (m *Machine) retry() {
+	m.CPU.IP -= 2
+	if m.checkHangup(); m.exited {
+		return
+	}
+	if m.idle.blocked(m.Console.In) || m.waitedTooLong() {
+		return
+	}
+	m.idle.wait(m.Console.In, 20*time.Millisecond)
+}
+
+func (m *Machine) exit(code byte) {
+	m.exitCode = code
+	m.exited = true
+}
+
+// Trap dispatches a host interrupt stub.
+func (m *Machine) Trap(c *cpu.CPU, n byte) {
+	if m.TraceInts && log.Enabled() {
+		log.Debug("int", "n", fmt.Sprintf("%02X", n), "ax", fmt.Sprintf("%04X", c.R[cpu.AX]),
+			"bx", fmt.Sprintf("%04X", c.R[cpu.BX]), "cx", fmt.Sprintf("%04X", c.R[cpu.CX]),
+			"dx", fmt.Sprintf("%04X", c.R[cpu.DX]))
+	}
+	if !idleService(n, c.AH(), c.AL()) {
+		m.idle.active()
+	}
+	if n != 0x08 && n != 0x1C {
+		// These stubs return with RETF 2, keeping our flags, but entering
+		// the interrupt cleared IF. Real DOS/BIOS handlers re-enable
+		// interrupts, so restore the caller's IF from the stacked flags.
+		stacked := c.Read16(c.S[cpu.SS], c.R[cpu.SP]+4)
+		c.Flags = c.Flags&^cpu.FlagIF | stacked&cpu.FlagIF
+	}
+	switch n {
+	case 0x08:
+		m.int08()
+	case 0x10:
+		m.int10()
+	case 0x11:
+		c.R[cpu.AX] = 0x0021 // 80x25 colour, 1 floppy bit clear
+		if c.FPU != nil {
+			c.R[cpu.AX] |= 0x0002 // math coprocessor installed
+		}
+	case 0x12:
+		c.R[cpu.AX] = 640
+	case 0x14:
+		m.int14()
+	case 0x15:
+		c.SetAH(0x86)
+		c.SetCF(true)
+	case 0x16:
+		m.int16()
+	case 0x1A:
+		m.int1A()
+	case 0x20:
+		m.exit(0)
+	case 0x21:
+		m.int21()
+	case 0x28: // DOS idle
+		m.idle.poll(m.Console.In)
+	case 0x2F:
+		m.int2F()
+	case 0x33:
+		c.R[cpu.AX] = 0 // no mouse
+	case 0x67:
+		c.SetAH(0x84) // EMS function not supported
+	default:
+		// Unhandled vectors (e.g. 1B, 1C, 23, 24) are no-ops.
+		if n < 0x08 || (n > 0x1F && n != 0x23 && n != 0x24 && n != 0x1C && n != 0x1B) {
+			log.Debug("unhandled interrupt", "n", fmt.Sprintf("%02X", n), "ax", fmt.Sprintf("%04X", c.R[cpu.AX]))
+		}
+	}
+}
+
+// int2F is the multiplex interrupt: nothing is installed (AL=0 for
+// install checks) except SHARE (AX=1000h), whose file sharing and locking
+// this DOS provides (enforced only with Share; TW2002 v3 checks for it).
+// Windows calls (AH=16h) are left unanswered except the idle call.
+func (m *Machine) int2F() {
+	c := m.CPU
+	switch {
+	case c.R[cpu.AX] == 0x1000:
+		c.SetAL(0xFF)
+	case c.R[cpu.AX] == 0x1680: // release time slice: an idle call
+		m.idle.poll(m.Console.In)
+	case c.AH() != 0x16:
+		c.SetAL(0)
+	}
+}
+
+// idleService reports whether a call is the kind a program makes while
+// waiting for input (keyboard polls, clock reads, idle calls).
+func idleService(n, ah, al byte) bool {
+	switch n {
+	case 0x08, 0x14, 0x16, 0x1A, 0x1C, 0x28:
+		return true // int14 marks its own real work active
+	case 0x2F:
+		return ah == 0x16 && al == 0x80
+	case 0x21:
+		switch ah {
+		case 0x06, 0x0B, 0x2A, 0x2C:
+			return true
+		case 0x44:
+			return al == 0x06
+		}
+	}
+	return false
+}
+
+// In handles port reads. Only the bits programs commonly poll are modelled.
+func (m *Machine) In(port uint16, word bool) uint16 {
+	if m.TraceInts && port != 0x3DA && log.Enabled() {
+		log.Debug("in", "port", fmt.Sprintf("%04X", port))
+	}
+	if m.uart != nil && m.uart.owns(port) {
+		return uint16(m.uartIn(port))
+	}
+	if v, ok := m.pitIn(port); ok {
+		return v
+	}
+	switch port {
+	case 0x21:
+		return uint16(m.pic.imr)
+	case 0x3DA: // CGA status: toggle retrace bits so wait loops terminate
+		m.retrace ^= 0x09
+		return uint16(m.retrace)
+	case 0x60:
+		return 0
+	case 0x61:
+		return 0x20
+	}
+	return 0xFFFF
+}
+
+// Out handles port writes; most (speaker, CRTC cursor updates...) are ignored.
+func (m *Machine) Out(port uint16, val uint16, word bool) {
+	if m.TraceInts && log.Enabled() && port != 0x3D4 && port != 0x3D5 {
+		log.Debug("out", "port", fmt.Sprintf("%04X", port), "val", fmt.Sprintf("%04X", val))
+	}
+	if m.uart != nil && m.uart.owns(port) {
+		m.uartOut(port, byte(val))
+		return
+	}
+	if m.pitOut(port, byte(val)) {
+		return
+	}
+	m.picOut(port, byte(val))
+}

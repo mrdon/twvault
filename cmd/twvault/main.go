@@ -1,0 +1,215 @@
+// Command twvault runs classic TradeWars and TradeWars-style DOS door games with
+// no setup. Run it bare to pick a game from a menu, or name one:
+//
+//	twvault
+//	twvault --mode 1.03d
+//
+// Sysop programs (game editors, maintenance) run separately with "twvault tool"
+// (see tool.go).
+package main
+
+import (
+	"bytes"
+	"errors"
+	"flag"
+	"fmt"
+	"io"
+	"log/slog"
+	"os"
+	"os/user"
+	"time"
+
+	"golang.org/x/term"
+
+	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/log"
+	tterm "github.com/mrdon/twvault/internal/term"
+)
+
+// Set by GoReleaser (and `make build`) via -ldflags -X.
+var (
+	version = "dev"
+	commit  = "none"
+	date    = "unknown"
+)
+
+func main() {
+	if len(os.Args) > 1 && os.Args[1] == "tool" {
+		code, err := runTool(os.Args[2:])
+		if err != nil {
+			fmt.Fprintln(os.Stderr, "twvault:", err)
+			code = max(code, 1)
+		}
+		os.Exit(code)
+	}
+	if err := run(); errors.Is(err, errQuit) {
+		return
+	} else if err != nil {
+		fmt.Fprintln(os.Stderr, "twvault:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	mode := flag.String("mode", "", "game version to play (omit to pick from a menu)")
+	list := flag.Bool("list", false, "list available game versions and exit")
+	raw := flag.Bool("raw", false, "pass raw CP437/ANSI bytes through (for ssh/inetd use)")
+	player := flag.String("user", defaultUser(), "player name (defaults to $USER)")
+	logPath := flag.String("log", os.Getenv("TW_LOG"), "write a debug log to this file")
+	trace := flag.Bool("trace", false, "log every DOS/BIOS call (with --log)")
+	showVersion := flag.Bool("version", false, "print version and exit")
+	flag.Parse()
+	if *showVersion {
+		fmt.Printf("twvault %s (%s, %s)\n", version, commit, date)
+		return nil
+	}
+
+	if err := log.Init(*logPath, slog.LevelDebug); err != nil {
+		return err
+	}
+	if *list {
+		for _, v := range game.All() {
+			fmt.Printf("%-14s %-44s %4d  %s\n", v.ID, v.Title(), v.Year, v.Author)
+		}
+		return nil
+	}
+	dirs, err := game.DefaultDirs()
+	if err != nil {
+		return err
+	}
+	var v game.Version
+	switch {
+	case *mode != "":
+		v, err = game.Lookup(*mode)
+	case term.IsTerminal(int(os.Stdin.Fd())):
+		v, err = pick(dirs.Data, dirs)
+	default:
+		err = errors.New("no --mode given and stdin is not a terminal (see --list)")
+	}
+	if err != nil {
+		return err
+	}
+	if !dirs.Installed(v) {
+		status := func(s string) { fmt.Fprintln(os.Stderr, s) }
+		if err := dirs.Install(v, status); err != nil {
+			return err
+		}
+	}
+
+	in := dos.NewInput()
+	s := &game.Session{
+		Version:   v,
+		GameDir:   dirs.GameDir(v),
+		Caller:    game.Caller{Name: *player, Node: 1},
+		In:        in,
+		TraceInts: *trace,
+	}
+	release, err := s.Lock()
+	if err != nil {
+		return err
+	}
+	defer release()
+	// Setup and maintenance show their own screen on a terminal, and a
+	// status line otherwise.
+	status := func(msg string) { fmt.Fprintln(os.Stderr, msg) }
+	scr := newSetupScreen(*raw)
+	if scr != nil {
+		s.Screen = scr
+		status = func(string) {}
+	}
+	err = s.Prepare(status)
+	scr.done()
+	s.Screen = nil
+	if err != nil {
+		return err
+	}
+
+	out := io.Writer(os.Stdout)
+	tty := term.IsTerminal(int(os.Stdin.Fd()))
+	restore := func() {}
+	if tty && !*raw {
+		old, err := term.MakeRaw(int(os.Stdin.Fd()))
+		if err != nil {
+			return err
+		}
+		restore = func() {
+			os.Stdout.WriteString("\x1b[0m")
+			term.Restore(int(os.Stdin.Fd()), old)
+		}
+		defer restore()
+		out = &filterWriter{f: tterm.NewFilter(), w: os.Stdout}
+		fmt.Fprint(os.Stderr, "Press Ctrl-] to hang up.\r\n")
+	}
+	go readKeys(in, tty, restore)
+
+	s.Out = out
+	err = s.Run()
+	os.Stdout.WriteString("\x1b[0m\r\n")
+	return err
+}
+
+func defaultUser() string {
+	if u, err := user.Current(); err == nil && u.Username != "" {
+		return u.Username
+	}
+	return "Player"
+}
+
+// readKeys feeds stdin to the game. Terminal Delete becomes DOS backspace,
+// and piped newlines become carriage returns.
+//
+// On a terminal, Ctrl-] hangs up: the input closes, carrier drops, and the
+// game saves and exits as if a BBS caller had disconnected. If the game
+// doesn't exit by itself soon after, the process is ended.
+func readKeys(in *dos.Input, tty bool, restore func()) {
+	buf := make([]byte, 256)
+	for {
+		n, err := os.Stdin.Read(buf)
+		if n > 0 {
+			p := buf[:n]
+			if i := bytes.IndexByte(p, escapeKey); tty && i >= 0 {
+				in.Write(p[:i])
+				hangUp(in, restore)
+				return
+			}
+			p = bytes.ReplaceAll(p, []byte{0x7f}, []byte{0x08})
+			if !tty {
+				p = bytes.ReplaceAll(p, []byte("\r\n"), []byte("\r"))
+				p = bytes.ReplaceAll(p, []byte("\n"), []byte("\r"))
+			}
+			in.Write(p)
+		}
+		if err != nil {
+			in.Close()
+			return
+		}
+	}
+}
+
+const (
+	escapeKey   = 0x1d // Ctrl-]
+	hangupGrace = 5 * time.Second
+)
+
+func hangUp(in *dos.Input, restore func()) {
+	os.Stdout.WriteString("\x1b[0m\r\n[hanging up]\r\n")
+	in.Close()
+	time.AfterFunc(hangupGrace, func() {
+		restore()
+		fmt.Fprintln(os.Stderr, "twvault: game did not exit after hang-up; stopping")
+		os.Exit(1)
+	})
+}
+
+type filterWriter struct {
+	f *tterm.Filter
+	w io.Writer
+}
+
+func (fw *filterWriter) Write(p []byte) (int, error) {
+	if _, err := fw.w.Write(fw.f.Write(p)); err != nil {
+		return 0, err
+	}
+	return len(p), nil
+}

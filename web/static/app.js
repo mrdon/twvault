@@ -1,0 +1,199 @@
+// Page side of tw in the browser: the version picker, the xterm.js
+// screen and the controls. The emulator itself runs in worker.js.
+"use strict";
+
+(() => {
+	// Content-hashed asset URLs, filled in by cmd/twweb.
+	const assets = (() => {
+		try { return JSON.parse(document.querySelector('meta[name="tw-assets"]').content); } catch { return {}; }
+	})();
+	const url = (p) => assets[p] || "/" + p;
+	const debug = new URLSearchParams(location.search).has("debug");
+
+	const $ = (id) => document.getElementById(id);
+	const els = { versions: $("versions"), name: $("name"), play: $("play"), hangup: $("hangup"), reset: $("reset"), status: $("status") };
+
+	// Per-viewer conveniences only; the page works without storage.
+	const store = {
+		get(k) { try { return localStorage.getItem("tw." + k); } catch { return null; } },
+		set(k, v) { try { localStorage.setItem("tw." + k, v); } catch { /* ignore */ } },
+	};
+
+	// The standard VGA text-mode palette.
+	const vga = {
+		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
+		blue: "#0000aa", magenta: "#aa00aa", cyan: "#00aaaa", white: "#aaaaaa",
+		brightBlack: "#555555", brightRed: "#ff5555", brightGreen: "#55ff55", brightYellow: "#ffff55",
+		brightBlue: "#5555ff", brightMagenta: "#ff55ff", brightCyan: "#55ffff", brightWhite: "#ffffff",
+		background: "#000000", foreground: "#aaaaaa", cursor: "#aaaaaa", cursorAccent: "#000000",
+		selectionBackground: "#00aaaa80",
+	};
+
+	let term, worker, selected = null, playing = false;
+
+	function setStatus(text, err) {
+		els.status.textContent = text || "";
+		els.status.classList.toggle("err", !!err);
+	}
+
+	function setPlaying(on) {
+		playing = on;
+		els.play.disabled = on || !selected;
+		els.reset.disabled = on || !selected;
+		els.hangup.disabled = !on;
+		els.name.disabled = on;
+		for (const b of els.versions.querySelectorAll(".ver")) b.disabled = on;
+	}
+
+	// The picker: versions grouped under their game, as cmd/tw's menu.
+	function renderVersions(versions) {
+		els.versions.textContent = "";
+		const last = store.get("version");
+		let lastGame = null;
+		for (const v of versions) {
+			if (v.game !== lastGame) {
+				const h = document.createElement("div");
+				h.className = "game";
+				h.textContent = v.game;
+				els.versions.append(h);
+				lastGame = v.game;
+			}
+			const b = document.createElement("button");
+			b.className = "ver";
+			b.setAttribute("role", "option");
+			b.dataset.id = v.id;
+			const label = document.createElement("span");
+			label.className = "label";
+			label.textContent = v.title.startsWith(v.game + " ") ? v.title.slice(v.game.length + 1) : v.title;
+			b.append(label);
+			const meta = [v.year || "", v.author || ""].filter(Boolean).join(" · ");
+			if (meta) {
+				const m = document.createElement("span");
+				m.className = "meta";
+				m.textContent = meta;
+				b.append(m);
+			}
+			b.addEventListener("click", () => select(v.id));
+			b.addEventListener("dblclick", () => { select(v.id); play(); });
+			els.versions.append(b);
+		}
+		const ids = versions.map((v) => v.id);
+		select(ids.includes(last) ? last : ids.includes("1.03d") ? "1.03d" : ids[0]);
+	}
+
+	function select(id) {
+		selected = id;
+		for (const b of els.versions.querySelectorAll(".ver")) {
+			const on = b.dataset.id === id;
+			b.setAttribute("aria-selected", on);
+			if (on) b.scrollIntoView({ block: "nearest" });
+		}
+		els.play.disabled = playing || !id;
+		els.reset.disabled = playing || !id;
+	}
+
+	// play starts the selected game. A version's first game normally
+	// starts from a pre-made universe (made by its setup program when the
+	// site was built); newUniverse runs that setup here instead, showing
+	// its screen, and replaces this tab's game of that version.
+	function play(newUniverse) {
+		if (playing || !selected) return;
+		const name = els.name.value.trim() || "Player";
+		store.set("version", selected);
+		store.set("name", name);
+		term.reset();
+		setPlaying(true);
+		setStatus("Starting…");
+		worker.postMessage({ type: "start", id: selected, name, newUniverse: !!newUniverse });
+		term.focus();
+	}
+
+	function newUniverse() {
+		if (playing || !selected) return;
+		if (!confirm("Create a brand-new universe for this version with its own setup program? This tab's current game of it is lost.")) return;
+		play(true);
+	}
+
+	function hangUp() {
+		if (!playing) return;
+		setStatus("Hanging up…");
+		term.write("\x1b[0m\r\n\x1b[90m[hanging up]\x1b[0m\r\n");
+		worker.postMessage({ type: "hangup" });
+	}
+
+	// What xterm.js sends is what an ANSI terminal sent a BBS over the
+	// modem: ESC [ A for the arrows, ESC O P for F1, CR for Enter, DEL for
+	// Backspace (the engine turns that into DOS backspace, as cmd/tw does).
+	// Characters outside ASCII have no CP437 meaning to a door, so they are
+	// dropped.
+	function sendKeys(data) {
+		if (!playing) return;
+		const bytes = [];
+		for (const ch of data) {
+			const c = ch.codePointAt(0);
+			if (c < 0x80) bytes.push(c);
+		}
+		if (bytes.length) worker.postMessage({ type: "input", data: new Uint8Array(bytes) });
+	}
+
+	function onWorker(e) {
+		const m = e.data;
+		switch (m.type) {
+		case "ready":
+			renderVersions(m.versions);
+			setStatus("");
+			term.write("\x1b[90mPick a game and press Play.\x1b[0m\r\n");
+			break;
+		case "output":
+			term.write(m.data);
+			break;
+		case "status":
+			// First-run setup (e.g. TW2002's BIGBANG) is CPU-bound and runs
+			// several times slower as WebAssembly than natively; its own
+			// screen shows on the terminal while it works.
+			setStatus(/first run/i.test(m.text) ? m.text + " This can take a few minutes in a browser." : m.text);
+			if (m.text) term.write("\x1b[90m" + m.text + "\x1b[0m\r\n");
+			break;
+		case "exit":
+			setPlaying(false);
+			term.write("\x1b[0m\r\n\x1b[90m[carrier lost]\x1b[0m\r\n");
+			setStatus(m.error ? "The game stopped: " + m.error : "Disconnected.", !!m.error);
+			break;
+		case "fatal":
+			setPlaying(false);
+			els.play.disabled = true;
+			setStatus("The emulator failed to start: " + m.error, true);
+			console.error(m.error);
+			break;
+		}
+	}
+
+	async function main() {
+		els.name.value = store.get("name") || "Player";
+		try { await document.fonts.load('16px "IBM VGA"'); } catch { /* fall back */ }
+		term = new Terminal({
+			cols: 80, rows: 25,
+			fontFamily: '"IBM VGA", monospace', fontSize: 16, lineHeight: 1, letterSpacing: 0,
+			theme: vga, cursorBlink: true, cursorStyle: "underline",
+			scrollback: 2000, drawBoldTextInBrightColors: true, customGlyphs: false,
+		});
+		term.open($("term"));
+		term.onData(sendKeys);
+		window.twTerm = term; // for debugging and tests
+
+		els.play.addEventListener("click", () => play());
+		els.reset.addEventListener("click", newUniverse);
+		els.hangup.addEventListener("click", hangUp);
+		els.name.addEventListener("keydown", (e) => { if (e.key === "Enter") play(); });
+
+		worker = new Worker(url("worker.js"));
+		worker.onmessage = onWorker;
+		worker.onerror = (e) => setStatus("The emulator failed: " + e.message, true);
+		worker.postMessage({ type: "init", assets: {
+			"tw.wasm": url("tw.wasm"), "wasm_exec.js": url("wasm_exec.js"),
+			"memfs.js": url("memfs.js"), "fsbackend.js": url("fsbackend.js"),
+		}, debug });
+	}
+
+	main();
+})();

@@ -1,0 +1,138 @@
+package game
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"time"
+
+	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/log"
+)
+
+const lastMaintFile = ".tw-maintenance"
+
+// Prepare makes the game ready to play: it runs the version's first-use
+// setup (e.g. creating the universe) and its daily maintenance once per
+// calendar day, as a BBS sysop would. status receives progress messages.
+// With s.Screen set, the programs' local screen is shown there as they run.
+func (s *Session) Prepare(status func(string)) error {
+	v := s.Version
+	if v.HasSetup() && !s.SetUp() {
+		status("Setting up a new game (first run only)...")
+		if err := s.runSetup(); err != nil {
+			return err
+		}
+	}
+	if len(v.Daily) == 0 || MaintainedToday(s.GameDir) {
+		return nil
+	}
+	if v.DailyWhen != nil && !v.DailyWhen(s.GameDir) {
+		log.Info("skipping daily maintenance: not ready", "version", v.ID)
+		return nil
+	}
+	status("Running daily maintenance...")
+	for _, st := range v.Daily {
+		if err := s.local(st); err != nil {
+			return err
+		}
+	}
+	return markMaintained(s.GameDir)
+}
+
+// HasSetup reports whether the version has a first-use setup.
+func (v Version) HasSetup() bool { return len(v.Setup) > 0 && v.SetupCheck != "" }
+
+// SetUp reports whether the version's first-use setup has been done.
+func (s *Session) SetUp() bool {
+	_, err := os.Stat(filepath.Join(s.GameDir, filepath.FromSlash(s.Version.SetupCheck)))
+	return !os.IsNotExist(err)
+}
+
+// runSetup runs the first-use setup. A setup that fails or is stopped
+// part way leaves no SetupCheck file, so it runs again next time.
+func (s *Session) runSetup() error {
+	for _, st := range s.Version.Setup {
+		if err := s.local(st); err != nil {
+			os.Remove(filepath.Join(s.GameDir, filepath.FromSlash(s.Version.SetupCheck)))
+			return err
+		}
+	}
+	if s.Version.SetupIsDaily {
+		return markMaintained(s.GameDir)
+	}
+	// A new game gets its maintenance before the first play.
+	os.Remove(filepath.Join(s.GameDir, lastMaintFile))
+	return nil
+}
+
+// MaintainedToday reports whether the daily maintenance has run today.
+func MaintainedToday(gameDir string) bool {
+	b, _ := os.ReadFile(filepath.Join(gameDir, lastMaintFile))
+	return strings.TrimSpace(string(b)) == time.Now().Format("2006-01-02")
+}
+
+// markMaintained records today's maintenance as done.
+func markMaintained(gameDir string) error {
+	return os.WriteFile(filepath.Join(gameDir, lastMaintFile), []byte(time.Now().Format("2006-01-02")+"\n"), 0o644)
+}
+
+// unattendedInputTimeout is how long a sysop program run by Prepare may
+// wait for a keystroke nobody will type before it is stopped.
+const unattendedInputTimeout = time.Minute
+
+// local runs a sysop program with no player attached.
+func (s *Session) local(st Step) error {
+	log.Info("running sysop program", "exe", st.Exe, "tail", st.Tail)
+	saved := *s
+	defer func() { *s = saved }()
+	in := dos.NewInput()
+	if !st.WhenIdle {
+		in.Write([]byte(st.Keys))
+	}
+	s.Out, s.In = io.Discard, in
+	tail := st.Tail
+	if strings.Contains(tail, "{drop}") {
+		// Utilities that want a drop file get one for the sysop.
+		c := Caller{Name: sysopName, Node: 1, Minutes: 120, Baud: s.Version.Baud}
+		name, err := writeDropFile(s.Version.DropFile, s.GameDir, c)
+		if err != nil {
+			return err
+		}
+		tail = strings.ReplaceAll(tail, "{drop}", `C:\`+name)
+	}
+	err := s.execHook(st.Exe, tail, `C:\`, false, func(m *dos.Machine) {
+		if s.Screen != nil {
+			m.AttachLocalScreen(s.Screen)
+		}
+		if s.Started != nil {
+			s.Started(m)
+		}
+		m.SetBatch(st.Batch)
+		// Nobody is at the keyboard: a program still asking once its
+		// scripted answers have run out would otherwise wait forever.
+		m.InputTimeout = unattendedInputTimeout
+		if st.WhenIdle {
+			m.TypeWhenIdle(st.Keys)
+		}
+		for _, a := range st.Answers {
+			keys := a.Keys
+			m.OnScreen(a.Prompt, func() {
+				log.Info("answering setup prompt", "exe", st.Exe, "prompt", a.Prompt)
+				in.Write([]byte(keys))
+			})
+		}
+	})
+	if errors.Is(err, dos.ErrInputTimeout) {
+		return fmt.Errorf("%s: %w (its scripted answers did not fit)", st.Exe, err)
+	}
+	var exit *ExitError
+	if st.AnyExit && errors.As(err, &exit) {
+		log.Info("ignoring sysop program exit code", "exe", st.Exe, "code", exit.Code)
+		return nil
+	}
+	return err
+}

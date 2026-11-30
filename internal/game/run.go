@@ -1,0 +1,148 @@
+package game
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/log"
+)
+
+// Session is one player connection running the game.
+type Session struct {
+	Version Version
+	GameDir string
+	Caller  Caller
+	Out     io.Writer
+	In      *dos.Input
+	// TraceInts logs every DOS/BIOS call (needs debug logging).
+	TraceInts bool
+	// Started, if set, is given each machine before it starts: the
+	// game's in Run, and every sysop program's in Prepare, e.g. so the
+	// caller can Stop it.
+	Started func(*dos.Machine)
+	// Screen, if set, shows the local screen of the sysop programs
+	// Prepare runs (setup, maintenance) as they run, rendered as for
+	// RunTool (UTF-8 with 24-bit colour; end with dos.LocalScreenReset).
+	Screen io.Writer
+}
+
+func nodeDirName(node int) string { return fmt.Sprintf("NODE%d", node) }
+
+// Lock claims the game for this session. Single-node versions allow one
+// player at a time, and maintenance must not run under a live game, so
+// callers hold the lock across Prepare and Run.
+func (s *Session) Lock() (release func(), err error) {
+	if s.Version.Multinode {
+		return func() {}, nil
+	}
+	return lockGame(s.GameDir, s.Caller.Name)
+}
+
+// Run starts the game for the caller and blocks until it exits.
+func (s *Session) Run() error {
+	if s.Caller.Node < 1 {
+		s.Caller.Node = 1
+	}
+	if s.Caller.Minutes == 0 {
+		s.Caller.Minutes = 120
+	}
+	node := nodeDirName(s.Caller.Node)
+	nodeDir := filepath.Join(s.GameDir, node)
+	if err := os.MkdirAll(nodeDir, 0o755); err != nil {
+		return err
+	}
+	if s.Caller.Baud == 0 {
+		s.Caller.Baud = s.Version.Baud
+	}
+	dropDir, dosDrop := nodeDir, `C:\`+node+`\`
+	if s.Version.DropInGameDir {
+		dropDir, dosDrop = s.GameDir, `C:\`
+	}
+	dropName, err := writeDropFile(s.Version.DropFile, dropDir, s.Caller)
+	if err != nil {
+		return err
+	}
+	if s.Version.BeforeRun != nil {
+		if err := s.Version.BeforeRun(s.GameDir, s.Caller.Node); err != nil {
+			return err
+		}
+	}
+	dosNode := `C:\` + node
+	r := strings.NewReplacer(
+		"{node}", fmt.Sprint(s.Caller.Node),
+		"{nodedir}", dosNode,
+		"{drop}", dosDrop+dropName,
+	)
+	var env []string
+	for _, e := range s.Version.Env {
+		env = append(env, r.Replace(e))
+	}
+	if s.Version.WWIVCodes {
+		out := s.Out
+		defer func() { s.Out = out }()
+		s.Out = newWWIVWriter(out)
+	}
+	serial := s.Version.IO != IOStdio && s.Version.IO != IOScreen
+	return s.execHook(s.Version.Exe, r.Replace(s.Version.Tail), dosNode, serial, s.Started, env...)
+}
+
+// ExitError reports a program that exited with a non-zero code.
+type ExitError struct {
+	Exe  string
+	Code byte
+}
+
+func (e *ExitError) Error() string { return fmt.Sprintf("%s exited with code %d", e.Exe, e.Code) }
+
+// exec runs one DOS program to completion.
+func (s *Session) exec(exe, tail, path string, serial bool) error {
+	return s.execHook(exe, tail, path, serial, nil)
+}
+
+// execHook is exec with a hook that may configure the machine before it
+// runs, and extra environment variables (NAME=value).
+func (s *Session) execHook(exe, tail, path string, serial bool, hook func(*dos.Machine), extraEnv ...string) error {
+	m := dos.New(s.GameDir, dos.Console{Out: s.Out, In: s.In})
+	// Single-node doors ran on DOS without SHARE.EXE, where sharing modes
+	// and record locks are ignored; multinode games relied on SHARE.
+	m.Share = s.Version.Multinode
+	if s.Version.CPU386 {
+		m.Enable386()
+	}
+	if serial {
+		if s.Version.IO == IOFossil {
+			m.AttachFossil()
+		} else {
+			m.AttachSerial()
+		}
+	} else {
+		m.HangupExit = true // console I/O is the remote link: no carrier line
+		if s.Version.IO == IOScreen {
+			m.EnableScreenScrape()
+		}
+	}
+	m.TraceInts = s.TraceInts
+	if hook != nil {
+		hook(m)
+	}
+	env := append([]string{"COMSPEC=C:\\COMMAND.COM", "PATH=" + path, "PROMPT=$P$G"}, extraEnv...)
+	if err := m.Load(`C:\`+exe, tail, env); err != nil {
+		return fmt.Errorf("load %s: %w", exe, err)
+	}
+	log.Info("starting program", "exe", exe, "tail", tail, "node", s.Caller.Node)
+	err := m.Run()
+	var exit *dos.ErrExit
+	if errors.As(err, &exit) {
+		log.Info("program exited", "exe", exe, "code", exit.Code)
+		if exit.Code != 0 {
+			return &ExitError{Exe: exe, Code: exit.Code}
+		}
+		return nil
+	}
+	return err
+}

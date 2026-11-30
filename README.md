@@ -1,11 +1,10 @@
 # twvault
 
-Play every classic **TradeWars** and TradeWars-style BBS door game in the
-terminal you already use. One binary, no DOS, no DOSBox, no setup.
-
-Pick a game from the menu and you're playing. The original 1990s DOS
-programs run unmodified on a built-in x86 emulator, with the BBS around
-them (drop files, serial port, nightly maintenance) emulated for you.
+Play the classic **TradeWars** BBS door games, and the space-trading
+doors that came before and after it, in the terminal you already use. It's
+one binary with no DOS, DOSBox or setup needed. The original 1990s DOS
+programs run unmodified on a built-in x86 emulator, which also emulates
+the BBS around them: drop files, the serial port and nightly maintenance.
 
 ## Gallery
 
@@ -24,131 +23,95 @@ The original sysop tools run full-screen too, like TradeWars 2002's TEDIT:
 ## Install
 
 Download the binary for your platform from the
-[latest release](https://github.com/mrdon/twvault/releases/latest):
-
-- **Linux:** `twvault_Linux_x86_64` or `twvault_Linux_arm64`
-- **macOS:** `twvault_Darwin_universal`
-- **Windows:** `twvault_Windows_x86_64.exe`
-
-```bash
-chmod +x twvault_Linux_x86_64
-mv twvault_Linux_x86_64 ~/.local/bin/twvault
-```
-
-Everything the games need is inside the binary. It works offline.
+[latest release](https://github.com/mrdon/twvault/releases/latest)
+(Linux x86_64/arm64, macOS universal, Windows x86_64) and put it on your
+`PATH`. Everything the games need is inside it, and it works offline.
 
 ## Play
 
 ```bash
-twvault
-```
-
-Use **↑/↓** to pick a game and version, **Enter** to play. The first time you
-pick a version it's unpacked and its universe is created; after that it
-starts straight away and remembers your last choice.
-
-Press **Ctrl-]** to hang up. The game saves and exits just as it did when a
-caller's modem dropped carrier.
-
-### Other ways to start
-
-```bash
+twvault                       # pick a game and version from a menu
 twvault --list                # every game and version
 twvault --mode 1.03d          # skip the menu
 twvault --mode 1.03d --user alice   # play as another trader (default: $USER)
 ```
 
-Each player name is a separate trader in that game's universe. Single-player
-era games (like TradeWars 2002 v1.x) let one person play at a time, exactly
-as on a one-line BBS: if someone else is in, you'll be told who.
+The first time you play a version, it is unpacked and its own setup
+program creates the universe. You watch the program's screen while it
+works. The nightly maintenance runs the same way, once a day. Press
+**Ctrl-]** to hang up: the game saves and exits, just as it did when a
+caller's modem dropped carrier.
 
-### Sysop tools
-
-The original editors and maintenance programs are there too, run full-screen
-with their original look:
+## Sysop tools
 
 ```bash
 twvault tool --list --mode 1.03d
-twvault tool edit  --mode 1.03d   # TEDIT, the sysop editor
-twvault tool maint --mode 1.03d   # run the nightly maintenance now
-twvault tool reset --mode 1.03d   # Big Bang a brand-new universe
+twvault tool edit  --mode 1.03d   # the sysop editor
+twvault tool reset --mode 1.03d   # a brand-new universe
 ```
 
-Tools and play lock each other out, so you can't edit a game someone is in.
+Tools and play lock each other out.
 
 ## Terminal tips
 
-These games were written for an 80×25 DOS screen with CP437 box-drawing
-characters and ANSI colour. twvault translates all of that for modern
-terminals, but a couple of settings make it look its best:
+Use a truecolor terminal of at least 80×25. A VGA font such as
+*Px437 IBM VGA 8x16* from the
+[Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
+looks the most authentic. Colours are sent as the exact VGA palette, so
+your terminal theme won't change them.
 
-- Use a **truecolor** terminal (Konsole, GNOME Terminal, kitty, Ghostty,
-  WezTerm, iTerm2, Windows Terminal) at least **80 columns × 25 rows**.
-- A VGA-style font such as *Px437 IBM VGA 8x16* from the
-  [Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
-  looks the most authentic, but any font with box-drawing characters works.
-- Colours are sent as the exact VGA palette, so your terminal theme won't
-  recolour the game.
+## Games
 
-## What's in the vault
+- **TradeWars 2002** (Gary Martin / Martech Software, 1990–98): 0.98, 1.01,
+  1.03, 1.03d, 2.0 wide betas 1–8 and A (+ A patch 1), 3.01, 3.02, 3.04,
+  3.05, 3.08, 3.09
+- **TradeWars 2001** (Gary Martin, 1988): 1.2
+- **TradeWars 2** (Chris Sherrick & John Morris, 1988–93): 6.10, 10.0,
+  10.20, 11.14, 11.20
+- **TradeWars II QuixPlus** (Pascal TradeWars II, 1988)
+- **Yankee Trader** (Alan Davenport, 1990–94): 1.0, 2.0, 2.8 beta, 3.0,
+  3.1, 3.2, 3.6
+- **Galactic Warzone** (Scott M. Baker, 1990): 6.1, 7.5, 7.6
+- **Galactic Empire** (A. Walker & G. Albion, 1997): 6.2
+- **Star Trader 1000** (EasySoft, 1994): 0.9b
+- **Ultimate Universe** (Garth Bigelow / TopherSoft, 1995): 2.04
 
-TradeWars 2002 from its earliest surviving release through the 2.0 wide
-betas and 3.x, its predecessors (TradeWars 2001, Sherrick & Morris's
-TradeWars 2, the 1986 Pascal TradeWars II), and its contemporaries such as
-Yankee Trader, Galactic Warzone, Star Trader 1000, Ultimate Universe and
-Galactic Empire. `twvault --list` shows exactly what your build includes,
-with each release's year and author.
+Each release is bundled as it was originally distributed (see
+`archives/README.md`).
 
-Releases are bundled as originally distributed, including period repacks,
-and are documented in `archives/README.md`. Unregistered
-shareware runs as unregistered shareware, as it did on most BBSes.
+## In a browser
 
-## Running it for other people
+`make seeds web-serve` serves the same emulator as WebAssembly
+(`cmd/twweb`). Games run in the visitor's browser and start from a
+pre-made universe that `cmd/twseed` creates at build time with each
+version's own setup program. **New universe** runs that setup in the
+browser instead.
 
-twvault reads keystrokes from stdin and writes ANSI to stdout, so it slots
-behind anything that can run a command per connection. For example, an
-SSH-only account:
+## Known issues
 
-```
-# /etc/ssh/sshd_config
-Match User trader
-    ForceCommand twvault --raw --mode 1.03d --user "$USER"
-```
-
-`--raw` passes the original CP437/ANSI bytes through untranslated, which is
-what a remote BBS terminal (SyncTERM, NetRunner, Qodem) expects.
+- Multi-node games (TradeWars 2002 v2 and v3) run one player at a time:
+  every player is node 1.
+- The DPMI builds of TradeWars 2002 3.05, 3.08 and 3.09 aren't supported.
+- The browser version keeps nothing after the tab closes.
+- A few doors ignore a hang-up at some screens (TradeWars 2002 2.0 wide
+  beta A, Ultimate Universe), and Star Trader 1000 may lose unsaved stats
+  on hang-up.
+- Unregistered shareware runs with its unregistered limits.
 
 ## Building from source
 
-Requires Go 1.24+.
+Requires Go 1.26+.
 
 ```bash
-git clone https://github.com/mrdon/twvault
-cd twvault
 make build      # bin/twvault
-make test
+make test       # the full suite boots every version (make test-short doesn't)
 ```
-
-## How it works
-
-- A real-mode **x86 interpreter** (8086/80186) written in Go, validated
-  against the [SingleStepTests](https://github.com/SingleStepTests/8088)
-  suite captured from real hardware.
-- **DOS and BIOS services in Go**: files map onto a normal host directory,
-  with real file locking for multi-node games.
-- An emulated **16550 UART**, **FOSSIL driver** and screen scraper, so each
-  door talks to you the way it talked to a modem caller: over COM1, through
-  BNU/X00, or straight to the screen.
-- The BBS's chores are automated: drop files (DOOR.SYS, DORINFO1.DEF,
-  CHAIN.TXT), first-run setup, and the nightly maintenance event.
 
 ## License
 
-twvault's own code is licensed under the [Apache License 2.0](LICENSE).
-The bundled games and their documentation remain the property of their
-respective authors and publishers, and are included for preservation.
-
-Screenshots use the IBM VGA 9x16 font from
-[The Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
-by VileR, licensed under
-[CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/).
+twvault's own code is licensed under the Apache License 2.0. The bundled
+games and their documentation remain the property of their authors and
+publishers, and are included for preservation. The browser version and the
+screenshots use the IBM VGA 9x16 font from VileR's
+[Ultimate Oldschool PC Font Pack](https://int10h.org/oldschool-pc-fonts/)
+(CC BY-SA 4.0).

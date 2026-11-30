@@ -1,0 +1,143 @@
+package dos
+
+import (
+	"bufio"
+	"os"
+	"os/exec"
+	"path/filepath"
+	"runtime"
+	"testing"
+
+	"github.com/mrdon/twvault/internal/cpu"
+)
+
+func TestLockConflictSameMachine(t *testing.T) {
+	m := newShareMachine(t, "")
+	closeH(t, m, create(t, m, "REC.DAT"))
+	h1 := open(t, m, "REC.DAT", 0x42)
+	h2 := open(t, m, "REC.DAT", 0x42)
+	if r, cf := lockH(t, m, h1, 0, 100, 50); cf {
+		t.Fatalf("lock failed %X", r)
+	}
+	if r, cf := lockH(t, m, h2, 0, 120, 10); !cf || r != 0x21 {
+		t.Fatalf("overlapping lock: AX=%X CF=%v", r, cf)
+	}
+	if _, cf := lockH(t, m, h2, 0, 150, 10); cf {
+		t.Fatal("adjacent lock should succeed")
+	}
+	if r, cf := lockH(t, m, h1, 1, 100, 10); !cf || r != 0x21 {
+		t.Fatal("unlock of unlocked range should fail")
+	}
+	if _, cf := lockH(t, m, h1, 1, 100, 50); cf {
+		t.Fatal("unlock failed")
+	}
+	if _, cf := lockH(t, m, h2, 0, 120, 10); cf {
+		t.Fatal("lock after unlock failed")
+	}
+	// closing a handle releases its locks
+	closeH(t, m, h2)
+	if _, cf := lockH(t, m, h1, 0, 120, 10); cf {
+		t.Fatal("lock after close failed")
+	}
+}
+
+func TestLockConflictTwoMachines(t *testing.T) {
+	dir := t.TempDir()
+	m1 := newShareMachine(t, dir)
+	m2 := newShareMachine(t, dir)
+	closeH(t, m1, create(t, m1, "REC.DAT"))
+	h1 := open(t, m1, "REC.DAT", 0x42)
+	h2 := open(t, m2, "rec.dat", 0x42)
+	if _, cf := lockH(t, m1, h1, 0, 0, 10); cf {
+		t.Fatal("lock failed")
+	}
+	if r, cf := lockH(t, m2, h2, 0, 5, 1); !cf || r != 0x21 {
+		t.Fatalf("got AX=%X CF=%v, want lock violation", r, cf)
+	}
+	m1.files.closeAll()
+	if _, cf := lockH(t, m2, h2, 0, 5, 1); cf {
+		t.Fatal("lock after other machine exited failed")
+	}
+}
+
+func TestSharingModes(t *testing.T) {
+	dir := t.TempDir()
+	m1 := newShareMachine(t, dir)
+	m2 := newShareMachine(t, dir)
+	closeH(t, m1, create(t, m1, "SHR.DAT"))
+	h := open(t, m1, "SHR.DAT", 0x22) // read/write, deny write
+	open(t, m2, "SHR.DAT", 0x40)      // read, deny none: ok
+	putStr(m2, 0, "SHR.DAT")
+	wantErr(t, m2, 0x3D42, 0x20) // write access denied
+	wantErr(t, m2, 0x3D10, 0x20) // deny all while it's open
+	closeH(t, m1, h)
+	open(t, m2, "SHR.DAT", 0x42)
+	putStr(m1, 0, "SHR.DAT")
+	wantErr(t, m1, 0x3D12, 0x20) // deny all fails: others have it open
+}
+
+// TestLockHelperProcess is run as a child process by TestLockCrossProcess.
+func TestLockHelperProcess(t *testing.T) {
+	dir := os.Getenv("TW_LOCK_HELPER_DIR")
+	if dir == "" {
+		t.Skip("helper process only")
+	}
+	m := newShareMachine(t, dir)
+	h := open(t, m, "REC.DAT", 0x42)
+	if _, cf := lockH(t, m, h, 0, 10, 10); cf {
+		t.Fatal("helper lock failed")
+	}
+	os.Stdout.WriteString("locked\n")
+	bufio.NewReader(os.Stdin).ReadString('\n')
+}
+
+func TestLockCrossProcess(t *testing.T) {
+	if runtime.GOOS != "linux" {
+		t.Skip("cross-process locks need OFD locks")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "REC.DAT"), make([]byte, 100), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	cmd := exec.Command(os.Args[0], "-test.run=^TestLockHelperProcess$")
+	cmd.Env = append(os.Environ(), "TW_LOCK_HELPER_DIR="+dir)
+	stdin, _ := cmd.StdinPipe()
+	stdout, _ := cmd.StdoutPipe()
+	if err := cmd.Start(); err != nil {
+		t.Fatal(err)
+	}
+	defer cmd.Wait()
+	defer stdin.Close()
+	line, _ := bufio.NewReader(stdout).ReadString('\n')
+	if line != "locked\n" {
+		t.Fatalf("helper said %q", line)
+	}
+	m := newShareMachine(t, dir)
+	h := open(t, m, "REC.DAT", 0x42)
+	if r, cf := lockH(t, m, h, 0, 15, 1); !cf || r != 0x21 {
+		t.Fatalf("got AX=%X CF=%v, want lock violation", r, cf)
+	}
+	if _, cf := lockH(t, m, h, 0, 20, 1); cf {
+		t.Fatal("non-overlapping lock failed")
+	}
+	putStr(m, 0, "REC.DAT")
+	m.CPU.R[cpu.DX] = 0
+	wantErr(t, m, 0x3D10, 0x20) // deny-all sharing across processes
+}
+
+// newShareMachine is a test machine with SHARE semantics (multinode).
+func newShareMachine(t *testing.T, root string) *Machine {
+	t.Helper()
+	m := newTestMachine(t, root)
+	m.Share = true
+	return m
+}
+
+// TestNoShareIgnoresModes checks DOS-without-SHARE semantics: a second
+// deny-write open of a file still succeeds (Ultimate Universe relies on it).
+func TestNoShareIgnoresModes(t *testing.T) {
+	m := newTestMachine(t, "")
+	closeH(t, m, create(t, m, "SHIP.DAT"))
+	open(t, m, "SHIP.DAT", 0x22)
+	open(t, m, "SHIP.DAT", 0x22)
+}

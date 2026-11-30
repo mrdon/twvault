@@ -1,0 +1,91 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+  # Rebuild the .dmg/.msi for an existing release.
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Existing release tag, e.g. v0.2.0"
+        required: true
+
+permissions:
+  contents: write
+
+env:
+  TAG: ${{ inputs.tag || github.ref_name }}
+  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }} # for goreleaser
+  GH_REPO: ${{ github.repository }}
+
+jobs:
+  test:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - name: gofmt
+        run: |
+          unformatted=$(gofmt -l .)
+          if [ -n "$unformatted" ]; then
+            echo "::error::gofmt needed on:"; echo "$unformatted"; exit 1
+          fi
+      - run: go vet ./...
+      # -short skips the slow emulator tests.
+      - run: go test -short ./...
+
+  # Binaries, archives, checksums, and the GitHub release itself.
+  goreleaser:
+    needs: test
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-go@v5
+        with:
+          go-version-file: go.mod
+      - uses: goreleaser/goreleaser-action@v6
+        with:
+          distribution: goreleaser
+          version: "~> v2"
+          args: release --clean
+
+  dmg:
+    needs: goreleaser
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build .dmg
+        run: |
+          mkdir dmg
+          gh release download "$TAG" -p twvault_Darwin_universal -O dmg/twvault
+          chmod +x dmg/twvault
+          cp packaging/macos/README.txt dmg/
+          hdiutil create -volname twvault -srcfolder dmg -ov -format UDZO twvault_Darwin_universal.dmg
+      - run: gh release upload "$TAG" twvault_Darwin_universal.dmg --clobber
+
+  msi:
+    needs: goreleaser
+    if: ${{ !failure() && !cancelled() }}
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build .msi
+        shell: pwsh
+        run: |
+          gh release download "$env:TAG" -p twvault_Windows_x86_64.exe -O twvault.exe
+          # MSI versions must be numeric: v1.2.3-rc1 -> 1.2.3
+          $version = $env:TAG.TrimStart('v') -replace '-.*$', ''
+          dotnet tool install --global wix --version 5.0.2
+          wix build packaging/windows/twvault.wxs -arch x64 `
+            -d Version=$version -d BinPath=twvault.exe -o twvault_Windows_x86_64.msi
+      - run: gh release upload "$env:TAG" twvault_Windows_x86_64.msi --clobber
+        shell: pwsh

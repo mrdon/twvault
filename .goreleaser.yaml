@@ -1,0 +1,93 @@
+# yaml-language-server: $schema=https://goreleaser.com/static/schema.json
+#
+# GoReleaser builds the binaries and archives and creates the GitHub release.
+# The .dmg and .msi are built by later jobs in .github/workflows/release.yml
+# from the assets published here.
+
+version: 2
+
+project_name: twvault
+
+before:
+  hooks:
+    - go mod tidy
+
+builds:
+  # Only the player binary. cmd/twprobe (dev tool) and any web builds are not released.
+  - id: twvault
+    main: ./cmd/twvault
+    binary: twvault
+    env:
+      - CGO_ENABLED=0 # pure Go, so cross-compiling just works
+    goos: [linux, windows, darwin]
+    goarch: [amd64, arm64]
+    ignore:
+      - goos: windows
+        goarch: arm64
+    ldflags:
+      - -s -w -X main.version={{.Version}} -X main.commit={{.Commit}} -X main.date={{.Date}}
+
+# One macOS binary that runs on both Intel and Apple Silicon.
+universal_binaries:
+  - replace: true
+
+archives:
+  # Compressed archives, e.g. twvault_Linux_x86_64.tar.gz
+  - id: archives
+    formats: [tar.gz]
+    name_template: &name >-
+      {{ .ProjectName }}_
+      {{- title .Os }}_
+      {{- if eq .Arch "amd64" }}x86_64
+      {{- else if eq .Arch "all" }}universal
+      {{- else }}{{ .Arch }}{{ end }}
+    format_overrides:
+      - goos: windows
+        formats: [zip]
+  # Bare single-file binaries, e.g. twvault_Linux_x86_64
+  - id: binaries
+    formats: [binary]
+    name_template: *name
+
+checksum:
+  name_template: checksums.txt
+
+changelog:
+  sort: asc
+  use: github
+  filters:
+    exclude:
+      - "^docs:"
+      - "^test:"
+      - "^chore:"
+      - "merge conflict"
+      - Merge pull request
+      - Merge remote-tracking branch
+      - Merge branch
+
+release:
+  draft: false
+  prerelease: auto
+  mode: replace
+  footer: |
+    ## Install
+
+    | Platform | Download |
+    |---|---|
+    | Linux | `twvault_Linux_x86_64` / `twvault_Linux_arm64` (single binary), or `.tar.gz` |
+    | macOS (Intel + Apple Silicon) | `twvault_Darwin_universal.dmg`, or the `twvault_Darwin_universal` single binary |
+    | Windows | `twvault_Windows_x86_64.msi`, or `twvault_Windows_x86_64.exe` |
+
+    **Single binary (Linux; on macOS use `twvault_Darwin_universal`):**
+    ```bash
+    curl -L -o twvault https://github.com/mrdon/twvault/releases/download/{{ .Tag }}/twvault_Linux_x86_64
+    chmod +x twvault && sudo mv twvault /usr/local/bin/
+    ```
+
+    **macOS:** open the `.dmg` and copy `twvault` to `/usr/local/bin`. The binary is not notarized, so run
+    `xattr -d com.apple.quarantine /usr/local/bin/twvault` once if macOS blocks it.
+
+    **Windows:** the `.msi` installs `twvault.exe` and adds it to your `PATH`. The installer is unsigned, so
+    SmartScreen may ask you to confirm.
+
+    Then run `twvault` and pick a game from the menu (`twvault --list` shows them all). Ctrl-] hangs up.

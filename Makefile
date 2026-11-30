@@ -1,0 +1,56 @@
+.PHONY: build build-all release-check test test-short test-cpu vet run web-build web-serve seeds
+
+build:
+	@mkdir -p bin
+	go build -ldflags="-X main.version=dev-$(shell git rev-parse --short HEAD 2>/dev/null) -X main.commit=$(shell git rev-parse HEAD 2>/dev/null) -X main.date=$(shell date -u '+%Y-%m-%dT%H:%M:%SZ')" -o bin/twvault ./cmd/twvault
+
+build-all: ## Snapshot build of all platforms into dist/ (needs goreleaser)
+	goreleaser build --snapshot --clean
+
+release-check: ## Validate .goreleaser.yaml
+	goreleaser check
+
+test:
+	go test ./...
+
+test-short:
+	go test -short ./...
+
+# Full CPU validation against the SingleStepTests 8088 suite (~650MB of
+# fixtures). Point SST_DIR at a checkout of github.com/SingleStepTests/8088/v2.
+test-cpu:
+	SST_DIR=$(SST_DIR) go test -timeout 30m ./internal/cpu/
+
+vet:
+	test -z "$$(gofmt -l .)" && go vet ./...
+
+run: build
+	./bin/twvault --mode 1.03d
+
+# Browser version: the engine as WebAssembly (cmd/twweb-wasm), embedded in
+# the static file server (cmd/twweb) with the front end in web/static.
+WEB_STATIC = web/static
+WEB_ADDR ?= :8080
+
+web-build:
+	rm -f $(WEB_STATIC)/tw.wasm.gz $(WEB_STATIC)/tw.wasm.br
+	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WEB_STATIC)/wasm_exec.js
+	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o $(WEB_STATIC)/tw.wasm ./cmd/twweb-wasm
+	gzip -9 -k -f $(WEB_STATIC)/tw.wasm
+	if command -v brotli >/dev/null; then brotli -q 11 -k -f $(WEB_STATIC)/tw.wasm; fi
+	go build -o bin/twweb ./cmd/twweb
+
+# Pre-made games for the browser: each version's first-run setup, run
+# natively (where it is fast) into web/static/seeds, which web-build then
+# embeds in cmd/twweb. Optional: without seeds the browser runs the setup
+# itself. Not committed; the Docker build makes them.
+SEEDS = $(WEB_STATIC)/seeds
+
+seeds:
+	rm -rf $(SEEDS)
+	go run ./cmd/twseed -out $(SEEDS)
+
+# Serves web/static from disk, so "make web-build" in another shell is
+# picked up on the next page load.
+web-serve: web-build
+	./bin/twweb -addr $(WEB_ADDR) -dir $(WEB_STATIC)

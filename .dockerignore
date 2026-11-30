@@ -1,0 +1,9 @@
+.git
+.github
+bin
+web/static/tw.wasm
+web/static/tw.wasm.gz
+web/static/tw.wasm.br
+web/static/wasm_exec.js
+*.log
+web/static/seeds

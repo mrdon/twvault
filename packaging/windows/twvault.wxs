@@ -1,0 +1,34 @@
+<!--
+  WiX v5 installer for twvault. Installs twvault.exe to Program Files\twvault
+  and adds that folder to the system PATH.
+
+  Build: wix build packaging/windows/twvault.wxs -arch x64
+           -d Version=1.2.3 -d BinPath=path\to\twvault.exe -o twvault.msi
+
+  UpgradeCode identifies the product across versions so upgrades replace the
+  old install. Never change it.
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+  <Package Name="twvault"
+           Manufacturer="mrdon"
+           Version="$(Version)"
+           UpgradeCode="1CFC19A2-20D0-4282-A6F1-7F138C1D41E6"
+           Scope="perMachine">
+    <MajorUpgrade DowngradeErrorMessage="A newer version of twvault is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="twvault">
+        <Component Id="TwvaultExe">
+          <File Source="$(BinPath)" Name="twvault.exe" KeyPath="yes" />
+          <Environment Id="AddToPath" Name="PATH" Value="[INSTALLFOLDER]"
+                       Action="set" Part="last" System="yes" Permanent="no" />
+        </Component>
+      </Directory>
+    </StandardDirectory>
+
+    <Feature Id="Main">
+      <ComponentRef Id="TwvaultExe" />
+    </Feature>
+  </Package>
+</Wix>
