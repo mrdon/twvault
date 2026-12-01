@@ -42,9 +42,10 @@ twvault --mode 1.03d --user alice   # play as another trader (default: $USER)
 Set `TW_1X_KEY` to a TradeWars 2002 v1.x registration code and the menu
 also offers registered copies of 1.01, 1.03 and 1.03d (`1.01-reg` and so
 on), each with its own universe. 0.98 predates 1.0x codes; set
-`TW_0X_KEY` to a 0.9x code for a registered 0.98. The browser version
-offers them too when `twweb` runs with the codes set; they are then
-readable by anyone who loads the page.
+`TW_0X_KEY` to a 0.9x code for a registered 0.98. For the 2.0 wide betas,
+set `TW_2X_NAME` to the BBS name a v2 code was issued for and `TW_2X_KEY`
+to the code. The browser version offers them too when `twweb` runs with
+them set; they are then readable by anyone who loads the page.
 
 The first time you play a version, it is unpacked and its own setup
 program creates the universe. You watch the program's screen while it

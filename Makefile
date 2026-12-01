@@ -24,8 +24,8 @@ test-cpu:
 vet:
 	test -z "$$(gofmt -l .)" && go vet ./...
 
-# TW_0X_KEY / TW_1X_KEY in .env (registration codes) add registered 0.98,
-# 1.01, 1.03 and 1.03d to the menu (e.g. twvault --mode 1.03d-reg).
+# Registration codes in .env (TW_0X_KEY, TW_1X_KEY, TW_2X_NAME/TW_2X_KEY)
+# add registered copies to the menu (e.g. twvault --mode 1.03d-reg).
 run: build
 	set -a; [ ! -f .env ] || . ./.env; set +a; ./bin/twvault --mode 1.03d
 
