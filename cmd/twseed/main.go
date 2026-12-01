@@ -99,7 +99,7 @@ func pickVersions(ids []string) ([]game.Version, error) {
 	var vs []game.Version
 	if len(ids) == 0 {
 		for _, v := range game.All() {
-			if v.HasSetup() {
+			if v.HasSetup() && v.Seed == "" {
 				vs = append(vs, v)
 			}
 		}
@@ -112,6 +112,9 @@ func pickVersions(ids []string) ([]game.Version, error) {
 		}
 		if !v.HasSetup() {
 			return nil, fmt.Errorf("%s has no first-run setup to seed", v.ID)
+		}
+		if v.Seed != "" {
+			return nil, fmt.Errorf("%s starts from %s's seed", v.ID, v.Seed)
 		}
 		vs = append(vs, v)
 	}

@@ -9,6 +9,8 @@
 	})();
 	const url = (p) => assets[p] || "/" + p;
 	const debug = new URLSearchParams(location.search).has("debug");
+	// A TW 1.x registration code from twweb's environment, if it has one.
+	const regKey = () => document.querySelector('meta[name="tw-reg-key"]')?.content || "";
 
 	const $ = (id) => document.getElementById(id);
 	const els = { versions: $("versions"), name: $("name"), play: $("play"), hangup: $("hangup"), reset: $("reset"), status: $("status") };
@@ -221,7 +223,7 @@
 		worker.postMessage({ type: "init", assets: {
 			"tw.wasm": url("tw.wasm"), "wasm_exec.js": url("wasm_exec.js"),
 			"memfs.js": url("memfs.js"), "fsbackend.js": url("fsbackend.js"),
-		}, debug });
+		}, debug, regKey: regKey() });
 	}
 
 	main();

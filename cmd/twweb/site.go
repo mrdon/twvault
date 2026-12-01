@@ -10,11 +10,14 @@ import (
 	"io/fs"
 	"mime"
 	"net/http"
+	"os"
 	"path"
 	"strconv"
 	"strings"
 	"sync"
 	"sync/atomic"
+
+	"github.com/mrdon/twvault/internal/game"
 )
 
 // asset is one static file, with its compressed forms.
@@ -135,6 +138,11 @@ func (c *content) url(name string) string {
 	return "/" + name
 }
 
+// regKey is a TW 1.x registration code (game.RegKeyEnv) the page passes
+// to the engine, which then offers registered 1.0x versions. The game runs in
+// the visitor's browser, so anyone can read the code from the page.
+var regKey = os.Getenv(game.RegKeyEnv)
+
 // renderIndex fills index.html's {{asset "name"}} links with hashed URLs
 // and gives the scripts the engine's URLs.
 func (c *content) renderIndex() error {
@@ -152,7 +160,7 @@ func (c *content) renderIndex() error {
 	}
 	js, _ := json.Marshal(urls)
 	var b bytes.Buffer
-	if err := t.Execute(&b, map[string]any{"Assets": string(js)}); err != nil {
+	if err := t.Execute(&b, map[string]any{"Assets": string(js), "RegKey": regKey}); err != nil {
 		return err
 	}
 	c.index = b.Bytes()

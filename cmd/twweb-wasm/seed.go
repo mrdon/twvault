@@ -58,7 +58,7 @@ func fetchSeed(id string) ([]byte, error) {
 // useSeed sets up a freshly installed game from its seed, if the site has
 // one; otherwise Prepare runs the setup programs as usual.
 func (s *session) useSeed(gs *game.Session) {
-	data, err := fetchSeed(gs.Version.ID)
+	data, err := fetchSeed(gs.Version.SeedID())
 	if err != nil {
 		if errors.Is(err, fs.ErrNotExist) {
 			log.Info("no seed; running setup", "version", gs.Version.ID)

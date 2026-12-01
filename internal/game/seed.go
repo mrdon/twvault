@@ -187,8 +187,8 @@ func (s *Session) ApplySeed(data []byte) (info SeedInfo, err error) {
 	} else if err := json.Unmarshal(b, &info); err != nil {
 		return info, fmt.Errorf("seed manifest: %w", err)
 	}
-	if info.Version != s.Version.ID {
-		return info, fmt.Errorf("seed is for %s, not %s", info.Version, s.Version.ID)
+	if info.Version != s.Version.SeedID() {
+		return info, fmt.Errorf("seed is for %s, not %s", info.Version, s.Version.SeedID())
 	}
 	for _, f := range r.File {
 		if f.Name == seedManifest {

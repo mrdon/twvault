@@ -5,3 +5,4 @@ dist/
 /tw
 /twprobe
 /twseed
+.env

@@ -149,6 +149,9 @@ type Version struct {
 	// WWIVCodes translates WWIV colour codes (Ctrl-C + digit) and form
 	// feeds in the game's output to ANSI, as the WWIV BBS did for chains.
 	WWIVCodes bool
+	// Seed, if set, is the version whose pre-made game (see MakeSeed) this
+	// one starts from, for a variant that installs and sets up the same.
+	Seed string
 	// Baud is the connect rate reported in the drop file (0 = 38400).
 	// Doors compiled with QuickBASIC 3/4 can't OPEN "COM1:" above 9600.
 	Baud int
@@ -201,6 +204,14 @@ func IDs() []string {
 	}
 	sort.Strings(ids)
 	return ids
+}
+
+// SeedID is the ID of the version whose seed this one uses.
+func (v Version) SeedID() string {
+	if v.Seed != "" {
+		return v.Seed
+	}
+	return v.ID
 }
 
 // Title is the version's display name, falling back to its ID.

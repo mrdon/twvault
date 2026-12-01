@@ -3,7 +3,7 @@
 // stays responsive however busy it is. (OPFS's synchronous file handles,
 // which a persistent storage backend will want, are also worker-only.)
 //
-// Messages in:  {type: "init", assets, debug} {type: "start", id, name, newUniverse}
+// Messages in:  {type: "init", assets, debug, regKey} {type: "start", id, name, newUniverse}
 //               {type: "input", data: Uint8Array} {type: "hangup"}
 // Messages out: {type: "ready", versions} {type: "output", data: string}
 //               {type: "status", text} {type: "exit", error} {type: "fatal", error}
@@ -35,14 +35,14 @@ self.onmessage = (e) => {
 	}
 };
 
-async function init({ assets, debug }) {
+async function init({ assets, debug, regKey }) {
 	if (started) return;
 	started = true;
 	importScripts(assets["wasm_exec.js"], assets["fsbackend.js"], assets["memfs.js"]);
 	const fs = new MemFS(new MemoryBackend());
 	await fs.load();
 	installMemFS(fs);
-	self.twConfig = { archiveBase: "/archives/", seedBase: "/seeds/", debug: !!debug };
+	self.twConfig = { archiveBase: "/archives/", seedBase: "/seeds/", debug: !!debug, regKey: regKey || "" };
 	self.twReady = () => postMessage({ type: "ready", versions: self.tw.versions() });
 	const go = new Go();
 	const { instance } = await WebAssembly.instantiateStreaming(fetch(assets["tw.wasm"]), go.importObject);

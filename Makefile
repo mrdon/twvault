@@ -24,8 +24,10 @@ test-cpu:
 vet:
 	test -z "$$(gofmt -l .)" && go vet ./...
 
+# A TW_1X_KEY in .env (a v1.x registration code) adds registered 1.01,
+# 1.03 and 1.03d to the menu (e.g. twvault --mode 1.03d-reg).
 run: build
-	./bin/twvault --mode 1.03d
+	set -a; [ ! -f .env ] || . ./.env; set +a; ./bin/twvault --mode 1.03d
 
 # Browser version: the engine as WebAssembly (cmd/twweb-wasm), embedded in
 # the static file server (cmd/twweb) with the front end in web/static.
