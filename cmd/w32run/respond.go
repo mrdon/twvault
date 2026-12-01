@@ -34,7 +34,7 @@ var ansi = regexp.MustCompile(`\x1b\[[0-9;]*[A-Za-z]`)
 
 var warpRe = regexp.MustCompile(`Warps to Sector\(s\) :\s*\(?(\d+)`)
 
-func newResponder(out *strings.Builder, name string, cmds []string) *responder {
+func newResponder(out *strings.Builder, name, password string, cmds []string) *responder {
 	r := &responder{out: out, cmds: cmds}
 	add := func(re, reply string) { r.rules = append(r.rules, rule{regexp.MustCompile(re), reply}) }
 	add(`What is your name\?\s*$`, name+"\r")
@@ -45,8 +45,8 @@ func newResponder(out *strings.Builder, name string, cmds []string) *responder {
 	add(`Use ANSI graphics\?\s*$`, "Y")
 	add(`Show today's log\? \(Y/N\) \[N\]\s*$`, "N")
 	add(`start a new character in this game\?\s+\(Type Y or N\)\s*$`, "Y")
-	add(`Repeat password to verify\.\s+Password\?\s*$`, "pw1234\r")
-	add(`Password\?\s*$`, "pw1234\r")
+	add(`Repeat password to verify\.\s+Password\?\s*$`, password+"\r")
+	add(`Password\?\s*$`, password+"\r")
 	add(`Use \(N\)ew Name or \(B\)BS Name \[B\] \?\s*$`, "B")
 	add(`What do you want to name your ship\? \(30 letters\)\s*$`, "Traceship\r")
 	add(`What do you want to name your home planet\?[^\n]*\n[^\n]*\n?$`, "Tracehome\r")

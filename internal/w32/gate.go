@@ -3,6 +3,7 @@ package w32
 import (
 	"strings"
 	"sync"
+	"time"
 )
 
 // TWGSGate.dll replacement: the game's link to TWGS, done in Go.
@@ -30,6 +31,11 @@ type Gate struct {
 	userID    uint32
 	// Keys are input chunks; each is delivered once the game is idle.
 	Keys []string
+	// KeyDelay is how long output must have been quiet before the next of
+	// Keys is typed: like a person, not faster than the game's own timers
+	// expect (TW2002 sets up some state on its first 250 ms tick).
+	KeyDelay time.Duration
+	lastOut  time.Time
 	// Respond, if set, is asked for input when the game is idle and Keys is
 	// empty; ok=false means nothing to send. Answered is called after a
 	// Respond reply has been delivered.
@@ -122,7 +128,7 @@ func gatePump(m *Machine, a []uint32) uint32 {
 			return false
 		}
 		if len(m.Gate.Keys) > 0 {
-			return true
+			return time.Since(m.Gate.lastOut) >= m.Gate.KeyDelay
 		}
 		if m.Gate.Respond != nil {
 			_, ok := m.Gate.Respond()
@@ -197,6 +203,7 @@ func registerGate(m *Machine) {
 	}
 	m.def(d, "GS_sendString", 1, func(m *Machine, a []uint32) uint32 {
 		s := m.CPU.CString(a[0])
+		m.Gate.lastOut = time.Now()
 		m.Gate.Out.WriteString(s)
 		if m.Gate.OnOutput != nil {
 			m.Gate.OnOutput(s)

@@ -71,7 +71,8 @@ func (s *Session) othersOn() bool { return s.nodes != nil && !s.nodes.alone }
 // Run starts the game for the caller and blocks until it exits.
 func (s *Session) Run() error {
 	if s.Version.Win32 {
-		return s.runWin32(s.Version.Exe, false, nil)
+		code, err := s.runWin32(s.Version.Exe, win32Player, nil)
+		return exitErr(s.Version.Exe, code, err)
 	}
 	if s.Caller.Node < 1 {
 		s.Caller.Node = 1

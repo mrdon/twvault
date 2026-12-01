@@ -27,6 +27,7 @@ func main() {
 	traceFrom := flag.String("trace-from", "", "start the trace when this address (hex) first executes, instead of at the first input")
 	watch := flag.String("watch", "", "log writes to ADDR[:LEN] (hex)")
 	dump := flag.String("dump", "", "at the end, write memory ADDR:LEN (hex) as dwords to FILE (ADDR:LEN=FILE)")
+	password := flag.String("password", "pw1234", "with -login: the player's password")
 	think := flag.Duration("think", 300*time.Millisecond, "with -login: quiet time before each answer")
 	login := flag.String("login", "", "answer the TW2002 login prompts as this player (keys then run at each command prompt)")
 	play := flag.Bool("play", false, "play interactively in this terminal (Ctrl-] hangs up)")
@@ -55,7 +56,7 @@ func main() {
 	if *login == "" {
 		m.Gate.Keys = cmds
 	} else {
-		r := newResponder(&m.Gate.Out, *login, cmds)
+		r := newResponder(&m.Gate.Out, *login, *password, cmds)
 		r.hangup = m.Gate.HangUp
 		r.think = *think
 		m.Gate.Respond = r.respond

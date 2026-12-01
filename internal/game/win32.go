@@ -59,74 +59,104 @@ func win32CmdLine(exe string, sysop bool, user string) string {
 	return cmd + "IP=00000000 "
 }
 
-// runWin32 runs exe in the game directory on the Windows machine. With
-// sysop unset it is the player's session: s.Out and s.In are connected
-// through the gate, and closing s.In hangs up. A sysop job gets keys, each
-// typed once the program is idle, and its output goes to s.Screen.
-func (s *Session) runWin32(exe string, sysop bool, keys []string) error {
+// win32Mode is how a Windows program is attached.
+type win32Mode int
+
+const (
+	// win32Player is the player's session: s.Out and s.In through the
+	// gate; closing s.In hangs up.
+	win32Player win32Mode = iota
+	// win32Job is a sysop program nobody watches (setup, maintenance):
+	// scripted keys, each typed once it is idle; output to s.Screen.
+	win32Job
+	// win32Tool is a sysop program the sysop drives (a tool): s.In and
+	// s.Out like a player, output made displayable (CP437 to UTF-8).
+	win32Tool
+)
+
+// runWin32 runs exe in the game directory on the Windows machine and
+// returns its exit code.
+func (s *Session) runWin32(exe string, mode win32Mode, keys []string) (int, error) {
 	path, err := findFold(s.GameDir, exe)
 	if err != nil {
-		return err
+		return -1, err
 	}
 	if err := os.MkdirAll(filepath.Join(s.GameDir, twgsDataDir), 0o755); err != nil {
-		return err
+		return -1, err
 	}
 	m := w32.NewMachine(nil)
 	m.Root = s.GameDir
+	// TWGS starts its editors and maintenance as SYSOP; the game always
+	// gets a player (even when a job types its keys).
+	sysop := !strings.EqualFold(exe, s.Version.Exe)
 	m.CmdLine = win32CmdLine(exe, sysop, s.Caller.Name)
-	if sysop {
+	switch mode {
+	case win32Job:
 		// Nobody is at the keyboard: give up on a program that waits
 		// for keys nobody will type (about unattendedInputTimeout).
 		m.MaxIdle = int(unattendedInputTimeout / (50 * time.Millisecond))
 		m.Gate.Keys = keys
+		m.Gate.KeyDelay = 300 * time.Millisecond
 		if s.Screen != nil {
 			f := term.NewFilter()
 			m.Gate.OnOutput = func(t string) { s.Screen.Write(f.Write([]byte(t))) }
 		}
-	} else {
+	default:
 		m.MaxIdle = 1 << 30 // waiting for the player is normal
 		out := s.Out
 		if out == nil {
 			out = io.Discard
 		}
-		m.Gate.OnOutput = func(t string) { io.WriteString(out, t) }
+		if mode == win32Tool {
+			f := term.NewFilter()
+			m.Gate.OnOutput = func(t string) { out.Write(f.Write([]byte(t))) }
+		} else {
+			m.Gate.OnOutput = func(t string) { io.WriteString(out, t) }
+		}
 		if s.In != nil {
 			done := make(chan struct{})
 			defer close(done)
-			go func() {
-				for {
-					select {
-					case <-done:
-						return
-					case <-s.In.Notify():
-					}
-					if b := s.In.TakeBytes(); len(b) > 0 {
-						m.Gate.Type(b)
-					}
-					if s.In.Closed() {
-						// Carrier dropped: the gate tells the game, which
-						// saves, logs the player out and exits.
-						m.Gate.HangUp()
-						return
-					}
-				}
-			}()
+			go s.feedWin32(m, done)
 		}
 	}
-	log.Info("running win32 program", "exe", exe, "sysop", sysop)
+	log.Info("running win32 program", "exe", exe, "mode", mode)
 	err = m.Start(path, 0)
 	m.FlushViews()
 	var stop *w32.Stop
 	if errors.As(err, &stop) && stop.Exited {
-		if stop.Code != 0 {
-			return &ExitError{Exe: exe, Code: byte(stop.Code)}
-		}
-		return nil
+		return int(stop.Code), nil
 	}
 	if err != nil {
-		return fmt.Errorf("%s: %w", exe, err)
+		return -1, fmt.Errorf("%s: %w", exe, err)
 	}
-	return nil
+	return 0, nil
+}
+
+// feedWin32 passes s.In's keys to the gate until done; closing s.In hangs
+// up: the gate tells the program, which saves, logs out and exits.
+func (s *Session) feedWin32(m *w32.Machine, done <-chan struct{}) {
+	for {
+		select {
+		case <-done:
+			return
+		case <-s.In.Notify():
+		}
+		if b := s.In.TakeBytes(); len(b) > 0 {
+			m.Gate.Type(b)
+		}
+		if s.In.Closed() {
+			m.Gate.HangUp()
+			return
+		}
+	}
+}
+
+// exitErr turns a non-zero exit code into an ExitError.
+func exitErr(exe string, code int, err error) error {
+	if err == nil && code != 0 {
+		return &ExitError{Exe: exe, Code: byte(code)}
+	}
+	return err
 }
 
 // localWin32 runs a sysop Step on the Windows machine.
@@ -135,7 +165,8 @@ func (s *Session) localWin32(st Step) error {
 	for _, k := range st.Keys {
 		keys = append(keys, string(k))
 	}
-	return s.runWin32(st.Exe, true, keys)
+	code, err := s.runWin32(st.Exe, win32Job, keys)
+	return exitErr(st.Exe, code, err)
 }
 
 // findFold finds name in dir ignoring case, as Windows would.

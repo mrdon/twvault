@@ -80,6 +80,13 @@ func isStep(t Tool, steps []Step) bool {
 // loaded, e.g. so the caller can Stop or Repaint it. It returns the tool's
 // exit code.
 func (s *Session) RunTool(t Tool, started func(*dos.Machine)) (int, error) {
+	if s.Version.Win32 {
+		code, err := s.runWin32(t.Exe, win32Tool, nil)
+		if err == nil && code == 0 {
+			s.toolDone(t)
+		}
+		return code, err
+	}
 	m := dos.New(s.GameDir, dos.Console{Out: s.Out, In: s.In})
 	m.AttachLocalScreen(s.Out)
 	if s.Version.CPU386 {

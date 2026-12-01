@@ -57,6 +57,47 @@ func TestTWGS334Boots(t *testing.T) {
 	}
 }
 
+// TestTWGS334TEDIT edits a player with TEDIT on the Windows machine and
+// reads the change back with a second TEDIT run.
+func TestTWGS334TEDIT(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs BIGBANG, the game and TEDIT in the Windows emulator")
+	}
+	v, err := Lookup("3.34b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirs := Dirs{Data: t.TempDir()}
+	if err := dirs.Install(v, func(string) {}); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	s := &Session{Version: v, GameDir: dirs.GameDir(v), Caller: Caller{Name: "Test Player"}}
+	if err := s.Prepare(func(string) {}); err != nil {
+		t.Fatalf("prepare: %v", err)
+	}
+	// A new universe has no players: make one with the game itself
+	// (title, menu T, the hidden Enter, no log, a new character, quit).
+	keys := []string{" ", "T", "\r", "N", " ", "Y", "pw1234\r", "pw1234\r", "B",
+		"Testship\r", "Y", "Testhome\r", "Q", "Q", "Y"}
+	if code, err := s.runWin32("TW2002.EXE", win32Job, keys); err != nil || code != 0 {
+		t.Fatalf("making a player: code %d, %v", code, err)
+	}
+	edit := []string{"U", "1\r", "H", "4242\r", "X", "Q"}
+	if code, err := s.runWin32("TEDIT.EXE", win32Job, edit); err != nil || code != 0 {
+		t.Fatalf("TEDIT edit: code %d, %v", code, err)
+	}
+	screen := &watchWriter{want: "4,242", seen: make(chan struct{})}
+	s.Screen = screen
+	if code, err := s.runWin32("TEDIT.EXE", win32Job, []string{"U", "1\r", "X", "Q"}); err != nil || code != 0 {
+		t.Fatalf("TEDIT view: code %d, %v", code, err)
+	}
+	select {
+	case <-screen.seen:
+	default:
+		t.Fatalf("TEDIT did not show the edited credits:\n%s", screen.text())
+	}
+}
+
 // watchWriter collects output and closes seen once want appears.
 type watchWriter struct {
 	mu   sync.Mutex

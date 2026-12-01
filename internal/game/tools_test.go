@@ -182,7 +182,9 @@ func TestPrepareSkippedWhenOthersOn(t *testing.T) {
 // Only versions that lock their data files may take players together.
 func TestMultinodeVersions(t *testing.T) {
 	for _, v := range All() {
-		want := strings.HasPrefix(v.ID, "3.")
+		// TWGS-era v3.34b (Win32) is single-player until the Windows
+		// machine shares locks, mappings and the gate across processes.
+		want := strings.HasPrefix(v.ID, "3.") && !v.Win32
 		if v.Multinode != want {
 			t.Errorf("%s: Multinode = %v, want %v", v.ID, v.Multinode, want)
 		}

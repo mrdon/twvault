@@ -34,5 +34,10 @@ func init() {
 		Setup:      []Step{{Exe: "BIGBANG.EXE", Keys: "Z\r", WhenIdle: true}},
 		SetupCheck: twgsDataDir + "/twsect.dat",
 		Daily:      []Step{{Exe: "EXTERN.EXE"}},
+		Tools: []Tool{
+			{Key: "edit", Name: "TEDIT game editor", Exe: "TEDIT.EXE", Interactive: true},
+			{Key: "maint", Name: "EXTERN daily maintenance", Exe: "EXTERN.EXE"},
+			{Key: "reset", Name: "BIGBANG new universe", Exe: "BIGBANG.EXE", Interactive: true, Destructive: true},
+		},
 	}
 }
