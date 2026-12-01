@@ -37,7 +37,8 @@ func init() {
 		SetupCheck: twgsDataDir + "/twsect.dat",
 		Daily:      []Step{{Exe: "EXTERN.EXE"}},
 		Tools: []Tool{
-			{Key: "edit", Name: "TEDIT game editor", Exe: "TEDIT.EXE", Interactive: true},
+			// Named as TWGS installs them (tedit.exe is lower case).
+			{Key: "edit", Name: "TEDIT game editor", Exe: "tedit.exe", Interactive: true},
 			{Key: "maint", Name: "EXTERN daily maintenance", Exe: "EXTERN.EXE"},
 			{Key: "reset", Name: "BIGBANG new universe", Exe: "BIGBANG.EXE", Interactive: true, Destructive: true},
 		},
