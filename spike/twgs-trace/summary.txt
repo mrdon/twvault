@@ -1,0 +1,21 @@
+processes: 0128=tw2002.exe, 014c=tw2002.exe, 0170=tedit.exe, 018c=extern.exe, 01a8=bigbang.exe
+
+distinct functions called from game code, by DLL (non-game DLLs only):
+  advapi32        1
+  comctl32        3
+  gdi32          12
+  iphlpapi        3
+  kernel32       80
+  ntdll           4
+  oleaut32        1
+  user32         50
+  version         3
+  ws2_32          5
+  TOTAL         162
+  vcl40           0  (calls into the Delphi library; real code, loaded not reimplemented)
+
+calls per program per DLL:
+  bigbang.exe: {'user32': 95472, 'kernel32': 54951, 'ntdll': 55, 'gdi32': 25, 'comctl32': 25, 'advapi32': 6, 'version': 3, 'oleaut32': 2}
+  extern.exe: {'kernel32': 31770, 'user32': 10882, 'ntdll': 53, 'gdi32': 25, 'comctl32': 25, 'advapi32': 6, 'version': 3, 'oleaut32': 2}
+  tedit.exe: {'user32': 21425, 'kernel32': 4293, 'ntdll': 53, 'gdi32': 25, 'comctl32': 25, 'advapi32': 6, 'version': 3, 'oleaut32': 2}
+  tw2002.exe: {'user32': 58012, 'kernel32': 17196, 'ntdll': 108, 'gdi32': 50, 'comctl32': 50, 'iphlpapi': 22, 'advapi32': 12, 'ws2_32': 11, 'version': 6, 'oleaut32': 4}
