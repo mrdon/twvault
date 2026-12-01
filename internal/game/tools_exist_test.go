@@ -2,7 +2,7 @@ package game
 
 import (
 	"os"
-	"path/filepath"
+	"strings"
 	"testing"
 )
 
@@ -29,7 +29,7 @@ func TestToolProgramsInstalled(t *testing.T) {
 					t.Errorf("duplicate tool key %q", tl.Key)
 				}
 				keys[tl.Key] = true
-				if _, err := os.Stat(filepath.Join(dirs.GameDir(v), tl.Exe)); err != nil && v.ID != "uu-2.04" {
+				if err := existsFold(dirs.GameDir(v), tl.Exe); err != nil && v.ID != "uu-2.04" {
 					t.Errorf("tool %s: %v", tl.Key, err)
 				} else if err != nil {
 					t.Logf("tool %s: %s comes from setup", tl.Key, tl.Exe)
@@ -46,4 +46,19 @@ func TestEveryVersionCredited(t *testing.T) {
 			t.Errorf("%s: year %d, author %q", v.ID, v.Year, v.Author)
 		}
 	}
+}
+
+// existsFold reports whether dir holds name in any letter case, as the
+// emulators' C: drive finds it (some installs keep lower-case names).
+func existsFold(dir, name string) error {
+	ents, err := os.ReadDir(dir)
+	if err != nil {
+		return err
+	}
+	for _, e := range ents {
+		if strings.EqualFold(e.Name(), name) {
+			return nil
+		}
+	}
+	return &os.PathError{Op: "find", Path: dir + "/" + name, Err: os.ErrNotExist}
 }
