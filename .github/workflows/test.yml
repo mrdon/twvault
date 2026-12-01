@@ -58,13 +58,35 @@ jobs:
           version: "~> v2"
           args: build --snapshot --clean --single-target
 
+  # File locking differs per platform (it decides whether TradeWars 2002
+  # v3 takes players together), so its tests also run on each release OS.
+  platforms:
+    name: Test on ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest]
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: go test -short ./internal/dos ./internal/game
+
   # Deploys main to Dokku once the tests pass. The SSH key lives in the
   # "production" environment, which only main may use, so a workflow on a
   # PR branch can't read it. Dokku's /health startup check (app.json) keeps
   # the old container serving if the new one fails to boot.
   deploy:
     name: Deploy
-    needs: test
+    needs: [test, platforms]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production

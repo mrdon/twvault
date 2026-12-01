@@ -1,4 +1,4 @@
-//go:build unix
+//go:build unix || windows
 
 package game
 
@@ -9,8 +9,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
-
-	"golang.org/x/sys/unix"
 )
 
 const lockFile = ".tw-lock"
@@ -25,14 +23,14 @@ func lockGame(dir, who string) (release func(), err error) {
 	if err != nil {
 		return nil, err
 	}
-	if err := unix.Flock(int(f.Fd()), unix.LOCK_EX|unix.LOCK_NB); err != nil {
+	if err := tryLock(f, true); err != nil {
 		f.Close()
 		return nil, lockHeld(dir, err)
 	}
 	setHolder(f, who)
 	return func() {
 		f.Truncate(0)
-		unix.Flock(int(f.Fd()), unix.LOCK_UN)
+		unlock(f)
 		f.Close()
 	}, nil
 }
@@ -62,11 +60,10 @@ func lockNode(dir, who string, node int) (*nodeLock, int, error) {
 		return nil, 0, err
 	}
 	l := &nodeLock{game: f}
-	fd := int(f.Fd())
-	if unix.Flock(fd, unix.LOCK_EX|unix.LOCK_NB) == nil {
+	if tryLock(f, true) == nil {
 		l.alone = true
 		setHolder(f, who+"\tis getting this game ready to play; try again in a minute")
-	} else if err := unix.Flock(fd, unix.LOCK_SH|unix.LOCK_NB); err != nil {
+	} else if err := tryLock(f, false); err != nil {
 		f.Close()
 		return nil, 0, lockHeld(dir, err)
 	}
@@ -80,7 +77,7 @@ func lockNode(dir, who string, node int) (*nodeLock, int, error) {
 			l.release()
 			return nil, 0, err
 		}
-		if unix.Flock(int(nf.Fd()), unix.LOCK_EX|unix.LOCK_NB) != nil {
+		if tryLock(nf, true) != nil {
 			nf.Close()
 			continue
 		}
@@ -101,7 +98,7 @@ func (l *nodeLock) share() error {
 		return nil
 	}
 	l.game.Truncate(0)
-	if err := unix.Flock(int(l.game.Fd()), unix.LOCK_SH); err != nil {
+	if err := share(l.game); err != nil {
 		return err
 	}
 	l.alone = false
@@ -111,13 +108,13 @@ func (l *nodeLock) share() error {
 func (l *nodeLock) release() {
 	if l.node != nil {
 		l.node.Truncate(0)
-		unix.Flock(int(l.node.Fd()), unix.LOCK_UN)
+		unlock(l.node)
 		l.node.Close()
 	}
 	if l.alone {
 		l.game.Truncate(0)
 	}
-	unix.Flock(int(l.game.Fd()), unix.LOCK_UN)
+	unlock(l.game)
 	l.game.Close()
 }
 
@@ -133,7 +130,7 @@ func setHolder(f *os.File, who string) {
 // lockHeld explains a failed lock: who holds the game exclusively, or,
 // when no one does, which players share it.
 func lockHeld(dir string, err error) error {
-	if !errors.Is(err, unix.EWOULDBLOCK) {
+	if !errors.Is(err, errHeld) {
 		return err
 	}
 	holder, _ := os.ReadFile(filepath.Join(dir, lockFile))
@@ -161,7 +158,8 @@ func nodePlayers(dir string) []string {
 		if err != nil {
 			continue
 		}
-		if unix.Flock(int(f.Fd()), unix.LOCK_SH|unix.LOCK_NB) == nil {
+		if tryLock(f, false) == nil {
+			unlock(f)
 			f.Close() // nobody holds it
 			continue
 		}

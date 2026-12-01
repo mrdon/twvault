@@ -1,4 +1,4 @@
-//go:build !linux
+//go:build !linux && !windows
 
 package dos
 
@@ -93,3 +93,7 @@ func (l *memLocker) Release(f *os.File) {
 // seen by other processes using the same files. Here they are not: the
 // locks only coordinate machines within one process.
 const LocksSpanProcesses = false
+
+// lockViolation is always false: these locks are advisory, so reads and
+// writes are never refused.
+func lockViolation(error) bool { return false }

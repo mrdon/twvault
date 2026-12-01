@@ -69,3 +69,7 @@ func (ofdLocker) Release(*os.File) {}
 // seen by other processes using the same files, so separate twvault
 // processes can safely play one multi-node game together.
 const LocksSpanProcesses = true
+
+// lockViolation is always false: OFD locks are advisory, so reads and
+// writes are never refused.
+func lockViolation(error) bool { return false }

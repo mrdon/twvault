@@ -44,7 +44,12 @@ func (m *Machine) read() {
 	default:
 		buf := make([]byte, n)
 		got, err := io.ReadFull(o.f, buf)
-		if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) {
+		if lockViolation(err) && got == 0 {
+			log.Debug("read of a locked range", "file", o.name)
+			m.dosError(0x21)
+			return
+		}
+		if err != nil && !errors.Is(err, io.EOF) && !errors.Is(err, io.ErrUnexpectedEOF) && !lockViolation(err) {
 			log.Warn("read failed", "file", o.name, "err", err)
 			m.dosError(5)
 			return
@@ -89,10 +94,18 @@ func (m *Machine) write() {
 		got, err := o.f.Write(m.readBytes(c.S[cpu.DS], c.R[cpu.DX], int(n)))
 		o.written = true
 		if err != nil {
-			log.Warn("write failed", "file", o.name, "err", err)
-			if got == 0 {
-				m.dosError(5)
-				return
+			if lockViolation(err) {
+				log.Debug("write to a locked range", "file", o.name)
+				if got == 0 {
+					m.dosError(0x21)
+					return
+				}
+			} else {
+				log.Warn("write failed", "file", o.name, "err", err)
+				if got == 0 {
+					m.dosError(5)
+					return
+				}
 			}
 		}
 		n = uint16(got)

@@ -92,8 +92,8 @@ func TestLockHelperProcess(t *testing.T) {
 }
 
 func TestLockCrossProcess(t *testing.T) {
-	if runtime.GOOS != "linux" {
-		t.Skip("cross-process locks need OFD locks")
+	if !LocksSpanProcesses {
+		t.Skip("locks don't span processes here")
 	}
 	dir := t.TempDir()
 	if err := os.WriteFile(filepath.Join(dir, "REC.DAT"), make([]byte, 100), 0o644); err != nil {
@@ -123,6 +123,37 @@ func TestLockCrossProcess(t *testing.T) {
 	putStr(m, 0, "REC.DAT")
 	m.CPU.R[cpu.DX] = 0
 	wantErr(t, m, 0x3D10, 0x20) // deny-all sharing across processes
+}
+
+// TestReadLockedRange checks reads of a range another handle has
+// locked: refused with a lock violation where locks are mandatory, as
+// under DOS SHARE (Windows), and allowed where they are advisory.
+func TestReadLockedRange(t *testing.T) {
+	if underWine() {
+		t.Skip("Wine doesn't enforce locks on reads")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "REC.DAT"), make([]byte, 100), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	m1 := newShareMachine(t, dir)
+	m2 := newShareMachine(t, dir)
+	h1 := open(t, m1, "REC.DAT", 0x42)
+	h2 := open(t, m2, "REC.DAT", 0x42)
+	if _, cf := lockH(t, m1, h1, 0, 0, 10); cf {
+		t.Fatal("lock failed")
+	}
+	c := m2.CPU
+	c.R[cpu.BX], c.R[cpu.CX] = h2, 10
+	c.S[cpu.DS], c.R[cpu.DX] = testSeg, 0x200
+	r, cf := call(t, m2, 0x3F00)
+	if runtime.GOOS == "windows" {
+		if !cf || r != 0x21 {
+			t.Fatalf("read: AX=%X CF=%v, want lock violation", r, cf)
+		}
+	} else if cf || r != 10 {
+		t.Fatalf("read: AX=%X CF=%v, want 10 bytes", r, cf)
+	}
 }
 
 // newShareMachine is a test machine with SHARE semantics (multinode).
