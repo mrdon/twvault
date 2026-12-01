@@ -99,6 +99,9 @@ const unattendedInputTimeout = time.Minute
 
 // local runs a sysop program with no player attached.
 func (s *Session) local(st Step) error {
+	if s.Version.Win32 {
+		return s.localWin32(st)
+	}
 	log.Info("running sysop program", "exe", st.Exe, "tail", st.Tail)
 	saved := *s
 	defer func() { *s = saved }()

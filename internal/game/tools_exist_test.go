@@ -41,7 +41,8 @@ func TestToolProgramsInstalled(t *testing.T) {
 
 func TestEveryVersionCredited(t *testing.T) {
 	for _, v := range All() {
-		if v.Year < 1986 || v.Year > 1999 || v.Author == "" {
+		// The latest is TWGS-era TradeWars 2002 (TWGS 2.20b, 2012).
+		if v.Year < 1986 || v.Year > 2012 || v.Author == "" {
 			t.Errorf("%s: year %d, author %q", v.ID, v.Year, v.Author)
 		}
 	}

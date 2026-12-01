@@ -1,0 +1,38 @@
+package game
+
+// TradeWars 2002 v3.34b (John Pritchett / EIS), the game inside the
+// TradeWars Game Server 2.20b (TWGS, March 2012). From v3.10 (TWGS's first
+// release, 1998) TradeWars 2002 is a set of 32-bit Windows (Delphi 4)
+// programs that only TWGS can start, so it runs on the Windows machine
+// (Win32) rather than DOS; see win32.go.
+//
+// The files are as TWGS 2.20b installs them into its Game directory, plus
+// Vcl40.bpl (Borland's runtime package, installed beside TWGS). The
+// installer (TWGS220B.EXE, an InstallShield Express setup inside a 7-Zip
+// self-extractor) can't be unpacked in Go, so they are kept as loose files;
+// see archives/README.md.
+//
+// As under TWGS, BIGBANG creates the universe in game slot A (GAMEA) and
+// EXTERN is the daily maintenance. TWGSGate.dll, TWShell.exe and the alien
+// manager NONPSERV.EXE are installed but not used.
+func init() {
+	const dir = "twgs220b"
+	versions["3.34b"] = Version{
+		ID:     "3.34b",
+		Name:   "TradeWars 2002 v3.34b",
+		Year:   2012,
+		Author: "John Pritchett / Epic Interactive Strategy",
+		Archives: []Archive{
+			{File: dir, Files: []string{"*.*"}},
+			{File: dir + "/ANSI", Dir: "ANSI", Files: []string{"*"}},
+			{File: dir + "/Gold", Dir: "Gold", Files: []string{"*"}},
+		},
+		Exe:   "TW2002.EXE",
+		Win32: true,
+		// BIGBANG's setup editor: Z begins universe creation, then it
+		// waits for Enter.
+		Setup:      []Step{{Exe: "BIGBANG.EXE", Keys: "Z\r", WhenIdle: true}},
+		SetupCheck: twgsDataDir + "/twsect.dat",
+		Daily:      []Step{{Exe: "EXTERN.EXE"}},
+	}
+}

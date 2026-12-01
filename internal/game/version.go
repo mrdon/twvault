@@ -124,6 +124,10 @@ type Version struct {
 	// DailyWhen, if set, gates Daily: maintenance is skipped (and retried
 	// next session) while it returns false.
 	DailyWhen func(gameDir string) bool
+	// Win32 runs the version's programs on the 32-bit Windows machine
+	// (internal/w32) instead of DOS: the TWGS-era TradeWars 2002, whose
+	// programs talk to the player through TWGS's gate (see win32.go).
+	Win32 bool
 	// Multinode reports whether several players may run at once.
 	Multinode bool
 	// DropInGameDir writes the drop file to the game directory (C:\, the

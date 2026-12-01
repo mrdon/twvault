@@ -74,6 +74,10 @@ your terminal theme won't change them.
 - **TradeWars 2002** (Gary Martin / Martech Software, 1990–98): 0.98, 1.01,
   1.03, 1.03d, 2.0 wide betas 1–8 and A (+ A patch 1), 3.01, 3.02, 3.04,
   3.05, 3.08, 3.09
+- **TradeWars 2002 v3.34b** (John Pritchett / EIS, 2012): the 32-bit Windows
+  game from the TradeWars Game Server (TWGS) 2.20b, run without Windows or
+  TWGS on twvault's own Windows emulator. Set `TWVAULT_SITE` to your TWGS
+  registration name to have the game show it.
 - **TradeWars 2001** (Gary Martin, 1988): 1.2
 - **TradeWars 2** (Chris Sherrick & John Morris, 1988–93): 6.10, 10.0,
   10.20, 11.14, 11.20
@@ -109,6 +113,9 @@ To host it yourself, `make web-serve` serves the same site locally
   beta A, Ultimate Universe), and Star Trader 1000 may lose unsaved stats
   on hang-up.
 - Unregistered shareware runs with its unregistered limits.
+- TradeWars 2002 v3.34b runs one player at a time, its sysop tools
+  (TEDIT, the alien manager) aren't available yet, and it hasn't been
+  tried in the browser version.
 
 ## Building from source
 

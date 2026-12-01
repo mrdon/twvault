@@ -30,6 +30,7 @@ the Yankee Trader ones from
 | `tw2002/2002V305.ZIP` | TradeWars 2002 v3.05 | Nov 1997; same source |
 | `tw2002/2002V308.ZIP` | TradeWars 2002 v3.08 | Apr 1998; real-mode build (needs a 386 and 387) |
 | `tw2002/2002V309.ZIP` | TradeWars 2002 v3.09 | Nov 1998; real-mode build |
+| `twgs220b/` | TradeWars 2002 v3.34b | The game as the TradeWars Game Server 2.20b (EIS, March 2012) installs it into its `Game` directory, plus `Vcl40.bpl` from the TWGS directory (`Images/`, TWGS's GUI art, left out). Loose files because the installer, `TWGS220B.EXE` (sha256 `4a26a37892202dc93f55bc348f02d53bd0fa82a2f59f618db3d2cd6eb329baa5`, a 7-Zip self-extractor around an InstallShield Express setup), can't be unpacked in Go; installed under Wine |
 | `tw2001/TW2001.ZIP` | TradeWars 2001 v1.2 | Gary Martin, 1988; WWIV chain. From the GameWare Collection CD (CMS Software, 1993) |
 | `tw2-sherrick/TW2V601A.ZIP` | TradeWars 2 v6.10 | Chris Sherrick & John Morris, 1988; compiled QuickBASIC. From the Phoenix shareware CD |
 | `tw2-sherrick/TW2_100.ZIP` | TradeWars 2 v10.0 | Sherrick & Morris, 1989; first C release. From the Phoenix shareware CD |

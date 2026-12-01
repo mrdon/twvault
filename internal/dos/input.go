@@ -63,6 +63,27 @@ func (in *Input) Closed() bool {
 	return in.closed
 }
 
+// Notify returns a channel that is signalled after keys are queued or the
+// input is closed, for consumers outside a DOS Machine.
+func (in *Input) Notify() <-chan struct{} { return in.notify }
+
+// TakeBytes removes and returns every queued keystroke as plain bytes
+// (BIOS keys without an ASCII code are dropped), for consumers that take
+// a byte stream, like a telnet connection would deliver.
+func (in *Input) TakeBytes() []byte {
+	in.mu.Lock()
+	defer in.mu.Unlock()
+	var out []byte
+	for _, e := range in.buf {
+		if e&entryScan != 0 || (e&entryKey != 0 && byte(e) == 0) {
+			continue
+		}
+		out = append(out, byte(e))
+	}
+	in.buf = nil
+	return out
+}
+
 func (in *Input) signal() {
 	select {
 	case in.notify <- struct{}{}:
