@@ -38,8 +38,7 @@ func (o *openFile) release() {
 	if o.refs > 0 || o.f == nil {
 		return
 	}
-	locker.Release(o.f)
-	if err := o.f.Close(); err != nil {
+	if err := locker.Close(o.f); err != nil {
 		log.Warn("close failed", "file", o.name, "err", err)
 	}
 	o.f = nil

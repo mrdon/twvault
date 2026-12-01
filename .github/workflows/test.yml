@@ -39,6 +39,10 @@ jobs:
       - name: Test
         run: go test -timeout 30m ./...
 
+      # The POSIX record locks macOS uses work the same on Linux.
+      - name: Test the macOS locks
+        run: go test -short -tags twposixlocks ./internal/dos ./internal/game
+
       - name: Build the browser version
         run: |
           GOOS=js GOARCH=wasm go vet ./cmd/twweb-wasm ./archives
@@ -65,7 +69,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest]
+        os: [windows-latest, macos-latest]
     runs-on: ${{ matrix.os }}
 
     steps:

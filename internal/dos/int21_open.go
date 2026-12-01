@@ -126,13 +126,13 @@ func (m *Machine) doOpen(name string, mode byte, ifExists, ifMissing int, attr u
 	}
 	if m.Share {
 		if code := acquireShare(f, access, share); code != 0 {
-			f.Close()
+			locker.Close(f)
 			return 0, 0, code
 		}
 	}
 	if res == resReplaced {
 		if err := f.Truncate(0); err != nil {
-			f.Close()
+			locker.Close(f)
 			return 0, 0, hostErr(err)
 		}
 	}

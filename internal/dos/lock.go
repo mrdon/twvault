@@ -25,8 +25,13 @@ type fileLocker interface {
 	// Conflicts reports whether an exclusive lock on [off, off+n) by f
 	// would conflict with a lock held through another open file.
 	Conflicts(f *os.File, off, n int64) (bool, error)
-	// Release drops every lock held by f; call it before closing f.
+	// Release drops every lock held by f.
 	Release(f *os.File)
+	// Close releases f's locks and closes it. Host files that may hold
+	// locks are closed only through here: where locks belong to the
+	// process (posixLocker), closing any descriptor of a file drops them
+	// all, so the close may have to wait.
+	Close(f *os.File) error
 }
 
 // locker is the platform's fileLocker.

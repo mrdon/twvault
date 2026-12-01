@@ -107,6 +107,11 @@ func (l *winLocker) Release(f *os.File) {
 	delete(l.locks, f)
 }
 
+func (l *winLocker) Close(f *os.File) error {
+	l.Release(f)
+	return f.Close()
+}
+
 // lockViolation reports whether err is a read, write or lock refused
 // because another handle has the range locked.
 func lockViolation(err error) bool {

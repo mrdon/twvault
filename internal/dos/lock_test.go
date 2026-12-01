@@ -2,10 +2,13 @@ package dos
 
 import (
 	"bufio"
+	"fmt"
 	"os"
 	"os/exec"
 	"path/filepath"
 	"runtime"
+	"strconv"
+	"strings"
 	"testing"
 
 	"github.com/mrdon/twvault/internal/cpu"
@@ -123,6 +126,132 @@ func TestLockCrossProcess(t *testing.T) {
 	putStr(m, 0, "REC.DAT")
 	m.CPU.R[cpu.DX] = 0
 	wantErr(t, m, 0x3D10, 0x20) // deny-all sharing across processes
+}
+
+// TestLockProbeProcess is run as a child process by
+// TestLockSurvivesOtherHandleClose: it reports whether bytes 15-16 of
+// REC.DAT are locked.
+func TestLockProbeProcess(t *testing.T) {
+	dir := os.Getenv("TW_LOCK_PROBE_DIR")
+	if dir == "" {
+		t.Skip("helper process only")
+	}
+	m := newShareMachine(t, dir)
+	h := open(t, m, "REC.DAT", 0x42)
+	if _, cf := lockH(t, m, h, 0, 15, 1); cf {
+		os.Stdout.WriteString("locked\n")
+	} else {
+		os.Stdout.WriteString("free\n")
+	}
+}
+
+// TestLockSurvivesOtherHandleClose checks that closing one handle of a
+// file leaves the locks held through another handle in force for other
+// processes. POSIX locks (macOS) would drop them all on the close.
+func TestLockSurvivesOtherHandleClose(t *testing.T) {
+	if !LocksSpanProcesses {
+		t.Skip("locks don't span processes here")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "REC.DAT"), make([]byte, 100), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	probe := func() string {
+		t.Helper()
+		cmd := exec.Command(os.Args[0], "-test.run=^TestLockProbeProcess$")
+		cmd.Env = append(os.Environ(), "TW_LOCK_PROBE_DIR="+dir)
+		out, err := cmd.Output()
+		if err != nil {
+			t.Fatalf("probe: %v", err)
+		}
+		lines := strings.Fields(string(out))
+		if len(lines) == 0 {
+			t.Fatal("probe said nothing")
+		}
+		return lines[0]
+	}
+	m := newShareMachine(t, dir)
+	h1 := open(t, m, "REC.DAT", 0x42)
+	if _, cf := lockH(t, m, h1, 0, 10, 10); cf {
+		t.Fatal("lock failed")
+	}
+	closeH(t, m, open(t, m, "REC.DAT", 0x42))
+	if got := probe(); got != "locked" {
+		t.Fatalf("after closing another handle the record is %s", got)
+	}
+	closeH(t, m, h1)
+	if got := probe(); got != "free" {
+		t.Fatalf("after closing the locking handle the record is %s", got)
+	}
+}
+
+// TestCounterHelperProcess is run as a child process by
+// TestLockedCounterAcrossProcesses: it adds 1 to the counter in COUNT.DAT
+// counterRounds times, each under a record lock. While it holds the lock
+// it also opens and closes another handle of the file, which must not
+// let the lock go (see posixLocker).
+func TestCounterHelperProcess(t *testing.T) {
+	dir := os.Getenv("TW_COUNTER_DIR")
+	if dir == "" {
+		t.Skip("helper process only")
+	}
+	m := newShareMachine(t, dir)
+	h := open(t, m, "COUNT.DAT", 0x42)
+	for range counterRounds {
+		for {
+			if _, cf := lockH(t, m, h, 0, 0, 8); !cf {
+				break
+			}
+		}
+		closeH(t, m, open(t, m, "COUNT.DAT", 0x40))
+		seekH(t, m, h, 0, 0)
+		n, err := strconv.Atoi(strings.TrimSpace(readH(t, m, h, 8)))
+		if err != nil {
+			t.Fatal(err)
+		}
+		seekH(t, m, h, 0, 0)
+		writeH(t, m, h, fmt.Sprintf("%8d", n+1))
+		if _, cf := lockH(t, m, h, 1, 0, 8); cf {
+			t.Fatal("unlock failed")
+		}
+	}
+	closeH(t, m, h)
+}
+
+const counterRounds = 300
+
+// TestLockedCounterAcrossProcesses has two processes update one record
+// under DOS record locks, as players' games do: no update may be lost.
+func TestLockedCounterAcrossProcesses(t *testing.T) {
+	if !LocksSpanProcesses {
+		t.Skip("locks don't span processes here")
+	}
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "COUNT.DAT"), []byte(fmt.Sprintf("%8d", 0)), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var cmds []*exec.Cmd
+	for range 2 {
+		cmd := exec.Command(os.Args[0], "-test.run=^TestCounterHelperProcess$")
+		cmd.Env = append(os.Environ(), "TW_COUNTER_DIR="+dir)
+		cmd.Stdout, cmd.Stderr = os.Stderr, os.Stderr
+		if err := cmd.Start(); err != nil {
+			t.Fatal(err)
+		}
+		cmds = append(cmds, cmd)
+	}
+	for _, cmd := range cmds {
+		if err := cmd.Wait(); err != nil {
+			t.Fatalf("helper: %v", err)
+		}
+	}
+	b, err := os.ReadFile(filepath.Join(dir, "COUNT.DAT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if got := strings.TrimSpace(string(b)); got != fmt.Sprint(2*counterRounds) {
+		t.Fatalf("counter = %s, want %d", got, 2*counterRounds)
+	}
 }
 
 // TestReadLockedRange checks reads of a range another handle has
