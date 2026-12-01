@@ -121,6 +121,12 @@
 			"size": 46633,
 			"daily": true
 		},
+		"3.34b": {
+			"file": "3.34b.zip",
+			"sha256": "2e412d258911bdd8a728e56af4745c456ed6da214140d368f26572292de9fd2d",
+			"size": 54193,
+			"daily": true
+		},
 		"st1000-0.9b": {
 			"file": "st1000-0.9b.zip",
 			"sha256": "a5cb265dc65881f176dc09cbe8307594751f71c2dae40e3f078e8223dfbdaca5",
