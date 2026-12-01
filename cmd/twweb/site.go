@@ -138,10 +138,23 @@ func (c *content) url(name string) string {
 	return "/" + name
 }
 
-// regKey is a TW 1.x registration code (game.RegKeyEnv) the page passes
-// to the engine, which then offers registered 1.0x versions. The game runs in
-// the visitor's browser, so anyone can read the code from the page.
-var regKey = os.Getenv(game.RegKeyEnv)
+// regKeys are the TW registration codes set in the environment (see
+// game.RegKeyEnvs), as JSON for the page to pass to the engine, which then
+// offers the registered versions; "" when none is set. The game runs in
+// the visitor's browser, so anyone can read the codes from the page.
+var regKeys = func() string {
+	keys := map[string]string{}
+	for _, env := range game.RegKeyEnvs() {
+		if k := os.Getenv(env); k != "" {
+			keys[env] = k
+		}
+	}
+	if len(keys) == 0 {
+		return ""
+	}
+	b, _ := json.Marshal(keys)
+	return string(b)
+}()
 
 // renderIndex fills index.html's {{asset "name"}} links with hashed URLs
 // and gives the scripts the engine's URLs.
@@ -160,7 +173,7 @@ func (c *content) renderIndex() error {
 	}
 	js, _ := json.Marshal(urls)
 	var b bytes.Buffer
-	if err := t.Execute(&b, map[string]any{"Assets": string(js), "RegKey": regKey}); err != nil {
+	if err := t.Execute(&b, map[string]any{"Assets": string(js), "RegKeys": regKeys}); err != nil {
 		return err
 	}
 	c.index = b.Bytes()

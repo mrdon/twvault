@@ -38,8 +38,14 @@ func main() {
 		if b := cfg.Get("seedBase"); b.Type() == js.TypeString {
 			seedBase = b.String()
 		}
-		if k := cfg.Get("regKey"); k.Type() == js.TypeString {
-			game.AddRegistered(k.String())
+		if ks := cfg.Get("regKeys"); ks.Type() == js.TypeObject {
+			keys := map[string]string{}
+			for _, env := range game.RegKeyEnvs() {
+				if k := ks.Get(env); k.Type() == js.TypeString {
+					keys[env] = k.String()
+				}
+			}
+			game.AddRegistered(keys)
 		}
 		if cfg.Get("debug").Truthy() {
 			// /dev/console is MemFS's line-buffered console.debug sink.

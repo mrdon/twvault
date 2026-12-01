@@ -6,3 +6,4 @@ dist/
 /twprobe
 /twseed
 .env
+*.swp
