@@ -23,10 +23,6 @@ import (
 // twgsDataDir is the game's data directory: TWGS's game slot A.
 const twgsDataDir = "GAMEA"
 
-// siteEnv names the environment variable with the site name the game shows
-// as "Registered to" (TWGS passes its registered name as SITE=).
-const siteEnv = "TWVAULT_SITE"
-
 // twgsEscape encodes a command-line value as TWGS does (%XX).
 func twgsEscape(v string) string {
 	var b strings.Builder
@@ -40,13 +36,13 @@ func twgsEscape(v string) string {
 	return b.String()
 }
 
-// win32CmdLine is the command line TWGS gives the game's programs. user,
-// for a player, is the name to log in as: TWGS passes its RLogin user as
-// TWUSER=, and the game then skips its own name prompt.
-func win32CmdLine(exe string, sysop bool, user string) string {
-	site := os.Getenv(siteEnv)
+// win32CmdLine is the command line TWGS gives the game's programs. site is
+// the name TWGS is registered to ("" = unregistered). user, for a player,
+// is the name to log in as: TWGS passes its RLogin user as TWUSER=, and
+// the game then skips its own name prompt.
+func win32CmdLine(exe string, sysop bool, site, user string) string {
 	if site == "" {
-		site = "twvault"
+		site = "Unknown" // what an unregistered TWGS passes
 	}
 	cmd := fmt.Sprintf(`"%s\%s" TW3 SITE=%s DATA=%s CPU=80 `, w32.WinGameDir, strings.ToUpper(exe),
 		twgsEscape(site), twgsEscape(w32.WinGameDir+`\`+twgsDataDir))
@@ -89,7 +85,7 @@ func (s *Session) runWin32(exe string, mode win32Mode, keys []string) (int, erro
 	// TWGS starts its editors and maintenance as SYSOP; the game always
 	// gets a player (even when a job types its keys).
 	sysop := !strings.EqualFold(exe, s.Version.Exe)
-	m.CmdLine = win32CmdLine(exe, sysop, s.Caller.Name)
+	m.CmdLine = win32CmdLine(exe, sysop, s.Version.Site, s.Caller.Name)
 	switch mode {
 	case win32Job:
 		// Nobody is at the keyboard: give up on a program that waits

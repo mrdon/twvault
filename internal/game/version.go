@@ -128,6 +128,10 @@ type Version struct {
 	// (internal/w32) instead of DOS: the TWGS-era TradeWars 2002, whose
 	// programs talk to the player through TWGS's gate (see win32.go).
 	Win32 bool
+	// Site, for a Win32 version, is the SITE= TWGS gives the game: the
+	// name TWGS is registered to, which the game shows as "Registered
+	// to"; "" means an unregistered TWGS (it passes "Unknown").
+	Site string
 	// Multinode reports whether several players may run at once.
 	Multinode bool
 	// DropInGameDir writes the drop file to the game directory (C:\, the

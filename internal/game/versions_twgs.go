@@ -1,5 +1,7 @@
 package game
 
+import "os"
+
 // TradeWars 2002 v3.34b (John Pritchett / EIS), the game inside the
 // TradeWars Game Server 2.20b (TWGS, March 2012). From v3.10 (TWGS's first
 // release, 1998) TradeWars 2002 is a set of 32-bit Windows (Delphi 4)
@@ -40,4 +42,24 @@ func init() {
 			{Key: "reset", Name: "BIGBANG new universe", Exe: "BIGBANG.EXE", Interactive: true, Destructive: true},
 		},
 	}
+	AddTWGSRegistered(os.Getenv(TWGSKeyEnv))
+}
+
+// TWGSKeyEnv names the environment variable holding the TWGS registration
+// key: the site name TWGS is registered to. With it set, tw also offers
+// 3.34b-reg, the game as a registered TWGS runs it. (The game never sees
+// TWGS's registration code; it only shows the name, as "Registered to".
+// The code itself only raises TWGS's limit on simultaneous players.)
+const TWGSKeyEnv = "TWGS_KEY"
+
+// AddTWGSRegistered offers 3.34b-reg, registered to key, if key is set. It
+// must be called before the versions are listed.
+func AddTWGSRegistered(key string) {
+	if key == "" {
+		return
+	}
+	v := versions["3.34b"]
+	v.ID, v.Name, v.Site = "3.34b-reg", v.Name+" (registered)", key
+	v.Seed = "3.34b" // the same universe; only SITE= differs
+	versions[v.ID] = v
 }

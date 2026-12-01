@@ -9,6 +9,28 @@ import (
 	"github.com/mrdon/twvault/internal/dos"
 )
 
+func TestAddTWGSRegistered(t *testing.T) {
+	if _, err := Lookup("3.34b-reg"); err != nil { // not already added from the environment
+		t.Cleanup(func() { delete(versions, "3.34b-reg") })
+	}
+	AddTWGSRegistered("example.org")
+	v, err := Lookup("3.34b-reg")
+	if err != nil {
+		t.Fatal(err)
+	}
+	base, _ := Lookup("3.34b")
+	if v.Title() != base.Title()+" (registered)" || v.Site != "example.org" || base.Site != "" || !v.Win32 {
+		t.Errorf("3.34b-reg: %q site %q (base site %q)", v.Title(), v.Site, base.Site)
+	}
+	if got := win32CmdLine("TW2002.EXE", false, v.Site, "A B"); !strings.Contains(got, " SITE=example.org ") ||
+		!strings.Contains(got, " TWUSER=A%20B ") {
+		t.Errorf("registered command line %q", got)
+	}
+	if got := win32CmdLine("TEDIT.EXE", true, "", ""); !strings.Contains(got, " SITE=Unknown ") || !strings.Contains(got, " SYSOP ") {
+		t.Errorf("unregistered sysop command line %q", got)
+	}
+}
+
 // TestTWGS334Boots installs TradeWars 2002 v3.34b, creates its universe
 // with BIGBANG and runs EXTERN (both on the Windows machine), then starts
 // the game as a named player until its title pauses, and hangs up: the

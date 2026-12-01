@@ -76,8 +76,10 @@ your terminal theme won't change them.
   3.05, 3.08, 3.09
 - **TradeWars 2002 v3.34b** (John Pritchett / EIS, 2012): the 32-bit Windows
   game from the TradeWars Game Server (TWGS) 2.20b, run without Windows or
-  TWGS on twvault's own Windows emulator. Set `TWVAULT_SITE` to your TWGS
-  registration name to have the game show it.
+  TWGS on twvault's own Windows emulator, as an unregistered TWGS runs it.
+  Set `TWGS_KEY` to your TWGS registration key (the site name) and the
+  menu also offers `3.34b-reg`, registered to it, with its own universe.
+  Unlike `TW_1X_KEY`, the browser version never gets it.
 - **TradeWars 2001** (Gary Martin, 1988): 1.2
 - **TradeWars 2** (Chris Sherrick & John Morris, 1988–93): 6.10, 10.0,
   10.20, 11.14, 11.20
