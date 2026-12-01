@@ -29,19 +29,44 @@ type Session struct {
 	// Prepare runs (setup, maintenance) as they run, rendered as for
 	// RunTool (UTF-8 with 24-bit colour; end with dos.LocalScreenReset).
 	Screen io.Writer
+
+	// nodes is the session's hold on a multi-node game (see Lock).
+	nodes *nodeLock
 }
 
 func nodeDirName(node int) string { return fmt.Sprintf("NODE%d", node) }
 
-// Lock claims the game for this session. Single-node versions allow one
-// player at a time, and maintenance must not run under a live game, so
-// callers hold the lock across Prepare and Run.
+// Lock claims the game for this session; callers hold it across Prepare
+// and Run. Single-node versions allow one player at a time, and so do
+// multi-node versions where other processes can't see the game's file
+// locks (dos.LocksSpanProcesses).
+//
+// Otherwise a multi-node version takes players together, each on its own
+// node: Caller.Node if set, else the lowest free one, which Lock stores
+// in Caller.Node. Setup and daily maintenance only run for a player who
+// finds nobody else on (see Prepare), and a sysop tool waits for every
+// player to leave.
 func (s *Session) Lock() (release func(), err error) {
-	if s.Version.Multinode {
-		return func() {}, nil
+	if !s.multiplayer() {
+		return lockGame(s.GameDir, s.Caller.Name)
 	}
-	return lockGame(s.GameDir, s.Caller.Name)
+	l, node, err := lockNode(s.GameDir, s.Caller.Name, s.Caller.Node)
+	if err != nil {
+		return nil, err
+	}
+	s.nodes, s.Caller.Node = l, node
+	return func() {
+		l.release()
+		s.nodes = nil
+	}, nil
 }
+
+// multiplayer reports whether players may run the game together.
+func (s *Session) multiplayer() bool { return s.Version.Multinode && dos.LocksSpanProcesses }
+
+// othersOn reports whether this session shares a multi-node game with
+// other players, so it must not run setup or maintenance.
+func (s *Session) othersOn() bool { return s.nodes != nil && !s.nodes.alone }
 
 // Run starts the game for the caller and blocks until it exits.
 func (s *Session) Run() error {
@@ -50,6 +75,12 @@ func (s *Session) Run() error {
 	}
 	if s.Caller.Minutes == 0 {
 		s.Caller.Minutes = 120
+	}
+	if s.nodes != nil {
+		// Setup and maintenance are done: let the other players in.
+		if err := s.nodes.share(); err != nil {
+			return err
+		}
 	}
 	node := nodeDirName(s.Caller.Node)
 	nodeDir := filepath.Join(s.GameDir, node)

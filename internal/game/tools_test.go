@@ -86,3 +86,105 @@ func TestRunToolGalwarMaint(t *testing.T) {
 		t.Fatal("maintenance tool didn't record today's run")
 	}
 }
+
+func TestMultinodePlayersShareGame(t *testing.T) {
+	if !dos.LocksSpanProcesses {
+		t.Skip("multi-node play needs cross-process locks")
+	}
+	v, _ := Lookup("3.05")
+	dir := t.TempDir()
+	session := func(name string) *Session {
+		return &Session{Version: v, GameDir: dir, Caller: Caller{Name: name}}
+	}
+	edit, _ := v.Tool("edit")
+
+	alice := session("alice")
+	releaseAlice, err := alice.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if alice.Caller.Node != 1 || alice.othersOn() {
+		t.Fatalf("alice: node %d, othersOn %v", alice.Caller.Node, alice.othersOn())
+	}
+	// Until alice's setup and maintenance are done, nobody joins.
+	if _, err := session("bob").Lock(); err == nil || !strings.Contains(err.Error(), "alice is getting this game ready") {
+		t.Fatalf("join during setup: %v", err)
+	}
+	if err := alice.nodes.share(); err != nil {
+		t.Fatal(err)
+	}
+
+	bob := session("bob")
+	releaseBob, err := bob.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bob.Caller.Node != 2 || !bob.othersOn() {
+		t.Fatalf("bob: node %d, othersOn %v", bob.Caller.Node, bob.othersOn())
+	}
+	busy := session("carol")
+	busy.Caller.Node = 1
+	if _, err := busy.Lock(); err == nil || err.Error() != "node 1 is in use" {
+		t.Fatalf("taken node: %v", err)
+	}
+	if _, err := session("sysop").LockTool(edit); err == nil || err.Error() != `can't run edit: alice and bob are playing this game right now` {
+		t.Fatalf("tool during play: %v", err)
+	}
+
+	// A freed node is reused.
+	releaseBob()
+	carol := session("carol")
+	releaseCarol, err := carol.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if carol.Caller.Node != 2 {
+		t.Fatalf("carol: node %d, want 2", carol.Caller.Node)
+	}
+	releaseCarol()
+	releaseAlice()
+
+	releaseTool, err := session("sysop").LockTool(edit)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer releaseTool()
+	if _, err := session("alice").Lock(); err == nil || err.Error() != `sysop is running the sysop tool "edit" on this game right now` {
+		t.Fatalf("play during tool: %v", err)
+	}
+}
+
+func TestPrepareSkippedWhenOthersOn(t *testing.T) {
+	if !dos.LocksSpanProcesses {
+		t.Skip("multi-node play needs cross-process locks")
+	}
+	v, _ := Lookup("3.05")
+	dir := t.TempDir()
+	first := &Session{Version: v, GameDir: dir, Caller: Caller{Name: "alice"}}
+	release, err := first.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release()
+	first.nodes.share()
+	second := &Session{Version: v, GameDir: dir, Caller: Caller{Name: "bob"}}
+	release2, err := second.Lock()
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer release2()
+	// The game has no universe; a joining player must not create one.
+	if err := second.Prepare(func(string) {}); err == nil || !strings.Contains(err.Error(), "not set up") {
+		t.Fatalf("Prepare = %v", err)
+	}
+}
+
+// Only versions that lock their data files may take players together.
+func TestMultinodeVersions(t *testing.T) {
+	for _, v := range All() {
+		want := strings.HasPrefix(v.ID, "3.")
+		if v.Multinode != want {
+			t.Errorf("%s: Multinode = %v, want %v", v.ID, v.Multinode, want)
+		}
+	}
+}

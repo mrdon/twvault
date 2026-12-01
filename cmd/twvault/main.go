@@ -90,18 +90,16 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	if !dirs.Installed(v) {
-		status := func(s string) { fmt.Fprintln(os.Stderr, s) }
-		if err := dirs.Install(v, status); err != nil {
-			return err
-		}
+	// Lock before unpacking, so two players starting a new version at
+	// once don't both unpack it.
+	if err := os.MkdirAll(dirs.GameDir(v), 0o755); err != nil {
+		return err
 	}
-
 	in := dos.NewInput()
 	s := &game.Session{
 		Version:   v,
 		GameDir:   dirs.GameDir(v),
-		Caller:    game.Caller{Name: *player, Node: 1},
+		Caller:    game.Caller{Name: *player}, // Lock picks the node
 		In:        in,
 		TraceInts: *trace,
 	}
@@ -110,6 +108,12 @@ func run() error {
 		return err
 	}
 	defer release()
+	if !dirs.Installed(v) {
+		status := func(s string) { fmt.Fprintln(os.Stderr, s) }
+		if err := dirs.Install(v, status); err != nil {
+			return err
+		}
+	}
 	// Setup and maintenance show their own screen on a terminal, and a
 	// status line otherwise.
 	status := func(msg string) { fmt.Fprintln(os.Stderr, msg) }

@@ -88,3 +88,8 @@ func (l *memLocker) Release(f *os.File) {
 		l.locks[key] = list
 	}
 }
+
+// LocksSpanProcesses reports whether file sharing and record locks are
+// seen by other processes using the same files. Here they are not: the
+// locks only coordinate machines within one process.
+const LocksSpanProcesses = false

@@ -64,3 +64,8 @@ func (l ofdLocker) Conflicts(f *os.File, off, n int64) (bool, error) {
 
 // Release is a no-op: closing the descriptor drops its OFD locks.
 func (ofdLocker) Release(*os.File) {}
+
+// LocksSpanProcesses reports whether file sharing and record locks are
+// seen by other processes using the same files, so separate twvault
+// processes can safely play one multi-node game together.
+const LocksSpanProcesses = true

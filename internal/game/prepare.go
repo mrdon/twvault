@@ -19,8 +19,21 @@ const lastMaintFile = ".tw-maintenance"
 // setup (e.g. creating the universe) and its daily maintenance once per
 // calendar day, as a BBS sysop would. status receives progress messages.
 // With s.Screen set, the programs' local screen is shown there as they run.
+//
+// A player joining others on a multi-node game (see Lock) runs neither:
+// the first player in has set the game up, and maintenance waits for a
+// session that finds nobody else on.
 func (s *Session) Prepare(status func(string)) error {
 	v := s.Version
+	if s.othersOn() {
+		if v.HasSetup() && !s.SetUp() {
+			return errors.New("this game is not set up yet; try again when the other players have left")
+		}
+		if len(v.Daily) > 0 && !MaintainedToday(s.GameDir) {
+			log.Info("skipping daily maintenance: other players are on", "version", v.ID)
+		}
+		return nil
+	}
 	if v.HasSetup() && !s.SetUp() {
 		status("Setting up a new game (first run only)...")
 		if err := s.runSetup(); err != nil {

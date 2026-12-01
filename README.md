@@ -93,8 +93,10 @@ To host it yourself, `make web-serve` serves the same site locally
 
 ## Known issues
 
-- Multi-node games (TradeWars 2002 v2 and v3) run one player at a time:
-  every player is node 1.
+- Only TradeWars 2002 v3 takes several players at once, each on their
+  own node, and only on Linux (elsewhere it runs one player at a time).
+  The v2 wide betas have nodes too, but they don't lock their data
+  files, so they stay one player at a time.
 - The DPMI builds of TradeWars 2002 3.05, 3.08 and 3.09 aren't supported.
 - The browser version keeps nothing after the tab closes.
 - A few doors ignore a hang-up at some screens (TradeWars 2002 2.0 wide

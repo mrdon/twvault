@@ -16,8 +16,10 @@ package game
 // protected-mode (NE) programs run by Borland's RTM.EXE/DPMI16BI.OVL,
 // which need a DPMI host and protected mode.
 //
-// As for v2, the node table makes v3 multi-node, but Multinode stays off
-// because tw gives every player node 1.
+// v3 is multi-node: each player gets a node of their own, and the game
+// opens its data files shared and locks records before changing them
+// (tested with two players at once on 3.05: chat, seeing each other's
+// ships, trading at one port together).
 func init() {
 	for _, v := range []struct {
 		id, file, sum string
@@ -67,6 +69,7 @@ func v3Version(id, file, sum string, gold bool) Version {
 		SetupCheck: "TWSECT.DAT",
 		Daily:      []Step{{Exe: "EXTERN.EXE", Tail: " MULTITASK=NO", Batch: true}},
 		BeforeRun:  writeTWNode,
+		Multinode:  true,
 		Tools: []Tool{
 			{Key: "edit", Name: "TEDIT game editor", Exe: "TEDIT.EXE", Interactive: true},
 			{Key: "maint", Name: "EXTERN daily maintenance", Exe: "EXTERN.EXE", Tail: " MULTITASK=NO"},

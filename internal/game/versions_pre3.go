@@ -109,9 +109,12 @@ func tw1Version(id string, year int, a Archive) Version {
 // line. BIGBANG's universe settings editor has no unattended mode, so tw
 // answers its single "Z = GO" prompt (accepting the unregistered defaults).
 //
-// The node table makes v2 multi-node, and two sessions on nodes 1 and 2
-// reach the title together, but Multinode stays off: tw gives every
-// player node 1, so concurrent players would share one node.
+// v2 has v3's node table, and two players on nodes 1 and 2 can play
+// together, but Multinode stays off: the betas never lock their data
+// files (they open, read or write, and close), so concurrent players
+// overwrite each other's changes. In a test of wide beta A, two players
+// who met in a sector lost each other's ships there for good; in wide
+// beta 1 only one of them saw the other.
 func v2Version(id, file, sha, wrapper string) Version {
 	nested := []string{"TWSUPP.EXE", "TWPGM.EXE"}
 	nodeSize := v2NodeSize
