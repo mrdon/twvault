@@ -115,8 +115,11 @@ To host it yourself, `make web-serve` serves the same site locally
   beta A, Ultimate Universe), and Star Trader 1000 may lose unsaved stats
   on hang-up.
 - Unregistered shareware runs with its unregistered limits.
-- TradeWars 2002 v3.34b runs one player at a time, and TWGS's alien
-  manager (NONPSERV, for Gold games) isn't run.
+- TradeWars 2002 v3.34b runs one player at a time.
+- TradeWars 2002 v3.34b's alien manager doesn't work: Gold alien races,
+  which TWGS runs as their own non-player servers (NONPSERV), stay
+  inactive. Standard games are unaffected; the game itself runs their
+  alien traders and Ferrengi.
 
 ## Building from source
 
