@@ -23,6 +23,9 @@ type kobj struct {
 }
 
 func (m *Machine) newHandle(o *kobj) uint32 {
+	if o.name != "" {
+		m.logf("named %s %q", o.kind, o.name)
+	}
 	if m.handles == nil {
 		m.handles = map[uint32]*kobj{}
 		m.nextHandle = 0x1000
