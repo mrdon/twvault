@@ -1,0 +1,110 @@
+package tw103d
+
+import (
+	"bufio"
+	"encoding/hex"
+	"os"
+	"strings"
+	"testing"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// records returns testdata/player_records.hex: a game record, then the
+// player Tester's record as it changed through a real session.
+func records(t *testing.T) [][]byte {
+	t.Helper()
+	f, err := os.Open("testdata/player_records.hex")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	var out [][]byte
+	sc := bufio.NewScanner(f)
+	sc.Buffer(nil, 1<<16)
+	for sc.Scan() {
+		if l := sc.Text(); l != "" && !strings.HasPrefix(l, "#") {
+			b, err := hex.DecodeString(l)
+			if err != nil || len(b) != recLen {
+				t.Fatalf("bad record %q", l)
+			}
+			out = append(out, b)
+		}
+	}
+	return out
+}
+
+func TestStatus(t *testing.T) {
+	recs := records(t)
+	// The values the info display showed at the same points.
+	first, last := Status(recs[1]), Status(recs[len(recs)-1])
+	check := func(what string, got, want int) {
+		t.Helper()
+		if got != want {
+			t.Errorf("%s = %d, want %d", what, got, want)
+		}
+	}
+	if first.Trader != "Tester" {
+		t.Errorf("trader = %q", first.Trader)
+	}
+	check("first sector", *first.Sector, 2)
+	check("first turns", *first.Turns, 59)
+	check("first credits", int(*first.Credits), 300)
+	check("first holds", *first.Holds, 20)
+	check("first fighters", *first.Fighters, 30)
+	check("sector", *last.Sector, 1)
+	check("turns", *last.Turns, 52)
+	check("credits", int(*last.Credits), 159)
+	check("fuel ore", last.Cargo.FuelOre, 5)
+	check("organics", last.Cargo.Organics, 3)
+	check("equipment", last.Cargo.Equipment, 1)
+	check("colonists", *last.Colonists, 2)
+	check("empty", *last.HoldsEmpty, 9)
+	check("experience", *last.Experience, 1)
+	check("alignment", *last.Alignment, 0)
+}
+
+func TestPatchedFields(t *testing.T) {
+	// Fields mapped by patching the record and reading the info display:
+	// Times Blown Up 11, Corp # 13, Alignment=-123.
+	rec := append([]byte(nil), records(t)[1]...)
+	rec[offBlownUp], rec[offCorp] = 11, 13
+	rec[offAlignment], rec[offAlignment+1] = 0x85, 0xFF
+	s := Status(rec)
+	if *s.TimesBlownUp != 11 || *s.Corp != 13 || *s.Alignment != -123 {
+		t.Errorf("status = %+v", s)
+	}
+}
+
+func TestFindsOwnRecordOnly(t *testing.T) {
+	recs := records(t)
+	other := append([]byte(nil), recs[1]...)
+	copy(other[offBBSName:], "\x05Other")
+	copy(other[offName:], "\x05Other")
+	other[offSector] = 77
+	// The login scan reads every player record at once: the game
+	// record at 126, the player at 252, another at 378.
+	scan := append(append(append([]byte(nil), recs[0]...), recs[1]...), other...)
+
+	d := New("tester")
+	d.File(events.FileOp{Name: `C:\TW\TWDATA.DAT`, Off: 126, Data: scan})
+	evs := d.Turn(&events.Turn{})
+	if len(evs) != 1 {
+		t.Fatalf("events = %+v", evs)
+	}
+	s := evs[0].(*events.Status)
+	if *s.Sector != 2 || s.Source != events.SourceFile {
+		t.Errorf("status = %+v", s)
+	}
+	// Another player's record changing is not reported, nor is an
+	// unchanged record of one's own.
+	d.File(events.FileOp{Write: true, Name: "TWDATA.DAT", Off: 378, Data: other})
+	d.File(events.FileOp{Name: "TWDATA.DAT", Off: 252, Data: recs[1]})
+	if evs := d.Turn(&events.Turn{}); len(evs) != 0 {
+		t.Errorf("unchanged: events = %+v", evs)
+	}
+	d.File(events.FileOp{Write: true, Name: "TWDATA.DAT", Off: 252, Data: recs[2]})
+	if evs := d.Turn(&events.Turn{}); len(evs) != 1 || *evs[0].(*events.Status).Sector != 9 {
+		t.Errorf("moved: events = %+v", evs)
+	}
+}

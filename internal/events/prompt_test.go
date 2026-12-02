@@ -1,0 +1,37 @@
+package events
+
+import "testing"
+
+func TestClassifyPrompt(t *testing.T) {
+	// Prompt lines from real 1.03d sessions, and 3.x's CIM prompt.
+	for line, want := range map[string]string{
+		"Command [TL=01:59:44] (?=Help)? ":   PromptCommand,
+		"Computer command (?=Help) ?":        PromptComputer,
+		"[Pause]":                            PromptPause,
+		"Use (N)ew Name or (B)BS Name [B] ?": PromptMenu,
+		"Enter your choice [T] ?":            PromptMenu,
+		"Do you wish to (L)eave or (T)ake Colonists? [T] (Q to leave)":          PromptMenu,
+		"Should they be (D)efensive, (O)ffensive or Charge a (T)oll ?":          PromptMenu,
+		"What Alias do you want to use?":                                        PromptText,
+		"What do you want to name your ship? (30 letters)":                      PromptText,
+		"Enter message [160 chars]":                                             PromptText,
+		"Which Trader ? (Full or Partial Name) -":                               PromptText,
+		"Zed is what you want? (Y/N)":                                           PromptYesNo,
+		"Zipper is what you want?":                                              PromptYesNo,
+		"Do you mean TESTER?":                                                   PromptYesNo,
+		"Confirmed? (Y/N)?":                                                     PromptYesNo,
+		"Display Menu?":                                                         PromptYesNo,
+		"To which Sector [2] ?":                                                 PromptNumber,
+		"What sector is the port in? [83]":                                      PromptNumber,
+		"How many fighters do you want defending this sector?":                  PromptNumber,
+		"How many holds of Fuel Ore do you want to buy [20]?":                   PromptPortHaggle,
+		"Your offer [37] ?":                                                     PromptPortHaggle,
+		"How many groups of Colonists do you want to take ([11] empty holds) ?": PromptNumber,
+		":":                           PromptCIM,
+		"Returning to a Door.sys BBS": PromptUnknown,
+	} {
+		if got := ClassifyPrompt(line); got != want {
+			t.Errorf("ClassifyPrompt(%q) = %s, want %s", line, got, want)
+		}
+	}
+}

@@ -1,0 +1,9 @@
+D
+<Re-Display>
+
+Sector  : 83 in Cymbeline.
+Ports   : Nostromo, Class 7
+Fighters: 10 (yours) [Toll]
+Warps to Sector(s) :  337 - 9 - 996 - 384 - 622 - 98
+
+Command [TL=01:59:41] (?=Help)? 

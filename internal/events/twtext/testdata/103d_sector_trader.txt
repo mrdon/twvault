@@ -1,0 +1,11 @@
+Yes
+
+Sector  : 1 in The Federation (unexplored).
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Sol, Class 0
+Planets : Terra (M)
+Traders : Civilian Tester, w/ 30 ftrs,
+          in Probe (Provornyy Merchant Cruiser)
+Warps to Sector(s) :  2 - 3 - 4 - 5 - 6 - 7
+
+Command [TL=01:59:43] (?=Help)? 

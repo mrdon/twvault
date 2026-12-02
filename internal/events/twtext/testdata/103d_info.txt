@@ -1,0 +1,15 @@
+I
+<Info>
+
+Trader Name    : Civilian Tester
+Rank and Exp   : 1 points, Alignment=0 Neutral
+Ship Name      : Probe
+Ship Info      : Provornyy Merchant Cruiser Ported=1 Kills=0
+Date Built     : 11:19:42 AM Sun Dec 02, 2038
+Current Sector : 83
+Turns left     : 56
+Total Holds    : 20 - Fuel Ore=5 Organics=3 Equipment=1 Empty=11
+Fighters       : 30
+Credits        : 159
+
+Command [TL=01:59:14] (?=Help)? 

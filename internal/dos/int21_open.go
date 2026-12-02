@@ -142,6 +142,7 @@ func (m *Machine) doOpen(name string, mode byte, ifExists, ifMissing int, attr u
 		o.release()
 		return 0, 0, 4
 	}
+	m.Events.Opened("open", name, int(h))
 	log.Debug("open", "name", name, "host", host, "mode", fmt.Sprintf("%02X", mode), "handle", h, "res", res)
 	return h, res, 0
 }

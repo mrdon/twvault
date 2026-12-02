@@ -1,0 +1,72 @@
+package events
+
+import (
+	"strings"
+	"sync"
+)
+
+// Decoder turns what a game does into semantic (L2) events. Decoders
+// are per game version, since data files differ; the text a game prints
+// mostly does not, so most share the text parsers. One decoder is made
+// per session and is only called with the log's lock held.
+type Decoder interface {
+	// File sees each read or write the game makes, unmerged and with
+	// all its data, before the turn whose output it led to.
+	File(op FileOp)
+	// Turn returns the L2 events for a turn just built, including any
+	// from the file I/O before it. The log fills in seq.
+	Turn(t *Turn) []Semantic
+}
+
+// FileOp is one read or write.
+type FileOp struct {
+	Write bool
+	Name  string // as the game named it
+	Off   int64
+	Data  []byte
+}
+
+// Session is what a decoder is told about the game it decodes.
+type Session struct {
+	Version string // twvault version ID
+	Player  string // the BBS user name; the game may use an alias
+}
+
+// Factory makes a decoder for a session.
+type Factory func(Session) Decoder
+
+var (
+	regMu    sync.Mutex
+	registry = map[string]Factory{}
+	fallback Factory
+)
+
+// Register makes f the decoder factory for the given version IDs.
+func Register(f Factory, versions ...string) {
+	regMu.Lock()
+	defer regMu.Unlock()
+	for _, v := range versions {
+		registry[strings.ToLower(v)] = f
+	}
+}
+
+// RegisterDefault makes f the factory for versions without their own.
+func RegisterDefault(f Factory) {
+	regMu.Lock()
+	fallback = f
+	regMu.Unlock()
+}
+
+// decoderFor returns a decoder for the session, or nil.
+func decoderFor(s Session) Decoder {
+	regMu.Lock()
+	f, ok := registry[strings.ToLower(s.Version)]
+	if !ok {
+		f = fallback
+	}
+	regMu.Unlock()
+	if f == nil {
+		return nil
+	}
+	return f(s)
+}

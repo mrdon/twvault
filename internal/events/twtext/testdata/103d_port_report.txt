@@ -1,0 +1,23 @@
+T
+<Port>
+
+Docking...
+One turn deducted, 56 turns left.
+
+Commerce report for Nostromo: 12/02/38 11:52:12 AM
+
+-=-=-        Docking Log        -=-=-
+No current ship docking log on file.
+For finding this unused port you receive 1 experience point(s).
+
+ Items     Status  Trading % of max OnBoard
+ -----     ------  ------- -------- -------
+Fuel Ore   Selling   2630    100%       0
+Organics   Selling   2280    100%       0
+Equipment  Selling   2480    100%       0
+
+
+You have 300 credits and 20 empty cargo holds.
+
+We are selling up to 2630.  You have 0 in your holds.
+How many holds of Fuel Ore do you want to buy [20]? 

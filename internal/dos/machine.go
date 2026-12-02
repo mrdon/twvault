@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/cpu"
+	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/log"
 )
 
@@ -81,6 +82,9 @@ type Machine struct {
 	// HangupExit ends the program once Console.In is closed and drained
 	// (see checkHangup); for doors whose remote link is DOS console I/O.
 	HangupExit bool
+	// Events, if set, gets the program's file I/O and is told when the
+	// program waits for input (see package events).
+	Events *events.Log
 }
 
 // New creates a machine whose C: drive is the host directory root.
@@ -129,6 +133,9 @@ func (m *Machine) Run() error {
 		m.yieldTick()
 		m.checkWatches()
 		m.checkHangup()
+		if m.idle.waiting {
+			m.Events.Waiting()
+		}
 	}
 	m.scrapeDone() // the program's last screen
 	if m.inputTimedOut {

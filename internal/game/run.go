@@ -9,6 +9,7 @@ import (
 	"strings"
 
 	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/log"
 )
 
@@ -29,6 +30,10 @@ type Session struct {
 	// Prepare runs (setup, maintenance) as they run, rendered as for
 	// RunTool (UTF-8 with 24-bit colour; end with dos.LocalScreenReset).
 	Screen io.Writer
+	// Events, if set, gets the game's event stream (see package events):
+	// what the player sent and saw, turn by turn, and the game's file
+	// I/O. Setup and maintenance programs are not included.
+	Events *events.Log
 
 	// nodes is the session's hold on a multi-node game (see Lock).
 	nodes *nodeLock
@@ -117,13 +122,37 @@ func (s *Session) Run() error {
 	for _, e := range s.Version.Env {
 		env = append(env, r.Replace(e))
 	}
+	started := s.Started
+	if ev := s.Events; ev != nil {
+		out := s.Out
+		defer func() { s.Out = out }()
+		s.Out = io.MultiWriter(out, eventWriter{ev})
+		s.In.SetTap(ev.Keys)
+		defer s.In.SetTap(nil)
+		started = func(m *dos.Machine) {
+			m.Events = ev
+			if s.Started != nil {
+				s.Started(m)
+			}
+		}
+		ev.Start(s.Version.ID, s.Caller.Name, s.Caller.Node)
+		defer ev.Exit()
+	}
 	if s.Version.WWIVCodes {
 		out := s.Out
 		defer func() { s.Out = out }()
 		s.Out = newWWIVWriter(out)
 	}
 	serial := s.Version.IO != IOStdio && s.Version.IO != IOScreen
-	return s.execHook(s.Version.Exe, r.Replace(s.Version.Tail), dosNode, serial, s.Started, env...)
+	return s.execHook(s.Version.Exe, r.Replace(s.Version.Tail), dosNode, serial, started, env...)
+}
+
+// eventWriter passes what the game sends the player to an event log.
+type eventWriter struct{ l *events.Log }
+
+func (w eventWriter) Write(p []byte) (int, error) {
+	w.l.Output(p)
+	return len(p), nil
 }
 
 // ExitError reports a program that exited with a non-zero code.

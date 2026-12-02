@@ -1,0 +1,253 @@
+package events
+
+// The typed events of the stream, version 1. docs/events.md is the
+// specification; these structs must match it field for field. Change
+// the document first, and bump Version on any breaking change.
+
+// Version is the schema version every line carries as "v".
+const Version = 1
+
+// Event is one line of the stream.
+type Event interface {
+	header() *Header
+}
+
+// Header is the envelope every event has.
+type Header struct {
+	V    int    `json:"v"`
+	T    int64  `json:"t"` // milliseconds since the stream started
+	Type string `json:"type"`
+}
+
+func (h *Header) header() *Header { return h }
+
+// Event types.
+const (
+	TypeStart  = "start"
+	TypeExit   = "exit"
+	TypeTurn   = "turn"
+	TypeOpen   = "open"
+	TypeClose  = "close"
+	TypeRead   = "read"
+	TypeWrite  = "write"
+	TypeLock   = "lock"
+	TypeUnlock = "unlock"
+	TypeStatus = "status"
+	TypeSector = "sector"
+	TypePort   = "port"
+	TypeMsg    = "msg"
+	TypeNotice = "notice"
+	TypeSend   = "send" // input side, see docs/events.md
+)
+
+// Start is the first event: which game and who is playing.
+type Start struct {
+	Header
+	Game    string `json:"game"`    // "tw2002"
+	Version string `json:"version"` // twvault's version ID, e.g. "1.03d"
+	Player  string `json:"player"`  // the BBS user name the game was given
+	Node    int    `json:"node"`
+	Raw     bool   `json:"raw"` // L0 file events are included
+}
+
+// Exit is the last event.
+type Exit struct {
+	Header
+}
+
+// File is an L0 file event (open, close, read, write, lock, unlock).
+// Only written when the stream is raw: it shows data the player was
+// never shown.
+type File struct {
+	Header
+	File      string `json:"file"`
+	Handle    *int   `json:"handle,omitempty"`    // open, close
+	Off       *int64 `json:"off,omitempty"`       // read, write, lock, unlock
+	Len       *int64 `json:"len,omitempty"`       // read, write, lock, unlock
+	Data      string `json:"data,omitempty"`      // read, write: hex
+	Truncated bool   `json:"truncated,omitempty"` // data holds only MaxData bytes
+}
+
+// Turn is an L1 event: one exchange between player and game.
+type Turn struct {
+	Header
+	Seq       int64    `json:"seq"`
+	Keys      string   `json:"keys"`   // sent since the previous turn
+	Out       string   `json:"out"`    // printed since, ANSI kept
+	Text      string   `json:"text"`   // Out with ANSI stripped
+	Screen    []string `json:"screen"` // the rendered screen at the wait
+	Cursor    [2]int   `json:"cursor"` // [row, col], 0-based
+	Prompt    Prompt   `json:"prompt"`
+	InReplyTo string   `json:"in_reply_to,omitempty"` // a send's id
+}
+
+// Prompt is what the game is waiting for.
+type Prompt struct {
+	Kind string `json:"kind"`
+	Line string `json:"line"` // the cursor's row, up to the cursor
+}
+
+// Prompt kinds.
+const (
+	PromptCommand    = "command"
+	PromptComputer   = "computer"
+	PromptCIM        = "cim"
+	PromptPortHaggle = "port_haggle"
+	PromptPlanet     = "planet"
+	PromptCitadel    = "citadel"
+	PromptStardock   = "stardock"
+	PromptCorp       = "corp"
+	PromptYesNo      = "yes_no"
+	PromptNumber     = "number"
+	PromptText       = "text"
+	PromptPause      = "pause"
+	PromptMenu       = "menu"
+	PromptUnknown    = "unknown"
+)
+
+// Sources of an L2 event.
+const (
+	SourceText = "text" // parsed from what the game printed
+	SourceFile = "file" // decoded from the game's own data file I/O
+	SourceCIM  = "cim"  // parsed from the computer interrogation mode
+)
+
+// L2 is the part every semantic (L2) event has.
+type L2 struct {
+	Header
+	Seq    int64  `json:"seq"` // the turn it came from
+	Source string `json:"source"`
+}
+
+func (l *L2) l2() *L2 { return l }
+
+// Semantic is an L2 event.
+type Semantic interface {
+	Event
+	l2() *L2
+}
+
+// Status is the player's own state. Pointer fields are absent when the
+// source does not know them (a version may not have the concept).
+type Status struct {
+	L2
+	Trader       string `json:"trader,omitempty"`
+	Rank         string `json:"rank,omitempty"`
+	Ship         string `json:"ship,omitempty"`
+	ShipType     string `json:"ship_type,omitempty"`
+	Sector       *int   `json:"sector,omitempty"`
+	Turns        *int   `json:"turns,omitempty"`
+	Credits      *int64 `json:"credits,omitempty"`
+	Holds        *int   `json:"holds,omitempty"`
+	HoldsEmpty   *int   `json:"holds_empty,omitempty"`
+	Cargo        *Cargo `json:"cargo,omitempty"`
+	Colonists    *int   `json:"colonists,omitempty"`
+	Fighters     *int   `json:"fighters,omitempty"`
+	Shields      *int   `json:"shields,omitempty"`
+	Alignment    *int   `json:"alignment,omitempty"`
+	Experience   *int   `json:"experience,omitempty"`
+	Corp         *int   `json:"corp,omitempty"`
+	TimesBlownUp *int   `json:"times_blown_up,omitempty"`
+}
+
+// Cargo is holds of each product.
+type Cargo struct {
+	FuelOre   int `json:"fuel_ore"`
+	Organics  int `json:"organics"`
+	Equipment int `json:"equipment"`
+}
+
+// Sector is a sector as the game displayed it.
+type Sector struct {
+	L2
+	Sector     int          `json:"sector"`
+	Cluster    string       `json:"cluster,omitempty"` // "The Federation"
+	Unexplored bool         `json:"unexplored,omitempty"`
+	Beacon     string       `json:"beacon,omitempty"`
+	Port       *PortSummary `json:"port,omitempty"`
+	Planets    []Planet     `json:"planets,omitempty"`
+	Traders    []Trader     `json:"traders,omitempty"`
+	Ships      []Trader     `json:"ships,omitempty"` // unmanned
+	Fighters   *Deployed    `json:"fighters,omitempty"`
+	Mines      *Deployed    `json:"mines,omitempty"`
+	NavHaz     *int         `json:"nav_haz,omitempty"` // percent
+	Warps      []int        `json:"warps"`
+	Unparsed   []string     `json:"unparsed,omitempty"` // lines not understood
+}
+
+// PortSummary is a port as listed in a sector display.
+type PortSummary struct {
+	Name  string `json:"name"`
+	Class int    `json:"class"`
+	Trade string `json:"trade,omitempty"` // "BBS": buys/sells fuel, org, equ
+}
+
+// Planet is a planet in a sector display.
+type Planet struct {
+	Name  string `json:"name"`
+	Class string `json:"class,omitempty"` // "M"
+}
+
+// Trader is a ship in a sector display.
+type Trader struct {
+	Name     string `json:"name"`
+	Kind     string `json:"kind,omitempty"` // absent: a player; "ferrengi", "alien", "federal"
+	Rank     string `json:"rank,omitempty"` // the title before the name
+	Corp     *int   `json:"corp,omitempty"`
+	Ship     string `json:"ship,omitempty"`
+	ShipType string `json:"ship_type,omitempty"`
+	Fighters *int   `json:"fighters,omitempty"`
+}
+
+// Deployed is fighters or mines left in a sector.
+type Deployed struct {
+	Count int    `json:"count"`
+	Owner string `json:"owner,omitempty"` // "yours", a trader or corp
+	Mode  string `json:"mode,omitempty"`  // fighters: "defensive"...
+}
+
+// Port is a port's trade report.
+type Port struct {
+	L2
+	Sector   *int      `json:"sector,omitempty"`
+	Name     string    `json:"name"`
+	Class    *int      `json:"class,omitempty"`
+	Products []Product `json:"products"`
+}
+
+// Product is one line of a port report.
+type Product struct {
+	Product string `json:"product"` // fuel_ore, organics, equipment
+	Status  string `json:"status"`  // buying, selling
+	Amount  int    `json:"amount"`
+	Percent int    `json:"percent"`
+	OnBoard *int   `json:"on_board,omitempty"`
+}
+
+// Msg is a message from another player or the game.
+type Msg struct {
+	L2
+	Channel string `json:"channel"` // fedcomm, subspace, hail, private, system
+	From    string `json:"from,omitempty"`
+	Body    string `json:"body"`
+}
+
+// Notice is something that happened to the player.
+type Notice struct {
+	L2
+	Kind   string `json:"kind"` // open-ended, see docs/events.md
+	Text   string `json:"text"` // the line(s) it was read from
+	Sector *int   `json:"sector,omitempty"`
+	Who    string `json:"who,omitempty"`
+	Count  *int   `json:"count,omitempty"`
+}
+
+// Send is a command from a helper (input side; not implemented yet).
+type Send struct {
+	Type string `json:"type"` // "send"
+	ID   string `json:"id,omitempty"`
+	Keys string `json:"keys"`
+}
+
+// Ptr returns a pointer to v, for the optional fields.
+func Ptr[T any](v T) *T { return &v }

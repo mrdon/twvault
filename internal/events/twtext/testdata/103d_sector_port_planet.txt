@@ -1,0 +1,10 @@
+Yes
+-=- Danger Warning Overridden -=-
+
+Sector  : 1 in The Federation.
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Sol, Class 0
+Planets : Terra (M)
+Warps to Sector(s) :  2 - 3 - 4 - 5 - 6 - 7
+
+Command [TL=01:58:38] (?=Help)? 

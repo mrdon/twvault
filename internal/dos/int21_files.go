@@ -33,6 +33,9 @@ func (m *Machine) int21File(ah byte) bool {
 		h, _, code := m.doOpen(m.asciiz(c.S[cpu.DS], c.R[cpu.DX]), c.AL(), actOpen, actFail, 0)
 		m.openResult(h, 0, code, false)
 	case 0x3E:
+		if o := m.files.get(c.R[cpu.BX]); o != nil && o.f != nil {
+			m.Events.Opened("close", o.name, int(c.R[cpu.BX]))
+		}
 		if !m.files.close(c.R[cpu.BX]) {
 			m.dosError(6)
 			return true

@@ -26,6 +26,7 @@ func (m *Machine) TypeWhenIdle(keys string) {
 // blocked is called when the program waits in a blocking keyboard read:
 // a pending scripted key is typed at once.
 func (t *idleTracker) blocked(in *Input) bool {
+	t.waiting = true
 	return in != nil && t.typeScripted(in)
 }
 

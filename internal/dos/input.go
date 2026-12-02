@@ -16,6 +16,15 @@ type Input struct {
 	buf    []uint32 // see the entry flags below
 	notify chan struct{}
 	closed bool
+	tap    func([]byte) // sees every keystroke queued (SetTap)
+}
+
+// SetTap has f called with the bytes of every keystroke queued from now
+// on (nil to stop). Extended keys without an ASCII code are left out.
+func (in *Input) SetTap(f func([]byte)) {
+	in.mu.Lock()
+	in.tap = f
+	in.mu.Unlock()
 }
 
 // Queue entry flags. An entry without either flag is a plain byte.
@@ -33,7 +42,11 @@ func (in *Input) Write(p []byte) (int, error) {
 	for _, b := range p {
 		in.buf = append(in.buf, uint32(b))
 	}
+	tap := in.tap
 	in.mu.Unlock()
+	if tap != nil {
+		tap(p)
+	}
 	in.signal()
 	return len(p), nil
 }
@@ -41,10 +54,18 @@ func (in *Input) Write(p []byte) (int, error) {
 // WriteKeys queues BIOS keystrokes (AX words as INT 16h returns them).
 func (in *Input) WriteKeys(keys ...uint16) {
 	in.mu.Lock()
+	var ascii []byte
 	for _, k := range keys {
 		in.buf = append(in.buf, entryKey|uint32(k))
+		if byte(k) != 0 {
+			ascii = append(ascii, byte(k))
+		}
 	}
+	tap := in.tap
 	in.mu.Unlock()
+	if tap != nil && len(ascii) > 0 {
+		tap(ascii)
+	}
 	in.signal()
 }
 
@@ -204,10 +225,13 @@ type idleTracker struct {
 	emptyPolls   int
 	activity     uint64 // bumped by non-polling service calls
 	seen         uint64 // activity at the previous poll
+	// waiting is set once the program looks to be waiting for input,
+	// and cleared by real work or a keystroke read.
+	waiting bool
 }
 
 // active records that the program did real work.
-func (t *idleTracker) active() { t.activity++ }
+func (t *idleTracker) active() { t.activity++; t.waiting = false }
 
 const idlePollThreshold = 20
 
@@ -234,13 +258,16 @@ func (t *idleTracker) poll(in *Input) {
 	if t.emptyPolls < idlePollThreshold {
 		return
 	}
+	t.waiting = true
 	if t.typeScripted(in) || t.batch {
 		return
 	}
 	in.wait(5 * time.Millisecond)
 }
 
-func (t *idleTracker) reset() { t.emptyPolls, t.blockedSince = 0, time.Time{} }
+func (t *idleTracker) reset() {
+	t.emptyPolls, t.blockedSince, t.waiting = 0, time.Time{}, false
+}
 
 func (t *idleTracker) wait(in *Input, d time.Duration) {
 	if in == nil {

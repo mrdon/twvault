@@ -1,0 +1,11 @@
+83
+
+Commerce report for Nostromo: 12/02/38 12:01:45 PM
+
+ Items     Status  Trading % of max OnBoard
+ -----     ------  ------- -------- -------
+Fuel Ore   Selling   2625     99%       5
+Organics   Selling   2277     99%       3
+Equipment  Selling   2479     99%       1
+
+Computer command (?=Help) ? 

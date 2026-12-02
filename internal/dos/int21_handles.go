@@ -42,6 +42,11 @@ func (m *Machine) read() {
 		m.dosError(5)
 		return
 	default:
+		var pos int64
+		if m.Events != nil {
+			pos, _ = o.f.Seek(0, io.SeekCurrent)
+			defer func() { m.Events.File("read", o.name, pos, data) }()
+		}
 		buf := make([]byte, n)
 		got, err := io.ReadFull(o.f, buf)
 		if lockViolation(err) && got == 0 {
@@ -91,7 +96,12 @@ func (m *Machine) write() {
 		}
 		o.written = true
 	default:
-		got, err := o.f.Write(m.readBytes(c.S[cpu.DS], c.R[cpu.DX], int(n)))
+		data := m.readBytes(c.S[cpu.DS], c.R[cpu.DX], int(n))
+		if m.Events != nil {
+			pos, _ := o.f.Seek(0, io.SeekCurrent)
+			m.Events.File("write", o.name, pos, data)
+		}
+		got, err := o.f.Write(data)
 		o.written = true
 		if err != nil {
 			if lockViolation(err) {
@@ -238,6 +248,13 @@ func (m *Machine) lock() {
 	}
 	off := int64(uint32(c.R[cpu.CX])<<16 | uint32(c.R[cpu.DX]))
 	n := int64(uint32(c.R[cpu.SI])<<16 | uint32(c.R[cpu.DI]))
+	if m.Events != nil && o.f != nil {
+		typ := "lock"
+		if al == 1 {
+			typ = "unlock"
+		}
+		m.Events.Locked(typ, o.name, off, n)
+	}
 	if o.f == nil || n == 0 || !m.Share {
 		m.dosOK()
 		return

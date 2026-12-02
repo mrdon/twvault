@@ -22,6 +22,8 @@ import (
 	"golang.org/x/term"
 
 	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/events"
+	_ "github.com/mrdon/twvault/internal/events/decoders" // per-version event decoders
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
 	tterm "github.com/mrdon/twvault/internal/term"
@@ -58,6 +60,8 @@ func run() error {
 	player := flag.String("user", defaultUser(), "player name (defaults to $USER)")
 	logPath := flag.String("log", os.Getenv("TW_LOG"), "write a debug log to this file")
 	trace := flag.Bool("trace", false, "log every DOS/BIOS call (with --log)")
+	eventsPath := flag.String("events", os.Getenv("TW_EVENTS"), "write the game's event stream (JSON lines, see docs/events.md) to this file")
+	eventsRaw := flag.Bool("events-raw", os.Getenv("TW_EVENTS_RAW") != "", "include the game's file I/O in the event stream (reveals hidden game data)")
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
 	if *showVersion {
@@ -148,6 +152,15 @@ func run() error {
 	go readKeys(in, tty, restore)
 
 	s.Out = out
+	if *eventsPath != "" {
+		f, err := os.Create(*eventsPath)
+		if err != nil {
+			return err
+		}
+		defer f.Close()
+		s.Events = events.New(f, events.Options{Raw: *eventsRaw})
+		defer s.Events.Close()
+	}
 	err = s.Run()
 	os.Stdout.WriteString("\x1b[0m\r\n")
 	return err

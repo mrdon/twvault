@@ -1,0 +1,9 @@
+1
+
+Commerce report for: 12/02/38 12:01:03 PM     You can buy:
+A  Cargo holds     :  649 credits / next hold          0
+B  Fighters        :  171 credits per fighter          1
+C  Shield Points   :  178 credits per point            1
+
+
+Computer command (?=Help) ? 
