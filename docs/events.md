@@ -4,7 +4,8 @@
 as JSON lines, one event per line, so helpers (SWATH-style trackers,
 bots, UIs) can follow the game without scraping a terminal. This document
 is the contract. `internal/events/schema.go` holds the matching Go types;
-when they disagree, fix the code.
+when they disagree, fix the code. A session recorded with `--record`
+replays to the same stream ([replay.md](replay.md)).
 
 Schema version: **1**.
 
@@ -229,6 +230,8 @@ in `internal/events`).
 |-------|-|
 | `keys` | what to type, as if by the player. A JSON string: write Enter as `\r`, backspace `\b`, Escape `\u001b`. `\n` is sent as a line feed, which games do not take for Enter. Every character must be in CP437 (`é` is fine, `☃` is not); at most 1024 bytes |
 | `id` | optional; echoed as the reply turn's `in_reply_to`. Without one the reply is not marked |
+| `wait_for` | optional: a prompt kind (`"command"`) or a list of them (`["command","computer"]`). The keys are typed only when the game waits at a prompt of one of these kinds |
+| `timeout_ms` | optional: if the send is still queued this many milliseconds after it was accepted, it is dropped with an `error` event |
 
 Unknown fields are ignored. Delivery:
 
@@ -242,15 +245,34 @@ Unknown fields are ignored. Delivery:
   typing; the turn carries `in_reply_to` and holds the send's keys (and
   any keys the player typed in the meantime). The next send waits for
   that turn.
-- A send is typed at whatever prompt the game is waiting on: check the
-  last turn's `prompt` before sending. A key the prompt ignores gives an
-  empty reply turn after the 5 second echo timeout. End a line answer
-  with `\r`, or its reply also waits for the timeout.
+- Without `wait_for`, a send is typed at whatever prompt the game is
+  waiting on: check the last turn's `prompt` before sending. A key the
+  prompt ignores gives an empty reply turn after the 5 second echo
+  timeout. End a line answer with `\r`, or its reply also waits for the
+  timeout.
+- With `wait_for`, the prompt is the last turn's `prompt.kind` (nothing
+  is pending, so the game is still waiting there). At any other prompt
+  the send stays queued and the player plays on; the sends behind it
+  wait too, so order is kept. So a helper can queue
+  `{"keys":"i","wait_for":"command"}` while the player sits at a Y/N
+  question, and the `i` is typed once the player has answered and the
+  game is back at the command prompt. Prompt kinds are heuristic: an
+  `unknown` prompt only matches `wait_for` `"unknown"`.
+- `timeout_ms` is checked each time the game waits for input, so a send
+  times out at the first wait after its deadline. The error says why:
+  "timed out waiting for a command prompt", or "timed out before the keys
+  were typed" (no `wait_for`: the game never waited with nothing pending).
 - The player keeps typing as usual; their keys and a helper's share one
   keyboard queue.
 
-TODO: a `wait_for` field (prompt kinds to type at, else wait or fail)
-would let a helper queue a sequence safely; `abort` to drop queued sends.
+### abort
+
+```json
+{"type":"abort"}
+```
+
+Drops every queued send; each gets an `error` event, "aborted". A send
+already typed is not undone (its reply turn still comes).
 
 ### error
 
@@ -259,7 +281,7 @@ A command was rejected, or never typed.
 | field | |
 |-------|-|
 | `id` | the command's `id`, when it had one |
-| `error` | why: not JSON, unknown type, no keys, a character not in CP437, too long, queue full, or "the game exited before the keys were typed" (sends still queued at exit, written before `exit`) |
+| `error` | why: not JSON, unknown type, no keys, a character not in CP437, too long, queue full, an unknown `wait_for` kind, a negative `timeout_ms`, timed out, "aborted", or "the game exited before the keys were typed" (sends still queued at exit, written before `exit`) |
 | `line` | for a line that could not be taken as a command, the line as read (first 200 bytes) |
 
 Commands that are accepted get no event of their own: the reply is the

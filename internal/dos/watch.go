@@ -32,7 +32,7 @@ func (m *Machine) checkWatches() {
 	if len(w.pending) == 0 {
 		return
 	}
-	now := time.Now()
+	now := m.clock
 	if now.Sub(w.last) < watchInterval {
 		return
 	}

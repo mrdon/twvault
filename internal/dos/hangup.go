@@ -9,7 +9,7 @@ import "github.com/mrdon/twvault/internal/log"
 // leaving the program polling an empty keyboard forever.
 func (m *Machine) checkHangup() {
 	in := m.Console.In
-	if !m.HangupExit || m.exited || in == nil || !in.Closed() {
+	if !m.HangupExit || m.exited || in == nil || !in.closedSeen() {
 		return
 	}
 	if _, pending := in.peek(); pending {

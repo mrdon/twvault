@@ -34,6 +34,10 @@ type Session struct {
 	// what the player sent and saw, turn by turn, and the game's file
 	// I/O. Setup and maintenance programs are not included.
 	Events *events.Log
+	// Record, if set, is a file to record the game run into (setup and
+	// maintenance are not included), so it can be replayed exactly; see
+	// docs/replay.md and Replay.
+	Record string
 
 	// nodes is the session's hold on a multi-node game (see Lock).
 	nodes *nodeLock
@@ -122,7 +126,39 @@ func (s *Session) Run() error {
 	for _, e := range s.Version.Env {
 		env = append(env, r.Replace(e))
 	}
-	started := s.Started
+	l := launch{Exe: s.Version.Exe, Tail: r.Replace(s.Version.Tail), Path: dosNode, Env: env}
+	if s.Record != "" {
+		w, start, err := s.record(l)
+		if err != nil {
+			return fmt.Errorf("record: %w", err)
+		}
+		defer func() {
+			if err := w.Close(); err != nil {
+				log.Error("closing the recording", "err", err)
+			}
+		}()
+		return s.runDOS(l, func(m *dos.Machine) { m.Record(w, start) })
+	}
+	return s.runDOS(l, nil)
+}
+
+// launch is how the game's DOS program is started.
+type launch struct {
+	Exe, Tail, Path string
+	Env             []string
+}
+
+// runDOS runs the game's program, with setup (if set) configuring the
+// machine first, and the event log wired in.
+func (s *Session) runDOS(l launch, setup func(*dos.Machine)) error {
+	started := func(m *dos.Machine) {
+		if setup != nil {
+			setup(m)
+		}
+		if s.Started != nil {
+			s.Started(m)
+		}
+	}
 	if ev := s.Events; ev != nil {
 		out := s.Out
 		defer func() { s.Out = out }()
@@ -134,11 +170,13 @@ func (s *Session) Run() error {
 		in := s.In
 		ev.SetInput(func(p []byte) { in.Write(p) })
 		defer ev.SetInput(nil)
+		inner := started
 		started = func(m *dos.Machine) {
 			m.Events = ev
-			if s.Started != nil {
-				s.Started(m)
-			}
+			// Turns are cut by the game's clock, which a replay
+			// reproduces, not the host's.
+			ev.SetClock(m.Now)
+			inner(m)
 		}
 		ev.Start(s.Version.ID, s.Caller.Name, s.Caller.Node)
 		defer ev.Exit()
@@ -149,7 +187,7 @@ func (s *Session) Run() error {
 		s.Out = newWWIVWriter(out)
 	}
 	serial := s.Version.IO != IOStdio && s.Version.IO != IOScreen
-	return s.execHook(s.Version.Exe, r.Replace(s.Version.Tail), dosNode, serial, started, env...)
+	return s.execHook(l.Exe, l.Tail, l.Path, serial, started, l.Env...)
 }
 
 // eventWriter passes what the game sends the player to an event log.

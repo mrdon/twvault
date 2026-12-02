@@ -38,7 +38,8 @@ const (
 	TypeMsg    = "msg"
 	TypeNotice = "notice"
 	TypeError  = "error"
-	TypeSend   = "send" // input channel command, see docs/events.md
+	TypeSend   = "send"  // input channel command, see docs/events.md
+	TypeAbort  = "abort" // input channel command: drop queued sends
 )
 
 // Start is the first event: which game and who is playing.
@@ -105,6 +106,11 @@ const (
 	PromptMenu       = "menu"
 	PromptUnknown    = "unknown"
 )
+
+// PromptKinds lists every prompt kind.
+var PromptKinds = []string{PromptCommand, PromptComputer, PromptCIM, PromptPortHaggle,
+	PromptPlanet, PromptCitadel, PromptStardock, PromptCorp, PromptYesNo, PromptNumber,
+	PromptText, PromptPause, PromptMenu, PromptUnknown}
 
 // Sources of an L2 event.
 const (
@@ -249,6 +255,12 @@ type Send struct {
 	Type string `json:"type"` // "send"
 	ID   string `json:"id,omitempty"`
 	Keys string `json:"keys"` // UTF-8; each character must be in CP437
+	// WaitFor, if set, holds the send until the game waits at a prompt
+	// of one of these kinds (the JSON may give one kind as a string).
+	WaitFor []string `json:"wait_for,omitempty"`
+	// TimeoutMS, if set, fails the send with an error event when it is
+	// still queued this many milliseconds after it was accepted.
+	TimeoutMS int `json:"timeout_ms,omitempty"`
 }
 
 // CmdError reports an input channel command that was rejected or never

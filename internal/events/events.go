@@ -59,8 +59,11 @@ type Log struct {
 	sends    []queued     // accepted, not yet typed
 	inFlight bool         // a send was typed and its turn is not yet cut
 	replyTo  string       // that send's id
+	prompt   string       // the last turn's prompt kind
 	exited   bool
 	done     chan struct{} // closed by Close, stops Follow
+
+	onTurn func(seq int64) // see OnTurn
 }
 
 type fileOp struct {
@@ -75,6 +78,29 @@ func New(w io.Writer, opts Options) *Log {
 	return &Log{w: bufio.NewWriter(w), opts: opts, start: time.Now(),
 		scr: screen.New(screen.Width, screen.Height), echoTimeout: EchoTimeout,
 		now: time.Now, done: make(chan struct{})}
+}
+
+// SetClock has the log take the time for the echo timeout and send
+// timeouts from now, the game machine's clock, so that a replayed session
+// (see docs/replay.md) cuts its turns where the original did.
+func (l *Log) SetClock(now func() time.Time) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	l.now = now
+	l.mu.Unlock()
+}
+
+// OnTurn has f called (with the log locked) after each turn is written,
+// with its seq; nil stops it. A replay uses it to stop at a turn.
+func (l *Log) OnTurn(f func(seq int64)) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	l.onTurn = f
+	l.mu.Unlock()
 }
 
 // Start writes the start event and picks the decoder for the version.

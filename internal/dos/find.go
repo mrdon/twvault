@@ -100,7 +100,7 @@ func (m *Machine) nextMatch(key uint32, st *findState) {
 	var tm, date uint16
 	var size uint32
 	if e.info != nil {
-		tm, date = dosDateTime(e.info.ModTime())
+		tm, date = m.fileDateTime(e.info.ModTime())
 		if !e.info.IsDir() {
 			size = uint32(e.info.Size())
 		}

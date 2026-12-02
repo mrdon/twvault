@@ -6,7 +6,6 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
-	"time"
 
 	"github.com/mrdon/twvault/internal/cpu"
 	"github.com/mrdon/twvault/internal/log"
@@ -188,7 +187,7 @@ func (m *Machine) createTemp() {
 	if dir != "" && dir[len(dir)-1] != '\\' && dir[len(dir)-1] != ':' && dir[len(dir)-1] != '/' {
 		sep = `\`
 	}
-	seed := uint32(time.Now().UnixNano())
+	seed := uint32(m.clock.UnixNano())
 	for i := uint32(0); i < 1000; i++ {
 		name := fmt.Sprintf("%08X", seed+i*7919)
 		h, _, code := m.doOpen(dir+sep+name, accRW, actFail, actOpen, c.R[cpu.CX])

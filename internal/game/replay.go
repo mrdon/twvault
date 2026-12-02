@@ -1,0 +1,103 @@
+package game
+
+import (
+	"errors"
+	"fmt"
+	"io"
+	"time"
+
+	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/replay"
+)
+
+// BuildVersion is twvault's build version, noted in recordings.
+var BuildVersion = "dev"
+
+// record starts s.Record's file for a run started as l: its header and
+// the game directory as it is now, just before the program starts (drop
+// file written). It returns the journal writer and the start time to
+// give the machine.
+func (s *Session) record(l launch) (*replay.Writer, time.Time, error) {
+	if s.Version.Win32 {
+		return nil, time.Time{}, errors.New("recording runs the DOS emulator; " + s.Version.ID + " is Win32")
+	}
+	start := time.Now()
+	name, off := start.Zone()
+	start = start.In(time.FixedZone(name, off))
+	h := replay.Header{
+		Twvault: BuildVersion, Game: "tw2002", Version: s.Version.ID,
+		Player: s.Caller.Name, Node: s.Caller.Node, Start: start,
+		Exe: l.Exe, Tail: l.Tail, Path: l.Path, Env: l.Env,
+	}
+	w, err := replay.Create(s.Record, h, s.GameDir)
+	return w, start, err
+}
+
+// ReplayOptions control Replay.
+type ReplayOptions struct {
+	// Speed paces the replay: 1 at the recorded speed; 0 as fast as it
+	// runs.
+	Speed float64
+	// ToTurn, if set, ends the replay once the event log has written
+	// turn ToTurn (needs Session.Events).
+	ToTurn int64
+	// Fork plays on from where the replay ends (its end, or ToTurn),
+	// live, with the session's input: play from here. The game
+	// directory is then the fork's.
+	Fork bool
+	// Live, if set, is called when a fork goes live.
+	Live func()
+}
+
+// ErrReplayEnd is returned by Replay when the replay stopped before the
+// game exited (ToTurn, or a recording that ends without the program
+// exiting) and did not fork.
+var ErrReplayEnd = dos.ErrReplayEnd
+
+// Replay runs a recorded session again in s.GameDir, which must be
+// empty: the recording's snapshot is restored there, and the game runs
+// on the recording's journal instead of the clock and the keyboard.
+// s.Version, Caller and so on are taken from the recording; s.Out,
+// s.Events and s.In (for a fork) are used as for Run. A replay that
+// stops matching its recording returns a *dos.DivergedError.
+func Replay(s *Session, r *replay.Reader, opt ReplayOptions) error {
+	h := r.Header()
+	v, err := Lookup(h.Version)
+	if err != nil {
+		return err
+	}
+	if v.Win32 {
+		return fmt.Errorf("%s cannot be replayed", v.ID)
+	}
+	s.Version, s.Caller.Name, s.Caller.Node = v, h.Player, h.Node
+	if err := r.Restore(s.GameDir); err != nil {
+		return err
+	}
+	if s.In == nil {
+		s.In = dos.NewInput()
+	}
+	if s.Out == nil {
+		s.Out = io.Discard
+	}
+	setup := func(m *dos.Machine) {
+		m.Replay(r, h.Start)
+		m.ReplaySpeed = opt.Speed
+		if opt.Fork {
+			m.ReplayDone = func() {
+				m.GoLive()
+				if opt.Live != nil {
+					opt.Live()
+				}
+			}
+		}
+		if opt.ToTurn > 0 && s.Events != nil {
+			s.Events.OnTurn(func(seq int64) {
+				if seq >= opt.ToTurn {
+					m.EndReplay()
+				}
+			})
+		}
+	}
+	defer s.Events.OnTurn(nil)
+	return s.runDOS(launch{Exe: h.Exe, Tail: h.Tail, Path: h.Path, Env: h.Env}, setup)
+}

@@ -298,13 +298,13 @@ func (m *Machine) fileTime() {
 	}
 	switch c.AL() {
 	case 0:
-		t := time.Now()
+		t := m.clock
 		if o.f != nil {
 			if st, err := o.f.Stat(); err == nil {
 				t = st.ModTime()
 			}
 		}
-		c.R[cpu.CX], c.R[cpu.DX] = dosDateTime(t)
+		c.R[cpu.CX], c.R[cpu.DX] = m.fileDateTime(t)
 	case 1:
 		if o.f != nil {
 			t := fromDosDateTime(c.R[cpu.CX], c.R[cpu.DX])

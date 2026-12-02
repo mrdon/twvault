@@ -46,7 +46,7 @@ func (m *Machine) carrier() bool {
 	if m.Console.In == nil {
 		return false
 	}
-	if !m.Console.In.Closed() {
+	if !m.Console.In.closedSeen() {
 		return true
 	}
 	_, pending := m.Console.In.peek()

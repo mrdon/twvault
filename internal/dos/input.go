@@ -13,18 +13,80 @@ import (
 // keyboard produces; see keys.go.
 type Input struct {
 	mu     sync.Mutex
-	buf    []uint32 // see the entry flags below
+	buf    []uint32 // what the program can read; see the entry flags below
 	notify chan struct{}
-	closed bool
+	closed bool         // the program can see the hang-up
+	hungUp bool         // Close was called
 	tap    func([]byte) // sees every keystroke queued (SetTap)
+
+	// gate, when set, decides when queued keys reach the program: they
+	// wait in held until the program next looks at the queue, so a
+	// session journal (journal.go) can note, or replay, the instruction
+	// at which each one arrived. tapq holds the bytes it let through,
+	// for the tap.
+	gate inputGate
+	held []uint32
+	tapq []byte
 }
+
+// inputGate lets queued keys through to the program. admit is called,
+// with the queue locked, each time the program looks at the queue.
+type inputGate interface{ admit(in *Input) }
 
 // SetTap has f called with the bytes of every keystroke queued from now
 // on (nil to stop). Extended keys without an ASCII code are left out.
+// Behind a gate, f sees keys when they reach the program.
 func (in *Input) SetTap(f func([]byte)) {
 	in.mu.Lock()
 	in.tap = f
 	in.mu.Unlock()
+}
+
+// setGate puts the queue behind g (nil: none). Keys held back by the
+// previous gate are let through.
+func (in *Input) setGate(g inputGate) {
+	in.lock()
+	if in.gate != nil {
+		in.show(in.held, in.hungUp && !in.closed)
+		in.held = nil
+	}
+	in.gate = g
+	in.unlock()
+}
+
+// lock locks the queue for the program to look at it, letting through
+// what the gate allows.
+func (in *Input) lock() {
+	in.mu.Lock()
+	if in.gate != nil {
+		in.gate.admit(in)
+	}
+}
+
+// unlock unlocks the queue, then gives the tap what the gate let
+// through (outside the lock: the tap may lock an event log, which locks
+// in the other order to type a helper's keys).
+func (in *Input) unlock() {
+	tap, p := in.tap, in.tapq
+	in.tapq = nil
+	in.mu.Unlock()
+	if tap != nil && len(p) > 0 {
+		tap(p)
+	}
+}
+
+// show makes entries (and a hang-up) visible to the program. Called by
+// gates with the queue locked.
+func (in *Input) show(entries []uint32, hangUp bool) {
+	in.buf = append(in.buf, entries...)
+	for _, e := range entries {
+		if e&entryKey == 0 || byte(e) != 0 {
+			in.tapq = append(in.tapq, byte(e))
+		}
+	}
+	if hangUp {
+		in.closed = true
+	}
 }
 
 // Queue entry flags. An entry without either flag is a plain byte.
@@ -38,30 +100,37 @@ func NewInput() *Input { return &Input{notify: make(chan struct{}, 1)} }
 
 // Write queues keystrokes. It never blocks.
 func (in *Input) Write(p []byte) (int, error) {
-	in.mu.Lock()
-	for _, b := range p {
-		in.buf = append(in.buf, uint32(b))
+	e := make([]uint32, len(p))
+	for i, b := range p {
+		e[i] = uint32(b)
 	}
-	tap := in.tap
-	in.mu.Unlock()
-	if tap != nil {
-		tap(p)
-	}
-	in.signal()
+	in.queue(e, p)
 	return len(p), nil
 }
 
 // WriteKeys queues BIOS keystrokes (AX words as INT 16h returns them).
 func (in *Input) WriteKeys(keys ...uint16) {
-	in.mu.Lock()
+	e := make([]uint32, len(keys))
 	var ascii []byte
-	for _, k := range keys {
-		in.buf = append(in.buf, entryKey|uint32(k))
+	for i, k := range keys {
+		e[i] = entryKey | uint32(k)
 		if byte(k) != 0 {
 			ascii = append(ascii, byte(k))
 		}
 	}
+	in.queue(e, ascii)
+}
+
+// queue adds entries, tapping ascii now unless a gate holds them back.
+func (in *Input) queue(e []uint32, ascii []byte) {
+	in.mu.Lock()
 	tap := in.tap
+	if in.gate != nil {
+		in.held = append(in.held, e...)
+		tap = nil
+	} else {
+		in.buf = append(in.buf, e...)
+	}
 	in.mu.Unlock()
 	if tap != nil && len(ascii) > 0 {
 		tap(ascii)
@@ -72,7 +141,10 @@ func (in *Input) WriteKeys(keys ...uint16) {
 // Close marks the input as finished (the user disconnected).
 func (in *Input) Close() {
 	in.mu.Lock()
-	in.closed = true
+	in.hungUp = true
+	if in.gate == nil {
+		in.closed = true
+	}
 	in.mu.Unlock()
 	in.signal()
 }
@@ -81,6 +153,14 @@ func (in *Input) Close() {
 func (in *Input) Closed() bool {
 	in.mu.Lock()
 	defer in.mu.Unlock()
+	return in.hungUp
+}
+
+// closedSeen reports whether the program can see that the input was
+// closed (behind a gate, it sees it once the gate lets it through).
+func (in *Input) closedSeen() bool {
+	in.lock()
+	defer in.unlock()
 	return in.closed
 }
 
@@ -92,8 +172,8 @@ func (in *Input) Notify() <-chan struct{} { return in.notify }
 // (BIOS keys without an ASCII code are dropped), for consumers that take
 // a byte stream, like a telnet connection would deliver.
 func (in *Input) TakeBytes() []byte {
-	in.mu.Lock()
-	defer in.mu.Unlock()
+	in.lock()
+	defer in.unlock()
 	var out []byte
 	for _, e := range in.buf {
 		if e&entryScan != 0 || (e&entryKey != 0 && byte(e) == 0) {
@@ -115,8 +195,8 @@ func (in *Input) signal() {
 // peek returns the next character byte without consuming it. An extended
 // key (ASCII 0) reads as 0.
 func (in *Input) peek() (byte, bool) {
-	in.mu.Lock()
-	defer in.mu.Unlock()
+	in.lock()
+	defer in.unlock()
 	if len(in.buf) == 0 {
 		return 0, false
 	}
@@ -126,8 +206,8 @@ func (in *Input) peek() (byte, bool) {
 // get takes the next character byte. Like DOS, an extended key reads as
 // 0 and leaves its scan code to be read by the next get.
 func (in *Input) get() (byte, bool) {
-	in.mu.Lock()
-	defer in.mu.Unlock()
+	in.lock()
+	defer in.unlock()
 	if len(in.buf) == 0 {
 		return 0, false
 	}
@@ -143,8 +223,8 @@ func (in *Input) get() (byte, bool) {
 // dropScan discards the scan code half of an extended key whose 0 byte
 // was just read by get (line editors ignore extended keys).
 func (in *Input) dropScan() {
-	in.mu.Lock()
-	defer in.mu.Unlock()
+	in.lock()
+	defer in.unlock()
 	if len(in.buf) > 0 && in.buf[0]&entryScan != 0 {
 		in.buf = in.buf[1:]
 	}
@@ -153,8 +233,8 @@ func (in *Input) dropScan() {
 // dropPlainIf discards the next entry if it is a plain byte matching f.
 // It reports whether there was any entry to look at.
 func (in *Input) dropPlainIf(f func(byte) bool) bool {
-	in.mu.Lock()
-	defer in.mu.Unlock()
+	in.lock()
+	defer in.unlock()
 	if len(in.buf) == 0 {
 		return false
 	}
@@ -166,8 +246,8 @@ func (in *Input) dropPlainIf(f func(byte) bool) bool {
 
 // peekKey returns the next keystroke as a BIOS key word.
 func (in *Input) peekKey() (uint16, bool) {
-	in.mu.Lock()
-	defer in.mu.Unlock()
+	in.lock()
+	defer in.unlock()
 	if len(in.buf) == 0 {
 		return 0, false
 	}
@@ -176,8 +256,8 @@ func (in *Input) peekKey() (uint16, bool) {
 
 // getKey takes the next keystroke as a BIOS key word.
 func (in *Input) getKey() (uint16, bool) {
-	in.mu.Lock()
-	defer in.mu.Unlock()
+	in.lock()
+	defer in.unlock()
 	if len(in.buf) == 0 {
 		return 0, false
 	}
@@ -196,9 +276,13 @@ func entryWord(e uint32) uint16 {
 	return keyWord(byte(e))
 }
 
-// wait blocks until input arrives or d elapses.
+// wait blocks until input arrives or d elapses. It does not open the
+// gate: whether the host slept must not change what the program sees.
 func (in *Input) wait(d time.Duration) {
-	if _, ok := in.peek(); ok {
+	in.mu.Lock()
+	ready := len(in.buf) > 0 || len(in.held) > 0
+	in.mu.Unlock()
+	if ready {
 		return
 	}
 	t := time.NewTimer(d)
@@ -228,6 +312,12 @@ type idleTracker struct {
 	// waiting is set once the program looks to be waiting for input,
 	// and cleared by real work or a keystroke read.
 	waiting bool
+	// slept is set when the host slept, so the run loop sees to the
+	// clock before running on.
+	slept bool
+	// replay: a journal stands in for the keyboard and the clock, so
+	// there is nothing to wait for (journal.go).
+	replay bool
 }
 
 // active records that the program did real work.
@@ -259,10 +349,11 @@ func (t *idleTracker) poll(in *Input) {
 		return
 	}
 	t.waiting = true
-	if t.typeScripted(in) || t.batch {
+	if t.typeScripted(in) || t.batch || t.replay {
 		return
 	}
 	in.wait(5 * time.Millisecond)
+	t.slept = true
 }
 
 func (t *idleTracker) reset() {
@@ -270,6 +361,10 @@ func (t *idleTracker) reset() {
 }
 
 func (t *idleTracker) wait(in *Input, d time.Duration) {
+	if t.replay {
+		return
+	}
+	t.slept = true
 	if in == nil {
 		time.Sleep(d)
 		return

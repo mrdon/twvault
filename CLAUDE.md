@@ -29,3 +29,12 @@ conform to [docs/events.md](docs/events.md):
   Raw file I/O stays behind `--events-raw`.
 - Test parsers and decoders against output captured from a real session
   (testdata), not invented samples, wherever one can be produced.
+
+## Recording and replay
+
+Recordings ([docs/replay.md](docs/replay.md)) replay a DOS session
+exactly from a journal of what the program observed from the host. Any
+new way for a DOS program to observe the host (time, input, host file
+metadata, anything nondeterministic) must go through the machine's clock
+(`Machine.Now`), the input gate, or `Machine.observe`, and be listed in
+docs/replay.md; otherwise replays diverge.

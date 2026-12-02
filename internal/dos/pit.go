@@ -38,6 +38,12 @@ func (p *pit) count() uint16 {
 	return uint16(period - ticks%period)
 }
 
+// pitCount is the counter as the program reads it. It follows the host
+// clock between ticks, so a journal notes each read.
+func (m *Machine) pitCount() uint16 {
+	return uint16(m.observe(JPIT, uint32(m.pit.count())))
+}
+
 // pitIn reads a timer port; ok is false for ports it doesn't own.
 func (m *Machine) pitIn(port uint16) (v uint16, ok bool) {
 	p := &m.pit
@@ -45,7 +51,7 @@ func (m *Machine) pitIn(port uint16) (v uint16, ok bool) {
 	case 0x40:
 		c := p.latch
 		if !p.latched {
-			c = p.count()
+			c = m.pitCount()
 		}
 		if p.hiNext {
 			p.hiNext, p.latched = false, false
@@ -71,7 +77,7 @@ func (m *Machine) pitOut(port uint16, v byte) bool {
 		if a := v >> 4 & 3; a != 0 {
 			p.access, p.haveLo = a, false
 		} else { // counter latch command
-			p.latch, p.latched = p.count(), true
+			p.latch, p.latched = m.pitCount(), true
 		}
 		p.hiNext = false
 		return true

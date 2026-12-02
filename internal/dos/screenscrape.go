@@ -51,7 +51,7 @@ func (m *Machine) EnableScreenScrape() {
 
 // scrapeTick flushes the screen if the last flush was long enough ago.
 func (m *Machine) scrapeTick() {
-	if s := m.scrape; s != nil && time.Since(s.last) >= scrapeInterval {
+	if s := m.scrape; s != nil && m.clock.Sub(s.last) >= scrapeInterval {
 		m.scrapeFlush()
 	}
 }
@@ -62,7 +62,7 @@ func (m *Machine) scrapeFlush() {
 	if s == nil || s.out == nil {
 		return
 	}
-	s.last = time.Now()
+	s.last = m.clock
 	m.initVideo()
 	base := cpu.Linear(scrSeg, 0)
 	mem := m.CPU.Mem[base : base+uint32(len(s.shadow))]

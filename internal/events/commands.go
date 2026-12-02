@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
+	"strings"
+	"time"
 
 	"golang.org/x/text/encoding/charmap"
 )
@@ -19,8 +22,10 @@ const (
 
 // queued is an accepted send waiting for the game to wait for input.
 type queued struct {
-	id   string
-	keys []byte // CP437
+	id       string
+	keys     []byte    // CP437
+	waitFor  []string  // prompt kinds to type at; empty: any
+	deadline time.Time // zero: no timeout
 }
 
 // SetInput has the log type keys into the game with f (the session's
@@ -46,9 +51,11 @@ func (l *Log) Command(line []byte) {
 		return
 	}
 	var c struct {
-		Type string  `json:"type"`
-		ID   string  `json:"id"`
-		Keys *string `json:"keys"`
+		Type      string          `json:"type"`
+		ID        string          `json:"id"`
+		Keys      *string         `json:"keys"`
+		WaitFor   json.RawMessage `json:"wait_for"`
+		TimeoutMS int             `json:"timeout_ms"`
 	}
 	if err := json.Unmarshal(line, &c); err != nil {
 		l.reject("", "not a JSON object: "+err.Error(), line)
@@ -60,12 +67,34 @@ func (l *Log) Command(line []byte) {
 			l.reject(c.ID, "send without keys", line)
 			return
 		}
-		l.Send(Send{Type: TypeSend, ID: c.ID, Keys: *c.Keys})
+		kinds, err := promptList(c.WaitFor)
+		if err != nil {
+			l.reject(c.ID, err.Error(), line)
+			return
+		}
+		l.Send(Send{Type: TypeSend, ID: c.ID, Keys: *c.Keys, WaitFor: kinds, TimeoutMS: c.TimeoutMS})
+	case TypeAbort:
+		l.Abort()
 	case "":
 		l.reject(c.ID, "command without a type", line)
 	default:
 		l.reject(c.ID, fmt.Sprintf("unknown command type %q", c.Type), line)
 	}
+}
+
+// promptList reads wait_for: one prompt kind or a list of them.
+func promptList(raw json.RawMessage) ([]string, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return nil, nil
+	}
+	var kinds []string
+	var one string
+	if err := json.Unmarshal(raw, &one); err == nil {
+		kinds = []string{one}
+	} else if err := json.Unmarshal(raw, &kinds); err != nil {
+		return nil, errors.New("wait_for is not a prompt kind or a list of them")
+	}
+	return kinds, nil
 }
 
 // Send queues keys to be typed the next time the game waits for input
@@ -83,6 +112,13 @@ func (l *Log) Send(s Send) error {
 		err = errors.New("keys is empty")
 	case len(keys) > MaxSendKeys:
 		err = fmt.Errorf("keys is longer than %d", MaxSendKeys)
+	case s.TimeoutMS < 0:
+		err = errors.New("timeout_ms is negative")
+	}
+	for _, k := range s.WaitFor {
+		if err == nil && !slices.Contains(PromptKinds, k) {
+			err = fmt.Errorf("wait_for has an unknown prompt kind %q", k)
+		}
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
@@ -96,8 +132,49 @@ func (l *Log) Send(s Send) error {
 		l.emit(TypeError, &CmdError{ID: s.ID, Error: err.Error()})
 		return err
 	}
-	l.sends = append(l.sends, queued{id: s.ID, keys: keys})
+	q := queued{id: s.ID, keys: keys, waitFor: s.WaitFor}
+	if s.TimeoutMS > 0 {
+		q.deadline = l.now().Add(time.Duration(s.TimeoutMS) * time.Millisecond)
+	}
+	l.sends = append(l.sends, q)
 	return nil
+}
+
+// Abort drops every queued send, each with an error event. A send
+// already typed is not undone: its reply turn still comes.
+func (l *Log) Abort() {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	defer l.mu.Unlock()
+	if l.exited {
+		return
+	}
+	for _, q := range l.sends {
+		l.emit(TypeError, &CmdError{ID: q.id, Error: "aborted"})
+	}
+	l.sends = nil
+}
+
+// expire fails queued sends whose timeout has passed. Called with the
+// lock held, at each wait.
+func (l *Log) expire() {
+	now := l.now()
+	kept := l.sends[:0]
+	for _, q := range l.sends {
+		if q.deadline.IsZero() || now.Before(q.deadline) {
+			kept = append(kept, q)
+			continue
+		}
+		msg := "timed out before the keys were typed"
+		if len(q.waitFor) > 0 {
+			msg = "timed out waiting for a " + strings.Join(q.waitFor, " or ") + " prompt"
+		}
+		l.emit(TypeError, &CmdError{ID: q.id, Error: msg})
+	}
+	clear(l.sends[len(kept):])
+	l.sends = kept
 }
 
 // reject writes an error event for a bad command line.
@@ -115,15 +192,24 @@ func (l *Log) reject(id, msg string, line []byte) {
 
 // nextSend takes the next queued send if it can be typed now: the game
 // is waiting (only Waiting calls this), no earlier send is unanswered,
-// and nothing is pending, so a helper's keys never land in the middle of
-// output or of a line the player is typing. Called with the lock held;
-// the caller types the keys with the returned func after unlocking.
+// nothing is pending, so a helper's keys never land in the middle of
+// output or of a line the player is typing, and the prompt is one the
+// send waits for. Called with the lock held; the caller types the keys
+// with the returned func after unlocking.
 func (l *Log) nextSend() ([]byte, func([]byte)) {
+	if len(l.sends) > 0 {
+		l.expire()
+	}
 	if l.input == nil || l.inFlight || len(l.sends) == 0 || l.exited ||
 		l.out.Len() > 0 || l.keys.Len() > 0 {
 		return nil, nil
 	}
 	q := l.sends[0]
+	// Nothing is pending, so the game waits at the last turn's prompt.
+	// A send for another prompt stays queued, and so do those after it.
+	if len(q.waitFor) > 0 && !slices.Contains(q.waitFor, l.prompt) {
+		return nil, nil
+	}
 	l.sends = l.sends[1:]
 	l.inFlight, l.replyTo = true, q.id
 	return q.keys, l.input

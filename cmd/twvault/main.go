@@ -45,6 +45,13 @@ func main() {
 		}
 		os.Exit(code)
 	}
+	if len(os.Args) > 1 && os.Args[1] == "replay" {
+		if err := runReplay(os.Args[2:]); err != nil && !errors.Is(err, errQuit) {
+			fmt.Fprintln(os.Stderr, "twvault:", err)
+			os.Exit(1)
+		}
+		return
+	}
 	if err := run(); errors.Is(err, errQuit) {
 		return
 	} else if err != nil {
@@ -62,6 +69,7 @@ func run() error {
 	trace := flag.Bool("trace", false, "log every DOS/BIOS call (with --log)")
 	eventsPath := flag.String("events", os.Getenv("TW_EVENTS"), "write the game's event stream (JSON lines, see docs/events.md) to this file")
 	eventsIn := flag.String("events-in", os.Getenv("TW_EVENTS_IN"), "read commands for the game (JSON lines, see docs/events.md) appended to this file or FIFO; needs --events")
+	record := flag.String("record", "", "record the game session into this file, to replay it exactly (see docs/replay.md)")
 	eventsRaw := flag.Bool("events-raw", os.Getenv("TW_EVENTS_RAW") != "", "include the game's file I/O in the event stream (reveals hidden game data)")
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
@@ -110,7 +118,9 @@ func run() error {
 		Caller:    game.Caller{Name: *player}, // Lock picks the node
 		In:        in,
 		TraceInts: *trace,
+		Record:    *record,
 	}
+	game.BuildVersion = version
 	release, err := s.Lock()
 	if err != nil {
 		return err

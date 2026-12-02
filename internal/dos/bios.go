@@ -50,33 +50,46 @@ func (m *Machine) initBIOS() {
 	m.updateTicks()
 }
 
-func biosTicksNow() uint32 {
-	now := time.Now()
+// biosTicks is the BIOS tick count since midnight at now.
+func biosTicks(now time.Time) uint32 {
 	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	return uint32(now.Sub(midnight).Seconds() * ticksPerSecond)
 }
 
 func (m *Machine) updateTicks() {
-	m.CPU.Write16(0x40, 0x6C, uint16(biosTicksNow()))
-	m.CPU.Write16(0x40, 0x6E, uint16(biosTicksNow()>>16))
+	t := biosTicks(m.clock)
+	m.CPU.Write16(0x40, 0x6C, uint16(t))
+	m.CPU.Write16(0x40, 0x6E, uint16(t>>16))
 }
 
-// timerTick runs between instruction batches: it advances the BIOS tick
-// counter and delivers IRQ0 to guest code that hooked INT 08h or 1Ch.
-func (m *Machine) timerTick() {
-	now := time.Now()
-	if now.Sub(m.lastTick) < m.timerInterval() {
-		return
+// timerTick runs between instruction batches. When a timer interval has
+// passed it reads the clock (Now), advances the BIOS tick counter,
+// delivers IRQ0 to guest code that hooked INT 08h or 1Ch, and reports
+// true. A journal notes each tick, and a replay ticks where it did.
+func (m *Machine) timerTick() bool {
+	if m.Replaying() {
+		now, ok := m.replayTick()
+		if !ok {
+			return false
+		}
+		m.clock = now
+	} else {
+		wall := time.Now()
+		if wall.Sub(m.lastTick) < m.timerInterval() {
+			return false
+		}
+		m.lastTick = wall
+		m.clock = wall.Add(m.clockOff).In(m.loc)
+		if m.jr != nil {
+			m.jr.put(JournalEvent{Kind: JTick, At: m.CPU.Cycles, Time: m.clock.UnixNano(), Val: m.ipCheck()})
+		}
 	}
-	m.lastTick = now
 	m.updateTicks()
 	c := m.CPU
-	if c.Flags&cpu.FlagIF == 0 {
-		return
-	}
-	if m.vectorHooked(0x08) || m.vectorHooked(0x1C) {
+	if c.Flags&cpu.FlagIF != 0 && (m.vectorHooked(0x08) || m.vectorHooked(0x1C)) {
 		c.Interrupt(0x08)
 	}
+	return true
 }
 
 func (m *Machine) vectorHooked(n byte) bool {
@@ -94,10 +107,10 @@ func bcd(v int) byte { return byte(v/10<<4 | v%10) }
 
 func (m *Machine) int1A() {
 	c := m.CPU
-	now := time.Now()
+	now := m.clock
 	switch c.AH() {
 	case 0x00:
-		t := biosTicksNow()
+		t := biosTicks(now)
 		c.R[cpu.CX], c.R[cpu.DX] = uint16(t>>16), uint16(t)
 		c.SetAL(0)
 	case 0x02:

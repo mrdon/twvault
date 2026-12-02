@@ -61,7 +61,7 @@ func (t *idleTracker) typeScripted(in *Input) bool {
 // whose scripted answers have run out), it ends the program once the wait
 // passes the timeout, instead of leaving it waiting forever.
 func (m *Machine) waitedTooLong() bool {
-	if m.InputTimeout <= 0 || len(m.idle.script) > 0 {
+	if m.InputTimeout <= 0 || len(m.idle.script) > 0 || m.idle.replay {
 		return false
 	}
 	t := &m.idle

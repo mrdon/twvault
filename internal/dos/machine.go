@@ -85,11 +85,26 @@ type Machine struct {
 	// Events, if set, gets the program's file I/O and is told when the
 	// program waits for input (see package events).
 	Events *events.Log
+
+	// The program's clock (Now), in loc: the host's time plus clockOff,
+	// read at timer ticks, or a replayed journal's (journal.go).
+	clock    time.Time
+	loc      *time.Location
+	clockOff time.Duration
+	jr       *journal
+	// ReplaySpeed paces a replay: 1 runs it at the recorded speed, 2
+	// twice as fast; 0 (the default) as fast as possible.
+	ReplaySpeed float64
+	// ReplayDone, if set, is called (on the machine's goroutine) when a
+	// replay reaches the end of its journal or EndReplay. It may call
+	// GoLive to play on from there; otherwise Run returns ErrReplayEnd.
+	ReplayDone func()
 }
 
 // New creates a machine whose C: drive is the host directory root.
 func New(root string, con Console) *Machine {
-	m := &Machine{Console: con, local: con, FS: NewFS(root), find: map[uint32]*findState{}, start: time.Now()}
+	m := &Machine{Console: con, local: con, FS: NewFS(root), find: map[uint32]*findState{},
+		start: time.Now(), clock: time.Now(), loc: time.Local}
 	m.CPU = cpu.New(m)
 	m.files = newHandleTable()
 	m.initBIOS()
@@ -109,6 +124,10 @@ func (m *Machine) Enable386() {
 
 // Run executes until the program exits or a fault occurs.
 func (m *Machine) Run() error {
+	return m.journalEnd(m.run())
+}
+
+func (m *Machine) run() error {
 	c := m.CPU
 	defer m.files.closeAll()
 	for !m.exited {
@@ -116,26 +135,43 @@ func (m *Machine) Run() error {
 			m.scrapeFlush()
 			return ErrStopped
 		}
-		for i := 0; i < 4096 && !m.exited; i++ {
+		n, ok := m.batchLen()
+		if !ok {
+			if err := m.replayOver(); err != nil {
+				return err
+			}
+			continue
+		}
+		for i := 0; i < n && !m.exited; i++ {
 			if err := c.Step(); err != nil {
 				return m.faultErr(err)
 			}
-			if i&63 == 0 && m.uart != nil {
+			// By instruction count, not position in the batch: batches
+			// end early when the host sleeps, which a replay doesn't.
+			if c.Cycles&63 == 0 && m.uart != nil {
 				m.checkIRQ()
 			}
 			if c.Halted {
 				c.Halted = false
 				m.idle.wait(m.Console.In, 10*time.Millisecond)
 			}
+			// After a sleep, see to the clock straight away.
+			if m.idle.slept {
+				m.idle.slept = false
+				break
+			}
 		}
-		m.timerTick()
-		m.scrapeTick()
+		// Whatever the program can notice happens only at a timer tick,
+		// which a journal notes, so a replay does it at the same point.
+		if m.timerTick() {
+			m.scrapeTick()
+			m.checkWatches()
+			m.checkHangup()
+			if m.idle.waiting {
+				m.Events.Waiting()
+			}
+		}
 		m.yieldTick()
-		m.checkWatches()
-		m.checkHangup()
-		if m.idle.waiting {
-			m.Events.Waiting()
-		}
 	}
 	m.scrapeDone() // the program's last screen
 	if m.inputTimedOut {

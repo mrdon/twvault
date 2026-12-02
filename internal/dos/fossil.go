@@ -129,7 +129,7 @@ func (m *Machine) biosSerial(ah byte) {
 			c.R[cpu.AX] = uint16(b)
 			return
 		}
-		now := time.Now()
+		now := m.clock
 		if m.com.deadline.IsZero() {
 			m.com.deadline = now.Add(biosSerialTimeout)
 		}
@@ -395,7 +395,7 @@ func (m *Machine) serialDrop() {
 
 // buffered is the number of queued keystrokes.
 func (in *Input) buffered() int {
-	in.mu.Lock()
-	defer in.mu.Unlock()
+	in.lock()
+	defer in.unlock()
 	return len(in.buf)
 }

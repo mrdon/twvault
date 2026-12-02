@@ -139,18 +139,21 @@ func (l *Log) flushTurn() {
 		Cursor: [2]int{row, col},
 		Prompt: Prompt{Kind: ClassifyPrompt(line), Line: line},
 	}
+	l.prompt = t.Prompt.Kind
 	if l.inFlight {
 		t.InReplyTo, l.inFlight, l.replyTo = l.replyTo, false, ""
 	}
 	l.out.Reset()
 	l.keys.Reset()
 	l.emit(TypeTurn, t)
-	if l.dec == nil {
-		return
+	if l.dec != nil {
+		for _, e := range l.dec.Turn(t) {
+			e.l2().Seq = l.seq
+			l.write(typeOf(e), e)
+		}
 	}
-	for _, e := range l.dec.Turn(t) {
-		e.l2().Seq = l.seq
-		l.write(typeOf(e), e)
+	if l.onTurn != nil {
+		l.onTurn(l.seq)
 	}
 }
 

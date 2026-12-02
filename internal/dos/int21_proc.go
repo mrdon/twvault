@@ -2,7 +2,6 @@ package dos
 
 import (
 	"encoding/binary"
-	"time"
 
 	"github.com/mrdon/twvault/internal/cpu"
 	"github.com/mrdon/twvault/internal/log"
@@ -136,7 +135,7 @@ func (m *Machine) int21System(ah byte) bool {
 	c := m.CPU
 	switch ah {
 	case 0x2A:
-		now := time.Now()
+		now := m.clock
 		c.R[cpu.CX] = uint16(now.Year())
 		c.SetReg8(6, byte(now.Month())) // DH
 		c.SetReg8(2, byte(now.Day()))   // DL
@@ -146,7 +145,7 @@ func (m *Machine) int21System(ah byte) bool {
 		// install check (AX=2B01 CX='DE' DX='SQ') report "not present".
 		c.SetAL(0xFF)
 	case 0x2C:
-		now := time.Now()
+		now := m.clock
 		c.SetReg8(5, byte(now.Hour()))   // CH
 		c.SetReg8(1, byte(now.Minute())) // CL
 		c.SetReg8(6, byte(now.Second())) // DH

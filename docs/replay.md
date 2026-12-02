@@ -1,0 +1,189 @@
+# Session recording and replay
+
+`twvault --mode 1.03d --record FILE` records a game session so that
+`twvault replay FILE` can run it again **exactly**: the same instructions,
+the same screens, the same random numbers, the same game files at the
+end. A replay runs headless and as fast as the CPU emulator goes (an 80
+second session replays in under a second), or paced to the original with
+`--speed 1`, and can stop at any turn and hand over to the keyboard
+(`--fork`: play from here, in a copy of the game).
+
+This is the foundation for server-hosted games: per universe, keep the
+starting files, then each session's recording in order. Replays of key
+moments, shareable clips and "play from here" forks are all a replay of
+some prefix of that history.
+
+The recording is not the event stream ([events.md](events.md)): the
+event stream is what a player saw, the recording is what the machine
+needs to reproduce it. A replay writes the event stream again
+(`twvault replay --events OUT FILE`), so everything built on events
+(trackers, UIs, clips) works on replays too.
+
+## How it works
+
+The CPU emulator is deterministic: given the same memory and the same
+answers from the outside world, it executes the same instructions. So a
+recording keeps the outside world, not the game state: everything the
+program observed that did not come from its own memory and files, each
+noted at the **instruction count** (`cpu.CPU.Cycles`, one per executed
+instruction) where the program observed it. A replay restores the
+starting files, then gives the program the same values at the same
+counts, with no keyboard and no sleeping. This is how the rr debugger
+records Linux processes.
+
+### Alternatives considered
+
+- **A virtual clock** (time derived from the instruction count, keys
+  typed at prompts): needs no journal of times, but changes live play
+  (the game's clock would run at the emulator's speed, idle loops would
+  have to be throttled differently) and still needs the keys' exact
+  arrival points, since TradeWars polls the serial port and draws random
+  numbers between polls.
+- **Re-typing the event stream's keys at each prompt**: compact and
+  human-readable, but a key's effect depends on exactly when it arrives
+  (type-ahead, a message printed between polls, the time-left display),
+  and 1.03d seeds its RNG from the time of day once at start
+  (`Randomize`, INT 21h AH=2Ch), so it cannot be exact.
+- **Periodic full snapshots only**: exact at the snapshot points but
+  nothing in between, and far larger.
+
+Recording the inputs keeps live play unchanged, costs a few kilobytes a
+minute, and makes any point of a session reachable by running to it.
+Full snapshots fit on top of it as keyframes (below).
+
+### Nondeterminism sources and how each is handled
+
+| source | where | handling |
+|--------|-------|----------|
+| Time of day (INT 21h 2Ch, the RNG seed), date (2Ah), INT 1Ah | `int21_proc.go`, `bios.go` | read from the machine's clock (`Machine.Now`), which moves only at timer ticks, as DOS's clock did; journaled with each tick |
+| BIOS tick counter (0040:006C) | `bios.go` | derived from the clock at each tick |
+| IRQ0 (INT 08h/1Ch to hooked handlers) | `timerTick` | delivered only at ticks; a tick's instruction count is journaled (`JTick`), with CS:IP as a divergence check |
+| Keystrokes, and the hang-up | `Input` | behind a gate: keys typed wait until the program next looks at the queue (any read, peek or status of it), and the first look at an instruction count lets them all through, journaled (`JKeys`). A replay lets them through at the same look |
+| Serial port data / carrier, FOSSIL | `uart.go`, `fossil*.go` | read through the same gated queue; UART interrupts are checked every 64 instructions by count, not by position in a batch |
+| PIT counter reads (port 40h, latches) | `pit.go` | follow the host clock between ticks for delay loops, so each read is journaled (`JPIT`) |
+| Host file times (AH=57h, find first/next) | `int21_handles.go`, `find.go` | journaled per read (`JFileTime`); the snapshot holds contents, not times |
+| Temp file names (AH=5Ah) | `int21_open.go` | seeded from the clock |
+| FOSSIL / BIOS serial receive timeouts, screen scrape and screen watch pacing | `fossil.go`, `screenscrape.go`, `watch.go` | measured on the clock |
+| Echo timeout and send timeouts in the event log | `internal/events` | measured on the machine's clock (`Log.SetClock`) so turns are cut where they were |
+| Host sleeps while idle, batch boundaries | `machine.go`, `input.go` | invisible to the program: anything it can notice (ticks, IRQ0, hang-up checks, the event log's turn cutting) happens only at a tick; a replay stops its batches exactly at the next journaled count |
+| Video retrace (3DAh), ports 60h/61h, CMOS, PIC mask, disk free space | `machine.go`, `int21_files.go` | already deterministic (toggled per read, or constant) |
+| Directory listing order | `find.go` | sorted by name |
+| Game files | the game directory | snapshotted when the program starts (drop file written) |
+| Unattended input timeout (`InputTimeout`) | `idle_script.go` | wall-clock; off in game sessions and ignored in replays |
+
+Not covered: other processes changing the game files during a session
+(multi-node play with players on at once). A turn-based server runs one
+session at a time, so the game directory is the session's alone; a
+recording of concurrent nodes would also have to journal file reads.
+Win32 versions (3.x) run on another emulator and cannot be recorded yet.
+
+### Divergence
+
+A replay checks itself: each journaled event must be taken at its count,
+a tick's CS:IP must match, and the program must exit at the count it did.
+Otherwise `Run` returns a `*dos.DivergedError` naming the instruction, so
+an emulator change that breaks old recordings is caught, not silently
+replayed wrong.
+
+## File format
+
+Version 1. All integers are unsigned LEB128 varints unless noted.
+
+1. Magic: the 8 bytes `TWVREC1\n`.
+2. Header: length, then JSON:
+
+   | field | |
+   |-------|-|
+   | `format` | 1 |
+   | `twvault` | twvault's build version |
+   | `game`, `version` | "tw2002", the version ID ("1.03d") |
+   | `player`, `node` | the BBS user name, the node |
+   | `start` | the program's clock at the start, RFC 3339 with its UTC offset; the whole run uses that offset |
+   | `exe`, `tail`, `path`, `env` | how the DOS program was started |
+   | `dir_sha256` | the starting game directory's tree hash |
+
+3. Snapshot: length, then a zip of the game directory as the program
+   started (every file and directory, entry times fixed at 1980-01-01).
+   The tree hash is the SHA-256 of a line per entry in name order:
+   `name\0<file sha256 hex>\n`, or `name/\n` for a directory. It names the
+   starting state independently of the zip, so a server can store
+   universe states once and refer to them.
+4. Journal: a gzip stream, flushed at every keystroke and at least every
+   second (a crash loses at most a second; a reader stops at the last
+   whole event). Each event is a kind byte, the instruction count as a
+   delta from the previous event's, then:
+
+   | kind | | payload |
+   |------|-|---------|
+   | 1 | tick | clock as a signed varint delta (ns) from the previous tick's (the first from 0: Unix ns), CS:IP as `CS<<16 \| IP` |
+   | 2 | keys | count, each input queue entry (a byte, or `0x10000 \| BIOS key word`), then a byte: 1 if the hang-up became visible |
+   | 3 | PIT read | the count read |
+   | 4 | file time | DOS `date<<16 \| time` |
+   | 5 | end | 0 if the program exited, 1 if the run stopped otherwise |
+
+   Nothing follows the end event.
+
+An 80 second 1.03d session (moves, trades, the computer) journals about
+11 KB before compression; the snapshot of a 1.03d game is about 500 KB.
+
+## Command line
+
+```sh
+twvault --mode 1.03d --record game.twrec      # play, recording
+twvault replay game.twrec                     # show it, as fast as it runs
+twvault replay --speed 1 game.twrec           # at the recorded pace
+twvault replay --quiet --events ev.jsonl game.twrec   # its event stream
+twvault replay --events ev.jsonl --to-turn 40 game.twrec  # stop after turn 40
+twvault replay --events ev.jsonl --to-turn 40 --fork game.twrec  # play on from there
+twvault replay --dir DIR game.twrec           # restore into DIR and keep it
+```
+
+A replay restores the snapshot into a temporary directory (removed
+after, unless `--dir` or `--fork`), never the player's game. It reports
+whether the game exited where it did when recorded. `--to-turn` counts
+the event stream's turns (`seq`), so it needs `--events`.
+
+`--fork` replays to the end (or `--to-turn`), then hands the program the
+keyboard and the host's clock, carrying on from the replayed time so the
+game sees no jump. Keys typed while it replays are dropped. The game
+directory is the fork's own copy, kept and named on exit. A fork is not
+recorded yet: its recording would be "the parent recording up to count N,
+then these inputs", which needs the parent's id in the header.
+
+## Verifying
+
+`go test ./internal/dos -run Journal` records a small program that
+hooks the timer, polls the keyboard while keys arrive at random moments
+and prints what it reads of the clock, tick counts and PIT, then replays
+it and requires the same output at the same instruction count; it also
+checks a tampered journal is reported as diverged, and going live.
+
+`go test ./internal/game -run TestRecordReplay103d` (about 45 s) makes a
+1.03d universe, plays a new trader through alias and ship naming, the
+computer (time, course plot), moves and a port trade with haggling, with
+keys typed at random intervals, records it, replays it, and requires the
+two event streams to match turn for turn (all fields but `t` and
+`in_reply_to`) and the game directories to hash the same.
+
+What a replay does not repeat: each event's `t` (wall time since the
+stream started), and `in_reply_to` (a helper's send id; the keys
+themselves are journaled like the player's).
+
+## Next: keyframes and seeking
+
+Seeking to turn 4000 of a long game means replaying from the start of
+its session. Full machine snapshots would make that fast: CPU registers,
+the 1 MB of memory, the machine's device state (PIC, PIT, UART, video,
+console, idle tracker, clock), the open file handles (name, mode,
+position, locks) and find states, plus the game directory's files at
+that instant, written as a keyframe tagged with its instruction count.
+A replay would start from the nearest keyframe before the target and
+apply the journal from its count on, since the journal is keyed by
+count, not by position from the start. The design keeps that open:
+journal events carry absolute counts (as deltas), all host-dependent
+machine state is named above, and the gate's held keys and the journal's
+`pullAt` are the only replay state outside the machine.
+
+A keyframe also makes a fork recordable on its own (start from the
+keyframe instead of a directory snapshot), and lets the server store
+per-session snapshots as the product plan has it.
