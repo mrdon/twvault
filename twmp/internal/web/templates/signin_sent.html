@@ -1,0 +1,10 @@
+{{define "width"}}narrow{{end}}
+{{define "content"}}
+<section class="panel">
+	<span class="ptitle">Check your email</span>
+	<h2>Your link is on its way</h2>
+	<p>If that address can sign in, an email with a link is on its way. Open it on this device to sign in.</p>
+	<p class="muted">The link works once and expires in 15 minutes. Nothing there? Check your spam folder, or <a href="/signin">ask for another</a>.</p>
+	{{if .Dev}}<p class="flash dev">Dev mode: no SMTP is configured, so the link is printed in the server's terminal.</p>{{end}}
+</section>
+{{end}}

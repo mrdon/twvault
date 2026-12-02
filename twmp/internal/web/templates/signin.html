@@ -1,0 +1,35 @@
+{{define "width"}}narrow{{end}}
+{{define "content"}}
+<div class="pagehead"><div><h1>Sign in</h1><p class="sub">New here or coming back, it's the same door.</p></div></div>
+<section class="panel">
+	<span class="ptitle">Email me a link</span>
+	<form method="post" action="/signin/email">
+		{{template "csrf" $}}
+		<input type="hidden" name="next" value="{{.Data.Next}}">
+		<label class="field"><span>Your email address</span>
+			<input type="email" name="email" value="{{.Data.Email}}" autocomplete="email" required autofocus></label>
+		<button class="btn primary big wide" type="submit">&#9658; Send my sign-in link</button>
+		<p class="hint">We'll email you a link that signs you in. No password needed.</p>
+	</form>
+	{{if .Data.Providers}}
+	<div class="or">or</div>
+	<div class="social">
+		{{range .Data.Providers}}
+		<a class="btn big wide" href="/auth/{{.Name}}{{if $.Data.Next}}?next={{$.Data.Next}}{{end}}">Continue with {{.Label}}</a>
+		{{end}}
+	</div>
+	{{end}}
+</section>
+{{if .Dev}}
+<section class="panel mt">
+	<span class="ptitle">Dev login</span>
+	<p class="flash dev">TWMP_DEV is on: sign in as any address without email.</p>
+	<form method="post" action="/signin/dev">
+		{{template "csrf" $}}
+		<input type="hidden" name="next" value="{{.Data.Next}}">
+		<label class="field"><span>Email</span><input type="email" name="email" value="sysop@example.com" required></label>
+		<button class="btn cyan" type="submit">Dev sign in</button>
+	</form>
+</section>
+{{end}}
+{{end}}

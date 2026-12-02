@@ -75,3 +75,29 @@ later without a redesign:
   belongs in Postgres, through `$DATABASE_URL`. Use twmp's own Dokku
   Postgres service (`twmp-db`), never kit's database, so twmp's data and
   load stay isolated from the brewery app.
+
+## Web app and accounts (mandatory)
+
+Layout: `internal/config` (env), `internal/db` (pool, embedded goose
+migrations, `testdb`), `internal/users`, `internal/auth` (sign-in,
+sessions, CSRF, `RequireUser`/`RequireRole`), `internal/admin` (audited
+admin actions), `internal/audit`, `internal/mail`, `internal/web`
+(handlers, `templates/`, `static/`). Design: `docs/accounts.md`.
+
+* Migrations are additive only: new tables, columns and indexes. Never
+  drop, rename or rewrite in place. They run at boot, before serving.
+* Users are global. Never add a tenant column to `users`. Things users
+  own get `owner_kind`/`owner_id` so orgs can own them later (see the
+  design doc).
+* Check access with `auth.RequireUser` / `auth.RequireRole(role)`. Never
+  compare roles inline in handlers. Admin changes go through
+  `internal/admin` so each one writes an audit row in the same
+  transaction.
+* Store only hashes of tokens (sessions, sign-in links). Every POST form
+  includes `{{template "csrf" $}}`.
+* The CSP allows no inline script or style. Templates use classes from
+  `static/twmp.css`, never `style=` attributes (a test checks this).
+* Dev shortcuts (`TWMP_DEV`) stay behind config's localhost check.
+* Tests use a real Postgres via `internal/db/testdb` (`make -C twmp
+  test`). They make their own uniquely named users and don't truncate
+  tables. Use `testdb.Fresh` when a test depends on global counts.

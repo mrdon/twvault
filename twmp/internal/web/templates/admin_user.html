@@ -1,0 +1,65 @@
+{{define "content"}}
+{{$u := .Data.U}}
+<div class="pagehead"><div><h1>{{$u.Name}}</h1><p class="sub">{{if $u.DisplayName}}{{$u.DisplayName}} &middot; {{end}}joined {{when $u.CreatedAt}} &middot; last seen {{when $u.LastSeenAt}}</p></div></div>
+{{template "adminnav" .}}
+<div class="grid cols2">
+	<section class="panel">
+		<span class="ptitle">Account</span>
+		<dl class="facts">
+			<dt>Status</dt><dd>{{if $u.Disabled}}<span class="chip live">disabled {{when $u.DisabledAt}}</span>{{else}}<span class="chip go">active</span>{{end}}</dd>
+			{{range .Data.Emails}}<dt>Email</dt><dd>{{.Address}}{{if not .VerifiedAt}} <span class="dim">(unconfirmed)</span>{{end}}</dd>{{end}}
+			{{range .Data.Identities}}<dt>{{.Provider}}</dt><dd>{{or .Email .Subject}} <span class="dim">used {{when .LastUsedAt}}</span></dd>{{end}}
+			<dt>Id</dt><dd class="mono">{{$u.ID}}</dd>
+		</dl>
+		<div class="row mt">
+		{{if $u.Disabled}}
+			<form method="post" action="/admin/users/{{$u.ID}}/enable">{{template "csrf" $}}<button class="btn" type="submit">Enable account</button></form>
+		{{else}}
+			<form method="post" action="/admin/users/{{$u.ID}}/disable" data-confirm="Disable this account and sign it out everywhere?">{{template "csrf" $}}<button class="btn danger" type="submit">Disable account</button></form>
+		{{end}}
+		</div>
+	</section>
+	<section class="panel">
+		<span class="ptitle">Roles</span>
+		<p class="muted">Everyone has the <b>user</b> role. Changes take effect on the user's next page load.</p>
+		<table class="t">
+			<tbody>
+			{{range .Data.AllRoles}}
+			<tr>
+				<td><b>{{.Name}}</b><br><span class="dim">{{.Description}}</span></td>
+				<td class="r">
+					<form class="inline" method="post" action="/admin/users/{{$u.ID}}/roles"{{if has $.Data.Roles .Name}} data-confirm="Revoke {{.Name}}?"{{end}}>
+						{{template "csrf" $}}<input type="hidden" name="role" value="{{.Name}}">
+						{{if has $.Data.Roles .Name}}<input type="hidden" name="action" value="revoke"><button class="btn sm danger" type="submit">Revoke</button>
+						{{else}}<input type="hidden" name="action" value="grant"><button class="btn sm" type="submit">Grant</button>{{end}}
+					</form>
+				</td>
+			</tr>
+			{{end}}
+			</tbody>
+		</table>
+	</section>
+</div>
+
+<section class="panel mt">
+	<span class="ptitle">Sessions</span>
+	<span class="pact"><form class="inline" method="post" action="/admin/users/{{$u.ID}}/sessions/revoke" data-confirm="Sign this user out everywhere?">{{template "csrf" $}}<button class="btn sm danger" type="submit">Sign out everywhere</button></form></span>
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Device</th><th>From</th><th>Signed in</th><th>Last seen</th></tr></thead>
+		<tbody>
+		{{range .Data.Sessions}}
+		<tr><td title="{{.UserAgent}}">{{device .UserAgent}}</td><td class="mono">{{.IP}}</td><td>{{when .CreatedAt}}</td><td>{{when .LastSeenAt}}</td></tr>
+		{{else}}
+		<tr><td colspan="4" class="dim">Not signed in anywhere.</td></tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+</section>
+
+<section class="panel mt">
+	<span class="ptitle">Admin actions on this account</span>
+	{{template "auditrows" .Data.Audit}}
+</section>
+{{end}}

@@ -1,0 +1,144 @@
+// Package web is twmp's server-rendered site: the landing page, sign-in,
+// the account page and the /admin pages. Pages are html/template with
+// one small script; templates and static files are embedded.
+package web
+
+import (
+	"fmt"
+	"html/template"
+	"io/fs"
+	"net/http"
+	"strings"
+
+	"github.com/mrdon/twvault/twmp/internal/admin"
+	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/config"
+	"github.com/mrdon/twvault/twmp/internal/mail"
+)
+
+// Server holds the site's dependencies.
+type Server struct {
+	cfg       *config.Config
+	auth      *auth.Service
+	admin     *admin.Admin
+	mail      mail.Sender
+	providers []*auth.Provider
+	tmpl      map[string]*template.Template
+}
+
+// New builds the site. Providers are the configured social logins (an
+// empty list hides the buttons).
+func New(cfg *config.Config, a *auth.Service, m mail.Sender, providers []*auth.Provider) (*Server, error) {
+	t, err := parseTemplates()
+	if err != nil {
+		return nil, err
+	}
+	return &Server{cfg: cfg, auth: a, admin: &admin.Admin{Pool: a.Pool}, mail: m,
+		providers: providers, tmpl: t}, nil
+}
+
+// Providers builds the social logins configured in cfg.
+func Providers(cfg *config.Config) []*auth.Provider {
+	cb := func(name string) string { return cfg.BaseURL.String() + "/auth/" + name + "/callback" }
+	var ps []*auth.Provider
+	if cfg.Google.Enabled() {
+		ps = append(ps, auth.Google(cfg.Google.ClientID, cfg.Google.ClientSecret, cb("google")))
+	}
+	if cfg.GitHub.Enabled() {
+		ps = append(ps, auth.GitHub(cfg.GitHub.ClientID, cfg.GitHub.ClientSecret, cb("github")))
+	}
+	return ps
+}
+
+func (s *Server) provider(name string) *auth.Provider {
+	for _, p := range s.providers {
+		if p.Name == name {
+			return p
+		}
+	}
+	return nil
+}
+
+// Handler returns the whole site, middleware included.
+func (s *Server) Handler() http.Handler {
+	mux := http.NewServeMux()
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) { fmt.Fprintln(w, "ok") })
+	static, _ := fs.Sub(staticFS, "static")
+	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheStatic(http.FileServerFS(static))))
+	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
+	mux.HandleFunc("GET /{$}", s.home)
+	s.signinRoutes(mux)
+	s.accountRoutes(mux)
+	s.adminRoutes(mux)
+
+	var h http.Handler = mux
+	h = s.needHandle(h)
+	h = s.auth.CSRF(h)
+	h = s.auth.LoadSession(h)
+	h = limitBody(h)
+	return securityHeaders(s.cfg.SecureCookies(), h)
+}
+
+func (s *Server) home(w http.ResponseWriter, r *http.Request) {
+	s.render(w, r, http.StatusOK, "home", page{Title: "TradeWars 2002, back on the door", Nav: "home"})
+}
+
+// needHandle sends signed-in callers who haven't picked a handle to the
+// welcome page first: every other page shows their handle.
+func (s *Server) needHandle(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		p := auth.From(r.Context())
+		if p == nil || p.User.Handle != "" || r.Method != http.MethodGet || handleExempt(r.URL.Path) {
+			next.ServeHTTP(w, r)
+			return
+		}
+		http.Redirect(w, r, "/welcome", http.StatusSeeOther)
+	})
+}
+
+func handleExempt(path string) bool {
+	return path == "/welcome" || path == "/health" || strings.HasPrefix(path, "/static/") ||
+		strings.HasPrefix(path, "/auth/") || strings.HasPrefix(path, "/signin")
+}
+
+// limitBody caps request bodies: every form here is tiny.
+func limitBody(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+		next.ServeHTTP(w, r)
+	})
+}
+
+// csp allows only this site's own stylesheet, script, font and images,
+// plus https avatars from Google and GitHub. No inline script or style:
+// templates use classes, never style attributes.
+const csp = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; " +
+	"img-src 'self' data: https:; connect-src 'self'; form-action 'self'; " +
+	"base-uri 'none'; frame-ancestors 'none'"
+
+func securityHeaders(https bool, next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		h := w.Header()
+		h.Set("Content-Security-Policy", csp)
+		h.Set("X-Content-Type-Options", "nosniff")
+		h.Set("X-Frame-Options", "DENY")
+		// no-referrer keeps sign-in tokens in URLs from leaking to other sites.
+		h.Set("Referrer-Policy", "no-referrer")
+		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		h.Set("Cross-Origin-Opener-Policy", "same-origin")
+		if https {
+			h.Set("Strict-Transport-Security", "max-age=31536000")
+		}
+		if !strings.HasPrefix(r.URL.Path, "/static/") {
+			h.Set("Cache-Control", "no-store")
+		}
+		next.ServeHTTP(w, r)
+	})
+}
+
+func cacheStatic(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "public, max-age=3600")
+		next.ServeHTTP(w, r)
+	})
+}

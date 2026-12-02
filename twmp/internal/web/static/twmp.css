@@ -1,0 +1,318 @@
+/* twmp stylesheet, adapted from the twvault multiplayer mockups
+   Direction: a BBS door wrapped in a quiet, modern sysop console.
+   The 80x25 terminal is the hero; panels are helpers around it. */
+
+@font-face {
+	font-family: "IBM VGA";
+	src: url("fonts/Web437_IBM_VGA_9x16.woff") format("woff");
+	font-display: block;
+}
+
+:root {
+	color-scheme: dark;
+	/* VGA 16-colour palette */
+	--vga-0: #000000; --vga-1: #0000aa; --vga-2: #00aa00; --vga-3: #00aaaa;
+	--vga-4: #aa0000; --vga-5: #aa00aa; --vga-6: #aa5500; --vga-7: #aaaaaa;
+	--vga-8: #555555; --vga-9: #5555ff; --vga-a: #55ff55; --vga-b: #55ffff;
+	--vga-c: #ff5555; --vga-d: #ff55ff; --vga-e: #ffff55; --vga-f: #ffffff;
+
+	--bg: #06070d;
+	--bg-2: #0b0e18;
+	--panel: #0f1320;
+	--panel-2: #151a2a;
+	--line: #2a3350;
+	--line-hi: #44528a;
+	--text: #e2e6ef;
+	--text-2: #b9c1d3; /* secondary text: still high contrast */
+	--dim: #9aa3b8;
+	--accent: var(--vga-b);
+	--warn: var(--vga-e);
+	--bad: var(--vga-c);
+	--good: var(--vga-a);
+
+	/* player colours */
+	--p-tester: var(--vga-b);
+	--p-zed: var(--vga-c);
+	--p-nova: var(--vga-d);
+	--p-kestrel: var(--vga-a);
+	--p-krell: #e07b2a;
+	--p-oro: var(--vga-e);
+	--p-builder: var(--vga-9);
+
+	--ui: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+	--mono: "IBM Plex Mono", ui-monospace, Menlo, Consolas, monospace;
+	--vga: "IBM VGA", "IBM Plex Mono", monospace;
+	--radius: 4px;
+}
+
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+html, body { margin: 0; }
+body {
+	background:
+		radial-gradient(1px 1px at 12% 18%, #ffffff55 50%, transparent 51%),
+		radial-gradient(1px 1px at 72% 8%, #ffffff44 50%, transparent 51%),
+		radial-gradient(1px 1px at 38% 62%, #ffffff33 50%, transparent 51%),
+		radial-gradient(1px 1px at 88% 74%, #ffffff44 50%, transparent 51%),
+		radial-gradient(1px 1px at 56% 90%, #ffffff33 50%, transparent 51%),
+		radial-gradient(1200px 600px at 80% -10%, #12204a55, transparent 70%),
+		radial-gradient(900px 500px at -10% 110%, #2a0f3a40, transparent 70%),
+		var(--bg);
+	background-attachment: fixed;
+	color: var(--text);
+	font: 17px/1.5 var(--ui);
+	min-height: 100vh;
+}
+a { color: var(--accent); text-underline-offset: 3px; }
+a:hover { color: var(--vga-f); }
+h1, h2, h3, h4 { margin: 0; font-weight: 600; }
+p { margin: 0 0 .6em; }
+.vga { font-family: var(--vga); letter-spacing: 0; }
+.mono { font-family: var(--mono); }
+.num { font-family: var(--mono); font-variant-numeric: tabular-nums; }
+.dim { color: var(--dim); }
+.muted { color: var(--text-2); }
+.c-good { color: var(--good); } .c-bad { color: var(--bad); } .c-warn { color: var(--warn); } .c-acc { color: var(--accent); }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
+
+/* ---------- top bar ---------- */
+.topbar {
+	position: sticky; top: 0; z-index: 20;
+	display: flex; align-items: center; gap: 22px;
+	padding: 10px 24px;
+	background: #05060bee;
+	border-bottom: 3px double var(--line-hi);
+	backdrop-filter: blur(6px);
+}
+.logo {
+	font: 24px/1 var(--vga); color: var(--vga-e); text-decoration: none; white-space: nowrap;
+	text-shadow: 2px 2px 0 var(--vga-6);
+}
+.logo b { color: var(--vga-b); font-weight: normal; text-shadow: 2px 2px 0 var(--vga-1); }
+.logo small { font-size: 16px; color: var(--dim); text-shadow: none; margin-left: 6px; }
+.nav { display: flex; gap: 4px; flex-wrap: wrap; }
+.nav a {
+	color: var(--text-2); text-decoration: none; font-size: 16px;
+	padding: 6px 12px; border: 1px solid transparent; border-radius: var(--radius);
+}
+.nav a:hover { color: var(--text); border-color: var(--line); }
+.nav a[aria-current="page"] { color: var(--vga-0); background: var(--vga-3); }
+.topbar .spacer { flex: 1; }
+.who { display: flex; align-items: center; gap: 12px; font-size: 16px; }
+.bell { position: relative; font: 16px var(--vga); color: var(--text-2); text-decoration: none; margin-right: 8px; }
+.bell b { position: absolute; top: -8px; right: -12px; background: var(--vga-c); color: #000; font: 13px/1 var(--mono); padding: 2px 5px; border-radius: 9px; }
+
+/* ---------- layout ---------- */
+.page { max-width: 1400px; margin: 0 auto; padding: 24px; }
+.page.wide { max-width: 1600px; }
+.pagehead { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; flex-wrap: wrap; margin-bottom: 20px; }
+.pagehead h1 { font: 34px/1.1 var(--vga); color: var(--vga-e); }
+.pagehead h1 .dim { color: var(--dim); font-size: 22px; }
+.pagehead .sub { color: var(--text-2); margin-top: 6px; }
+.grid { display: grid; gap: 20px; }
+.row { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.stack > * + * { margin-top: 14px; }
+
+/* ---------- panels: CP437 double-line frames with a title tab ---------- */
+.panel {
+	position: relative;
+	background: linear-gradient(180deg, var(--panel-2), var(--panel));
+	border: 3px double var(--line-hi);
+	border-radius: 2px;
+	padding: 22px 18px 16px;
+}
+.panel.single { border: 1px solid var(--line); padding-top: 20px; }
+.panel > .ptitle {
+	position: absolute; top: -12px; left: 14px;
+	font: 16px/22px var(--vga); color: var(--vga-b);
+	background: var(--bg-2); padding: 0 6px; white-space: nowrap;
+}
+.panel > .ptitle::before { content: "\2561 "; color: var(--line-hi); }
+.panel > .ptitle::after { content: " \255E"; color: var(--line-hi); }
+.panel > .ptitle .dim { color: var(--dim); }
+.panel > .pact { position: absolute; top: -12px; right: 14px; background: var(--bg-2); padding: 0 6px; font-size: 14px; line-height: 22px; }
+.panel h2 { font: 22px/1.2 var(--vga); color: var(--vga-e); margin-bottom: 8px; }
+.panel h3 { font-size: 17px; color: var(--text); margin-bottom: 6px; }
+
+/* ---------- buttons, chips ---------- */
+.btn {
+	display: inline-flex; align-items: center; gap: 8px;
+	font: 17px/1 var(--vga); text-decoration: none; cursor: pointer;
+	color: var(--text); background: var(--panel-2);
+	border: 1px solid var(--line-hi); border-radius: 2px;
+	padding: 10px 16px; box-shadow: 3px 3px 0 #000;
+	white-space: nowrap;
+}
+.btn:hover { border-color: var(--vga-b); color: var(--vga-f); }
+.btn:active { transform: translate(2px, 2px); box-shadow: 1px 1px 0 #000; }
+.btn.primary { background: var(--vga-e); color: #000; border-color: var(--vga-e); }
+.btn.primary:hover { background: var(--vga-f); color: #000; }
+.btn.cyan { background: var(--vga-3); color: #000; border-color: var(--vga-b); }
+.btn.cyan:hover { background: var(--vga-b); color: #000; }
+.btn.danger { border-color: var(--vga-4); color: var(--vga-c); }
+.btn.big { font-size: 22px; padding: 14px 24px; }
+.btn.sm { font-size: 15px; padding: 7px 11px; box-shadow: 2px 2px 0 #000; }
+.btn .key { color: var(--vga-e); }
+.btn.primary .key, .btn.cyan .key { color: var(--vga-1); }
+
+.chip {
+	display: inline-flex; align-items: center; gap: 6px;
+	font: 14px/1 var(--mono); padding: 5px 9px; border-radius: 2px;
+	border: 1px solid var(--line); color: var(--text-2); background: #0008; white-space: nowrap;
+}
+.chip::before { content: ""; width: 8px; height: 8px; background: currentColor; border-radius: 1px; }
+.chip.nodot::before { display: none; }
+.chip.go { color: var(--vga-a); border-color: #1f6b2a; }
+.chip.wait { color: var(--vga-e); border-color: #6b6420; }
+.chip.live { color: var(--vga-c); border-color: #7a2525; }
+.chip.info { color: var(--vga-b); border-color: #1f5f6b; }
+.chip.bot { color: var(--p-krell); border-color: #6b3d1a; }
+.chip.live::before { animation: blink 1s steps(2) infinite; }
+
+.avatar {
+	display: inline-grid; place-items: center; flex: none;
+	width: 34px; height: 34px; border-radius: 2px;
+	font: 18px/1 var(--vga); color: #000; background: var(--c, var(--vga-7));
+	box-shadow: inset -3px -3px 0 #0004;
+}
+.avatar.lg { width: 52px; height: 52px; font-size: 28px; }
+.avatar.bot { background: #000; color: var(--c); border: 2px solid var(--c); box-shadow: none; }
+.who-line { display: flex; align-items: center; gap: 10px; }
+
+/* ---------- forms ---------- */
+label.field { display: block; margin-bottom: 14px; }
+label.field > span { display: block; font-size: 15px; color: var(--text-2); margin-bottom: 5px; }
+input[type=text], input[type=number], select, textarea {
+	width: 100%; font: 17px var(--mono); color: var(--text);
+	background: #05070d; border: 1px solid var(--line-hi); border-radius: 2px; padding: 9px 11px;
+}
+input:focus, select:focus, textarea:focus, .btn:focus-visible { outline: 2px solid var(--vga-b); outline-offset: 1px; }
+.toggle { display: flex; align-items: flex-start; gap: 12px; padding: 10px 0; border-top: 1px dashed var(--line); cursor: pointer; }
+.toggle input { position: absolute; opacity: 0; }
+.toggle .sw {
+	flex: none; width: 58px; height: 26px; margin-top: 2px; position: relative;
+	font: 14px/24px var(--vga); text-align: right; padding-right: 7px; color: var(--dim);
+	background: #05070d; border: 1px solid var(--line-hi);
+}
+.toggle .sw::before { content: "OFF"; }
+.toggle .sw::after { content: ""; position: absolute; left: 3px; top: 3px; width: 18px; height: 18px; background: var(--vga-8); }
+.toggle input:checked + .sw { color: #000; background: var(--vga-2); text-align: left; padding-left: 7px; }
+.toggle input:checked + .sw::before { content: "ON"; }
+.toggle input:checked + .sw::after { left: auto; right: 3px; background: var(--vga-a); }
+.toggle input:focus-visible + .sw { outline: 2px solid var(--vga-b); }
+.toggle b { display: block; font-weight: 600; }
+.toggle small { display: block; color: var(--text-2); font-size: 15px; line-height: 1.4; }
+
+/* ---------- tables ---------- */
+table.t { width: 100%; border-collapse: collapse; font-size: 16px; }
+table.t th { text-align: left; font: 15px var(--vga); color: var(--vga-b); padding: 6px 8px; border-bottom: 1px solid var(--line-hi); white-space: nowrap; }
+table.t td { padding: 7px 8px; border-bottom: 1px dashed var(--line); vertical-align: middle; }
+table.t td.r, table.t th.r { text-align: right; }
+table.t tr.me td { background: #55ffff12; }
+table.t tr.ghost td { color: var(--text-2); font-style: italic; }
+.buy { color: var(--vga-a); } .sell { color: var(--vga-e); }
+
+/* ANSI art banner blocks */
+.ansi { font: 16px/1 var(--vga); white-space: pre; margin: 0; }
+
+/* bulletin / BBS style note */
+.bulletin { font: 17px/1.35 var(--vga); color: var(--vga-7); background: #000; border: 1px solid var(--vga-8); padding: 14px 16px; white-space: pre-wrap; }
+
+/* footer */
+.foot { color: var(--dim); font-size: 15px; text-align: center; padding: 30px 24px 40px; }
+.foot .vga { color: var(--vga-8); }
+
+/* ---------- responsive ---------- */
+@media (max-width: 1100px) {
+	.topbar { flex-wrap: wrap; gap: 10px 18px; padding: 10px 16px; }
+	.page { padding: 18px 16px; }
+}
+@media (max-width: 720px) {
+	body { font-size: 16px; }
+	.nav { order: 3; width: 100%; flex-wrap: nowrap; overflow-x: auto; }
+	.nav a { padding: 5px 8px; font-size: 15px; white-space: nowrap; }
+	.topbar .who span:last-child { display: none; }
+	.panel > .ptitle { max-width: calc(100% - 28px); overflow: hidden; text-overflow: ellipsis; }
+	.termbar .dim { display: none; }
+	.pagehead h1 { font-size: 26px; }
+	.termwrap { --tf: calc((100vw - 64px) / 45); padding: 8px; }
+	.termbar { margin: -8px -8px 8px; font-size: 12px; }
+	.panel { padding: 20px 12px 12px; }
+}
+
+/* ======================================================================
+   twmp additions. No inline style attributes anywhere: the CSP only
+   allows this stylesheet, so every look needs a class here.
+   ====================================================================== */
+@keyframes blink { 50% { opacity: 0; } }
+.cur { animation: blink 1.06s steps(2, jump-none) infinite; }
+.ansi.hero-art { color: var(--vga-b); }
+.ansi .ff { color: var(--vga-f); } .ansi .fb { color: var(--vga-b); } .ansi .f3 { color: var(--vga-3); }
+.ansi .fe { color: var(--vga-e); } .ansi .f6 { color: var(--vga-6); } .ansi .fa { color: var(--vga-a); } .ansi .f8 { color: var(--vga-8); }
+
+.page.narrow { max-width: 760px; }
+.page.mid { max-width: 1100px; }
+.intro { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 30px; align-items: center; margin-bottom: 34px; }
+.intro h1 { font: 36px/1.15 var(--vga); color: var(--vga-e); }
+.intro .lede { font-size: 20px; color: var(--text-2); margin-top: 12px; }
+.intro .row { margin-top: 18px; }
+@media (max-width: 900px) { .intro { grid-template-columns: 1fr; } .intro .ansi { display: none; } }
+.cols2 { grid-template-columns: repeat(auto-fit, minmax(min(100%, 340px), 1fr)); }
+.panel ul { margin: 0; padding-left: 20px; }
+.panel li { margin: 5px 0; color: var(--text-2); }
+.panel li b { color: var(--text); }
+.mt { margin-top: 24px; }
+
+/* forms */
+input[type=email], input[type=search] {
+	width: 100%; font: 18px var(--mono); color: var(--text);
+	background: #05070d; border: 1px solid var(--line-hi); border-radius: 2px; padding: 11px 12px;
+}
+input[type=text] { font-size: 18px; padding: 11px 12px; }
+.btn.wide { width: 100%; justify-content: center; }
+button.btn { font-family: var(--vga); }
+form.inline { display: inline; margin: 0; }
+.hint { color: var(--text-2); font-size: 16px; margin-top: 8px; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--dim); font: 16px var(--vga); margin: 22px 0; }
+.or::before, .or::after { content: ""; flex: 1; border-top: 1px dashed var(--line-hi); }
+.social { display: grid; gap: 12px; }
+.searchrow { display: flex; gap: 10px; margin-bottom: 16px; }
+.searchrow input { flex: 1; }
+
+/* notices */
+.flash { padding: 12px 16px; margin-bottom: 18px; border: 1px solid; border-left-width: 5px; font-size: 17px; background: #0008; }
+.flash.ok { border-color: var(--vga-2); color: var(--vga-a); }
+.flash.err { border-color: var(--vga-4); color: var(--vga-c); }
+.flash.dev { border-color: var(--vga-6); color: var(--vga-e); }
+
+/* avatars: colour picked from the handle, since style attributes are off */
+.avatar.c1 { --c: var(--vga-b); } .avatar.c2 { --c: var(--vga-c); } .avatar.c3 { --c: var(--vga-d); }
+.avatar.c4 { --c: var(--vga-a); } .avatar.c5 { --c: #e07b2a; } .avatar.c6 { --c: var(--vga-e); } .avatar.c7 { --c: var(--vga-9); }
+img.avatar { object-fit: cover; background: #000; }
+.who a { color: var(--text); text-decoration: none; }
+.who form button { background: none; border: 0; color: var(--text-2); font: 16px var(--vga); cursor: pointer; padding: 6px 8px; }
+.who form button:hover { color: var(--vga-f); }
+
+/* definition lists of facts */
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 17px; }
+.facts dt { color: var(--vga-3); font: 16px var(--vga); padding-top: 2px; }
+.facts dd { margin: 0; overflow-wrap: anywhere; }
+
+/* admin */
+.adminnav { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 20px; }
+.adminnav a { font: 16px var(--vga); color: var(--text-2); text-decoration: none; padding: 6px 12px; border: 1px solid var(--line); }
+.adminnav a[aria-current="page"] { color: #000; background: var(--vga-e); border-color: var(--vga-e); }
+.counts { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 16px; }
+.count { text-align: center; padding: 18px 10px 14px; }
+.count b { display: block; font: 40px/1 var(--vga); color: var(--vga-e); }
+.count span { color: var(--text-2); font-size: 15px; }
+.tablewrap { overflow-x: auto; }
+.pager { display: flex; justify-content: space-between; margin-top: 14px; }
+pre.detail { margin: 0; font: 14px var(--mono); color: var(--text-2); white-space: pre-wrap; }
+/* phones: let wide buttons wrap instead of pushing the page sideways */
+.btn.wide { white-space: normal; text-align: center; }
+@media (max-width: 720px) {
+	.btn.big { font-size: 19px; padding: 13px 16px; }
+	.intro h1 { font-size: 28px; }
+	.who .avatar + a { display: none; }
+}

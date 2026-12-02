@@ -1,0 +1,19 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Sysop console</h1></div></div>
+{{template "adminnav" .}}
+{{with .Data.Counts}}
+<div class="counts">
+	<div class="panel single count"><b>{{.Users}}</b><span>callers</span></div>
+	<div class="panel single count"><b>{{.Active7d}}</b><span>on in the last week</span></div>
+	<div class="panel single count"><b>{{.LiveSessions}}</b><span>live sessions</span></div>
+	<div class="panel single count"><b>{{.Logins24h}}</b><span>sign-ins today</span></div>
+	<div class="panel single count"><b>{{.Admins}}</b><span>admins</span></div>
+	<div class="panel single count"><b>{{.Disabled}}</b><span>disabled</span></div>
+</div>
+{{end}}
+<section class="panel mt">
+	<span class="ptitle">Recent admin actions</span>
+	{{template "auditrows" .Data.Recent}}
+	<p class="mt"><a href="/admin/audit">The full audit log &#9658;</a></p>
+</section>
+{{end}}

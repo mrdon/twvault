@@ -1,0 +1,29 @@
+{{define "adminnav"}}
+<nav class="adminnav" aria-label="Sysop">
+	<a href="/admin"{{if eq .Nav "admin"}} aria-current="page"{{end}}>Dashboard</a>
+	<a href="/admin/users"{{if eq .Nav "users"}} aria-current="page"{{end}}>Users</a>
+	<a href="/admin/audit"{{if eq .Nav "audit"}} aria-current="page"{{end}}>Audit log</a>
+</nav>
+{{end}}
+
+{{define "auditrows"}}
+<div class="tablewrap">
+<table class="t">
+	<thead><tr><th>When</th><th>Who</th><th>Did</th><th>To</th><th>Detail</th></tr></thead>
+	<tbody>
+	{{range .}}
+	<tr>
+		<td>{{when .CreatedAt}}</td>
+		<td>{{if .ActorID}}<a href="/admin/users/{{.ActorID}}">{{or .ActorName "(no handle)"}}</a>{{else}}<span class="dim">system</span>{{end}}</td>
+		<td class="mono">{{.Action}}</td>
+		<td>{{if .TargetID}}<a href="/admin/users/{{.TargetID}}">{{or .TargetName "(no handle)"}}</a>{{end}}</td>
+		<td><pre class="detail">{{range $k, $v := .Detail}}{{$k}}: {{$v}}
+{{end}}</pre></td>
+	</tr>
+	{{else}}
+	<tr><td colspan="5" class="dim">Nothing yet.</td></tr>
+	{{end}}
+	</tbody>
+</table>
+</div>
+{{end}}

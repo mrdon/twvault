@@ -1,0 +1,33 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Users</h1></div></div>
+{{template "adminnav" .}}
+<form class="searchrow" method="get" action="/admin/users">
+	<input type="search" name="q" value="{{.Data.Q}}" placeholder="Handle, name or email" aria-label="Search users">
+	<button class="btn" type="submit">Search</button>
+</form>
+<section class="panel">
+	<span class="ptitle">Callers</span>
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Handle</th><th>Email</th><th>Joined</th><th>Last seen</th><th>Status</th></tr></thead>
+		<tbody>
+		{{range .Data.Users}}
+		<tr>
+			<td><a href="/admin/users/{{.ID}}">{{.Name}}</a></td>
+			<td class="mono">{{.Email}}</td>
+			<td>{{when .CreatedAt}}</td>
+			<td>{{when .LastSeenAt}}</td>
+			<td>{{if .Disabled}}<span class="chip live">disabled</span>{{else}}<span class="chip go">active</span>{{end}}</td>
+		</tr>
+		{{else}}
+		<tr><td colspan="5" class="dim">No callers match.</td></tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+	<div class="pager">
+		<span>{{if gt .Data.Prev 0}}<a href="/admin/users?q={{.Data.Q}}&amp;page={{.Data.Prev}}">&#9668; Newer</a>{{end}}</span>
+		<span>{{if .Data.More}}<a href="/admin/users?q={{.Data.Q}}&amp;page={{.Data.Next}}">Older &#9658;</a>{{end}}</span>
+	</div>
+</section>
+{{end}}

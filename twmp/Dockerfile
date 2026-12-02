@@ -6,6 +6,10 @@
 #	dokku app-json:set twmp appjson-path twmp/app.json
 #	dokku storage:ensure-directory twmp
 #	dokku storage:mount twmp /var/lib/dokku/data/storage/twmp:/data
+#	dokku postgres:link twmp-db twmp
+#
+# Templates, static files and migrations are embedded in the binary;
+# migrations run at start-up, before the health check can pass.
 
 FROM golang:1.26-alpine AS builder
 

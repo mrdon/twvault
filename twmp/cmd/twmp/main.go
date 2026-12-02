@@ -1,50 +1,103 @@
 // Command twmp is the server for turn-based multiplayer TradeWars: players
 // take turns one at a time in small invite-only universes, as BBS callers
-// did, while the server runs the game on twvault's emulator. It is a
-// skeleton: it only answers health checks so far.
+// did, while the server runs the game on twvault's emulator. So far it
+// serves the web app's accounts: sign-in, the account page and /admin.
 //
 //	twmp                       # listen on $PORT (default 8090), as on Dokku
 //	twmp -addr 127.0.0.1:9000
 //	twmp -data /data           # where games are kept ($TWMP_DATA)
+//	twmp admin grant <email> [role]    # role defaults to admin
+//	twmp admin revoke <email> [role]
+//
+// Settings come from the environment; see twmp/README.md.
 package main
 
 import (
+	"context"
 	"errors"
 	"flag"
 	"fmt"
+	"log/slog"
 	"net/http"
 	"os"
+	"os/signal"
+	"syscall"
 	"time"
 
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/config"
+	"github.com/mrdon/twvault/twmp/internal/db"
+	"github.com/mrdon/twvault/twmp/internal/mail"
+	"github.com/mrdon/twvault/twmp/internal/web"
 )
 
 func main() {
-	if err := run(); err != nil {
+	if err := run(os.Args[1:]); err != nil {
 		fmt.Fprintln(os.Stderr, "twmp:", err)
 		os.Exit(1)
 	}
 }
 
-func run() error {
+func run(args []string) error {
+	logTo := os.Getenv("TW_LOG")
+	if logTo == "" {
+		logTo = "/dev/stderr"
+	}
+	if err := log.Init(logTo, slog.LevelInfo); err != nil {
+		return fmt.Errorf("TW_LOG: %w", err)
+	}
+	if len(args) > 0 && args[0] == "admin" {
+		return adminCommand(args[1:])
+	}
+	return serve(args)
+}
+
+func serve(args []string) error {
 	def := "127.0.0.1:8090"
 	if port := os.Getenv("PORT"); port != "" {
 		def = ":" + port // Dokku sets PORT and routes to it
 	}
-	addr := flag.String("addr", def, "address to listen on")
-	data := flag.String("data", envOr("TWMP_DATA", "twmp-data"), "directory games are kept in")
-	flag.Parse()
+	fl := flag.NewFlagSet("twmp", flag.ExitOnError)
+	addr := fl.String("addr", def, "address to listen on")
+	data := fl.String("data", envOr("TWMP_DATA", "twmp-data"), "directory games are kept in")
+	_ = fl.Parse(args)
 	if err := checkDataDir(*data); err != nil {
 		return err
 	}
-
-	mux := http.NewServeMux()
-	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
-		fmt.Fprintln(w, "ok")
-	})
-	srv := &http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
-	log.Info("twmp listening", "addr", *addr, "data", *data)
-	fmt.Fprintf(os.Stderr, "twmp listening on http://%s\n", *addr)
+	cfg, err := config.Load(config.Getenv)
+	if err != nil {
+		return err
+	}
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	pool, err := db.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return err
+	}
+	defer pool.Close()
+	// Migrate before listening: the health check only passes once the
+	// schema is current, so Dokku keeps the old container until then.
+	if err := db.Migrate(ctx, pool); err != nil {
+		return err
+	}
+	a := auth.New(pool)
+	a.MagicTTL, a.SessionTTL = cfg.MagicTTL, cfg.SessionTTL
+	a.SecureCookie = cfg.SecureCookies()
+	a.IsAdminEmail = cfg.IsAdminEmail
+	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg))
+	if err != nil {
+		return err
+	}
+	srv := &http.Server{Addr: *addr, Handler: site.Handler(), ReadHeaderTimeout: 10 * time.Second}
+	go func() {
+		<-ctx.Done()
+		shut, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_ = srv.Shutdown(shut)
+	}()
+	log.Info("twmp listening", "addr", *addr, "data", *data, "base", cfg.BaseURL.String(), "dev", cfg.Dev)
+	fmt.Fprintf(os.Stderr, "twmp listening on http://%s (public URL %s)\n", *addr, cfg.BaseURL)
 	if err := srv.ListenAndServe(); !errors.Is(err, http.ErrServerClosed) {
 		return err
 	}

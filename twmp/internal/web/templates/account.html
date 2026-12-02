@@ -1,0 +1,51 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Your account</h1><p class="sub">Signed in as {{.P.User.Name}}.</p></div></div>
+<div class="grid cols2">
+	<section class="panel">
+		<span class="ptitle">Profile</span>
+		<form method="post" action="/account/profile">
+			{{template "csrf" $}}
+			<label class="field"><span>Handle (what other callers see)</span>
+				<input type="text" name="handle" value="{{.Data.Handle}}" minlength="2" maxlength="20" required></label>
+			<label class="field"><span>Real name (optional, for friends who knew you as someone else)</span>
+				<input type="text" name="display_name" value="{{.Data.Display}}" maxlength="60"></label>
+			<button class="btn primary" type="submit">Save</button>
+		</form>
+	</section>
+
+	<section class="panel">
+		<span class="ptitle">How you sign in</span>
+		<dl class="facts">
+			{{range .Data.Emails}}<dt>Email</dt><dd>{{.Address}}{{if not .VerifiedAt}} <span class="dim">(unconfirmed)</span>{{end}}</dd>{{end}}
+			{{range .Data.Identities}}
+			<dt>{{.Provider}}</dt>
+			<dd>{{if .Email}}{{.Email}}{{else}}linked{{end}}
+				<form class="inline" method="post" action="/account/identities/{{.ID}}/unlink" data-confirm="Remove this login?">{{template "csrf" $}}<button class="btn sm danger" type="submit">Remove</button></form></dd>
+			{{end}}
+		</dl>
+		{{if .Data.Providers}}
+		<div class="row mt">{{range .Data.Providers}}<a class="btn sm" href="/auth/{{.Name}}?next=/account">Link {{.Label}}</a>{{end}}</div>
+		{{end}}
+	</section>
+</div>
+
+<section class="panel mt">
+	<span class="ptitle">Where you're signed in</span>
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Device</th><th>From</th><th>Signed in</th><th>Last seen</th><th></th></tr></thead>
+		<tbody>
+		{{range .Data.Sessions}}
+		<tr>
+			<td title="{{.UserAgent}}">{{device .UserAgent}}{{if eq .ID $.P.Session.ID}} <span class="chip go">this one</span>{{end}}</td>
+			<td class="mono">{{.IP}}</td>
+			<td>{{when .CreatedAt}}</td>
+			<td>{{when .LastSeenAt}}</td>
+			<td class="r"><form class="inline" method="post" action="/account/sessions/{{.ID}}/revoke">{{template "csrf" $}}<button class="btn sm" type="submit">Sign out</button></form></td>
+		</tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+</section>
+{{end}}

@@ -1,0 +1,8 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Audit log</h1><p class="sub">Every admin action, newest first (last 200).</p></div></div>
+{{template "adminnav" .}}
+<section class="panel">
+	<span class="ptitle">Admin actions</span>
+	{{template "auditrows" .Data}}
+</section>
+{{end}}
