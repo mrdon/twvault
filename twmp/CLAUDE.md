@@ -32,3 +32,18 @@ The audience is people who played TradeWars on BBSes and may not have
 touched it in 30 years. Make it easy and quick to get the nostalgia hit,
 on any device, phones included. Keep it authentic: the ANSI terminal is
 the centre of the experience. Don't add onboarding aimed at new players.
+
+## Deployment
+
+twmp deploys to Dokku on apps.twdata.org as its own app, like twvault's
+twweb and ../kit. It builds from the repository root using
+`twmp/Dockerfile` and `twmp/app.json` (health check `GET /health`;
+listens on `$PORT`). One-time setup, done by Don:
+
+    dokku apps:create twmp
+    dokku builder-dockerfile:set twmp dockerfile-path twmp/Dockerfile
+    dokku app-json:set twmp appjson-path twmp/app.json
+
+Universe data will need a persistent volume (`dokku storage:mount`) once
+the server stores games. Keep it a separate app from twweb and kit, so a
+flood or crash in twmp can't take them down.

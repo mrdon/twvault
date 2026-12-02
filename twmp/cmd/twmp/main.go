@@ -2,6 +2,9 @@
 // take turns one at a time in small invite-only universes, as BBS callers
 // did, while the server runs the game on twvault's emulator. It is a
 // skeleton: it only answers health checks so far.
+//
+//	twmp                       # listen on $PORT (default 8090), as on Dokku
+//	twmp -addr 127.0.0.1:9000
 package main
 
 import (
@@ -23,11 +26,15 @@ func main() {
 }
 
 func run() error {
-	addr := flag.String("addr", "127.0.0.1:8090", "address to listen on")
+	def := "127.0.0.1:8090"
+	if port := os.Getenv("PORT"); port != "" {
+		def = ":" + port // Dokku sets PORT and routes to it
+	}
+	addr := flag.String("addr", def, "address to listen on")
 	flag.Parse()
 
 	mux := http.NewServeMux()
-	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
+	mux.HandleFunc("GET /health", func(w http.ResponseWriter, _ *http.Request) {
 		fmt.Fprintln(w, "ok")
 	})
 	srv := &http.Server{Addr: *addr, Handler: mux, ReadHeaderTimeout: 10 * time.Second}
