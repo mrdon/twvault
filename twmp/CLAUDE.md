@@ -45,6 +45,8 @@ listens on `$PORT`). One-time setup, done by Don:
     dokku app-json:set twmp appjson-path twmp/app.json
     dokku storage:ensure-directory twmp
     dokku storage:mount twmp /var/lib/dokku/data/storage/twmp:/data
+    dokku postgres:create twmp-db
+    dokku postgres:link twmp-db twmp      # sets DATABASE_URL
 
 Keep it a separate app from twweb and kit, so a flood or crash in twmp
 can't take them down.
@@ -68,5 +70,8 @@ later without a redesign:
 * The game runs from a local working directory, because the emulator
   maps a real directory as drive C:. Treat it as a cache that can be
   rebuilt from the latest snapshot and the recordings after it.
-* Small mutable state (turn queue, leases, invites) belongs in a
-  database, not in blobs. Use SQLite on the volume to start.
+* Mutable state that isn't a blob (players, universes, the turn queue
+  and leases, invites, highlight and challenge metadata, blob keys)
+  belongs in Postgres, through `$DATABASE_URL`. Use twmp's own Dokku
+  Postgres service (`twmp-db`), never kit's database, so twmp's data and
+  load stay isolated from the brewery app.
