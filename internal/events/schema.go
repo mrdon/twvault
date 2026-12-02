@@ -37,7 +37,8 @@ const (
 	TypePort   = "port"
 	TypeMsg    = "msg"
 	TypeNotice = "notice"
-	TypeSend   = "send" // input side, see docs/events.md
+	TypeError  = "error"
+	TypeSend   = "send" // input channel command, see docs/events.md
 )
 
 // Start is the first event: which game and who is playing.
@@ -242,11 +243,21 @@ type Notice struct {
 	Count  *int   `json:"count,omitempty"`
 }
 
-// Send is a command from a helper (input side; not implemented yet).
+// Send is an input channel command: keys to type for the player. It is
+// read from the channel, not written to the stream.
 type Send struct {
 	Type string `json:"type"` // "send"
 	ID   string `json:"id,omitempty"`
-	Keys string `json:"keys"`
+	Keys string `json:"keys"` // UTF-8; each character must be in CP437
+}
+
+// CmdError reports an input channel command that was rejected or never
+// carried out.
+type CmdError struct {
+	Header
+	ID    string `json:"id,omitempty"`   // the command's id, when it had one
+	Error string `json:"error"`          // why
+	Line  string `json:"line,omitempty"` // a malformed line as read, cut to 200 bytes
 }
 
 // Ptr returns a pointer to v, for the optional fields.

@@ -16,11 +16,8 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
-	"strings"
 	"sync"
 	"time"
-
-	"golang.org/x/text/encoding/charmap"
 
 	"github.com/mrdon/twvault/internal/screen"
 )
@@ -49,6 +46,21 @@ type Log struct {
 	file  *fileOp      // a read or write still being extended
 	scr   *screen.Screen
 	dec   Decoder
+
+	// Turn splitting (turn.go): how much of out and keys the last wait
+	// looked at, and when a turn of nothing but echo was last held back.
+	seenOut, seenKeys int
+	heldSince         time.Time
+	echoTimeout       time.Duration
+	now               func() time.Time
+
+	// The input channel (commands.go).
+	input    func([]byte) // types keys into the game
+	sends    []queued     // accepted, not yet typed
+	inFlight bool         // a send was typed and its turn is not yet cut
+	replyTo  string       // that send's id
+	exited   bool
+	done     chan struct{} // closed by Close, stops Follow
 }
 
 type fileOp struct {
@@ -61,7 +73,8 @@ type fileOp struct {
 // New returns a log writing to w.
 func New(w io.Writer, opts Options) *Log {
 	return &Log{w: bufio.NewWriter(w), opts: opts, start: time.Now(),
-		scr: screen.New(screen.Width, screen.Height)}
+		scr: screen.New(screen.Width, screen.Height), echoTimeout: EchoTimeout,
+		now: time.Now, done: make(chan struct{})}
 }
 
 // Start writes the start event and picks the decoder for the version.
@@ -76,14 +89,23 @@ func (l *Log) Start(version, player string, node int) {
 		Node: node, Raw: l.opts.Raw})
 }
 
-// Exit writes any pending turn and the exit event.
+// Exit writes any pending turn, rejects sends never typed, and writes
+// the exit event. Commands after it are ignored: exit ends the stream.
 func (l *Log) Exit() {
 	if l == nil {
 		return
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
+	if l.exited {
+		return
+	}
 	l.flushTurn()
+	for _, q := range l.sends {
+		l.emit(TypeError, &CmdError{ID: q.id, Error: "the game exited before the keys were typed"})
+	}
+	l.sends = nil
+	l.exited = true
 	l.emit(TypeExit, &Exit{})
 }
 
@@ -185,17 +207,6 @@ func (l *Log) Keys(p []byte) {
 	l.mu.Unlock()
 }
 
-// Waiting is called when the game waits for input: whatever was sent and
-// printed since the last turn becomes a turn.
-func (l *Log) Waiting() {
-	if l == nil {
-		return
-	}
-	l.mu.Lock()
-	defer l.mu.Unlock()
-	l.flushTurn()
-}
-
 // Close writes any pending events and flushes the stream.
 func (l *Log) Close() {
 	if l == nil {
@@ -203,65 +214,14 @@ func (l *Log) Close() {
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.flushTurn()
+	if !l.exited {
+		l.flushTurn()
+	}
 	l.flushFile()
 	l.w.Flush()
-}
-
-func (l *Log) flushTurn() {
-	if l.out.Len() == 0 && l.keys.Len() == 0 {
-		return
+	select {
+	case <-l.done:
+	default:
+		close(l.done)
 	}
-	l.seq++
-	out := decode(l.out.Bytes())
-	row, col := l.scr.Cursor()
-	line := l.scr.CursorLine()
-	// Some prompts end with a newline, the answer typed below them.
-	for y := row - 1; strings.TrimSpace(line) == "" && y >= 0 && y >= row-2; y-- {
-		line = l.scr.Line(y)
-	}
-	t := &Turn{
-		Seq:    l.seq,
-		Keys:   decode(l.keys.Bytes()),
-		Out:    out,
-		Text:   Strip(out),
-		Screen: l.scr.Lines(),
-		Cursor: [2]int{row, col},
-		Prompt: Prompt{Kind: ClassifyPrompt(line), Line: line},
-	}
-	l.out.Reset()
-	l.keys.Reset()
-	l.emit(TypeTurn, t)
-	if l.dec == nil {
-		return
-	}
-	for _, e := range l.dec.Turn(t) {
-		e.l2().Seq = l.seq
-		l.write(typeOf(e), e)
-	}
-}
-
-// typeOf is an L2 event's type name.
-func typeOf(e Semantic) string {
-	switch e.(type) {
-	case *Status:
-		return TypeStatus
-	case *Sector:
-		return TypeSector
-	case *Port:
-		return TypePort
-	case *Msg:
-		return TypeMsg
-	case *Notice:
-		return TypeNotice
-	}
-	panic("events: unknown semantic event")
-}
-
-func decode(b []byte) string {
-	s, err := charmap.CodePage437.NewDecoder().Bytes(b)
-	if err != nil {
-		return string(b)
-	}
-	return string(s)
 }

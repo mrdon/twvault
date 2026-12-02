@@ -34,14 +34,16 @@ Schema version: **1**.
 | L1 turns | `turn` | on |
 | L2 semantic | `status` `sector` `port` `msg` `notice` | on |
 | session | `start` `exit` | on |
+| input channel | `error` | with `--events-in` |
 
 L0 file events show everything the game reads, the whole universe
 included, so they are opt-in: `--events-raw` (or `TW_EVENTS_RAW=1`).
 `start.raw` says whether they are on.
 
 Order: L0 file events come as the game makes them, before the turn whose
-output they led to. A turn is written when the game waits for input. The
-L2 events for a turn follow its `turn` line and carry its `seq`.
+output they led to. A turn is written when the game waits for input (see
+"Where a turn ends"). The L2 events for a turn follow its `turn` line and
+carry its `seq`.
 
 ## Session events
 
@@ -65,7 +67,7 @@ one event.
 ## L1: turn
 
 One exchange: what the player sent since the previous turn and what the
-game printed until it next waited for input.
+game printed until it next waited for input with an answer to show.
 
 | field | |
 |-------|-|
@@ -76,7 +78,32 @@ game printed until it next waited for input.
 | `screen` | the rendered 80x25 screen at the wait: rows, trailing blanks trimmed, blank rows at the bottom left out |
 | `cursor` | `[row, col]`, 0-based |
 | `prompt` | `{"kind", "line"}`: what the game waits for, and the cursor's row up to the cursor (or the row above, when the prompt ended with a newline) |
-| `in_reply_to` | the `id` of the `send` that produced this turn (input channel; not yet implemented) |
+| `in_reply_to` | the `id` of the `send` whose keys this turn holds (see "Input channel"); absent for the player's own keys |
+
+### Where a turn ends
+
+The game "waits" when it sits polling or blocked on the keyboard with
+nothing to read. At each wait, everything printed and typed since the
+previous turn becomes a turn, except when the output is only the echo of
+the keys typed, which means the player is typing an answer at a line
+prompt. Then nothing is written and the turn goes on. Output counts as
+echo when, ANSI escapes aside, every character is one of the keys typed
+(in either case), a `*` in place of one (passwords), or the backspace,
+space and backspace that erase one, and there are at most three
+characters per key. No output at all is echo too: the game has not read
+the keys yet, or ignored them. Anything else, a newline included, is an
+answer. Output with no keys typed is always a turn (a message arriving).
+
+So `m`, `8`, `3`, Enter at "To which Sector [1] ?" gives two turns: keys
+`m` with the move prompt, then keys `83\r` with the warp and the next
+prompt. A key the game answers right away (a command key, Y/N, a menu
+choice) is a turn of its own. A key the game ignores joins the next
+turn's `keys`. A port trade is a turn per question: the quantity, each
+offer.
+
+A turn held back as echo is written anyway once nothing more has been
+typed or printed for 5 seconds (a line left half typed), and when the
+game exits.
 
 Prompt kinds: `command`, `computer`, `cim`, `port_haggle` (any prompt in
 port trading: quantity or offer), `planet`, `citadel`, `stardock`,
@@ -172,17 +199,71 @@ consumers ignore ones they do not know. Defined so far:
 Reserved for decoders to come: `attacked`, `entered_sector`,
 `left_sector`, `ship_destroyed`, `photon_hit`, `mine_hit`.
 
-## Input side (specified, not implemented)
+## Input channel
 
-A helper will send commands as JSON lines on an input channel:
+`twvault --events-in PATH` (or `TW_EVENTS_IN=PATH`, needs `--events`)
+reads commands from PATH, one JSON object per line, and types keys into
+the game for the player. Replies come back on the event stream.
+
+PATH is a regular file or a FIFO. A regular file is followed like
+`tail -f`: it is created if missing, lines already in it when twvault
+starts are skipped (they were for an earlier session), and lines
+appended later are read (a truncated file is read again from the top).
+So, by hand:
+
+```sh
+echo '{"type":"send","id":"1","keys":"i"}' >> in.jsonl
+```
+
+A FIFO (`mkfifo`) works the same, without the history. The web build
+will take the same commands from JavaScript (`Log.Command`, `Log.Send`
+in `internal/events`).
+
+### send
 
 ```json
 {"type":"send","id":"a1","keys":"m83\r"}
 ```
 
-`keys` are typed as if by the player. The turn their output ends up in
-carries `"in_reply_to":"a1"`. Further command types (`wait_prompt`,
-`abort`) will be added here before they are implemented.
+| field | |
+|-------|-|
+| `keys` | what to type, as if by the player. A JSON string: write Enter as `\r`, backspace `\b`, Escape `\u001b`. `\n` is sent as a line feed, which games do not take for Enter. Every character must be in CP437 (`é` is fine, `☃` is not); at most 1024 bytes |
+| `id` | optional; echoed as the reply turn's `in_reply_to`. Without one the reply is not marked |
+
+Unknown fields are ignored. Delivery:
+
+- Sends are queued (at most 64) and typed one at a time, in order. A
+  send is typed only when the game is waiting for input and nothing is
+  pending since the last turn: never into output still printing, nor into
+  a line the player is part way through typing (that line is finished
+  first, or cut by the 5 second echo timeout).
+- All of a send's keys go into the game's keyboard queue at once, so
+  `m83\r` answers the move prompt too. Its turn is the next one cut after
+  typing; the turn carries `in_reply_to` and holds the send's keys (and
+  any keys the player typed in the meantime). The next send waits for
+  that turn.
+- A send is typed at whatever prompt the game is waiting on: check the
+  last turn's `prompt` before sending. A key the prompt ignores gives an
+  empty reply turn after the 5 second echo timeout. End a line answer
+  with `\r`, or its reply also waits for the timeout.
+- The player keeps typing as usual; their keys and a helper's share one
+  keyboard queue.
+
+TODO: a `wait_for` field (prompt kinds to type at, else wait or fail)
+would let a helper queue a sequence safely; `abort` to drop queued sends.
+
+### error
+
+A command was rejected, or never typed.
+
+| field | |
+|-------|-|
+| `id` | the command's `id`, when it had one |
+| `error` | why: not JSON, unknown type, no keys, a character not in CP437, too long, queue full, or "the game exited before the keys were typed" (sends still queued at exit, written before `exit`) |
+| `line` | for a line that could not be taken as a command, the line as read (first 200 bytes) |
+
+Commands that are accepted get no event of their own: the reply is the
+turn. Commands after `exit` are ignored.
 
 ## Versions
 

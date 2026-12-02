@@ -61,6 +61,7 @@ func run() error {
 	logPath := flag.String("log", os.Getenv("TW_LOG"), "write a debug log to this file")
 	trace := flag.Bool("trace", false, "log every DOS/BIOS call (with --log)")
 	eventsPath := flag.String("events", os.Getenv("TW_EVENTS"), "write the game's event stream (JSON lines, see docs/events.md) to this file")
+	eventsIn := flag.String("events-in", os.Getenv("TW_EVENTS_IN"), "read commands for the game (JSON lines, see docs/events.md) appended to this file or FIFO; needs --events")
 	eventsRaw := flag.Bool("events-raw", os.Getenv("TW_EVENTS_RAW") != "", "include the game's file I/O in the event stream (reveals hidden game data)")
 	showVersion := flag.Bool("version", false, "print version and exit")
 	flag.Parse()
@@ -93,6 +94,9 @@ func run() error {
 	}
 	if err != nil {
 		return err
+	}
+	if *eventsIn != "" && *eventsPath == "" {
+		return errors.New("--events-in needs --events: replies and errors are written there")
 	}
 	// Lock before unpacking, so two players starting a new version at
 	// once don't both unpack it.
@@ -160,6 +164,11 @@ func run() error {
 		defer f.Close()
 		s.Events = events.New(f, events.Options{Raw: *eventsRaw})
 		defer s.Events.Close()
+		if *eventsIn != "" {
+			if err := s.Events.Follow(*eventsIn); err != nil {
+				return err
+			}
+		}
 	}
 	err = s.Run()
 	os.Stdout.WriteString("\x1b[0m\r\n")

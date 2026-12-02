@@ -129,6 +129,11 @@ func (s *Session) Run() error {
 		s.Out = io.MultiWriter(out, eventWriter{ev})
 		s.In.SetTap(ev.Keys)
 		defer s.In.SetTap(nil)
+		// Sends from a helper are typed into the same queue as the
+		// player's keys, so the tap records them like the player's.
+		in := s.In
+		ev.SetInput(func(p []byte) { in.Write(p) })
+		defer ev.SetInput(nil)
 		started = func(m *dos.Machine) {
 			m.Events = ev
 			if s.Started != nil {
