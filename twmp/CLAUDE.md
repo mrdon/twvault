@@ -43,7 +43,30 @@ listens on `$PORT`). One-time setup, done by Don:
     dokku apps:create twmp
     dokku builder-dockerfile:set twmp dockerfile-path twmp/Dockerfile
     dokku app-json:set twmp appjson-path twmp/app.json
+    dokku storage:ensure-directory twmp
+    dokku storage:mount twmp /var/lib/dokku/data/storage/twmp:/data
 
-Universe data will need a persistent volume (`dokku storage:mount`) once
-the server stores games. Keep it a separate app from twweb and kit, so a
-flood or crash in twmp can't take them down.
+Keep it a separate app from twweb and kit, so a flood or crash in twmp
+can't take them down.
+
+## Storage
+
+Games live in the data directory (`-data` / `$TWMP_DATA`; `/data` in
+the container, a Dokku storage mount on the host). twmp refuses to start
+if the directory isn't writable. The container runs as uid 32767, which
+matches what `storage:ensure-directory` gives the host directory.
+
+Design storage so it can move to an object store (DigitalOcean Spaces)
+later without a redesign:
+
+* The durable record of a game is write-once blobs: the initial universe
+  files, each session's recording, and periodic snapshots, keyed by
+  universe and session. Never edit a blob in place; write a new one.
+* Put blob access behind a small interface (put/get/list by key) with a
+  filesystem implementation first. Spaces then becomes a second
+  implementation.
+* The game runs from a local working directory, because the emulator
+  maps a real directory as drive C:. Treat it as a cache that can be
+  rebuilt from the latest snapshot and the recordings after it.
+* Small mutable state (turn queue, leases, invites) belongs in a
+  database, not in blobs. Use SQLite on the volume to start.

@@ -7,3 +7,4 @@ dist/
 /twseed
 .env
 *.swp
+/twmp-data

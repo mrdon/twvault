@@ -4,6 +4,8 @@
 #
 #	dokku builder-dockerfile:set twmp dockerfile-path twmp/Dockerfile
 #	dokku app-json:set twmp appjson-path twmp/app.json
+#	dokku storage:ensure-directory twmp
+#	dokku storage:mount twmp /var/lib/dokku/data/storage/twmp:/data
 
 FROM golang:1.26-alpine AS builder
 
@@ -23,13 +25,18 @@ RUN --mount=type=cache,target=/root/.cache/go-build \
 # Runtime stage: just the one static binary.
 FROM alpine:3.22
 
-RUN apk add --no-cache ca-certificates && adduser -D -H twmp
+# uid 32767 is the owner "dokku storage:ensure-directory" gives volumes by
+# default, so the mounted /data is writable without extra setup.
+RUN apk add --no-cache ca-certificates && \
+    addgroup -g 32767 twmp && adduser -D -H -u 32767 -G twmp twmp && \
+    mkdir /data && chown twmp:twmp /data
 
 COPY --from=builder /twmp /usr/local/bin/twmp
 
 USER twmp
 ENV PORT=8080 \
-    TW_LOG=/dev/stdout
+    TW_LOG=/dev/stdout \
+    TWMP_DATA=/data
 
 EXPOSE 8080
 
