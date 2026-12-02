@@ -29,9 +29,14 @@ or be deleted.
 ## Audience
 
 The audience is people who played TradeWars on BBSes and may not have
-touched it in 30 years. Make it easy and quick to get the nostalgia hit,
-on any device, phones included. Keep it authentic: the ANSI terminal is
-the centre of the experience. Don't add onboarding aimed at new players.
+touched it in 30 years. Make it easy and quick to get the nostalgia hit.
+Desktop first; mobile is deferred. Keep it authentic: the ANSI terminal
+is the centre of the experience. Don't add onboarding aimed at new
+players.
+
+Read `docs/vision.md` before building product features. It holds the
+current product direction: core screens, themes, replays and clips, the
+multiplayer model, what's parked, and the build order.
 
 ## Deployment
 
