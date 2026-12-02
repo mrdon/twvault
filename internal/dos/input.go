@@ -27,6 +27,10 @@ type Input struct {
 	gate inputGate
 	held []uint32
 	tapq []byte
+
+	// mouse holds mouse reports (entryMouse) that reached the program,
+	// apart from the keys, for the mouse driver (mouse.go).
+	mouse []uint32
 }
 
 // inputGate lets queued keys through to the program. admit is called,
@@ -78,8 +82,12 @@ func (in *Input) unlock() {
 // show makes entries (and a hang-up) visible to the program. Called by
 // gates with the queue locked.
 func (in *Input) show(entries []uint32, hangUp bool) {
-	in.buf = append(in.buf, entries...)
 	for _, e := range entries {
+		if e&entryMouse != 0 {
+			in.mouse = append(in.mouse, e)
+			continue
+		}
+		in.buf = append(in.buf, e)
 		if e&entryKey == 0 || byte(e) != 0 {
 			in.tapq = append(in.tapq, byte(e))
 		}
@@ -91,8 +99,9 @@ func (in *Input) show(entries []uint32, hangUp bool) {
 
 // Queue entry flags. An entry without either flag is a plain byte.
 const (
-	entryKey  = 1 << 16 // low 16 bits are a BIOS key word
-	entryScan = 1 << 17 // low 8 bits are the scan code half of an extended key
+	entryKey   = 1 << 16 // low 16 bits are a BIOS key word
+	entryScan  = 1 << 17 // low 8 bits are the scan code half of an extended key
+	entryMouse = 1 << 18 // a MouseEvent: column, row<<7, buttons<<12
 )
 
 // NewInput returns an empty input queue.
@@ -121,6 +130,29 @@ func (in *Input) WriteKeys(keys ...uint16) {
 	in.queue(e, ascii)
 }
 
+// WriteMouse queues a mouse report from the terminal. Like keys, it
+// reaches the program through the gate, so a journal records it.
+func (in *Input) WriteMouse(ev MouseEvent) {
+	e := entryMouse | uint32(min(max(ev.Col, 0), 127)) |
+		uint32(min(max(ev.Row, 0), 31))<<7 | uint32(ev.Buttons&7)<<12
+	in.queue([]uint32{e}, nil)
+}
+
+// takeMouse takes the mouse reports that have reached the program.
+func (in *Input) takeMouse() []MouseEvent {
+	in.lock()
+	defer in.unlock()
+	if len(in.mouse) == 0 {
+		return nil
+	}
+	evs := make([]MouseEvent, len(in.mouse))
+	for i, e := range in.mouse {
+		evs[i] = MouseEvent{Col: int(e & 0x7F), Row: int(e >> 7 & 0x1F), Buttons: byte(e >> 12 & 7)}
+	}
+	in.mouse = in.mouse[:0]
+	return evs
+}
+
 // queue adds entries, tapping ascii now unless a gate holds them back.
 func (in *Input) queue(e []uint32, ascii []byte) {
 	in.mu.Lock()
@@ -129,7 +161,8 @@ func (in *Input) queue(e []uint32, ascii []byte) {
 		in.held = append(in.held, e...)
 		tap = nil
 	} else {
-		in.buf = append(in.buf, e...)
+		in.show(e, false)
+		in.tapq = nil // tapped below, as ascii
 	}
 	in.mu.Unlock()
 	if tap != nil && len(ascii) > 0 {

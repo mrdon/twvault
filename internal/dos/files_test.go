@@ -291,3 +291,14 @@ func TestFileTime(t *testing.T) {
 		t.Fatalf("time %04X date %04X", c.R[cpu.CX], c.R[cpu.DX])
 	}
 }
+
+// DOS names are space-padded 8.3 fields: trailing spaces are not part of
+// the name.
+func TestResolveTrimsPadding(t *testing.T) {
+	f := NewFS(t.TempDir())
+	for _, p := range []string{`.\TWVAULT.TWH `, `TWVAULT .TWH`, `twvault.twh`} {
+		if got := filepath.Base(f.Resolve(p)); got != "TWVAULT.TWH" {
+			t.Errorf("Resolve(%q) = %q, want TWVAULT.TWH", p, got)
+		}
+	}
+}

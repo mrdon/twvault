@@ -51,6 +51,12 @@ the Yankee Trader ones from
 | `galactic-empire/GALEMP62.ZIP` | Galactic Empire v6.2 | Allen Walker & Gerald Albion, Oct 1997 |
 | `star-trader-1000/ST09B.ZIP` | Star Trader 1000 v0.9b | EasySoft shareware beta, 1994 |
 | `ultimate-universe/UU204.ZIP` | Ultimate Universe v2.04 | Garth Bigelow / TopherSoft Engineering, Jan 1995 |
+| `helpers/TWHELP40.ZIP` | Trade Wars Helper 4.0 (player's helper, `--helper twhelp40`) | Just FUN Software, Feb 1993; unregistered shareware, TW 1.03 only. From the BBS Toolkit CD on discmaster.textfiles.com (`doors_2/twhelp40.zip`) |
+| `helpers/TWHELP56.ZIP` | Trade Wars Helper 5.6 (`--helper twhelp56`) | Just FUN Software, May 1993; unregistered shareware, TW 1.03 only. From the BBS Toolkit CD on discmaster.textfiles.com (`doors_2/twhelp56.zip`) |
+| `helpers/TWHELP60.ZIP` | Trade Wars Helper 6.0 (`--helper twhelp60`) | Just FUN Software, Jun 1993; unregistered shareware, TW 1.03 only. From the BBS Toolkit CD on discmaster.textfiles.com (`doors_2/twhelp60.zip`) |
+| `helpers/TWHELP72.ZIP` | Trade Wars Helper 7.2 (`--helper twhelp72`) | Just FUN Software, Nov 1993; unregistered shareware, TW 1.03 and (up to 3000 sectors) the 2.0 betas. From ShareWare OnLine Volume 3 (CMS Software, 1994) on discmaster.textfiles.com (`bbs_door/twhelp72.zip`) |
+| `helpers/TWHELP83.ZIP` | Trade Wars Helper 8.3 (`--helper twhelp83`) | Just FUN Software, Jun 1994; unregistered shareware, TW 1.03 and 2.0. From CD ASCQ 16 (Sep 1994) on discmaster.textfiles.com (`vrac/twhelp83.zip`) |
+| `helpers/TWHELP88.ZIP` | Trade Wars Helper 8.8 (`--helper twhelp88`) | Just FUN Software, May 1995; unregistered shareware, TW 1.03 and 2.0. From the 1999 Cave BBS file section on discmaster.textfiles.com (`tw2002/twhelp88.zip`) |
 
 ## Wide beta 1: a warez repack
 

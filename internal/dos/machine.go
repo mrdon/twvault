@@ -61,11 +61,13 @@ type Machine struct {
 	pic   pic
 	// scrape, when set, sends the user the text screen (screenscrape.go).
 	scrape *screenScraper
+	mouse  mouseState // INT 33h, see mouse.go
 	pit    pit
 	watch  watchState
 	// Requests from other goroutines (see Stop and Repaint).
 	stopReq    atomic.Bool
 	yieldedAt  time.Time // see yieldTick
+	goschedAt  time.Time // see yieldTick (js)
 	repaintReq atomic.Bool
 	// TraceInts logs every interrupt call when debug logging is enabled.
 	TraceInts bool
@@ -74,6 +76,10 @@ type Machine struct {
 	// ignored and lock calls succeed without locking, as on DOS without
 	// SHARE where single-node doors ran.
 	Share bool
+	// NoMouse hides the mouse driver from a local-screen program, for
+	// unattended runs whose scripted answers expect the screens a PC
+	// without a mouse showed.
+	NoMouse bool
 	// InputTimeout, if set, ends an unattended program that waits in a
 	// blocking keyboard read this long with no input; Run then returns
 	// ErrInputTimeout.
@@ -124,6 +130,8 @@ func (m *Machine) Enable386() {
 
 // Run executes until the program exits or a fault occurs.
 func (m *Machine) Run() error {
+	machineStarted()
+	defer machineDone()
 	return m.journalEnd(m.run())
 }
 
@@ -255,7 +263,7 @@ func (m *Machine) Trap(c *cpu.CPU, n byte) {
 	case 0x2F:
 		m.int2F()
 	case 0x33:
-		c.R[cpu.AX] = 0 // no mouse
+		m.int33()
 	case 0x67:
 		c.SetAH(0x84) // EMS function not supported
 	default:
@@ -290,6 +298,8 @@ func idleService(n, ah, al byte) bool {
 		return true // int14 marks its own real work active
 	case 0x2F:
 		return ah == 0x16 && al == 0x80
+	case 0x33: // mouse position and button polls
+		return ah == 0 && (al == 0x03 || al == 0x05 || al == 0x06)
 	case 0x21:
 		switch ah {
 		case 0x06, 0x0B, 0x2A, 0x2C:

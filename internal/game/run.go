@@ -38,6 +38,13 @@ type Session struct {
 	// maintenance are not included), so it can be replayed exactly; see
 	// docs/replay.md and Replay.
 	Record string
+	// Helper, if set, puts the player at a PC running this terminal
+	// program (installed in HelperDir), wired to the game by null modem;
+	// see runWithHelper. Out and In are then the PC's screen and keyboard.
+	Helper    *Helper
+	HelperDir string
+	// HelperStarted, if set, is given the helper's machine before it starts.
+	HelperStarted func(*dos.Machine)
 
 	// nodes is the session's hold on a multi-node game (see Lock).
 	nodes *nodeLock
@@ -127,6 +134,17 @@ func (s *Session) Run() error {
 		env = append(env, r.Replace(e))
 	}
 	l := launch{Exe: s.Version.Exe, Tail: r.Replace(s.Version.Tail), Path: dosNode, Env: env}
+	if s.Helper != nil {
+		if err := s.helperReady(); err != nil {
+			return err
+		}
+		return s.runWithHelper(func() error { return s.runGame(l) })
+	}
+	return s.runGame(l)
+}
+
+// runGame runs the game's program, recording it if asked.
+func (s *Session) runGame(l launch) error {
 	if s.Record != "" {
 		w, start, err := s.record(l)
 		if err != nil {

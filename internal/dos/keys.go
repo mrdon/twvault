@@ -193,8 +193,20 @@ func fnKey(n, mod int) uint16 {
 // followed by a key as Alt+key, and UTF-8 text (as CP437). Sequences split
 // across reads are held until they complete; call Flush when no more input
 // has arrived for a short while so a lone Esc is delivered.
+//
+// Mouse reports (xterm SGR mode, which the mouse driver turns on) are
+// collected apart from keys: take them with TakeMouse.
 type KeyDecoder struct {
-	pend []byte
+	pend    []byte
+	mice    []MouseEvent
+	buttons byte // held, as the reports so far have them
+}
+
+// TakeMouse returns the mouse reports decoded since the last call.
+func (d *KeyDecoder) TakeMouse() []MouseEvent {
+	m := d.mice
+	d.mice = nil
+	return m
 }
 
 // Feed decodes p, returning the complete keystrokes.
@@ -202,6 +214,13 @@ func (d *KeyDecoder) Feed(p []byte) []uint16 {
 	d.pend = append(d.pend, p...)
 	var out []uint16
 	for len(d.pend) > 0 {
+		if n := d.mouse(d.pend); n != 0 {
+			if n < 0 {
+				break // incomplete: wait for more
+			}
+			d.pend = d.pend[n:]
+			continue
+		}
 		keys, n := decodeKey(d.pend, false)
 		if n == 0 {
 			break // incomplete: wait for more
@@ -223,6 +242,13 @@ func (d *KeyDecoder) Pending() bool { return len(d.pend) > 0 }
 func (d *KeyDecoder) Flush() []uint16 {
 	var out []uint16
 	for len(d.pend) > 0 {
+		if n := d.mouse(d.pend); n != 0 {
+			if n < 0 {
+				break // a cut-off report: drop it
+			}
+			d.pend = d.pend[n:]
+			continue
+		}
 		keys, n := decodeKey(d.pend, true)
 		out = append(out, keys...)
 		d.pend = d.pend[n:]
@@ -386,4 +412,57 @@ func tildeKey(n, mod int) uint16 {
 		return fnKey(n-12, mod)
 	}
 	return 0
+}
+
+// mouse decodes an SGR mouse report, ESC [ < b ; col ; row then M (press
+// or motion) or m (release), at the start of p. It returns how many bytes
+// it used: 0 if p does not start with one, -1 if it is incomplete.
+// Wheel reports only move the mouse.
+func (d *KeyDecoder) mouse(p []byte) int {
+	const pre = "\x1b[<"
+	if len(p) < len(pre) || string(p[:len(pre)]) != pre {
+		return 0
+	}
+	i := len(pre)
+	for i < len(p) && (p[i] >= '0' && p[i] <= '9' || p[i] == ';') {
+		i++
+	}
+	if i >= len(p) {
+		return -1
+	}
+	if p[i] != 'M' && p[i] != 'm' {
+		return i + 1 // not a mouse report after all: swallow it
+	}
+	ps := csiParams(p[len(pre):i])
+	b, col, row := param(ps, 0, 0), param(ps, 1, 1), param(ps, 2, 1)
+	if b&64 == 0 && b&32 == 0 || p[i] == 'm' { // a press or release
+		// Report bits: 0 left, 1 middle, 2 right; the driver's: left,
+		// right, middle.
+		bit := [4]byte{1, 4, 2, 0}[b&3]
+		if p[i] == 'M' {
+			d.buttons |= bit
+		} else {
+			d.buttons &^= bit
+		}
+	}
+	d.mice = append(d.mice, MouseEvent{Col: col - 1, Row: row - 1, Buttons: d.buttons})
+	return i + 1
+}
+
+// FeedTo decodes p and queues its keys and mouse reports on in.
+func (d *KeyDecoder) FeedTo(in *Input, p []byte) {
+	in.WriteKeys(d.Feed(p)...)
+	d.mouseTo(in)
+}
+
+// FlushTo flushes (see Flush) onto in.
+func (d *KeyDecoder) FlushTo(in *Input) {
+	in.WriteKeys(d.Flush()...)
+	d.mouseTo(in)
+}
+
+func (d *KeyDecoder) mouseTo(in *Input) {
+	for _, e := range d.TakeMouse() {
+		in.WriteMouse(e)
+	}
 }

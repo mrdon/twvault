@@ -72,6 +72,7 @@ func run() error {
 	record := flag.String("record", "", "record the game session into this file, to replay it exactly (see docs/replay.md)")
 	eventsRaw := flag.Bool("events-raw", os.Getenv("TW_EVENTS_RAW") != "", "include the game's file I/O in the event stream (reveals hidden game data)")
 	showVersion := flag.Bool("version", false, "print version and exit")
+	helperID := flag.String("helper", "", "play through a period DOS helper program, e.g. twhelp88 (see --list)")
 	flag.Parse()
 	if *showVersion {
 		fmt.Printf("twvault %s (%s, %s)\n", version, commit, date)
@@ -84,6 +85,10 @@ func run() error {
 	if *list {
 		for _, v := range game.All() {
 			fmt.Printf("%-14s %-44s %4d  %s\n", v.ID, v.Title(), v.Year, v.Author)
+		}
+		fmt.Println("\nHelpers (--helper):")
+		for _, h := range game.AllHelpers() {
+			fmt.Printf("%-14s %-44s %4d  %s\n", h.ID, h.Name, h.Year, h.Author)
 		}
 		return nil
 	}
@@ -102,6 +107,17 @@ func run() error {
 	}
 	if err != nil {
 		return err
+	}
+	var helper *game.Helper
+	if *helperID != "" {
+		h, err := game.LookupHelper(*helperID)
+		if err != nil {
+			return err
+		}
+		if !h.WorksWith(v) {
+			return fmt.Errorf("%s does not work with %s", h.Name, v.Title())
+		}
+		helper = &h
 	}
 	if *eventsIn != "" && *eventsPath == "" {
 		return errors.New("--events-in needs --events: replies and errors are written there")
@@ -132,6 +148,13 @@ func run() error {
 			return err
 		}
 	}
+	if helper != nil {
+		status := func(s string) { fmt.Fprintln(os.Stderr, s) }
+		if err := dirs.InstallHelper(*helper, status, nil); err != nil {
+			return err
+		}
+		s.Helper, s.HelperDir = helper, dirs.HelperDir(*helper)
+	}
 	// Setup and maintenance show their own screen on a terminal, and a
 	// status line otherwise.
 	status := func(msg string) { fmt.Fprintln(os.Stderr, msg) }
@@ -147,6 +170,9 @@ func run() error {
 		return err
 	}
 
+	if helper != nil {
+		return playWithHelper(s, in, *eventsPath, *eventsRaw)
+	}
 	out := io.Writer(os.Stdout)
 	tty := term.IsTerminal(int(os.Stdin.Fd()))
 	restore := func() {}

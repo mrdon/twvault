@@ -8,9 +8,16 @@ package dos
 // read the divisor latch.
 func (m *Machine) serialBIOS() {
 	c := m.CPU
-	c.Write16(0x40, 0x00, m.uart.base)
+	n := 1 // ports listed: COM1, or COM1 and COM2
+	if m.uart.base == com2Base {
+		n = 2
+		c.Write16(0x40, 0x02, com2Base)
+	}
+	if n == 1 {
+		c.Write16(0x40, 0x00, m.uart.base)
+	}
 	eq := c.Read16(0x40, 0x10)
-	c.Write16(0x40, 0x10, eq&^0x0E00|1<<9)
+	c.Write16(0x40, 0x10, eq&^0x0E00|uint16(n)<<9)
 	m.uart.dll, m.uart.dlm = 3, 0 // 115200 / 3 = 38400 bps
 	m.uart.lcr = 0x03             // 8 data bits, no parity, 1 stop bit
 }

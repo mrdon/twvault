@@ -19,12 +19,35 @@ type uart struct {
 	rbr                byte
 	rbrFull            bool
 	threPending        bool // THR-empty interrupt waiting to be seen
+	// modem makes the port a terminal's modem line (AttachTerminal):
+	// received data comes at line speed, one byte per rxGap
+	// instructions (an interrupt handler that reads until the port is
+	// empty must not swallow the whole backlog at once), and is held
+	// back while the program drops RTS (hardware flow control).
+	modem  bool
+	nextRx uint64 // instruction count when the next byte may arrive
+	// onDTR is called the first time the program raises DTR.
+	onDTR func()
 }
+
+// rxGap is how many instructions a modem line takes to deliver a byte.
+const rxGap = 400
 
 // AttachSerial wires COM1 (base 0x3F8, IRQ4) to the console. The DOS and
 // BIOS console then become a disconnected local sysop screen/keyboard.
-func (m *Machine) AttachSerial() {
-	m.uart = &uart{base: 0x3F8, irq: 4}
+func (m *Machine) AttachSerial() { m.attachSerialPort(1) }
+
+const (
+	com1Base = 0x3F8
+	com2Base = 0x2F8
+)
+
+// attachSerialPort is AttachSerial on COM1 or COM2 (base 0x2F8, IRQ3).
+func (m *Machine) attachSerialPort(com int) {
+	m.uart = &uart{base: com1Base, irq: 4}
+	if com == 2 {
+		m.uart = &uart{base: com2Base, irq: 3}
+	}
 	m.serialBIOS()
 	m.local = Console{In: NewInput()}
 }
@@ -35,6 +58,9 @@ func (u *uart) owns(port uint16) bool { return port >= u.base && port < u.base+8
 func (m *Machine) uartFill() {
 	u := m.uart
 	if u.rbrFull {
+		return
+	}
+	if u.modem && (u.mcr&0x02 == 0 || m.CPU.Cycles < u.nextRx) {
 		return
 	}
 	if b, ok := m.Console.In.get(); ok {
@@ -68,6 +94,7 @@ func (m *Machine) uartIn(port uint16) byte {
 		b := u.rbr
 		if u.rbrFull {
 			u.rbrFull = false
+			u.nextRx = m.CPU.Cycles + rxGap
 			m.idle.active()
 			if m.TraceInts {
 				log.Debug("rx", "byte", fmt.Sprintf("%q", b))
@@ -137,6 +164,10 @@ func (m *Machine) uartOut(port uint16, v byte) {
 	case 3:
 		u.lcr = v
 	case 4:
+		if v&0x01 != 0 && u.onDTR != nil {
+			u.onDTR()
+			u.onDTR = nil
+		}
 		u.mcr = v
 	case 7:
 		u.scr = v

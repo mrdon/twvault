@@ -230,24 +230,24 @@ func toolKeys(in *dos.Input, out *syncWriter, t game.Tool, tty bool, machine *at
 		select {
 		case p, ok := <-chunks:
 			if !ok {
-				in.WriteKeys(d.Flush()...)
+				d.FlushTo(in)
 				return
 			}
 			if i := bytes.IndexByte(p, escapeKey); tty && i >= 0 {
-				in.WriteKeys(d.Feed(p[:i])...)
-				in.WriteKeys(d.Flush()...)
+				d.FeedTo(in, p[:i])
+				d.FlushTo(in)
 				if confirmAbort(chunks, out, t, machine.Load()) {
 					return
 				}
 				continue
 			}
-			in.WriteKeys(d.Feed(p)...)
+			d.FeedTo(in, p)
 			flush = nil
 			if d.Pending() {
 				flush = time.After(escTimeout)
 			}
 		case <-flush:
-			in.WriteKeys(d.Flush()...)
+			d.FlushTo(in)
 			flush = nil
 		}
 	}

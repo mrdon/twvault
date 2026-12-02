@@ -40,8 +40,9 @@ func (m *Machine) Stop() { m.stopReq.Store(true) }
 func (m *Machine) Repaint() { m.repaintReq.Store(true) }
 
 // LocalScreenReset is what to send the terminal after a local-screen
-// program, to undo the scroll region, colours and hidden cursor.
-const LocalScreenReset = "\x1b[r\x1b[0m\x1b[?25h"
+// program, to undo the scroll region, colours, hidden cursor and mouse
+// reporting.
+const LocalScreenReset = "\x1b[r\x1b[0m\x1b[?25h" + mouseReportOff
 
 // cellSGR selects DOS attribute a in 24-bit colour. Bit 7 is blink, or
 // background intensity when the program turned blinking off.
@@ -52,4 +53,19 @@ func cellSGR(a byte, brightBG bool) string {
 		bg, blink = bg+8, false
 	}
 	return term.CellSGR(int(a&0x0F), bg, blink)
+}
+
+// AttachTerminal makes the machine a caller's PC running a terminal
+// program: COM port com (1 or 2) is the modem line (Console: what the BBS sends arrives on
+// Console.In, what the program transmits goes to Console.Out), and the
+// user sits at the PC, seeing its text screen on out and typing on kbd
+// (queue keys with Input.WriteKeys). connect, if set, is called (on the
+// machine's goroutine) the first time the program raises DTR: when a
+// terminal program takes the line, which is when the call connects.
+func (m *Machine) AttachTerminal(out io.Writer, kbd *Input, com int, connect func()) {
+	m.attachSerialPort(com)
+	m.uart.modem = true
+	m.uart.onDTR = connect
+	m.AttachLocalScreen(out)
+	m.local.In = kbd
 }

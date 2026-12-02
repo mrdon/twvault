@@ -59,6 +59,7 @@ Full snapshots fit on top of it as keyframes (below).
 | BIOS tick counter (0040:006C) | `bios.go` | derived from the clock at each tick |
 | IRQ0 (INT 08h/1Ch to hooked handlers) | `timerTick` | delivered only at ticks; a tick's instruction count is journaled (`JTick`), with CS:IP as a divergence check |
 | Keystrokes, and the hang-up | `Input` | behind a gate: keys typed wait until the program next looks at the queue (any read, peek or status of it), and the first look at an instruction count lets them all through, journaled (`JKeys`). A replay lets them through at the same look |
+| Mouse (INT 33h, local screen only) | `mouse.go` | reports from the terminal are queue entries (`0x40000 \| col \| row<<7 \| buttons<<12`) on the keyboard `Input`, so they pass the same gate and are journaled with the keys |
 | Serial port data / carrier, FOSSIL | `uart.go`, `fossil*.go` | read through the same gated queue; UART interrupts are checked every 64 instructions by count, not by position in a batch |
 | PIT counter reads (port 40h, latches) | `pit.go` | follow the host clock between ticks for delay loops, so each read is journaled (`JPIT`) |
 | Host file times (AH=57h, find first/next) | `int21_handles.go`, `find.go` | journaled per read (`JFileTime`); the snapshot holds contents, not times |
@@ -116,7 +117,7 @@ Version 1. All integers are unsigned LEB128 varints unless noted.
    | kind | | payload |
    |------|-|---------|
    | 1 | tick | clock as a signed varint delta (ns) from the previous tick's (the first from 0: Unix ns), CS:IP as `CS<<16 \| IP` |
-   | 2 | keys | count, each input queue entry (a byte, or `0x10000 \| BIOS key word`), then a byte: 1 if the hang-up became visible |
+   | 2 | keys | count, each input queue entry (a byte, `0x10000 \| BIOS key word`, or a mouse report, see above), then a byte: 1 if the hang-up became visible |
    | 3 | PIT read | the count read |
    | 4 | file time | DOS `date<<16 \| time` |
    | 5 | end | 0 if the program exited, 1 if the run stopped otherwise |

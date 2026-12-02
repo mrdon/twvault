@@ -120,7 +120,9 @@ func (s *Session) local(st Step) error {
 		}
 		tail = strings.ReplaceAll(tail, "{drop}", `C:\`+name)
 	}
+	var mach *dos.Machine
 	err := s.execHook(st.Exe, tail, `C:\`, false, func(m *dos.Machine) {
+		mach = m
 		if s.Screen != nil {
 			m.AttachLocalScreen(s.Screen)
 		}
@@ -128,6 +130,7 @@ func (s *Session) local(st Step) error {
 			s.Started(m)
 		}
 		m.SetBatch(st.Batch)
+		m.NoMouse = true // nobody to move it; and the answers expect none
 		// Nobody is at the keyboard: a program still asking once its
 		// scripted answers have run out would otherwise wait forever.
 		m.InputTimeout = unattendedInputTimeout
@@ -141,8 +144,20 @@ func (s *Session) local(st Step) error {
 				in.Write([]byte(keys))
 			})
 		}
+		if st.Until != "" { // after the answers: watches fire in order
+			m.OnScreen(st.Until, func() {
+				log.Info("sysop program done", "exe", st.Exe, "screen", st.Until)
+				m.Stop()
+			})
+		}
 	})
+	if st.Until != "" && errors.Is(err, dos.ErrStopped) {
+		return nil
+	}
 	if errors.Is(err, dos.ErrInputTimeout) {
+		if mach != nil { // where it was waiting, to fix the answers
+			log.Info("unattended program stuck", "exe", st.Exe, "screen", strings.Join(mach.Screen(), "\n"))
+		}
 		return fmt.Errorf("%s: %w (its scripted answers did not fit)", st.Exe, err)
 	}
 	var exit *ExitError

@@ -53,10 +53,22 @@ func (f *FS) normalize(dosPath string) []string {
 				parts = parts[:len(parts)-1]
 			}
 		default:
-			parts = append(parts, strings.ToUpper(s))
+			parts = append(parts, strings.ToUpper(trimName(s)))
 		}
 	}
 	return parts
+}
+
+// trimName drops the trailing spaces of a name and of its extension: DOS
+// keeps 8.3 names space-padded, so "FILE.TWH " and "FILE    .TWH" are
+// FILE.TWH (programs such as TWHELP pass names from fixed-width fields).
+func trimName(s string) string {
+	base, ext, dot := strings.Cut(s, ".")
+	base = strings.TrimRight(base, " ")
+	if !dot {
+		return base
+	}
+	return base + "." + strings.TrimRight(ext, " ")
 }
 
 // Resolve maps a DOS path to a host path. Existing components are matched

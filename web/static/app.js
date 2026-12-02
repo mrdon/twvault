@@ -15,7 +15,8 @@
 	};
 
 	const $ = (id) => document.getElementById(id);
-	const els = { versions: $("versions"), name: $("name"), play: $("play"), hangup: $("hangup"), reset: $("reset"), status: $("status") };
+	const els = { versions: $("versions"), name: $("name"), play: $("play"), hangup: $("hangup"), reset: $("reset"), status: $("status"),
+		helper: $("helper"), helperBox: $("helper-box") };
 
 	// Per-viewer conveniences only; the page works without storage.
 	const store = {
@@ -34,6 +35,7 @@
 	};
 
 	let term, worker, selected = null, playing = false;
+	const helpersFor = {}; // version id -> the helpers that work with it
 
 	function setStatus(text, err) {
 		els.status.textContent = text || "";
@@ -46,6 +48,7 @@
 		els.reset.disabled = on || !selected;
 		els.hangup.disabled = !on;
 		els.name.disabled = on;
+		els.helper.disabled = on;
 		for (const b of els.versions.querySelectorAll(".ver")) b.disabled = on;
 	}
 
@@ -55,6 +58,7 @@
 		const last = store.get("version");
 		let lastGame = null;
 		for (const v of versions) {
+			helpersFor[v.id] = v.helpers || [];
 			if (v.game !== lastGame) {
 				const h = document.createElement("div");
 				h.className = "game";
@@ -94,6 +98,27 @@
 		}
 		els.play.disabled = playing || !id;
 		els.reset.disabled = playing || !id;
+		renderHelpers(id);
+	}
+
+	// Helpers: period terminal programs a player ran between them and
+	// the modem (TWHELP...), offered for the versions they work with.
+	function renderHelpers(id) {
+		const hs = helpersFor[id] || [];
+		const want = store.get("helper") || "";
+		els.helper.textContent = "";
+		const none = document.createElement("option");
+		none.value = "";
+		none.textContent = "None";
+		els.helper.append(none);
+		for (const h of hs) {
+			const o = document.createElement("option");
+			o.value = h.id;
+			o.textContent = `${h.name} (${h.year})`;
+			els.helper.append(o);
+		}
+		els.helper.value = hs.some((h) => h.id === want) ? want : "";
+		els.helperBox.hidden = hs.length === 0;
 	}
 
 	// play starts the selected game. A version's first game normally
@@ -105,10 +130,12 @@
 		const name = els.name.value.trim() || "Player";
 		store.set("version", selected);
 		store.set("name", name);
+		const helper = els.helperBox.hidden ? "" : els.helper.value;
+		store.set("helper", helper);
 		term.reset();
 		setPlaying(true);
 		setStatus("Starting…");
-		worker.postMessage({ type: "start", id: selected, name, newUniverse: !!newUniverse });
+		worker.postMessage({ type: "start", id: selected, name, newUniverse: !!newUniverse, helper });
 		term.focus();
 	}
 

@@ -70,8 +70,15 @@ func main() {
 func versionList() any {
 	var out []any
 	for _, v := range game.All() {
+		var hs []any
+		for _, h := range game.AllHelpers() {
+			if h.WorksWith(v) {
+				hs = append(hs, map[string]any{"id": h.ID, "name": h.Name, "year": h.Year, "author": h.Author})
+			}
+		}
 		out = append(out, map[string]any{
 			"id": v.ID, "title": v.Title(), "game": v.Game(), "year": v.Year, "author": v.Author,
+			"helpers": hs,
 		})
 	}
 	return out
@@ -81,8 +88,16 @@ func jsStart(_ js.Value, args []js.Value) any {
 	if len(args) < 3 {
 		return "start(id, name, hooks) needs three arguments"
 	}
-	newUniverse := len(args) > 3 && args[3].Truthy() && args[3].Get("newUniverse").Truthy()
-	if err := start(args[0].String(), args[1].String(), args[2], newUniverse); err != nil {
+	opts := js.Undefined()
+	if len(args) > 3 {
+		opts = args[3]
+	}
+	newUniverse := opts.Truthy() && opts.Get("newUniverse").Truthy()
+	helper := ""
+	if opts.Truthy() && opts.Get("helper").Type() == js.TypeString {
+		helper = opts.Get("helper").String()
+	}
+	if err := start(args[0].String(), args[1].String(), args[2], newUniverse, helper); err != nil {
 		return err.Error()
 	}
 	return nil

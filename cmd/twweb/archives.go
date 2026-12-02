@@ -18,7 +18,7 @@ import (
 
 // archiveHandler serves the original game archives the browser engine
 // installs from, at /archives/<path within archives.FS>. Only files a
-// game version lists are served, and /archives/index.json lists them (the
+// game version or helper lists are served, and /archives/index.json lists them (the
 // engine globs it for versions installed from loose files). They are sent
 // as stored; the engine checks each archive's SHA-256.
 type archiveHandler struct {
@@ -31,7 +31,11 @@ type archiveHandler struct {
 
 func newArchiveHandler() *archiveHandler {
 	h := &archiveHandler{allowed: map[string]bool{}, etags: map[string]string{}}
-	for _, v := range game.All() {
+	vs := game.All()
+	for _, h := range game.AllHelpers() {
+		vs = append(vs, game.Version{Archives: h.Archives})
+	}
+	for _, v := range vs {
 		for _, a := range v.Archives {
 			if len(a.Files) == 0 {
 				h.allowed[a.File] = true

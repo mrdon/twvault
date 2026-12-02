@@ -53,6 +53,27 @@ works. The nightly maintenance runs the same way, once a day. Press
 **Ctrl-]** to hang up: the game saves and exits, just as it did when a
 caller's modem dropped carrier.
 
+## Playing with a period helper
+
+Players of the day often ran a *helper*, a terminal program that sat
+between them and the modem, mapping the universe as they flew and
+typing routine commands for them. twvault can put you at such a PC:
+
+```bash
+twvault --mode 1.03d --helper twhelp88   # Trade Wars Helper 8.8 (1995)
+```
+
+Six releases of Trade Wars Helper are included, from 4.0 (February 1993)
+to 8.8 (May 1995): `twvault --list` shows them. The 1993 releases before
+7.2 know only TW 1.03; 7.2 onward also read the 2.0 betas.
+
+The helper runs on its own emulated PC, its modem port (COM2) wired to
+the game's COM1 like a null-modem cable, and you see that PC's screen.
+The game answers once the helper takes the line. Quit the helper (`/q`
+in TWHELP) or press **Ctrl-]** to hang up. It's the unregistered
+shareware copy, so registered-only commands are refused, as they were.
+`twvault --list` shows the helpers and the games each works with.
+
 ## Sysop tools
 
 ```bash

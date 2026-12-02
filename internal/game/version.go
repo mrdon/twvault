@@ -83,6 +83,10 @@ type Step struct {
 	// Batch runs the program without idle throttling, for utilities that
 	// poll the keyboard during long computations.
 	Batch bool
+	// Until, if set, ends the program (successfully) once this text shows
+	// on its screen: for an interactive program whose work is done before
+	// it offers a way out that scripted keys can rely on.
+	Until string
 	// AnyExit accepts a non-zero exit code (e.g. an installer whose last
 	// act, chaining to another program, needs DOS EXEC).
 	AnyExit bool

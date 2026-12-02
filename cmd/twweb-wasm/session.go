@@ -30,6 +30,11 @@ type session struct {
 	// newUniverse replaces the installed game with a fresh one made by
 	// the version's own setup programs (no seed).
 	newUniverse bool
+	// helper, if set, puts the player at a PC running it (see
+	// game.Session.Helper): the terminal shows that PC's screen and
+	// input is its keyboard, decoded into BIOS keystrokes by keys.
+	helper *game.Helper
+	keys   *keyFeed
 
 	mu      sync.Mutex
 	machine *dos.Machine
@@ -55,10 +60,21 @@ var (
 
 // start launches a version in its own goroutine; progress and output go
 // to hooks. With newUniverse the game is reinstalled and set up afresh.
-func start(id, name string, hooks js.Value, newUniverse bool) error {
+func start(id, name string, hooks js.Value, newUniverse bool, helperID string) error {
 	v, err := game.Lookup(id)
 	if err != nil {
 		return err
+	}
+	var helper *game.Helper
+	if helperID != "" {
+		h, err := game.LookupHelper(helperID)
+		if err != nil {
+			return err
+		}
+		if !h.WorksWith(v) {
+			return errors.New(h.Name + " does not work with " + v.Title())
+		}
+		helper = &h
 	}
 	if name == "" {
 		name = "Player"
@@ -68,7 +84,10 @@ func start(id, name string, hooks js.Value, newUniverse bool) error {
 	if cur != nil {
 		return errors.New("a game is already running")
 	}
-	s := &session{hooks: hooks, in: dos.NewInput(), newUniverse: newUniverse}
+	s := &session{hooks: hooks, in: dos.NewInput(), newUniverse: newUniverse, helper: helper}
+	if helper != nil {
+		s.keys = newKeyFeed(s.in)
+	}
 	send := func(text string) { hooks.Call("output", text) }
 	s.out = newOutBuffer(send)
 	s.screen = &setupScreen{outBuffer: newRawBuffer(send)}
@@ -134,6 +153,17 @@ func (s *session) play(v game.Version, name string) error {
 	}
 	s.status("")
 	gs.Out = s.out
+	if s.helper != nil {
+		if err := s.installHelper(dirs); err != nil {
+			return err
+		}
+		gs.Helper, gs.HelperDir = s.helper, dirs.HelperDir(*s.helper)
+		gs.Out = s.screen // the helper PC's screen, already rendered
+		defer func() {
+			s.screen.Write([]byte(dos.LocalScreenReset + "\x1b[25;1H\r\n"))
+			s.screen.Flush()
+		}()
+	}
 	return gs.Run()
 }
 
@@ -158,6 +188,21 @@ func (s *session) prepare(gs *game.Session) error {
 		s.screen.Write([]byte(dos.LocalScreenReset + end))
 	}
 	s.screen.Flush()
+	return err
+}
+
+// installHelper unpacks and sets up the helper, if not done yet.
+func (s *session) installHelper(dirs game.Dirs) error {
+	s.mu.Lock()
+	s.sysop = true
+	s.mu.Unlock()
+	// Setup answers the helper's questions itself: show the status line,
+	// not its screens flashing by.
+	err := dirs.InstallHelper(*s.helper, s.status, nil)
+	s.mu.Lock()
+	s.sysop, s.machine = false, nil
+	s.mu.Unlock()
+	s.status("")
 	return err
 }
 
@@ -187,6 +232,10 @@ func current() *session {
 func input(p []byte) {
 	s := current()
 	if s == nil {
+		return
+	}
+	if s.keys != nil {
+		s.keys.feed(p)
 		return
 	}
 	s.in.Write(bytes.ReplaceAll(p, []byte{0x7f}, []byte{0x08}))
