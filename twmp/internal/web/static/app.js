@@ -1,5 +1,6 @@
 // twmp's only script. Pages work without it; it asks before destructive
-// admin actions and keeps the new-game form filled in across presets. Kept as a file (not inline) so the CSP can
+// admin actions, keeps the new-game form filled in across presets and
+// copies share links. Kept as a file (not inline) so the CSP can
 // forbid inline scripts entirely.
 document.addEventListener("submit", function (e) {
 	var msg = e.target.getAttribute("data-confirm");
@@ -33,4 +34,21 @@ document.addEventListener("click", function (e) {
 		u.searchParams.set("allow_helpers", "1");
 	}
 	a.href = u.toString();
+});
+
+// Copy buttons ([data-copy]) copy the text field next to them, such as a
+// clip's share link. Selecting it first means a failed copy still leaves
+// the link ready for Ctrl+C.
+document.addEventListener("click", function (e) {
+	var b = e.target.closest && e.target.closest("button[data-copy]");
+	if (!b) {
+		return;
+	}
+	var input = b.parentElement.querySelector("input");
+	input.select();
+	if (navigator.clipboard) {
+		navigator.clipboard.writeText(input.value).then(function () {
+			b.textContent = "Copied";
+		}, function () {});
+	}
 });

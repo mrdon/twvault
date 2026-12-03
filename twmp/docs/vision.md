@@ -138,7 +138,12 @@ as the player, using only what the player has seen.
   game: members see it in the feed, and a public game shows it to
   anyone, signed out too, as its moment only, never the rest of the turn.
 * Clips are rendered to animated GIF or MP4 for sharing with old BBS
-  buddies.
+  buddies. Players choose their own: the viewer's scrub bar has start
+  and end markers (I and O), at most 60 seconds apart, over one of their
+  own turns; a highlight opens with its window already marked. A saved
+  clip is a highlight like any other (GIF, share link, publish), and
+  shows only its own range. Seeking redraws the stored screen output in
+  the browser; nothing runs the game again.
 * Play from here: fork any moment into a private copy and play on. It
   never affects the real game.
 * Shared savepoints, "can you do better?": a player bookmarks a moment

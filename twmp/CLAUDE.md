@@ -108,10 +108,10 @@ admin actions), `internal/audit`, `internal/mail`, `internal/web`
   compare roles inline in handlers. Admin changes go through
   `internal/admin` so each one writes an audit row in the same
   transaction.
-* Store only hashes of tokens (sessions, sign-in links). The exception
-  is a game's invite link: its token is kept so the owner can see and
-  copy it any time, as with Discord invites, and the owner can revoke
-  it. Every POST form includes `{{template "csrf" $}}`.
+* Store only hashes of tokens (sessions, sign-in links). The exceptions
+  are a game's invite link and a clip's share link: their tokens are kept
+  so the owner can see and copy the link any time, as with Discord
+  invites, and the owner can revoke it or replace it with a new one. Every POST form includes `{{template "csrf" $}}`.
 * The CSP allows no inline script or style. Templates use classes from
   `static/twmp.css`, never `style=` attributes (a test checks this).
 * Server-wide settings admins can change belong in `internal/sitecfg`

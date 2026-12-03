@@ -35,7 +35,11 @@ type Highlight struct {
 	CreatedAt                           time.Time
 	GIFKey                              string
 	Shared                              bool
-	Published                           bool // shown to the game (publish.go)
+	// ShareToken is the share link's token, kept so its player can copy
+	// the link again (share.go). "" if not shared, or if the link was
+	// made before tokens were kept.
+	ShareToken string
+	Published  bool // shown to the game (publish.go)
 	// Filled by lookups that join them.
 	Player, Game string
 	PublishedAt  time.Time // filled by Published
@@ -82,14 +86,24 @@ func Recordings(ctx context.Context, db *pgxpool.Pool, universeID, userID string
 
 const hlCols = `h.id::text, h.recording_id::text, h.universe_id::text, h.user_id::text, h.kind, h.text, h.seq,
 	h.start_ms, h.at_ms, h.end_ms, h.created_at, coalesce(h.gif_key, ''), h.share_hash IS NOT NULL,
-	h.published_at IS NOT NULL, coalesce(nullif(p.handle, ''), p.display_name, ''), g.name`
+	h.published_at IS NOT NULL, coalesce(nullif(p.handle, ''), p.display_name, ''), g.name,
+	coalesce(h.share_token, '')`
 
 const hlFrom = ` FROM highlights h JOIN users p ON p.id = h.user_id JOIN universes g ON g.id = h.universe_id `
 
+// LengthMS is how long the highlight's clip runs on the game's clock.
+func (h *Highlight) LengthMS() int64 { return h.EndMS - h.StartMS }
+
+// dest is where a row of hlCols scans to, then any extra columns.
+func (h *Highlight) dest(extra ...any) []any {
+	return append([]any{&h.ID, &h.RecordingID, &h.UniverseID, &h.UserID, &h.Kind, &h.Text, &h.Seq,
+		&h.StartMS, &h.AtMS, &h.EndMS, &h.CreatedAt, &h.GIFKey, &h.Shared, &h.Published, &h.Player, &h.Game,
+		&h.ShareToken}, extra...)
+}
+
 func scanHL(row pgx.Row) (*Highlight, error) {
 	var h Highlight
-	err := row.Scan(&h.ID, &h.RecordingID, &h.UniverseID, &h.UserID, &h.Kind, &h.Text, &h.Seq,
-		&h.StartMS, &h.AtMS, &h.EndMS, &h.CreatedAt, &h.GIFKey, &h.Shared, &h.Published, &h.Player, &h.Game)
+	err := row.Scan(h.dest()...)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -125,12 +139,18 @@ func Highlights(ctx context.Context, db *pgxpool.Pool, universeID, userID string
 	return out, rows.Err()
 }
 
-// SetShare sets (or, with a nil hash, revokes) a highlight's share link.
-// Only the highlight's own player may: userID must match.
-func SetShare(ctx context.Context, db *pgxpool.Pool, id, userID string, hash []byte) error {
-	tag, err := db.Exec(ctx, `UPDATE highlights SET share_hash = $3,
+// SetShare gives a highlight a share link with token, replacing any it
+// had, or with "" revokes it. Only the highlight's own player may:
+// userID must match.
+func SetShare(ctx context.Context, db *pgxpool.Pool, id, userID, token string) error {
+	var hash []byte
+	var tok *string
+	if token != "" {
+		hash, tok = HashShareToken(token), &token
+	}
+	tag, err := db.Exec(ctx, `UPDATE highlights SET share_hash = $3, share_token = $4,
 		shared_at = CASE WHEN $3::bytea IS NULL THEN NULL ELSE now() END
-		WHERE id::text = $1 AND user_id = $2`, id, userID, hash)
+		WHERE id::text = $1 AND user_id = $2`, id, userID, hash, tok)
 	if err != nil {
 		return err
 	}
