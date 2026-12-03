@@ -7,6 +7,7 @@ package main
 //	twvault replay --speed 1 game.twrec         at the pace it was played
 //	twvault replay --events ev.jsonl game.twrec write its event stream
 //	twvault replay --to-turn 40 --fork game.twrec  play on from turn 40
+//	twvault replay --gif clip.gif --from 1m --to 1m20s game.twrec  a clip
 
 import (
 	"errors"
@@ -18,6 +19,7 @@ import (
 
 	"golang.org/x/term"
 
+	"github.com/mrdon/twvault/internal/clip"
 	"github.com/mrdon/twvault/internal/dos"
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/game"
@@ -48,6 +50,9 @@ func runReplay(args []string) error {
 	fork := fs.Bool("fork", false, "play on from where the replay stops: play from here, in a copy of the game")
 	dir := fs.String("dir", "", "restore the game into this empty directory and keep it (default: a temporary one)")
 	quiet := fs.Bool("quiet", false, "don't show the game's output")
+	gifPath := fs.String("gif", "", "render the session (or --from to --to) as an animated GIF in this file")
+	from := fs.Duration("from", 0, "with --gif: where the clip starts, as time into the session (e.g. 1m30s)")
+	to := fs.Duration("to", 0, "with --gif: where the clip ends (default: the end)")
 	logPath := fs.String("log", os.Getenv("TW_LOG"), "write a debug log to this file")
 	var rest []string
 	for {
@@ -68,6 +73,12 @@ func runReplay(args []string) error {
 	}
 	if *toTurn > 0 && *eventsPath == "" {
 		return errors.New("replay: --to-turn counts the event stream's turns; give --events too")
+	}
+	if *gifPath == "" && (*from != 0 || *to != 0) {
+		return errors.New("replay: --from and --to bound a clip; give --gif too")
+	}
+	if *gifPath != "" && *fork {
+		return errors.New("replay: --gif and --fork don't mix")
 	}
 	if err := log.Init(*logPath, slog.LevelDebug); err != nil {
 		return err
@@ -128,8 +139,18 @@ func runReplay(args []string) error {
 	fmt.Fprintf(os.Stderr, "replaying %s %s, %s on node %d, from %s\r\n",
 		h.Game, h.Version, h.Player, h.Node, h.Start.Format("2006-01-02 15:04:05"))
 	live := false
-	err = game.Replay(s, r, game.ReplayOptions{Speed: *speed, ToTurn: *toTurn, Fork: *fork,
-		Live: func() { live = true }})
+	opt := game.ReplayOptions{Speed: *speed, ToTurn: *toTurn, Fork: *fork, Live: func() { live = true }}
+	var c *clip.Clip
+	if *gifPath != "" {
+		c = clip.New(clip.Options{From: *from, To: *to})
+		opt.Output = c.Write
+	}
+	err = game.Replay(s, r, opt)
+	if c != nil && (err == nil || errors.Is(err, game.ErrReplayEnd)) {
+		if gerr := writeClip(*gifPath, c); gerr != nil {
+			return gerr
+		}
+	}
 	restore()
 	os.Stdout.WriteString("\x1b[0m\r\n")
 	if keep {
@@ -159,5 +180,23 @@ func emptyDir(dir string) error {
 	if len(ents) > 0 {
 		return fmt.Errorf("replay: %s is not empty", dir)
 	}
+	return nil
+}
+
+// writeClip encodes a replay's clip into path.
+func writeClip(path string, c *clip.Clip) error {
+	f, err := os.Create(path)
+	if err != nil {
+		return err
+	}
+	if err := c.Encode(f); err != nil {
+		f.Close()
+		return err
+	}
+	if err := f.Close(); err != nil {
+		return err
+	}
+	fi, _ := os.Stat(path)
+	fmt.Fprintf(os.Stderr, "wrote %s: %d frames, %d bytes\n", path, c.Frames(), fi.Size())
 	return nil
 }

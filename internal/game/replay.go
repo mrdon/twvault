@@ -47,6 +47,11 @@ type ReplayOptions struct {
 	Fork bool
 	// Live, if set, is called when a fork goes live.
 	Live func()
+	// Output, if set, gets what the game wrote to the player (as Out
+	// does) with when it wrote it: the time on the game's clock since
+	// the recording started, which a replay reproduces exactly. Clips
+	// and replay viewers pace the screen by it.
+	Output func(at time.Duration, p []byte)
 }
 
 // ErrReplayEnd is returned by Replay when the replay stopped before the
@@ -79,7 +84,20 @@ func Replay(s *Session, r *replay.Reader, opt ReplayOptions) error {
 	if s.Out == nil {
 		s.Out = io.Discard
 	}
+	var mach *dos.Machine
+	if opt.Output != nil {
+		out := s.Out
+		defer func() { s.Out = out }()
+		s.Out = timedWriter{out, func(p []byte) {
+			var at time.Duration
+			if mach != nil {
+				at = mach.Now().Sub(h.Start)
+			}
+			opt.Output(at, p)
+		}}
+	}
 	setup := func(m *dos.Machine) {
+		mach = m
 		m.Replay(r, h.Start)
 		m.ReplaySpeed = opt.Speed
 		if opt.Fork {
@@ -100,4 +118,15 @@ func Replay(s *Session, r *replay.Reader, opt ReplayOptions) error {
 	}
 	defer s.Events.OnTurn(nil)
 	return s.runDOS(launch{Exe: h.Exe, Tail: h.Tail, Path: h.Path, Env: h.Env}, setup)
+}
+
+// timedWriter passes writes on to w and to f.
+type timedWriter struct {
+	w io.Writer
+	f func([]byte)
+}
+
+func (t timedWriter) Write(p []byte) (int, error) {
+	t.f(p)
+	return t.w.Write(p)
 }
