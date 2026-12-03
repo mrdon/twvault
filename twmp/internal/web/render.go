@@ -103,6 +103,8 @@ var notices = map[string]string{
 	"signout":    "Sessions revoked.",
 	"visibility": "Saved.",
 	"listing":    "Saved.",
+	"helpers":    "Saved.",
+	"helper":     "Saved.",
 	"joined":     "Joined.",
 	"setting":    "Saved.",
 	"reset":      "Setting reset.",

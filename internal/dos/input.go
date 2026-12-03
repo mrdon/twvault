@@ -53,6 +53,12 @@ func (in *Input) setGate(g inputGate) {
 	if in.gate != nil {
 		in.show(in.held, in.hungUp && !in.closed)
 		in.held = nil
+	} else if g != nil && len(in.buf) > 0 {
+		// Keys queued before the gate and not read yet (typed ahead of a
+		// recording, or a helper's while the game was starting) go
+		// behind it too, so a journal notes when the program sees them;
+		// a replay starts with an empty queue and would never have them.
+		in.held, in.buf = in.buf, nil
 	}
 	in.gate = g
 	in.unlock()

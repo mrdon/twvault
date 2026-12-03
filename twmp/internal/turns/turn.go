@@ -28,6 +28,10 @@ type Turn struct {
 	in         *dos.Input
 	out        *outBuf
 	maxCatchUp int
+	// helper, if set, puts the player at a helper's PC, whose keyboard
+	// takes keys as scan codes, through keys (see helper.go).
+	helper *helperRun
+	keys   *keyFeed
 
 	mu       sync.Mutex
 	game     *dos.Machine // the game's machine once it starts (not maintenance's)
@@ -62,6 +66,10 @@ func (t *Turn) Write(p []byte) (int, error) {
 	}
 	t.lastKey = time.Now()
 	t.mu.Unlock()
+	if t.keys != nil {
+		t.keys.feed(p) // a PC keyboard: Backspace is its own key there
+		return len(p), nil
+	}
 	t.in.Write(bytes.ReplaceAll(p, []byte{0x7f}, []byte{0x08}))
 	return len(p), nil
 }
@@ -142,8 +150,15 @@ func (t *Turn) run() {
 		fmt.Fprintf(t.out, "\r\n\x1b[0mSomething went wrong; the game was stopped.\r\n")
 	}
 	if caughtUp {
-		err = errors.Join(err, t.save())
+		serr := t.save()
+		// The helper's files go with the game state they describe: only
+		// when that was saved.
+		if serr == nil && t.helper != nil {
+			serr = t.saveHelper(context.Background())
+		}
+		err = errors.Join(err, serr)
 	}
+	t.removeHelperDir()
 	if rerr := t.lease.release(context.Background(), t.svc.Pool); rerr != nil {
 		err = errors.Join(err, rerr)
 	}
@@ -183,6 +198,11 @@ func (t *Turn) play() (caughtUp bool, err error) {
 	if hungUp {
 		return true, nil
 	}
+	if t.helper != nil {
+		if err := t.setUpHelper(context.Background(), status); err != nil {
+			return true, err
+		}
+	}
 	gs.Started = func(m *dos.Machine) {
 		m.MaxBusy = t.svc.MaxBusy
 		t.mu.Lock()
@@ -191,6 +211,11 @@ func (t *Turn) play() (caughtUp bool, err error) {
 	}
 	gs.Record = t.recordPath()
 	err = gs.Run()
+	if t.helper != nil {
+		// Undo the PC screen's scroll region and colours, and leave the
+		// cursor below it for the terminal's own last words.
+		io.WriteString(t.out, dos.LocalScreenReset+"\x1b[25;1H\r\n")
+	}
 	if errors.Is(err, dos.ErrStopped) {
 		err = nil // stopped by the hang-up's grace or the watchdog: save what's there
 	}

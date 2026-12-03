@@ -59,7 +59,8 @@ Full snapshots fit on top of it as keyframes (below).
 | The game's calendar (its days moved on by "Next day") | `game/gameclock.go` | the host's time plus the game's day offset (`.tw-clock`), given to the machine as its clock's start (`Machine.SetClock`, or `Record`'s start); the recording's `start` and every tick are on that calendar, so a replay needs no offset |
 | BIOS tick counter (0040:006C) | `bios.go` | derived from the clock at each tick |
 | IRQ0 (INT 08h/1Ch to hooked handlers) | `timerTick` | delivered only at ticks; a tick's instruction count is journaled (`JTick`), with CS:IP as a divergence check |
-| Keystrokes, and the hang-up | `Input` | behind a gate: keys typed wait until the program next looks at the queue (any read, peek or status of it), and the first look at an instruction count lets them all through, journaled (`JKeys`). A replay lets them through at the same look |
+| Keystrokes, and the hang-up | `Input` | behind a gate: keys typed wait until the program next looks at the queue (any read, peek or status of it), and the first look at an instruction count lets them all through, journaled (`JKeys`). A replay lets them through at the same look. Keys queued before recording starts and not yet read (type-ahead) go behind the gate too |
+| A helper (`Session.Helper`) | `game/helper.go` | the helper's PC is not recorded: what it sends reaches the game on the game's input queue, through the same gate, so a replay needs no helper. What it sent before the game answered (its modem commands) is dropped, as a modem kept it from the door |
 | Mouse (INT 33h, local screen only) | `mouse.go` | reports from the terminal are queue entries (`0x40000 \| col \| row<<7 \| buttons<<12`) on the keyboard `Input`, so they pass the same gate and are journaled with the keys |
 | Serial port data / carrier, FOSSIL | `uart.go`, `fossil*.go` | read through the same gated queue; UART interrupts are checked every 64 instructions by count, not by position in a batch |
 | PIT counter reads (port 40h, latches) | `pit.go` | follow the host clock between ticks for delay loops, so each read is journaled (`JPIT`) |
@@ -223,6 +224,8 @@ computer (time, course plot), moves and a port trade with haggling, with
 keys typed at random intervals, records it, replays it, and requires the
 two event streams to match turn for turn (all fields but `t` and
 `in_reply_to`) and the game directories to hash the same.
+`TestRecordReplayWithHelper` (about 20 s) does the same for a session
+played through Trade Wars Helper 8.8.
 
 `go test ./internal/game -run TestReplayClip103d` records a session,
 replays it with its output timed and renders half of it as a GIF;

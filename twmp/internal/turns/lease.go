@@ -134,6 +134,7 @@ type universe struct {
 	version string
 	blobKey string // the latest state
 	handle  string // the player's, as the caller name
+	helper  string // the helper the player plays through ("" for none)
 }
 
 // lookup checks userID may play universeID and returns what Open needs.
@@ -145,9 +146,11 @@ func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*
 	err := db.QueryRow(ctx, `SELECT u.version, u.status, coalesce(u.latest_blob, u.initial_blob),
 			EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2),
 			coalesce((SELECT nullif(p.handle, '') FROM users p WHERE p.id = $2),
-			         (SELECT nullif(p.display_name, '') FROM users p WHERE p.id = $2), 'Player')
+			         (SELECT nullif(p.display_name, '') FROM users p WHERE p.id = $2), 'Player'),
+			CASE WHEN u.allow_helpers THEN coalesce((SELECT m.helper FROM universe_members m
+				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE '' END
 		FROM universes u WHERE u.id::text = $1`, universeID, userID).
-		Scan(&u.version, &status, &key, &member, &u.handle)
+		Scan(&u.version, &status, &key, &member, &u.handle, &u.helper)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

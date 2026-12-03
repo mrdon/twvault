@@ -18,6 +18,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/twmp/internal/blob"
+	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
@@ -178,6 +179,11 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 		Caller:  game.Caller{Name: u.handle, Node: 1, Minutes: int(s.MaxTurn / time.Minute)},
 	}, s.maxCatchUp(ctx))
 	sess.userID = userID
+	// A helper since withdrawn from the catalogue is simply not used.
+	if h, ok := helpers.Lookup(u.helper); ok {
+		sess.helper = &helperRun{h: h, dir: dir + "-helper"}
+		sess.keys = &keyFeed{in: sess.in}
+	}
 	s.mu.Lock()
 	if s.closing {
 		s.mu.Unlock()

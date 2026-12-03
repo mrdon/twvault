@@ -1,7 +1,8 @@
 // The Play page: an 80x25 xterm.js screen wired to the game over a
 // WebSocket. Binary frames carry raw bytes both ways (the game's CP437/ANSI
-// output, the caller's keys); the one text frame, "hangup", asks the
-// server to drop carrier. The server closes the socket when the game has
+// output, the caller's keys); the one text frame from the page, "hangup",
+// asks the server to drop carrier, and the server's "screen:pc" says the
+// screen is a helper PC's, as UTF-8. The server closes the socket when the game has
 // ended, with the words to show in the close reason. A separate file, not
 // inline, so the CSP can forbid inline script.
 (function () {
@@ -29,6 +30,7 @@
 
 	let term, sock, online = false, hangingUp = false;
 	const filter = new window.DosFilter();
+	let pcScreen = null; // a TextDecoder once the server says it's a helper PC's screen
 
 	function setStatus(text) { els.status.textContent = text; }
 
@@ -89,7 +91,14 @@
 			term.focus();
 		});
 		sock.addEventListener("message", (e) => {
-			if (typeof e.data !== "string") term.write(filter.write(new Uint8Array(e.data)));
+			if (typeof e.data === "string") {
+				// Playing through a helper: the screen is its PC's, already
+				// rendered as UTF-8 text, not the door's CP437 bytes.
+				if (e.data === "screen:pc") pcScreen = new TextDecoder();
+				return;
+			}
+			const bytes = new Uint8Array(e.data);
+			term.write(pcScreen ? pcScreen.decode(bytes, { stream: true }) : filter.write(bytes));
 		});
 		sock.addEventListener("close", (e) => finish(e.code, e.reason));
 	}

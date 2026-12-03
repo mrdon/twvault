@@ -23,6 +23,13 @@ type Session interface {
 	Hangup()                     // drop carrier: the game saves and exits; Read then reaches EOF
 }
 
+// LocalScreener is a Session whose screen may be a PC's rendered local
+// screen (a helper's: UTF-8 with 24-bit colour) instead of the door's
+// CP437 output, so the terminal must decode it differently.
+type LocalScreener interface {
+	LocalScreen() bool
+}
+
 var (
 	ErrBusy      = errors.New("play: someone else is taking their turn")
 	ErrNotMember = errors.New("play: not a member of this universe")

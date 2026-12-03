@@ -5,3 +5,5 @@
 	<option value="invite"{{if eq . "invite"}} selected{{end}}>Private: only people with the link</option>
 	<option value="public"{{if eq . "public"}} selected{{end}}>Public: anyone can find and join it</option>
 </select>{{end}}
+{{define "allowhelpers"}}<label class="toggle"><input type="checkbox" name="allow_helpers" value="1"{{if .Allow}} checked{{end}}><span class="sw"></span>
+	<span><b>Let players use a helper</b><small>Each player can choose to play through {{range $i, $h := .Helpers}}{{if $i}} or {{end}}{{$h.Name}} ({{$h.Year}}){{end}}, a terminal program that maps the universe as they fly. You can change this later.</small></span></label>{{end}}

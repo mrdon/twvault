@@ -115,6 +115,40 @@ func TestJournalReplay(t *testing.T) {
 	}
 }
 
+// Keys queued before recording starts (type-ahead, or a helper's sends
+// while the game loads) are journaled when the program first sees them,
+// so the replay, whose queue starts empty, has them too.
+func TestJournalTypeAhead(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "CLOCK.COM"), clockProg, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	in := NewInput()
+	in.Write([]byte("abq"))
+	m, out := clockMachine(t, dir, in)
+	j := &memJournal{}
+	start := time.Date(2026, 12, 2, 23, 59, 59, 0, time.UTC)
+	m.Record(j, start)
+	if err := m.Run(); err != nil {
+		if _, ok := err.(*ErrExit); !ok {
+			t.Fatal(err)
+		}
+	}
+	if len(out.String()) != 2*6 {
+		t.Fatalf("recorded output = %q", out.String())
+	}
+	r, rout := clockMachine(t, dir, nil)
+	r.Replay(j, start)
+	if err := r.Run(); err != nil {
+		if _, ok := err.(*ErrExit); !ok {
+			t.Fatal(err)
+		}
+	}
+	if rout.String() != out.String() {
+		t.Errorf("replayed output %q, recorded %q", rout.String(), out.String())
+	}
+}
+
 // A replay whose program does not match its journal reports where.
 func TestJournalDiverges(t *testing.T) {
 	dir := t.TempDir()

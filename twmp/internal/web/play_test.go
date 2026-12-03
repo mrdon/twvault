@@ -27,6 +27,7 @@ const greeting = "\x1b[2J\x1b[1;33mWelcome to TradeWars 2002\xb0\x1b[0m\r\n"
 type fakeSessions struct {
 	mu   sync.Mutex
 	busy bool
+	pc   bool // sessions are played through a helper's PC
 	last *fakeSession
 }
 
@@ -36,7 +37,7 @@ func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error
 	if f.busy {
 		return nil, play.ErrBusy
 	}
-	s := &fakeSession{out: make(chan []byte, 64), hungUp: make(chan struct{})}
+	s := &fakeSession{out: make(chan []byte, 64), hungUp: make(chan struct{}), pc: f.pc}
 	s.out <- []byte(greeting)
 	f.last = s
 	return s, nil
@@ -54,7 +55,10 @@ type fakeSession struct {
 	closed  bool
 	hangups int
 	hungUp  chan struct{}
+	pc      bool
 }
+
+func (s *fakeSession) LocalScreen() bool { return s.pc }
 
 func (s *fakeSession) Read(p []byte) (int, error) {
 	b, ok := <-s.out
@@ -186,6 +190,30 @@ func TestPlayRoundTrip(t *testing.T) {
 	defer s.mu.Unlock()
 	if s.hangups != 1 {
 		t.Errorf("hangups = %d", s.hangups)
+	}
+}
+
+// Through a helper, the screen is the PC's, rendered as UTF-8: the page
+// is told so before any of it arrives.
+func TestPlayHelperScreen(t *testing.T) {
+	st := newSite(t)
+	owner, game := st.readyGame(t, "invite")
+	st.sessions.mu.Lock()
+	st.sessions.pc = true
+	st.sessions.mu.Unlock()
+	c, _, err := owner.dial(game+"/play/ws", st.URL)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer c.CloseNow()
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	typ, data, err := c.Read(ctx)
+	if err != nil || typ != websocket.MessageText || string(data) != msgPCScreen {
+		t.Fatalf("first frame = %v %q %v", typ, data, err)
+	}
+	if got := readFrame(t, c); got != greeting {
+		t.Fatalf("screen = %q", got)
 	}
 }
 
