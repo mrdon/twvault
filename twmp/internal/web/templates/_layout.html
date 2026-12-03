@@ -4,14 +4,14 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="referrer" content="no-referrer">
-<title>{{.Title}} &middot; twmp</title>
+<title>{{.Title}} &middot; TW Kelvin</title>
 <link rel="stylesheet" href="{{static "twmp.css"}}">
 {{block "head" .}}{{end}}
 <script src="{{static "app.js"}}" defer></script>
 </head>
 <body>
 <header class="topbar">
-	<a class="logo" href="/">TW<b>2002</b><small>twmp</small></a>
+	<a class="logo" href="/">TW <b>Kelvin</b></a>
 	<nav class="nav">
 		{{if .P}}<a href="/games"{{if eq .Nav "games"}} aria-current="page"{{end}}>My games</a>{{end}}
 		{{if .P}}<a href="/account"{{if eq .Nav "account"}} aria-current="page"{{end}}>Account</a>{{end}}
@@ -32,7 +32,7 @@
 	{{if .Error}}<p class="flash err" role="alert">{{.Error}}</p>{{end}}
 	{{template "content" .}}
 </main>
-<footer class="foot"><span class="vga">&#9617;&#9618;&#9619;</span> twmp &middot; TradeWars 2002 v1.03d, the original, running in emulation <span class="vga">&#9619;&#9618;&#9617;</span></footer>
+<footer class="foot"><span class="vga">&#9617;&#9618;&#9619;</span> TW Kelvin &middot; TradeWars 2002 v1.03d, the original, running in emulation <span class="vga">&#9619;&#9618;&#9617;</span></footer>
 </body>
 </html>{{end}}
 

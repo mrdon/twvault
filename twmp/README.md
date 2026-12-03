@@ -1,6 +1,7 @@
 # twmp
 
-Turn-based multiplayer TradeWars 2002 on a server. See `CLAUDE.md` for
+Turn-based multiplayer TradeWars 2002 on a server, shown to players as
+TW Kelvin. See `CLAUDE.md` for
 the rules of the road and `docs/accounts.md` for how accounts work.
 
 ## Run it locally
@@ -33,7 +34,7 @@ Everything is an environment variable. On Dokku, set them with
 | `TWMP_BASE_URL` | yes (prod) | Public origin, e.g. `https://twmp.apps.twdata.org`; used for links, OAuth callbacks and `Secure` cookies |
 | `TWMP_SMTP_HOST`, `TWMP_SMTP_PORT` (587), `TWMP_SMTP_USERNAME`, `TWMP_SMTP_PASSWORD` | yes (prod) | Outgoing mail relay |
 | `TWMP_SMTP_SECURITY` | no | `tls` (implicit, default on 465), `starttls` (default otherwise) or `none` |
-| `TWMP_MAIL_FROM` | with SMTP | e.g. `twmp <noreply@twdata.org>` |
+| `TWMP_MAIL_FROM` | with SMTP | e.g. `TW Kelvin <noreply@twdata.org>` |
 | `TWMP_ADMIN_EMAILS` | no | Comma-separated addresses made admin when they sign in |
 | `TWMP_GOOGLE_CLIENT_ID`, `TWMP_GOOGLE_CLIENT_SECRET` | no | Shows "Continue with Google" |
 | `TWMP_GITHUB_CLIENT_ID`, `TWMP_GITHUB_CLIENT_SECRET` | no | Shows "Continue with GitHub" |

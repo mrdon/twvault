@@ -6,6 +6,12 @@ in small invite-only universes, as BBS callers did. Planned features:
 replays and highlight clips, shared "can you do better?" savepoints, and
 bot rivals.
 
+Players see it as **TW Kelvin**: an alternate timeline where TradeWars
+stayed one caller at a time instead of going multi-node. Use that name in
+anything players see (pages, emails), never "twmp", and don't use
+"TradeWars" as the product's name (it may describe the game it runs).
+The code, binary, env vars and Dokku app stay `twmp`.
+
 It lives in this repository for now and may move to its own repository,
 or be deleted.
 

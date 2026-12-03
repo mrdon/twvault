@@ -65,7 +65,7 @@ func (s *Server) signinEmail(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	link := s.cfg.BaseURL.String() + "/signin/link?t=" + url.QueryEscape(raw)
-	msg := mail.Message{To: email, Subject: "Your twmp sign-in link", Body: magicBody(link)}
+	msg := mail.Message{To: email, Subject: "Your TW Kelvin sign-in link", Body: magicBody(link)}
 	if err := s.mail.Send(r.Context(), msg); err != nil {
 		log.Error("twmp: sending sign-in link", "err", err)
 		s.showSignin(w, r, http.StatusBadGateway, email, "We couldn't send the email just now. Please try again in a minute.")
@@ -75,7 +75,7 @@ func (s *Server) signinEmail(w http.ResponseWriter, r *http.Request) {
 }
 
 func magicBody(link string) string {
-	return fmt.Sprintf(`Here is your link to sign in to twmp, the TradeWars 2002 door:
+	return fmt.Sprintf(`Here is your link to sign in to TW Kelvin:
 
 %s
 

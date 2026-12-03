@@ -99,7 +99,7 @@ func Load(lookup func(string) string) (*Config, error) {
 		errs = append(errs, errors.New("TWMP_SMTP_HOST is not set: sign-in emails can't be sent (set TWMP_DEV=1 locally to log links instead)"))
 	}
 	if smtp.Host != "" && smtp.From == "" {
-		errs = append(errs, errors.New("TWMP_MAIL_FROM is not set (e.g. \"twmp <noreply@twdata.org>\")"))
+		errs = append(errs, errors.New("TWMP_MAIL_FROM is not set (e.g. \"TW Kelvin <noreply@twdata.org>\")"))
 	}
 	if err := errors.Join(errs...); err != nil {
 		return nil, err
