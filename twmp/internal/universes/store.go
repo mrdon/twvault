@@ -102,7 +102,7 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 			return fmt.Errorf("unknown add-on %q", m)
 		}
 	}
-	return nil
+	return catalog.Check(s.Mods)
 }
 
 // checkLimits refuses a new game past the per-user or server-wide cap

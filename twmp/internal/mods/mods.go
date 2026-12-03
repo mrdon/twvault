@@ -1,11 +1,15 @@
 // Package mods lists the period sysop add-ons a universe's owner can
-// pick. twmp only records the choice for now; nothing runs them yet.
-//
-// TODO: replace Stub with a Catalog backed by twvault's mod registry in
-// internal/game once it lands (it is being built on another branch), and
-// run the chosen mods in nightly maintenance there. Keep the keys: they
-// are stored on universes.
+// pick: twvault's mod registry for 1.03d. The Big Bang installs the
+// chosen ones into the universe, and the engine runs them in nightly
+// maintenance and after each session, as a sysop's batch file did.
 package mods
+
+import (
+	"github.com/mrdon/twvault/internal/game"
+)
+
+// Version is the game the add-ons are for.
+const Version = "1.03d"
 
 // Mod is one add-on.
 type Mod struct {
@@ -18,26 +22,42 @@ type Mod struct {
 type Catalog interface {
 	List() []Mod
 	Lookup(key string) (Mod, bool)
+	// Check reports whether the add-ons can be used together.
+	Check(keys []string) error
 }
 
-// Stub is a fixed list until the engine registry exists.
-var Stub Catalog = list{
-	{Key: "roamsd", Name: "Roaming Stardock", Blurb: "The StarDock moves to a new sector now and then."},
-	{Key: "twbank", Name: "Galactic Bank", Blurb: "A bank that pays nightly interest on savings."},
-	{Key: "crystal", Name: "Crystalline Entity", Blurb: "Something drifts between planets at night, feeding on colonists."},
-	{Key: "romulan", Name: "Romulan", Blurb: "Sela and her WarBird hunt traders, set loose each night."},
-	{Key: "tweve", Name: "TW Events", Blurb: "Random events: windfalls, plagues, black holes and supernovas."},
-}
+// Registry is twvault's add-ons for 1.03d.
+var Registry Catalog = registry{}
 
-type list []Mod
+type registry struct{}
 
-func (l list) List() []Mod { return append([]Mod(nil), l...) }
-
-func (l list) Lookup(key string) (Mod, bool) {
-	for _, m := range l {
-		if m.Key == key {
-			return m, true
-		}
+func (registry) List() []Mod {
+	v, err := game.Lookup(Version)
+	if err != nil {
+		return nil
 	}
-	return Mod{}, false
+	var out []Mod
+	for _, m := range game.ModsFor(v) {
+		out = append(out, fromGame(m))
+	}
+	return out
 }
+
+func (registry) Lookup(key string) (Mod, bool) {
+	m, err := game.LookupMod(key)
+	if err != nil {
+		return Mod{}, false
+	}
+	return fromGame(m), true
+}
+
+func (registry) Check(keys []string) error {
+	v, err := game.Lookup(Version)
+	if err != nil {
+		return err
+	}
+	_, err = game.CheckMods(v, keys)
+	return err
+}
+
+func fromGame(m game.Mod) Mod { return Mod{Key: m.ID, Name: m.Name, Blurb: m.Desc} }

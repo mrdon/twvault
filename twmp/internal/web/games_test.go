@@ -267,8 +267,7 @@ func TestCreateGameWithShipEdits(t *testing.T) {
 		t.Errorf("renaming on: ships = %+v", u.Ships)
 	}
 	st.waitReady(t, id)
-	if _, _, body := owner.get(loc); !strings.Contains(body, "Merchant Cruiser: <b>AT-6 Texan</b>") ||
-		!strings.Contains(body, "patched copy") {
+	if _, _, body := owner.get(loc); !strings.Contains(body, "Merchant Cruiser: <b>AT-6 Texan</b>") {
 		t.Error("game page doesn't show the renamed ships")
 	}
 

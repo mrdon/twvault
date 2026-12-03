@@ -176,3 +176,35 @@ func TestRealBangShips(t *testing.T) {
 		t.Errorf("ship names %q", names)
 	}
 }
+
+// Add-ons chosen at creation are installed by the Big Bang, carried in
+// the snapshot, and run in the restored universe's nightly maintenance.
+func TestRealBangMods(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs BIGBANG on the emulator")
+	}
+	ctx := context.Background()
+	store := blob.FS{Dir: t.TempDir()}
+	bases := &snapshot.Bases{Dir: t.TempDir(), Blobs: store}
+	data, err := universes.Bang(ctx, bases, t.TempDir(), universes.Edits{Mods: []string{"roamsd", "meteor"}}, func(string) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("snapshot with two add-ons: %d bytes", len(data))
+	out := filepath.Join(t.TempDir(), "restored")
+	if err := snapshot.Restore(ctx, &snapshot.Bases{Dir: t.TempDir(), Blobs: store}, data, out); err != nil {
+		t.Fatal(err)
+	}
+	enabled, err := game.EnabledMods(out)
+	if err != nil || len(enabled) != 2 {
+		t.Fatalf("enabled add-ons %v (%v)", enabled, err)
+	}
+	v, _ := game.Lookup(universes.Version)
+	s := &game.Session{Version: v, GameDir: out, Caller: game.Caller{Name: "twmp", Node: 1}}
+	if err := s.NextDay(func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if log, _ := os.ReadFile(filepath.Join(out, "TWGAME.LOG")); !bytes.Contains(log, []byte("A meteor shower hits in Sector")) {
+		t.Error("the meteor add-on didn't run in nightly maintenance")
+	}
+}

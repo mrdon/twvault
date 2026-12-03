@@ -13,6 +13,7 @@ import (
 type Edits struct {
 	Settings settings.Values
 	Ships    Ships
+	Mods     []string // add-on ids, installed into the game directory
 }
 
 // BangFunc makes a new universe's files in workDir (a fresh, empty
@@ -57,6 +58,13 @@ func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, s
 	}
 	if err := e.Ships.apply(s.GameDir); err != nil {
 		return nil, err
+	}
+	// The add-ons' programs go in the game directory, so the snapshot
+	// carries them; they first run at the next night's maintenance.
+	if len(e.Mods) > 0 {
+		if err := s.SetMods(e.Mods, status); err != nil {
+			return nil, err
+		}
 	}
 	return snapshot.Pack(s.GameDir, base)
 }

@@ -2,16 +2,9 @@
 {{define "content"}}
 <div class="intro">
 	<div>
-		{{if .P}}
-		<h1>Welcome back, {{.P.User.Name}}</h1>
-		<p class="lede">The door is being rebuilt. You can start a universe and invite your crowd now; playing in the browser is on the way.</p>
-		<div class="row"><a class="btn primary big" href="/games">&#9658; My games</a></div>
-		{{else}}
 		<h1>TradeWars 2002, back on the door</h1>
-		<p class="lede">The original 1991 game, v1.03d, running unmodified on a server. Small invite-only universes, one caller on the door at a time, like the BBS you used to dial.</p>
+		<p class="lede">The original v1.03d, in your browser. One caller at a time, with your old BBS crowd.</p>
 		<div class="row"><a class="btn primary big" href="/signin">&#9658; Sign in</a></div>
-		<p class="hint">No password to remember: we email you a link to sign in.</p>
-		{{end}}
 	</div>
 <pre class="ansi" aria-hidden="true">
 <span class="ff">▀█▀ █▀▄ ▄▀▄ █▀▄ █▀▀</span>
@@ -21,24 +14,5 @@
 <span class="fb">█ █ █ █▀█ █▀▄ ▀▀█</span>  <span class="fe">█▀▀ █ █ █ █ █▀▀</span>
 <span class="f3"> ▀ ▀  ▀ ▀ ▀ ▀ ▀▀▀</span>  <span class="f6">▀▀▀ ▀▀▀ ▀▀▀ ▀▀▀</span>
 </pre>
-</div>
-
-<div class="grid cols2">
-	<section class="panel">
-		<span class="ptitle">How it plays</span>
-		<ul>
-			<li><b>One caller at a time.</b> You take your turns, log off, and the next caller gets the door.</li>
-			<li><b>Invite-only universes.</b> Get your old BBS crowd back together.</li>
-			<li><b>Nothing to install.</b> It runs in the browser, phones included.</li>
-		</ul>
-	</section>
-	<section class="panel">
-		<span class="ptitle">The game</span>
-		<ul>
-			<li><b>TradeWars 2002 v1.03d</b> by Gary Martin, the real thing, in an emulated DOS PC.</li>
-			<li><b>The ANSI screen</b> you remember, in the IBM VGA font.</li>
-			<li><b>Ports, planets, fighters</b> and the Ferrengi, exactly as they were.</li>
-		</ul>
-	</section>
 </div>
 {{end}}

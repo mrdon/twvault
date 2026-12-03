@@ -1,6 +1,6 @@
 {{define "width"}}narrow{{end}}
 {{define "content"}}
-<div class="pagehead"><div><h1>Pick your handle</h1><p class="sub">The name the other callers will see, like on the old BBS.</p></div></div>
+<div class="pagehead"><div><h1>Pick your handle</h1><p class="sub">What other callers see.</p></div></div>
 <section class="panel">
 	<span class="ptitle">New caller</span>
 	<form method="post" action="/welcome">
@@ -8,7 +8,7 @@
 		{{with .Data.Next}}<input type="hidden" name="next" value="{{.}}">{{end}}
 		<label class="field"><span>Your handle</span>
 			<input type="text" name="handle" value="{{.Data.Handle}}" minlength="2" maxlength="20" autocomplete="nickname" required autofocus></label>
-		<p class="hint">2 to 20 letters, digits or spaces, starting with a letter. You can change it later.</p>
+		<p class="hint">2 to 20 letters, digits or spaces, starting with a letter.</p>
 		<button class="btn primary big wide" type="submit">&#9658; That's me</button>
 	</form>
 </section>

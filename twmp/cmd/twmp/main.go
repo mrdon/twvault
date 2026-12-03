@@ -99,7 +99,7 @@ func serve(args []string) error {
 	blobs := blob.FS{Dir: filepath.Join(*data, "blobs")}
 	games := &universes.Service{Pool: pool, Blobs: blobs, WorkDir: filepath.Join(*data, "work"),
 		Bases: &snapshot.Bases{Dir: filepath.Join(*data, "bases"), Blobs: blobs},
-		Bang:  universes.Bang, Mods: mods.Stub}
+		Bang:  universes.Bang, Mods: mods.Registry}
 	settings := &sitecfg.Store{DB: pool, Env: cfg.Settings}
 	games.Limits = universes.LimitsFrom(settings)
 	if err := games.Start(ctx); err != nil {

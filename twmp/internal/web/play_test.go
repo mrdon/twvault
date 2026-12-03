@@ -242,7 +242,7 @@ func TestPlayRefusals(t *testing.T) {
 	if _, _, body := other.get(game); strings.Contains(body, game+"/play") {
 		t.Error("Play button shown to a non-member")
 	}
-	if code, _, body := other.get(game + "/play"); code != http.StatusForbidden || !strings.Contains(body, "haven&#39;t joined") || strings.Contains(body, "data-ws") {
+	if code, _, body := other.get(game + "/play"); code != http.StatusForbidden || !strings.Contains(body, "Join this game first") || strings.Contains(body, "data-ws") {
 		t.Fatalf("non-member page: %d", code)
 	}
 	c, _, err := other.dial(game+"/play/ws", st.URL)
@@ -279,7 +279,7 @@ func TestPlayOff(t *testing.T) {
 		srv.Handler().ServeHTTP(rec, req)
 		return rec.Code, rec.Body.String()
 	}
-	if code, body := get(game); code != 200 || strings.Contains(body, game+"/play") || !strings.Contains(body, "coming next") {
+	if code, body := get(game); code != 200 || strings.Contains(body, game+"/play") {
 		t.Fatalf("game page: %d", code)
 	}
 	if code, _ := get(game + "/play"); code != http.StatusNotFound {

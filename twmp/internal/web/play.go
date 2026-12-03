@@ -28,12 +28,12 @@ const (
 )
 
 const (
-	msgBusy      = "Someone else is taking their turn. Try again later."
-	msgNotMember = "You haven't joined this game. Join it from the game's page first."
-	msgNotReady  = "That game isn't ready yet. Try again in a minute."
-	msgHungUp    = "You hung up. The game saved your turn."
-	msgEnded     = "The game ended."
-	msgBroken    = "The game stopped unexpectedly. Please try again."
+	msgBusy      = "Another player is on. Try again later."
+	msgNotMember = "Join this game first."
+	msgNotReady  = "Not ready yet. Try again in a minute."
+	msgHungUp    = "Hung up. Your turn is saved."
+	msgEnded     = "Game over."
+	msgBroken    = "Something went wrong. Try again."
 )
 
 // hangupGrace is how long a call whose browser has gone waits for the game

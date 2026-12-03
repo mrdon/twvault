@@ -91,6 +91,10 @@ func (s *Server) Handler() http.Handler {
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
+	if auth.From(r.Context()) != nil {
+		http.Redirect(w, r, "/games", http.StatusSeeOther)
+		return
+	}
 	s.render(w, r, http.StatusOK, "home", page{Title: "TradeWars 2002, back on the door", Nav: "home"})
 }
 

@@ -40,7 +40,7 @@ func (s *Server) welcomeSave(w http.ResponseWriter, r *http.Request) {
 	}
 	dest := auth.SafeNext(r.PostFormValue("next"))
 	if dest == "" {
-		dest = "/"
+		dest = "/games"
 	}
 	http.Redirect(w, r, dest, http.StatusSeeOther)
 }

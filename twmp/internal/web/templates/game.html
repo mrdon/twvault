@@ -6,16 +6,11 @@
 {{if eq $u.Status "ready"}}
 	{{if not $u.Role}}
 	<section class="panel">
-		<p>This game is public. Join to take your turns in it.</p>
 		<form method="post" action="/games/{{$u.ID}}/join">{{template "csrf" $}}<button class="btn primary big" type="submit">&#9658; Join the game</button></form>
 	</section>
 	{{else}}
 	<section class="panel">
-		{{if .Data.CanPlay}}
-		<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>
-		{{else}}
-		<p class="lede">The universe is ready. Playing in the browser is coming next.</p>
-		{{end}}
+		{{if .Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
 	</section>
 	{{end}}
 {{else if eq $u.Status "failed"}}
@@ -25,8 +20,7 @@
 	</section>
 {{else}}
 	<section class="panel">
-		<p class="lede">The Big Bang is running: {{$u.StatusDetail}}</p>
-		<p class="hint">This page checks again every few seconds. It takes about a minute.</p>
+		<p class="lede">Running the Big Bang: about a minute.</p>
 	</section>
 {{end}}
 
@@ -34,7 +28,7 @@
 <section class="panel mt">
 	<span class="ptitle">Share the game</span>
 	{{if .Data.InviteURL}}
-	<label class="field"><span>Your invite link. Copy it now: it's only shown once.</span>
+	<label class="field"><span>Invite link (shown once)</span>
 		<input type="text" readonly value="{{.Data.InviteURL}}"></label>
 	{{end}}
 	<form method="post" action="/games/{{$u.ID}}/invite">{{template "csrf" $}}
@@ -47,24 +41,18 @@
 </section>
 {{end}}
 
-<div class="grid cols2 mt">
+<details class="advanced mt">
+	<summary>Settings</summary>
 	<section class="panel">
-		<span class="ptitle">Settings</span>
 		<dl class="facts">
-			<dt>Visibility</dt><dd>{{template "visibility" $u.Visibility}}</dd>
 			<dt>Players</dt><dd>{{$u.Members}}</dd>
 			{{range .Data.Settings}}<dt>{{.Name}}</dt><dd>{{if .Bool}}{{if eq .Value 1}}Yes{{else}}No{{end}}{{else}}{{.Value}}{{end}}</dd>{{end}}
 			{{with $u.Ships.PricePercent}}<dt>Ship prices</dt><dd>{{.}}% of normal</dd>{{end}}
+			<dt>Sysop add-ons</dt><dd>{{range $i, $m := .Data.Mods}}{{if $i}}, {{end}}{{$m.Name}}{{else}}None{{end}}</dd>
 		</dl>
 		{{if .Data.Renamed}}<h3 class="mt">Renamed ships</h3>
 		<ul>{{range .Data.Renamed}}<li>{{.Stock}}: <b>{{.Name}}</b></li>{{end}}</ul>
-		<p class="hint">This game runs its own patched copy of TW2002.EXE with these names.</p>{{end}}
+		{{end}}
 	</section>
-	<section class="panel">
-		<span class="ptitle">Sysop add-ons</span>
-		{{if .Data.Mods}}<ul>{{range .Data.Mods}}<li><b>{{.Name}}</b>: {{.Blurb}}</li>{{end}}</ul>
-		<p class="hint">Chosen; they don't run yet.</p>
-		{{else}}<p class="dim">None: the game as Gary Martin shipped it.</p>{{end}}
-	</section>
-</div>
+</details>
 {{end}}

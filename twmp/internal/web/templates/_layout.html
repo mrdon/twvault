@@ -13,7 +13,6 @@
 <header class="topbar">
 	<a class="logo" href="/">TW<b>2002</b><small>twmp</small></a>
 	<nav class="nav">
-		<a href="/"{{if eq .Nav "home"}} aria-current="page"{{end}}>The door</a>
 		{{if .P}}<a href="/games"{{if eq .Nav "games"}} aria-current="page"{{end}}>My games</a>{{end}}
 		{{if .P}}<a href="/account"{{if eq .Nav "account"}} aria-current="page"{{end}}>Account</a>{{end}}
 		{{if and .P (.P.HasRole "admin")}}<a href="/admin"{{if or (eq .Nav "admin") (eq .Nav "users") (eq .Nav "audit") (eq .Nav "agames") (eq .Nav "settings")}} aria-current="page"{{end}}>Sysop</a>{{end}}

@@ -47,7 +47,7 @@ func startService(t *testing.T, pool *pgxpool.Pool, bang universes.BangFunc) *un
 	t.Helper()
 	data := t.TempDir()
 	s := &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(data, "blobs")},
-		WorkDir: filepath.Join(data, "work"), Bang: bang, Mods: mods.Stub}
+		WorkDir: filepath.Join(data, "work"), Bang: bang, Mods: mods.Registry}
 	ctx, cancel := context.WithCancel(context.Background())
 	if err := s.Start(ctx); err != nil {
 		t.Fatal(err)
@@ -185,12 +185,13 @@ func TestSpecChecks(t *testing.T) {
 		{Name: " ", Visibility: universes.Public},
 		{Name: "x", Visibility: "secret"},
 		{Name: "x", Visibility: universes.Public, Mods: []string{"nope"}},
+		{Name: "x", Visibility: universes.Public, Mods: []string{"romulan", "hooman"}}, // conflict
 		{Name: "x", Visibility: universes.Public, Settings: settings.Values{"turns_per_day": -1}},
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{PricePercent: 5}},
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Names: ships.Renames{3: "~4Red"}}},
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Names: ships.Renames{16: "Ghost"}}},
 	} {
-		if sp.Check(mods.Stub) == nil {
+		if sp.Check(mods.Registry) == nil {
 			t.Errorf("%+v accepted", sp)
 		}
 	}

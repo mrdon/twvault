@@ -1,6 +1,6 @@
 {{define "width"}}narrow{{end}}
 {{define "content"}}
-<div class="pagehead"><div><h1>Sign in</h1><p class="sub">New here or coming back, it's the same door.</p></div></div>
+<div class="pagehead"><div><h1>Sign in</h1></div></div>
 <section class="panel">
 	<span class="ptitle">Email me a link</span>
 	<form method="post" action="/signin/email">
@@ -9,7 +9,6 @@
 		<label class="field"><span>Your email address</span>
 			<input type="email" name="email" value="{{.Data.Email}}" autocomplete="email" required autofocus></label>
 		<button class="btn primary big wide" type="submit">&#9658; Send my sign-in link</button>
-		<p class="hint">We'll email you a link that signs you in. No password needed.</p>
 	</form>
 	{{if .Data.Providers}}
 	<div class="or">or</div>

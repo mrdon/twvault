@@ -38,7 +38,7 @@
 		online = false;
 		els.hangup.disabled = true;
 		let msg = reason;
-		if (!msg) msg = hangingUp ? "You hung up." : "The line dropped. Your turn may still be saving; try calling again in a minute.";
+		if (!msg) msg = hangingUp ? "Hung up." : "Connection lost. Call again in a minute.";
 		if (code >= REFUSED_MIN) root.hidden = true;
 		else term.write("\x1b[0m\r\n\x1b[90mNO CARRIER\x1b[0m");
 		setStatus(code >= REFUSED_MIN ? "" : "Offline");

@@ -101,9 +101,9 @@ var notices = map[string]string{
 	"disabled":   "Account disabled and signed out everywhere.",
 	"enabled":    "Account enabled.",
 	"signout":    "Sessions revoked.",
-	"visibility": "Saved. Your game is now listed as you chose.",
-	"joined":     "You're in. Your trader name comes when you first play.",
-	"setting":    "Setting saved. It applies now.",
+	"visibility": "Saved.",
+	"joined":     "Joined.",
+	"setting":    "Saved.",
 	"reset":      "Setting reset.",
 	"gamegone":   "Game deleted.",
 }

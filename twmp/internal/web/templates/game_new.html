@@ -1,18 +1,17 @@
 {{define "content"}}
-<div class="pagehead"><div><h1>Start a new game</h1><p class="sub">TradeWars 2002 v1.03d. Start from BIGBANG's defaults or a classic edit adapted for 1.03d; you can change any setting under Advanced.</p></div></div>
+<div class="pagehead"><div><h1>Start a new game</h1></div></div>
 
 <section class="panel">
 	<span class="ptitle">Start from</span>
 	<div class="presets">
 		<a class="preset{{if not .Data.Preset}} on{{end}}" href="/games/new"{{if not .Data.Preset}} aria-current="true"{{end}}>
-			<b>Classic</b><small>What a fresh BIGBANG gives you: 60 turns a day, 300 credits.</small></a>
+			<b>Classic</b><small>BIGBANG's defaults: 60 turns a day, 300 credits.</small></a>
 		{{range .Data.Presets}}
 		<a class="preset{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} on{{end}}" href="/games/new?preset={{.Key}}"{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} aria-current="true"{{end}}>
-			<b>{{.Name}}</b><span class="by">Adapted from {{.Author}}&rsquo;s {{.Year}} edit</span><small>{{.Blurb}}</small>
-			<span class="hl">{{index .Highlights 0}}</span></a>
+			<b>{{.Name}}</b><span class="by">Adapted from {{.Author}}&rsquo;s {{.Year}} edit</span><small>{{.Blurb}}</small></a>
 		{{end}}
 	</div>
-	<p class="hint">These are adaptations, not the original edits, which were made for TradeWars 3. 1.03d keeps their turns, starting stake and corp rules, and can take their ship names; not their ship stats, planets, universe size or most of their rules.</p>
+	<p class="hint">The edits were made for TradeWars 3. 1.03d keeps only their turns, starting stake, corp rules and ship names.</p>
 </section>
 
 <form method="post" action="/games">
@@ -25,14 +24,15 @@
 		<label class="field"><span>Who can find it</span>{{template "visibilitypick" .Data.Visibility}}</label>
 	</section>
 
-	<section class="panel mt">
-		<span class="ptitle">Sysop add-ons</span>
-		<p class="hint">Programs sysops ran in nightly maintenance. Your choice is saved; they don't run yet.</p>
+	<details class="advanced mt"{{if .Data.ModsOpen}} open{{end}}>
+		<summary>Sysop add-ons</summary>
+		<section class="panel">
 		{{range .Data.Mods}}
 		<label class="toggle"><input type="checkbox" name="mod" value="{{.Key}}"{{if .Checked}} checked{{end}}><span class="sw"></span>
 			<span><b>{{.Name}}</b><small>{{.Blurb}}</small></span></label>
 		{{end}}
-	</section>
+		</section>
+	</details>
 
 	<details class="advanced mt"{{if .Data.Advanced}} open{{end}}>
 		<summary>Advanced: game settings (TEDIT) and ships</summary>
@@ -77,6 +77,6 @@
 	</details>
 
 	<div class="row mt"><button class="btn primary big" type="submit">&#9658; Run the Big Bang</button></div>
-	<p class="hint">Making the universe takes about a minute.</p>
+	<p class="hint">About a minute.</p>
 </form>
 {{end}}

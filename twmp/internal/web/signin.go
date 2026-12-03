@@ -173,7 +173,7 @@ func (s *Server) finishSignin(w http.ResponseWriter, r *http.Request, u *users.U
 	case u.Handle == "":
 		dest = "/welcome"
 	case dest == "":
-		dest = "/account"
+		dest = "/games"
 	}
 	http.Redirect(w, r, dest, http.StatusSeeOther)
 }

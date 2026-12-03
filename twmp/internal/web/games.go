@@ -73,6 +73,7 @@ type newGameData struct {
 	Preset     *presets.Preset // the edit the settings started from, if any
 	// Advanced opens the settings, e.g. to show a problem with one.
 	Advanced bool
+	ModsOpen bool // add-ons are chosen: show them
 	// PricePercent scales ship prices (100 = as BIGBANG sets them).
 	PricePercent int
 	// RenameShips is the opt-in to patch the universe's copy of the game
@@ -117,6 +118,7 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	}
 	for _, m := range s.games.Mods.List() {
 		d.Mods = append(d.Mods, modRow{Mod: m, Checked: has(spec.Mods, m.Key)})
+		d.ModsOpen = d.ModsOpen || has(spec.Mods, m.Key)
 	}
 	return d
 }

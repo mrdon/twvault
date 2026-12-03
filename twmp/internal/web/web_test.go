@@ -68,7 +68,7 @@ func newSiteOn(t *testing.T, pool *pgxpool.Pool, limits bool, providers ...*auth
 	cfg := &config.Config{BaseURL: base, Settings: map[string]int{}}
 	data := t.TempDir()
 	st.games = &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(data, "blobs")},
-		WorkDir: filepath.Join(data, "work"), Bang: fakeBang, Mods: mods.Stub}
+		WorkDir: filepath.Join(data, "work"), Bang: fakeBang, Mods: mods.Registry}
 	if limits {
 		st.games.Limits = universes.LimitsFrom(&sitecfg.Store{DB: pool, Env: cfg.Settings})
 	}
@@ -170,7 +170,7 @@ func (st *site) signInByEmail(t *testing.T, b *browser, email, handle string) {
 	if loc != "/welcome" {
 		t.Fatalf("new caller sent to %s, want /welcome", loc)
 	}
-	if code, loc, _ := b.post("/welcome", url.Values{"handle": {handle}}); code != http.StatusSeeOther || loc != "/" {
+	if code, loc, _ := b.post("/welcome", url.Values{"handle": {handle}}); code != http.StatusSeeOther || loc != "/games" {
 		t.Fatalf("pick handle: %d %s", code, loc)
 	}
 }

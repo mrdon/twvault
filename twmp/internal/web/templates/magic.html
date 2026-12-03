@@ -2,7 +2,6 @@
 {{define "content"}}
 <section class="panel">
 	<span class="ptitle">Sign in</span>
-	<h2>Ready when you are</h2>
 	<p>Signing in as <b>{{.Data.Email}}</b>.</p>
 	<form method="post" action="/signin/link">
 		{{template "csrf" $}}
