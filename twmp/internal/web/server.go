@@ -95,7 +95,7 @@ func (s *Server) home(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/games", http.StatusSeeOther)
 		return
 	}
-	s.render(w, r, http.StatusOK, "home", page{Title: "TradeWars 2002, back on the door", Nav: "home"})
+	s.render(w, r, http.StatusOK, "home", page{Title: "TradeWars 2002, where v2 never happened", Nav: "home"})
 }
 
 // needHandle sends signed-in callers who haven't picked a handle to the
