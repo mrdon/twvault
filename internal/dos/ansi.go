@@ -273,9 +273,9 @@ func (m *Machine) ansiCSI(final byte, r, c int) (int, int) {
 	return clampInt(r, 0, scrRows-1), clampInt(c, 0, last)
 }
 
-// ansiToDOS is the inverse of dosToANSI.
-var ansiToDOS = [8]byte{0, 4, 2, 6, 1, 5, 3, 7}
-
+// applySGR applies SGR parameter p to DOS attribute a. ANSI colour numbers
+// map back to DOS through dosToANSI: swapping red and blue is its own
+// inverse.
 func applySGR(a byte, p int) byte {
 	switch {
 	case p == 0:
@@ -291,11 +291,11 @@ func applySGR(a byte, p int) byte {
 	case p == 25:
 		return a &^ 0x80
 	case p >= 30 && p <= 37:
-		return a&^0x07 | ansiToDOS[p-30]
+		return a&^0x07 | dosToANSI[p-30]
 	case p == 39:
 		return a&^0x07 | 0x07
 	case p >= 40 && p <= 47:
-		return a&^0x70 | ansiToDOS[p-40]<<4
+		return a&^0x70 | dosToANSI[p-40]<<4
 	case p == 49:
 		return a &^ 0x70
 	}

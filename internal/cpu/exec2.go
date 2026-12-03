@@ -10,7 +10,7 @@ func (c *CPU) exec2(op byte) error {
 		} else {
 			off = uint32(c.fetch16())
 		}
-		seg := c.dataSeg(DS)
+		seg := c.dataSeg()
 		if op < 0xA2 {
 			c.setGR(AX, sz, c.readMem(seg, off, sz))
 		} else {
@@ -100,7 +100,7 @@ func (c *CPU) exec2(op byte) error {
 			c.SetAL(0)
 		}
 	case 0xD7:
-		c.SetAL(byte(c.readMem(c.dataSeg(DS), c.idx(BX)+uint32(c.AL()), 1)))
+		c.SetAL(byte(c.readMem(c.dataSeg(), c.idx(BX)+uint32(c.AL()), 1)))
 	case 0xE0, 0xE1, 0xE2:
 		d := int8(c.fetch8())
 		c.setIdx(CX, c.idx(CX)-1)

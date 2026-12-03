@@ -31,7 +31,6 @@ type Machine struct {
 	initOrder []*Module
 
 	heapNext   uint32
-	tebAddr    uint32
 	tlsUsed    int
 	lastErr    uint32
 	strs       map[string]uint32
@@ -95,7 +94,6 @@ func NewMachine(log io.Writer) *Machine {
 	c.Map(stackTop-stackSize, stackSize)
 	c.R[ESP] = stackTop - 0x10
 	c.Map(tebBase, 0x2000)
-	m.tebAddr = tebBase
 	c.FSBase = tebBase
 	c.W32(tebBase+0, 0xFFFFFFFF) // SEH chain end
 	c.W32(tebBase+4, stackTop)

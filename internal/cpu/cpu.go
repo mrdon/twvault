@@ -301,10 +301,11 @@ func (c *CPU) stackSize() int {
 	return 2
 }
 
-// segment to use for a data access whose default is def.
-func (c *CPU) dataSeg(def int) uint16 {
+// dataSeg is the segment of a DS-default data access (string source,
+// XLAT, moffs): DS unless a prefix overrides it.
+func (c *CPU) dataSeg() uint16 {
 	if c.segOver >= 0 {
 		return c.S[c.segOver]
 	}
-	return c.S[def]
+	return c.S[DS]
 }

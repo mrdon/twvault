@@ -44,11 +44,9 @@ func (f *fpu) push(v float64) {
 	f.raw[f.top] = rawVal{}
 	f.depth++
 }
-func (f *fpu) pop() float64 {
-	v := f.st[f.top]
+func (f *fpu) pop() {
 	f.top = (f.top + 1) & 7
 	f.depth--
-	return v
 }
 
 func (f *fpu) status() uint32 { return uint32(f.sw) | uint32(f.top&7)<<11 }

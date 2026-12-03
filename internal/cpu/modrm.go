@@ -10,7 +10,7 @@ func (c *CPU) decodeModRM() {
 	if c.modrmMod == 3 {
 		return
 	}
-	def := DS
+	var def int
 	if c.adsz32 {
 		def = c.decodeEA32()
 	} else {
