@@ -2,11 +2,11 @@
 # twmp, the turn-based multiplayer server. Built from the repository root
 # (twmp imports twvault's packages), as its own Dokku app:
 #
-#	dokku builder-dockerfile:set twmp dockerfile-path twmp/Dockerfile
-#	dokku app-json:set twmp appjson-path twmp/app.json
-#	dokku storage:ensure-directory twmp
-#	dokku storage:mount twmp /var/lib/dokku/data/storage/twmp:/data
-#	dokku postgres:link twmp-db twmp
+#	dokku builder-dockerfile:set twkelvin dockerfile-path twmp/Dockerfile
+#	dokku app-json:set twkelvin appjson-path twmp/app.json
+#	dokku storage:ensure-directory twkelvin
+#	dokku storage:mount twkelvin /var/lib/dokku/data/storage/twkelvin:/data
+#	dokku postgres:link twkelvin-db twkelvin
 #
 # Templates, static files and migrations are embedded in the binary;
 # migrations run at start-up, before the health check can pass.

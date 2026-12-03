@@ -10,7 +10,7 @@ Players see it as **TW Kelvin**: an alternate timeline where TradeWars
 stayed one caller at a time instead of going multi-node. Use that name in
 anything players see (pages, emails), never "twmp", and don't use
 "TradeWars" as the product's name (it may describe the game it runs).
-The code, binary, env vars and Dokku app stay `twmp`.
+The code, binary and env vars stay `twmp`; the Dokku app is `twkelvin`.
 
 It lives in this repository for now and may move to its own repository,
 or be deleted.
@@ -52,16 +52,16 @@ pushes main to it after twmp's tests pass against Postgres. It builds
 from the repository root using `twmp/Dockerfile` and `twmp/app.json`
 (health check `GET /health`; listens on `$PORT`). One-time setup (done):
 
-    dokku apps:create twmp
-    dokku builder-dockerfile:set twmp dockerfile-path twmp/Dockerfile
-    dokku app-json:set twmp appjson-path twmp/app.json
-    dokku storage:ensure-directory twmp
-    dokku storage:mount twmp /var/lib/dokku/data/storage/twmp:/data
-    dokku postgres:create twmp-db
-    dokku postgres:link twmp-db twmp      # sets DATABASE_URL
-    dokku domains:set twmp twkelvin.twdata.org
-    dokku config:set twmp TWMP_BASE_URL=https://twkelvin.twdata.org ...
-    dokku letsencrypt:enable twmp         # once DNS points at the host
+    dokku apps:create twkelvin
+    dokku builder-dockerfile:set twkelvin dockerfile-path twmp/Dockerfile
+    dokku app-json:set twkelvin appjson-path twmp/app.json
+    dokku storage:ensure-directory twkelvin
+    dokku storage:mount twkelvin /var/lib/dokku/data/storage/twkelvin:/data
+    dokku postgres:create twkelvin-db
+    dokku postgres:link twkelvin-db twkelvin  # sets DATABASE_URL
+    dokku domains:set twkelvin twkelvin.twdata.org
+    dokku config:set twkelvin TWMP_BASE_URL=https://twkelvin.twdata.org ...
+    dokku letsencrypt:enable twkelvin     # once DNS points at the host
 
 Keep it a separate app from twweb and kit, so a flood or crash in twmp
 can't take them down.
@@ -88,7 +88,7 @@ later without a redesign:
 * Mutable state that isn't a blob (players, universes, the turn queue
   and leases, invites, highlight and challenge metadata, blob keys)
   belongs in Postgres, through `$DATABASE_URL`. Use twmp's own Dokku
-  Postgres service (`twmp-db`), never kit's database, so twmp's data and
+  Postgres service (`twkelvin-db`), never kit's database, so twmp's data and
   load stay isolated from the brewery app.
 
 ## Web app and accounts (mandatory)

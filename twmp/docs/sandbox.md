@@ -12,7 +12,7 @@ four layers of limits:
 
 1. **The app's own cgroup** (outer wall, protects twweb and kit): give the
    twmp Dokku app a CPU and memory ceiling, e.g.
-   `dokku resource:limit --cpu 2 --memory 1536m twmp`. Docker enforces
+   `dokku resource:limit --cpu 2 --memory 1536m twkelvin`. Docker enforces
    it in the kernel whatever twmp does, including bugs in the limits
    below. This is the only layer that needs nothing from our code.
 2. **A CPU share per machine, in the emulator** (`dos.Machine.MaxBusy`,

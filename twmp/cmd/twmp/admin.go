@@ -15,7 +15,7 @@ const adminUsage = `usage: twmp admin grant <email> [role]
        twmp admin revoke <email> [role]
 
 role defaults to admin. The user must have signed in once already.
-On Dokku: dokku run twmp twmp admin grant you@example.com`
+On Dokku: dokku run twkelvin twmp admin grant you@example.com`
 
 // adminCommand grants or revokes a role from the shell, for bootstrapping
 // the first admin or recovering when no admin can sign in. It needs only

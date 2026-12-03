@@ -26,11 +26,11 @@ themselves when no database is reachable. Point them elsewhere with
 ## Configuration
 
 Everything is an environment variable. On Dokku, set them with
-`dokku config:set twmp ...`.
+`dokku config:set twkelvin ...`.
 
 | Variable | Needed | Meaning |
 |---|---|---|
-| `DATABASE_URL` | yes | Postgres; set by `dokku postgres:link twmp-db twmp` |
+| `DATABASE_URL` | yes | Postgres; set by `dokku postgres:link twkelvin-db twkelvin` |
 | `TWMP_BASE_URL` | yes (prod) | Public origin, e.g. `https://twkelvin.twdata.org`; used for links, OAuth callbacks and `Secure` cookies |
 | `TWMP_SMTP_HOST`, `TWMP_SMTP_PORT` (587), `TWMP_SMTP_USERNAME`, `TWMP_SMTP_PASSWORD` | yes (prod) | Outgoing mail relay |
 | `TWMP_SMTP_SECURITY` | no | `tls` (implicit, default on 465), `starttls` (default otherwise) or `none` |
@@ -58,5 +58,5 @@ out everywhere". Every admin action is written to the audit log at
 
 Grant or revoke a role from the shell. The user must have signed in once.
 
-    dokku run twmp twmp admin grant you@example.com          # admin
-    dokku run twmp twmp admin revoke someone@example.com moderator
+    dokku run twkelvin twmp admin grant you@example.com          # admin
+    dokku run twkelvin twmp admin revoke someone@example.com moderator

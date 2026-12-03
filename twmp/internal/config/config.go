@@ -76,7 +76,7 @@ func Load(lookup func(string) string) (*Config, error) {
 	}
 	c.Settings = st
 	if c.DatabaseURL == "" {
-		errs = append(errs, errors.New("DATABASE_URL is not set (on Dokku: dokku postgres:link twmp-db twmp)"))
+		errs = append(errs, errors.New("DATABASE_URL is not set (on Dokku: dokku postgres:link twkelvin-db twkelvin)"))
 	}
 	base := lookup("TWMP_BASE_URL")
 	if base == "" && c.Dev {

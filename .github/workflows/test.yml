@@ -154,9 +154,9 @@ jobs:
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           git push dokku@apps.twdata.org:twvault "$GITHUB_SHA:refs/heads/main"
 
-  # TW Kelvin (twmp) is its own Dokku app, built from this repository with
-  # twmp/Dockerfile. It deploys on its own so a failure here never holds
-  # up twvault's deploy.
+  # TW Kelvin (twmp) is its own Dokku app, twkelvin, built from this
+  # repository with twmp/Dockerfile. It deploys on its own so a failure
+  # here never holds up twvault's deploy.
   deploy-twmp:
     name: Deploy TW Kelvin
     needs: [test, twmp]
@@ -184,4 +184,4 @@ jobs:
           chmod 600 ~/.ssh/deploy_key
           printf '%s\n' "$DOKKU_KNOWN_HOSTS" > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
-          git push dokku@apps.twdata.org:twmp "$GITHUB_SHA:refs/heads/main"
+          git push dokku@apps.twdata.org:twkelvin "$GITHUB_SHA:refs/heads/main"
