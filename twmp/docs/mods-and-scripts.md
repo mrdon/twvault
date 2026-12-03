@@ -88,6 +88,11 @@ Hardening before strangers can upload:
 
 ## Players' own scripts
 
+**Parked (December 2026).** No server-side script engine for now. Any
+native scripting interface we build will sit on the event stream and
+the input channel, and will likely be agent-driven rather than a period
+script language. The research below is kept for when this comes back.
+
 Players want their old scripts to work. Routes, in order:
 
 1. **Period DOS terminals as helpers (recommended first).** Telix 3.20,
