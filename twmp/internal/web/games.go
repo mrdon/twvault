@@ -151,14 +151,13 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 		spec.Visibility = universes.Public
 	}
 	key := q.Get("preset")
-	var names ships.Renames
 	if p, ok := presets.Lookup(key); ok {
 		spec.Settings = maps.Clone(p.Settings)
-		// A preset's ship names fill in the form, but renaming patches
-		// the game, so the creator still has to switch it on.
-		names = p.ShipNames
+		// Picking an edit means wanting its ship names, so renaming
+		// starts on; the creator can still switch it off.
+		spec.Ships.Names = p.ShipNames.Changed()
 	}
-	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: s.newGameData(spec, key, names)})
+	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: s.newGameData(spec, key, nil)})
 }
 
 func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {

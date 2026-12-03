@@ -190,7 +190,7 @@ func TestCreateGameFromPreset(t *testing.T) {
 		`name="turns_per_day" value="3000"`, `name="max_corp_members" value="5"`,
 		`href="/games/new?preset=ww2" aria-current="true"`, `name="preset" value="ww2"`,
 		"Promethius", p.URL(), "Left behind", "20,000 sectors",
-		// The edit's ship names fill in the form, but renaming stays off.
+		// The edit's ship names fill in the form, with renaming on.
 		`name="ship_name_1" value="AT-6 Texan"`, `name="ship_name_11" value="StarMaster"`,
 		`name="price_percent" value="100"`,
 	} {
@@ -198,8 +198,8 @@ func TestCreateGameFromPreset(t *testing.T) {
 			t.Errorf("preset form lacks %q", want)
 		}
 	}
-	if strings.Contains(body, `name="rename_ships" value="1" checked`) {
-		t.Error("a preset switched renaming on")
+	if !strings.Contains(body, `name="rename_ships" value="1" checked`) {
+		t.Error("a preset with ship names left renaming off")
 	}
 	// An unknown preset is just the classic form.
 	if _, _, body := owner.get("/games/new?preset=nope"); !strings.Contains(body, `name="turns_per_day" value="60"`) {
