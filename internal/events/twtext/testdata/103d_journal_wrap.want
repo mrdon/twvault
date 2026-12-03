@@ -1,0 +1,4 @@
+{"date":"12/03/38","kind":"ferrengi","seq":2,"text":"The Ferrengi moved at 02:30:02 PM, on 12/03/38","type":"news"}
+{"date":"12/03/38","kind":"attacked","seq":2,"text":"Nova was attacked by Star Port Datrillian at 02:37:29 PM on 12/03/38","type":"news","who":"Nova"}
+{"date":"12/03/38","kind":"lost","seq":2,"text":"Nova's Merchant Cruiser was destroyed by StarPort Datrillian at 02:37:29 PM on 12/03/38","type":"news","who":"Nova"}
+{"seq":8,"traders":[{"alignment":0,"experience":1,"name":"Orion","rank":1,"ship":"Merchant Cruiser"},{"alignment":0,"experience":0,"name":"Vex","rank":2,"ship":"Merchant Cruiser"},{"alignment":-5,"experience":0,"name":"Nova","rank":3,"ship":"*** Escape Pod ***"}],"type":"rankings"}

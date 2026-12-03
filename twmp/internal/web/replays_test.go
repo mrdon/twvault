@@ -133,6 +133,12 @@ func TestWhatHappenedAndClips(t *testing.T) {
 		!strings.Contains(body, "twitter:card") || !strings.Contains(body, "Replays ") {
 		t.Fatalf("shared page: %d\n%s", code, body)
 	}
+	// A share link is read by others: about the player, not "your", and
+	// it offers a way in.
+	if !strings.Contains(body, "fighters were shot down by the Federation") || strings.Contains(body, "shot down your") ||
+		!strings.Contains(body, `href="/signin">Dial in`) {
+		t.Errorf("shared page reads as the owner's own, or lacks Dial in:\n%s", body)
+	}
 	if strings.Contains(body, recID) || strings.Contains(body, "/watch/") {
 		t.Error("the shared page links to the whole turn")
 	}

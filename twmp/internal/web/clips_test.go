@@ -134,7 +134,7 @@ func TestSaveClip(t *testing.T) {
 		t.Fatalf("clip = %+v, %v", h, err)
 	}
 	_, _, body = owner.get(to)
-	if !strings.Contains(body, `id="hl-`+clipID+`" class="new"`) || !strings.Contains(body, "Your clip") ||
+	if !strings.Contains(body, `id="hl-`+clipID+`" class="new"`) || !strings.Contains(body, ">Clip<") ||
 		!strings.Contains(body, "/highlights/"+clipID+"/clip.gif") || !strings.Contains(body, "/highlights/"+clipID+"/publish") {
 		t.Fatalf("What happened doesn't list the clip like a highlight:\n%s", body)
 	}

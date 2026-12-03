@@ -56,9 +56,16 @@ type fakeSession struct {
 	hangups int
 	hungUp  chan struct{}
 	pc      bool
+	ending  play.Ending
 }
 
 func (s *fakeSession) LocalScreen() bool { return s.pc }
+
+func (s *fakeSession) Ending() play.Ending {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.ending
+}
 
 func (s *fakeSession) Read(p []byte) (int, error) {
 	b, ok := <-s.out
@@ -233,18 +240,35 @@ func TestPlayClosingTheTabHangsUp(t *testing.T) {
 	}
 }
 
+// A player who quits is told they logged off, with their turns left when
+// the game showed them; "Game over" is only for a game that threw them
+// out.
 func TestPlayGameEnds(t *testing.T) {
 	st := newSite(t)
 	owner, game := st.readyGame(t, "invite")
-	c, _, err := owner.dial(game+"/play/ws", st.URL)
-	if err != nil {
-		t.Fatal(err)
+	for _, c := range []struct {
+		end  play.Ending
+		want string
+	}{
+		{play.Ending{}, "You logged off. Your progress is saved."},
+		{play.Ending{TurnsLeft: 58, HasTurns: true}, "You logged off. Your progress is saved: 58 turns left today."},
+		{play.Ending{TurnsLeft: 1, HasTurns: true}, "You logged off. Your progress is saved: 1 turn left today."},
+		{play.Ending{HasTurns: true, Destroyed: true}, "Game over: your ship was destroyed. Your progress is saved."},
+	} {
+		ws, _, err := owner.dial(game+"/play/ws", st.URL)
+		if err != nil {
+			t.Fatal(err)
+		}
+		readFrame(t, ws)
+		sess := st.sessions.session()
+		sess.mu.Lock()
+		sess.ending = c.end
+		sess.mu.Unlock()
+		sess.end("Thanks for playing\r\n")
+		readFrame(t, ws)
+		closedWith(t, ws, websocket.StatusNormalClosure, c.want)
+		ws.CloseNow()
 	}
-	defer c.CloseNow()
-	readFrame(t, c)
-	st.sessions.session().end("Thanks for playing\r\n")
-	readFrame(t, c)
-	closedWith(t, c, websocket.StatusNormalClosure, msgEnded)
 }
 
 func TestPlayRefusals(t *testing.T) {

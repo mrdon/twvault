@@ -75,7 +75,7 @@ func serve(args []string) error {
 	if err := checkDataDir(*data); err != nil {
 		return err
 	}
-	cfg, err := config.Load(config.Getenv)
+	cfg, err := config.LoadFor(config.Getenv, *addr)
 	if err != nil {
 		return err
 	}

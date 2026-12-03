@@ -127,6 +127,7 @@ func (s *Server) highlightsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hs, err := replays.Published(r.Context(), s.auth.Pool, u.ID, 100)
+	told(hs, "")
 	if err != nil {
 		log.Error("twmp: published highlights", "universe", u.ID, "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load the highlights. Please try again.")
@@ -146,6 +147,7 @@ func (s *Server) highlightPage(w http.ResponseWriter, r *http.Request) {
 	if h == nil {
 		return
 	}
+	h.Text = h.TextFor(viewer(r))
 	s.render(w, r, http.StatusOK, "highlight", page{Title: h.Text, Nav: "games", Data: highlightData{U: u, H: h}})
 }
 
@@ -196,10 +198,20 @@ func (s *Server) feed(ctx context.Context, u *universes.Universe, me string) (fe
 	for i := range items {
 		d.Feed = append(d.Feed, feedItem{At: items[i].SeenAt, News: &items[i]})
 	}
+	told(pub, "")
 	for _, h := range pub {
 		d.Feed = append(d.Feed, feedItem{At: h.PublishedAt, HL: h})
 	}
 	sort.SliceStable(d.Feed, func(i, j int) bool { return d.Feed[i].At.After(d.Feed[j].At) })
 	d.Standings, err = news.Latest(ctx, s.auth.Pool, u.ID, me)
 	return d, err
+}
+
+// told words highlights for viewerID (replays.Highlight.TextFor). The
+// game's lists pass "": they are about each player, the viewer's own
+// included, as everyone else reads them.
+func told(hs []*replays.Highlight, viewerID string) {
+	for _, h := range hs {
+		h.Text = h.TextFor(viewerID)
+	}
 }

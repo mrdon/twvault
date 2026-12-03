@@ -23,7 +23,8 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /games", user(s.myGames))
 	mux.Handle("GET /games/new", user(s.newGameForm))
 	mux.Handle("POST /games", user(s.createGame))
-	mux.Handle("GET /browse", user(s.browseGames))
+	// Browse works signed out: public games only, as the home page promises.
+	mux.HandleFunc("GET /browse", s.browseGames)
 	mux.Handle("GET /addons", user(s.addons))
 	mux.Handle("GET /games/{id}", user(s.gamePage))
 	mux.Handle("POST /games/{id}/join", user(s.joinPublic))
@@ -57,8 +58,7 @@ func (s *Server) myGames(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
-	p := auth.From(r.Context())
-	list, err := universes.PublicList(r.Context(), s.auth.Pool, p.User.ID, 100)
+	list, err := universes.PublicList(r.Context(), s.auth.Pool, viewer(r), 100)
 	if err != nil {
 		log.Error("twmp: browse games", "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load the games. Please try again.")
@@ -73,7 +73,7 @@ func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Error("twmp: highlight counts", "err", err)
 	}
-	s.render(w, r, http.StatusOK, "browse", page{Title: "Browse games", Nav: "games",
+	s.render(w, r, http.StatusOK, "browse", page{Title: "Browse games", Nav: "browse",
 		Data: browseData{Games: list, Highlights: counts}})
 }
 
@@ -354,7 +354,9 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 		log.Error("twmp: players", "err", err)
 	}
 	d.Players = players
-	if d.Published, err = replays.Published(r.Context(), s.auth.Pool, u.ID, 6); err != nil {
+	d.Published, err = replays.Published(r.Context(), s.auth.Pool, u.ID, 6)
+	told(d.Published, "")
+	if err != nil {
 		log.Error("twmp: published highlights", "err", err)
 	}
 	for _, f := range settings.Fields {

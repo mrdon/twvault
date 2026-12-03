@@ -9,13 +9,16 @@ import (
 // The public news and rankings of real 1.03d sessions: a Daily Journal
 // at login with a kill, its taunt and the Ferrengi moving; one with an
 // announcement; one of two pages, an announcement cut by the page break,
-// read again from the computer's history; and the trader rankings listed
+// read again from the computer's history; one the game broke before
+// its date; and the trader rankings listed
 // by values and by titles.
 func TestNewsAndRankings(t *testing.T) {
 	for _, c := range []struct{ session, want string }{
 		{"103d_destroyed_mail.jsonl", "103d_destroyed_news.want"},
 		{"103d_rankings.jsonl", "103d_rankings.want"},
 		{"103d_journal_pages.jsonl", "103d_journal_pages.want"},
+		// A loss the game broke before its date (from a TW Kelvin game).
+		{"103d_journal_wrap.jsonl", "103d_journal_wrap.want"},
 	} {
 		golden(t, c.want, decodeSession(t, c.session, events.TypeNews, events.TypeRankings))
 	}

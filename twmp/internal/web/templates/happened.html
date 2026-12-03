@@ -28,10 +28,10 @@
 	<ul class="happened news">
 	{{range .Data.Feed}}
 		{{if .News}}
-		<li><span class="hlkind">{{.News.Day}}</span><span class="hltext"><span class="journal">{{.News.Text}}</span></span></li>
+		<li><span class="hlkind">{{.News.Day}}</span><span class="hltext"><span class="journal">{{.News.Body}}</span></span></li>
 		{{else}}{{with .HL}}
 		<li class="shared"><span class="hlkind">{{kindLabel .Kind}}</span>
-			<span class="hltext">{{.Player}}: {{.Text}}<small>Shared {{when .PublishedAt}}</small></span>
+			<span class="hltext">{{.Text}}<small>Published {{when .PublishedAt}}</small></span>
 			<span class="hlact"><a class="btn sm primary" href="/games/{{$u.ID}}/highlights/{{.ID}}">&#9658; Watch</a></span></li>
 		{{end}}{{end}}
 	{{end}}
@@ -48,7 +48,7 @@
 	{{range .Data.Highlights}}
 		<li id="hl-{{.ID}}"{{if eq .ID $.Data.New}} class="new"{{end}}>
 			<span class="hlkind">{{kindLabel .Kind}}</span>
-			<span class="hltext">{{.Text}}<small>{{date .CreatedAt}} &middot; {{clock .LengthMS}} long{{if .Published}} &middot; published to the game{{end}}</small>
+			<span class="hltext">{{.Text}}<small>{{date .CreatedAt}} &middot; {{clock .LengthMS}} long &middot; {{if .Published}}published to the game{{else}}only you see this{{end}}</small>
 				{{if .ShareToken}}<span class="sharelink"><input type="text" readonly value="{{$.Data.ShareURL}}{{.ShareToken}}" aria-label="Share link"><button class="btn sm" type="button" data-copy>Copy</button></span>
 				{{else if .Shared}}<small>Shared before links were kept here: make a new link to copy it.</small>{{end}}</span>
 			<span class="hlact">
@@ -62,7 +62,7 @@
 		</li>
 	{{end}}
 	</ul>
-	<p class="hint">Only you see these. Publish one to show it to the game; Share makes a link for anyone. Watch one to trim it into your own clip.</p>
+	<p class="hint">Publish one to show it to the game; Share makes a link for anyone. Watch one to trim it into your own clip.</p>
 	{{else}}
 	<p class="dim">Nothing yet.</p>
 	{{end}}

@@ -32,6 +32,7 @@ type Turn struct {
 	// takes keys as scan codes, through keys (see helper.go).
 	helper *helperRun
 	keys   *keyFeed
+	end    ending // how the game ended, from its events (ending.go)
 
 	mu       sync.Mutex
 	game     *dos.Machine // the game's machine once it starts (not maintenance's)
@@ -210,6 +211,7 @@ func (t *Turn) play() (caughtUp bool, err error) {
 		t.mu.Unlock()
 	}
 	gs.Record = t.recordPath()
+	t.followEvents()
 	err = gs.Run()
 	if t.helper != nil {
 		// Undo the PC screen's scroll region and colours, and leave the

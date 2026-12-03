@@ -124,7 +124,12 @@
 		fit();
 		addEventListener("resize", fit);
 		root.addEventListener("click", () => term.focus());
-		els.hangup.addEventListener("click", hangUp);
+		// Hanging up drops carrier mid-game: ask first, since quitting the
+		// game (Q) is the usual way out.
+		els.hangup.addEventListener("click", () => {
+			if (window.confirm("Hang up? The game saves where you are, as if your modem dropped carrier.")) hangUp();
+			else term.focus();
+		});
 		// Leaving mid-call drops carrier (the server hangs up for you), but
 		// a stray Ctrl+W shouldn't end a turn unasked.
 		addEventListener("beforeunload", (e) => { if (online && !hangingUp) e.preventDefault(); });

@@ -6,6 +6,7 @@ package config
 import (
 	"errors"
 	"fmt"
+	"net"
 	"net/url"
 	"os"
 	"strconv"
@@ -59,7 +60,13 @@ func (o OAuthClient) Enabled() bool { return o.ClientID != "" && o.ClientSecret 
 
 // Load reads the environment. lookup is os.Getenv in production and a
 // map in tests.
-func Load(lookup func(string) string) (*Config, error) {
+func Load(lookup func(string) string) (*Config, error) { return LoadFor(lookup, "") }
+
+// LoadFor reads the environment for a server listening on addr (host:port,
+// "" for the default). In dev, with no TWMP_BASE_URL, the base URL is
+// that address, so pages and the play socket's origin check agree on any
+// port.
+func LoadFor(lookup func(string) string, addr string) (*Config, error) {
 	var errs []error
 	c := &Config{
 		DatabaseURL: lookup("DATABASE_URL"),
@@ -80,7 +87,7 @@ func Load(lookup func(string) string) (*Config, error) {
 	}
 	base := lookup("TWMP_BASE_URL")
 	if base == "" && c.Dev {
-		base = "http://localhost:8090"
+		base = devBase(addr)
 	}
 	u, err := parseBase(base)
 	if err != nil {
@@ -105,6 +112,21 @@ func Load(lookup func(string) string) (*Config, error) {
 		return nil, err
 	}
 	return c, nil
+}
+
+// devBase is the URL a dev server listening on addr is reached at. A
+// wildcard host is reached as localhost; any other host is kept, so the
+// localhost check refuses dev on a LAN address.
+func devBase(addr string) string {
+	host, port, err := net.SplitHostPort(addr)
+	if err != nil || port == "" {
+		return "http://localhost:8090"
+	}
+	switch host {
+	case "", "0.0.0.0", "::":
+		host = "localhost"
+	}
+	return "http://" + net.JoinHostPort(host, port)
 }
 
 func parseBase(base string) (*url.URL, error) {

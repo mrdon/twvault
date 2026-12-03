@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"net/url"
@@ -32,7 +33,8 @@ const (
 	msgNotMember = "Join this game first."
 	msgNotReady  = "Not ready yet. Try again in a minute."
 	msgHungUp    = "Hung up. Your turn is saved."
-	msgEnded     = "Game over."
+	msgLoggedOff = "You logged off. Your progress is saved"
+	msgGameOver  = "Game over: your ship was destroyed. Your progress is saved."
 	msgBroken    = "Something went wrong. Try again."
 )
 
@@ -84,6 +86,9 @@ func (s *Server) sameOrigin(r *http.Request) bool {
 
 func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 	if !s.sameOrigin(r) {
+		// Usually a misconfigured server, not an attack: say how to fix it.
+		log.Error("twmp: play socket refused: its Origin isn't TWMP_BASE_URL; set TWMP_BASE_URL to the URL players open",
+			"origin", r.Header.Get("Origin"), "TWMP_BASE_URL", s.cfg.BaseURL.String())
 		http.Error(w, "Cross-origin request refused.", http.StatusForbidden)
 		return
 	}
@@ -128,6 +133,25 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	call(ctx, conn, sess, u.ID)
+}
+
+// endedMsg says how the game ended for the player: a normal log-off,
+// with their turns left when the game showed them, or the game throwing
+// them out.
+func endedMsg(sess play.Session) string {
+	var e play.Ending
+	if en, ok := sess.(play.Ender); ok {
+		e = en.Ending()
+	}
+	switch {
+	case e.Destroyed:
+		return msgGameOver
+	case e.HasTurns && e.TurnsLeft == 1:
+		return msgLoggedOff + ": 1 turn left today."
+	case e.HasTurns:
+		return fmt.Sprintf("%s: %d turns left today.", msgLoggedOff, e.TurnsLeft)
+	}
+	return msgLoggedOff + "."
 }
 
 // msgPCScreen tells the page the screen is a helper PC's, rendered as
@@ -185,7 +209,7 @@ func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe
 	for {
 		select {
 		case err := <-ended:
-			code, reason := websocket.StatusNormalClosure, msgEnded
+			code, reason := websocket.StatusNormalClosure, endedMsg(sess)
 			switch {
 			case !errors.Is(err, io.EOF):
 				log.Error("twmp: game session", "universe", universe, "err", err)

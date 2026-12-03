@@ -14,6 +14,7 @@
 	<a class="logo" href="/">TW <b>Kelvin</b></a>
 	<nav class="nav">
 		{{if .P}}<a href="/games"{{if eq .Nav "games"}} aria-current="page"{{end}}>My games</a>{{end}}
+		<a href="/browse"{{if eq .Nav "browse"}} aria-current="page"{{end}}>Browse</a>
 		{{if .P}}<a href="/account"{{if eq .Nav "account"}} aria-current="page"{{end}}>Account</a>{{end}}
 		{{if and .P (.P.HasRole "admin")}}<a href="/admin"{{if or (eq .Nav "admin") (eq .Nav "users") (eq .Nav "audit") (eq .Nav "agames") (eq .Nav "settings")}} aria-current="page"{{end}}>Sysop</a>{{end}}
 	</nav>

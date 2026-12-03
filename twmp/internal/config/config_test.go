@@ -30,6 +30,36 @@ func TestDevDefaults(t *testing.T) {
 	}
 }
 
+// In dev, the base URL follows the address the server listens on, so the
+// play socket's origin check passes on any port; the localhost check
+// still holds.
+func TestDevBaseFromAddr(t *testing.T) {
+	dev := map[string]string{"DATABASE_URL": "postgres://x", "TWMP_DEV": "1"}
+	for addr, want := range map[string]string{
+		"127.0.0.1:8093": "http://127.0.0.1:8093",
+		":9000":          "http://localhost:9000",
+		"0.0.0.0:9001":   "http://localhost:9001",
+		"localhost:9002": "http://localhost:9002",
+		"":               "http://localhost:8090",
+	} {
+		c, err := LoadFor(env(dev), addr)
+		if err != nil || c.BaseURL.String() != want {
+			t.Errorf("addr %q: base %v (%v), want %s", addr, c.BaseURL, err, want)
+		}
+	}
+	if _, err := LoadFor(env(dev), "192.168.1.5:8090"); err == nil || !strings.Contains(err.Error(), "never allowed in production") {
+		t.Errorf("dev on a LAN address was accepted: %v", err)
+	}
+	set := map[string]string{"DATABASE_URL": "postgres://x", "TWMP_DEV": "1", "TWMP_BASE_URL": "http://localhost:7000"}
+	if c, err := LoadFor(env(set), "127.0.0.1:8093"); err != nil || c.BaseURL.String() != "http://localhost:7000" {
+		t.Errorf("TWMP_BASE_URL set: %v %v", c.BaseURL, err)
+	}
+	prod := map[string]string{"DATABASE_URL": "postgres://x", "TWMP_SMTP_HOST": "smtp", "TWMP_MAIL_FROM": "x@y"}
+	if _, err := LoadFor(env(prod), "127.0.0.1:8093"); err == nil || !strings.Contains(err.Error(), "TWMP_BASE_URL") {
+		t.Errorf("outside dev, the address stood in for TWMP_BASE_URL: %v", err)
+	}
+}
+
 func TestProductionRequirements(t *testing.T) {
 	_, err := Load(env(map[string]string{}))
 	for _, want := range []string{"DATABASE_URL", "TWMP_BASE_URL", "TWMP_SMTP_HOST"} {

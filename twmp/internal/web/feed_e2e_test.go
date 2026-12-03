@@ -131,8 +131,10 @@ func TestFeedEndToEnd(t *testing.T) {
 	if code, loc2, _ := a.post(hl+"/publish", nil); code != http.StatusSeeOther || !strings.Contains(loc2, "ok=published") {
 		t.Fatalf("publish: %d %s", code, loc2)
 	}
-	if _, _, body := b.get(loc + "/happened"); !strings.Contains(body, "Federation shot down") ||
-		!strings.Contains(body, `href="`+hl+`"`) {
+	// Others read it about A, not as A's own ("your fighters").
+	toldA := aName + "&#39;s fighters were shot down by the Federation"
+	if _, _, body := b.get(loc + "/happened"); !strings.Contains(body, toldA) ||
+		strings.Contains(body, "shot down your") || !strings.Contains(body, `href="`+hl+`"`) {
 		t.Errorf("B's feed lacks the published highlight:\n%s", body)
 	}
 	for _, who := range []*browser{b, anon} {
@@ -163,7 +165,10 @@ func TestFeedEndToEnd(t *testing.T) {
 			t.Error("the whole turn is watchable")
 		}
 	}
-	if code, _, body := anon.get(loc + "/highlights"); code != 200 || !strings.Contains(body, fed.Text) ||
+	if code, _, body := anon.get(hl); code != 200 || !strings.Contains(body, toldA) || strings.Contains(body, "shot down your") {
+		t.Errorf("signed-out highlight page: %d\n%s", code, body)
+	}
+	if code, _, body := anon.get(loc + "/highlights"); code != 200 || !strings.Contains(body, toldA) ||
 		strings.Contains(body, said) {
 		t.Errorf("signed-out highlights page: %d\n%s", code, body)
 	}
@@ -175,7 +180,7 @@ func TestFeedEndToEnd(t *testing.T) {
 	if _, _, body := c.get("/browse"); !strings.Contains(body, loc+"/highlights") {
 		t.Error("Browse games doesn't link the highlights")
 	}
-	if _, _, body := c.get(loc); !strings.Contains(body, fed.Text) || strings.Contains(body, said) {
+	if _, _, body := c.get(loc); !strings.Contains(body, toldA) || strings.Contains(body, said) {
 		t.Error("the game page doesn't show the published highlight to a non-member")
 	}
 

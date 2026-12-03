@@ -21,6 +21,10 @@ var (
 	attackedBy  = regexp.MustCompile(`^(.+?) was attacked by `)
 	destroyedBy = regexp.MustCompile(`^(.+?) DESTROYED `)
 	wasDestroy  = regexp.MustCompile(`^(.+?)(?:'s .+)? was destroyed\b|^(.+?) blundered into `)
+	// The game breaks a long entry before its date ("... at 02:37:29 PM
+	// on" then "12/03/38"): the line ends on a word that needs the next.
+	dangling = regexp.MustCompile(`\s(?:on|at)$`)
+	dateOnly = regexp.MustCompile(`^\d\d/\d\d/\d\d$`)
 )
 
 // wrapAt: the game breaks an announcement's text into lines of about 75
@@ -60,6 +64,11 @@ func (j *journal) turn(text string) []*events.News {
 				j.date = m[1]
 			}
 			continue
+		case j.pending != nil && !j.body && (j.dangles() || dateOnly.MatchString(line)):
+			// The rest of an entry the game broke before its date.
+			j.pending.Text += " " + line
+			j.last = len(line)
+			continue
 		case j.pending != nil && (j.body || j.wraps() || strings.HasPrefix(line, `"`)):
 			// An announcement's text, or a taunt after a kill.
 			j.pending.Text += "\n" + line
@@ -73,7 +82,7 @@ func (j *journal) turn(text string) []*events.News {
 		j.on = false
 		return j.flush(out)
 	}
-	if j.pending != nil && !j.body && !j.wraps() {
+	if j.pending != nil && !j.body && !j.wraps() && !j.dangles() {
 		out = j.flush(out) // complete, unless the next page goes on with it
 	}
 	return out
@@ -83,6 +92,12 @@ func (j *journal) turn(text string) []*events.News {
 // goes on in the next: only announcements, the players' own words, are.
 func (j *journal) wraps() bool {
 	return j.pending.Kind == "announcement" && j.last >= wrapAt
+}
+
+// dangles reports whether the pending entry stops on a word that its
+// next line finishes (dangling).
+func (j *journal) dangles() bool {
+	return dangling.MatchString(j.pending.Text)
 }
 
 // start begins an entry with its first line.

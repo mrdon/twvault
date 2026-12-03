@@ -11,7 +11,7 @@
 		{{with index $.Data.Highlights .ID}}<p class="gcard-hl"><a href="/games/{{$g.ID}}/highlights">&#9658; Watch {{.}} {{if eq . 1}}highlight{{else}}highlights{{end}}</a></p>{{end}}
 		<div class="gcard-foot">
 			<span class="dim">Started {{when .CreatedAt}}</span>
-			{{if .Role}}<span class="chip go">You're in</span>{{else}}<form class="inline" method="post" action="/games/{{.ID}}/join">{{template "csrf" $}}<button class="btn sm primary" type="submit">Join</button></form>{{end}}
+			{{if not $.P}}<a class="btn sm primary" href="/signin?next=/browse">Sign in to join</a>{{else if .Role}}<span class="chip go">You're in</span>{{else}}<form class="inline" method="post" action="/games/{{.ID}}/join">{{template "csrf" $}}<button class="btn sm primary" type="submit">Join</button></form>{{end}}
 		</div>
 	</article>
 	{{end}}
@@ -19,5 +19,5 @@
 {{else}}
 <section class="panel"><p>No public games yet.</p></section>
 {{end}}
-<div class="row mt"><a class="btn" href="/games/new">Start a new game</a></div>
+{{if .P}}<div class="row mt"><a class="btn" href="/games/new">Start a new game</a></div>{{end}}
 {{end}}

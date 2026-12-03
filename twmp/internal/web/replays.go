@@ -51,7 +51,7 @@ var kindLabels = map[string]string{
 	replays.KindPort: "Port destroyed", replays.KindPlanet: "New planet", replays.KindClaim: "Planet taken",
 	replays.KindBusted: "Busted", replays.KindRobbery: "Robbery", replays.KindTheft: "Theft",
 	replays.KindFed: "The Feds", replays.KindReward: "Reward", replays.KindTrade: "Big trade",
-	replays.KindRank: "New rank", replays.KindClip: "Your clip",
+	replays.KindRank: "New rank", replays.KindClip: "Clip",
 }
 
 func init() {
@@ -269,6 +269,7 @@ func (s *Server) sharedPage(w http.ResponseWriter, r *http.Request) {
 	if h == nil {
 		return
 	}
+	h.Text = h.TextFor("") // a share link is read by others
 	base := s.cfg.BaseURL.String() + "/c/" + r.PathValue("token")
 	s.render(w, r, http.StatusOK, "clip", page{Title: h.Text,
 		Data: sharedData{H: h, PageURL: base, ImageURL: base + "/clip.gif"}})

@@ -16,4 +16,5 @@
 <div class="playbar"><h1>{{$d.H.Text}}</h1></div>
 <div class="crt"><img class="clip" src="{{$d.ImageURL}}" width="720" height="400" alt="{{$d.H.Text}}: the game's screen, replayed"></div>
 <p class="lede mt">{{$d.H.Player}} in <b>{{$d.H.Game}}</b>, TradeWars 2002 v1.03d on <a href="/">TW Kelvin</a>.</p>
+{{if not .P}}<div class="row mt"><a class="btn primary" href="/signin">Dial in</a><span class="dim">Sign in to join a game or start your own.</span></div>{{end}}
 {{end}}

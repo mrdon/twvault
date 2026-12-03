@@ -198,7 +198,16 @@ func TestPlayTurn(t *testing.T) {
 	if strings.Contains(shown, "What Alias") {
 		t.Error("the second turn asked for a new trader")
 	}
+	// The player's info screen shows their turns left, which the call's
+	// last words repeat (ending.go).
+	if _, err := turn2.Write([]byte("i")); err != nil {
+		t.Fatal(err)
+	}
+	playToCommand(t, scr2, turn2)
 	endTurn(t, scr2, turn2)
+	if e := turn2.Ending(); !e.HasTurns || e.TurnsLeft <= 0 || e.Destroyed {
+		t.Errorf("ending = %+v, want the turns left", e)
+	}
 	if turn2.SavedKey() != SnapshotKey(id, 2) {
 		t.Errorf("second save as %q", turn2.SavedKey())
 	}

@@ -54,11 +54,12 @@ func News(ctx context.Context, db *pgxpool.Pool, universeID string, limit int) (
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Item, error) {
+	items, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (Item, error) {
 		var it Item
 		err := r.Scan(&it.Day, &it.Kind, &it.Who, &it.Text, &it.SeenAt)
 		return it, err
 	})
+	return mend(items), err
 }
 
 // SaveStandings stores the rankings listed after userID's turn.
@@ -98,8 +99,17 @@ func Latest(ctx context.Context, db *pgxpool.Pool, universeID, viewerID string) 
 	if cur == nil || err != nil {
 		return nil, err
 	}
+	// The baseline is the rankings as they were before the viewer's last
+	// turn, so what happened to them in it (a fall, say) shows too. With
+	// nothing listed before it, the rankings just after it.
 	base, _, err := standings(ctx, db, `SELECT traders, taken_at FROM game_standings
-		WHERE universe_id = $1 AND user_id::text = $2 ORDER BY taken_at DESC LIMIT 1`, universeID, viewerID)
+		WHERE universe_id = $1 AND taken_at < (SELECT max(taken_at) FROM game_standings
+			WHERE universe_id = $1 AND user_id::text = $2)
+		ORDER BY taken_at DESC LIMIT 1`, universeID, viewerID)
+	if err == nil && base == nil {
+		base, _, err = standings(ctx, db, `SELECT traders, taken_at FROM game_standings
+			WHERE universe_id = $1 AND user_id::text = $2 ORDER BY taken_at DESC LIMIT 1`, universeID, viewerID)
+	}
 	if err != nil {
 		return nil, err
 	}

@@ -30,6 +30,24 @@ type LocalScreener interface {
 	LocalScreen() bool
 }
 
+// Ending is how a session's game ended for the player, as far as the
+// game's event stream showed it.
+type Ending struct {
+	// TurnsLeft is the player's turns left when they were last shown
+	// them; HasTurns says whether they were.
+	TurnsLeft int
+	HasTurns  bool
+	// Destroyed: the player's ship was destroyed and they didn't get
+	// away in a pod, so the game threw them out.
+	Destroyed bool
+}
+
+// Ender is a Session that can say how its game ended, once Read has
+// reached io.EOF.
+type Ender interface {
+	Ending() Ending
+}
+
 var (
 	ErrBusy      = errors.New("play: someone else is taking their turn")
 	ErrNotMember = errors.New("play: not a member of this universe")
