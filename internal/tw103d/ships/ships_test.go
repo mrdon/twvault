@@ -11,12 +11,7 @@ import (
 
 func stockStats(t *testing.T) []byte {
 	t.Helper()
-	// SHIPSTAT.DAT as 1.03d writes it after BIGBANG and EXTERN.
-	b, err := os.ReadFile(filepath.Join("testdata", "shipstat-bigbang.dat"))
-	if err != nil {
-		t.Fatal(err)
-	}
-	return b
+	return append([]byte(nil), stockDat...)
 }
 
 // The Merchant Cruiser's record decodes to what the game's ship catalog
@@ -39,6 +34,42 @@ func TestDecodeStats(t *testing.T) {
 	}
 	if all[2].MaxHolds != 25 || all[6].MaxHolds != 250 {
 		t.Errorf("Scout Marauder holds %d, Colonial Transport %d", all[2].MaxHolds, all[6].MaxHolds)
+	}
+}
+
+// SetClass changes only the editable stats, and Check holds them to
+// what SHIPSTAT.DAT can store.
+func TestClassStats(t *testing.T) {
+	all := Stock()
+	mc := all[1]
+	c := mc.Class()
+	if c.Price() != mc.Price() || c.MaxAttack != 1000 || !c.PlanetScan || c.TransWarp {
+		t.Errorf("Merchant Cruiser class = %+v", c)
+	}
+	c.MaxHolds, c.TransWarp, c.ComputerCost = 100, true, 32767
+	mc.SetClass(c)
+	if mc.MaxHolds != 100 || !mc.TransWarp || mc.ComputerCost != 32767 || mc.TurnsPerWarp != all[1].TurnsPerWarp {
+		t.Errorf("after SetClass: %+v", mc)
+	}
+	if mc.Class() != c {
+		t.Error("Class doesn't read back what SetClass set")
+	}
+	for i, s := range StockClasses() {
+		if err := s.Check(); err != nil {
+			t.Errorf("stock class %d: %v", i, err)
+		}
+	}
+	for _, bad := range []func(*ClassStats){
+		func(c *ClassStats) { c.MaxFighters = 40000 },
+		func(c *ClassStats) { c.HullCost = -1 },
+		func(c *ClassStats) { c.OffenseOdds = 0 },
+		func(c *ClassStats) { c.InitHolds = c.MaxHolds + 1 },
+	} {
+		c := all[1].Class()
+		bad(&c)
+		if c.Check() == nil {
+			t.Errorf("%+v accepted", c)
+		}
 	}
 }
 
