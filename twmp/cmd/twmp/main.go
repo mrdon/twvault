@@ -97,6 +97,9 @@ func serve(args []string) error {
 	if err := games.Start(ctx); err != nil {
 		return err
 	}
+	// Untouched games are deleted after TWMP_GAME_RETENTION_DAYS, so
+	// thousands of abandoned games don't pile up on disk.
+	games.StartExpiry(ctx, cfg.GameRetention, time.Hour)
 	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games)
 	if err != nil {
 		return err

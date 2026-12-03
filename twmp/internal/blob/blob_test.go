@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io"
+	"os"
 	"path/filepath"
 	"slices"
 	"strings"
@@ -49,5 +50,32 @@ func TestBadKeys(t *testing.T) {
 		if err := s.Put(context.Background(), k, strings.NewReader("x")); err == nil {
 			t.Errorf("key %q accepted", k)
 		}
+	}
+}
+
+func TestFSDelete(t *testing.T) {
+	ctx := context.Background()
+	dir := filepath.Join(t.TempDir(), "blobs")
+	s := FS{Dir: dir}
+	if err := s.Put(ctx, "universes/a/initial.zip", strings.NewReader("one")); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.Delete(ctx, "universes/a/initial.zip"); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.Get(ctx, "universes/a/initial.zip"); !errors.Is(err, ErrNotFound) {
+		t.Errorf("still there: %v", err)
+	}
+	if err := s.Delete(ctx, "universes/a/initial.zip"); err != nil {
+		t.Errorf("deleting twice: %v", err)
+	}
+	if _, err := os.Stat(filepath.Join(dir, "universes")); !errors.Is(err, os.ErrNotExist) {
+		t.Errorf("empty directories left behind: %v", err)
+	}
+	if _, err := os.Stat(dir); err != nil {
+		t.Errorf("store root removed: %v", err)
+	}
+	if err := s.Delete(ctx, "../escape"); err == nil {
+		t.Error("bad key accepted")
 	}
 }

@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 )
@@ -43,6 +44,9 @@ func (s *Service) Create(ctx context.Context, ownerID string, spec Spec) (string
 	}
 	if spec.Mods == nil {
 		spec.Mods = []string{}
+	}
+	if spec.Settings == nil {
+		spec.Settings = settings.Values{}
 	}
 	id, err := insert(ctx, s.Pool, ownerID, spec)
 	if err != nil {

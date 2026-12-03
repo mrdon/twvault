@@ -29,6 +29,9 @@ type Config struct {
 	GitHub     OAuthClient
 	MagicTTL   time.Duration
 	SessionTTL time.Duration
+	// GameRetention: a game nobody has touched for this long is deleted,
+	// files and all. 0 keeps games forever.
+	GameRetention time.Duration
 }
 
 // SMTP configures outgoing mail. An empty Host means "log instead of
@@ -65,6 +68,11 @@ func Load(lookup func(string) string) (*Config, error) {
 		MagicTTL:    15 * time.Minute,
 		SessionTTL:  30 * 24 * time.Hour,
 	}
+	ret, err := loadRetention(lookup("TWMP_GAME_RETENTION_DAYS"))
+	if err != nil {
+		errs = append(errs, err)
+	}
+	c.GameRetention = ret
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is not set (on Dokku: dokku postgres:link twmp-db twmp)"))
 	}
@@ -95,6 +103,22 @@ func Load(lookup func(string) string) (*Config, error) {
 		return nil, err
 	}
 	return c, nil
+}
+
+// DefaultRetentionDays is how long an untouched game is kept when
+// TWMP_GAME_RETENTION_DAYS is not set.
+const DefaultRetentionDays = 90
+
+func loadRetention(v string) (time.Duration, error) {
+	days := DefaultRetentionDays
+	if v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil || n < 0 {
+			return 0, fmt.Errorf("TWMP_GAME_RETENTION_DAYS %q must be a whole number of days (0 keeps games forever)", v)
+		}
+		days = n
+	}
+	return time.Duration(days) * 24 * time.Hour, nil
 }
 
 func parseBase(base string) (*url.URL, error) {

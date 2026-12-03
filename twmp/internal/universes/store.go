@@ -160,8 +160,10 @@ func PublicList(ctx context.Context, db users.DB, viewerID string, limit int) ([
 
 // Join adds the user as a player. Joining twice is harmless.
 func Join(ctx context.Context, db users.DB, universeID, userID string) error {
-	_, err := db.Exec(ctx, `INSERT INTO universe_members (universe_id, user_id, role)
-		VALUES ($1, $2, 'player') ON CONFLICT DO NOTHING`, universeID, userID)
+	_, err := db.Exec(ctx, `WITH j AS (INSERT INTO universe_members (universe_id, user_id, role)
+			VALUES ($1, $2, 'player') ON CONFLICT DO NOTHING RETURNING universe_id)
+		UPDATE universes SET last_active_at = now() WHERE id IN (SELECT universe_id FROM j)`,
+		universeID, userID)
 	return err
 }
 
@@ -220,7 +222,7 @@ func setStatus(ctx context.Context, db users.DB, id, status, detail string) erro
 
 func setReady(ctx context.Context, db users.DB, id, blobKey string) error {
 	_, err := db.Exec(ctx, `UPDATE universes SET status = 'ready', status_detail = '',
-		initial_blob = $2, banged_at = now() WHERE id = $1`, id, blobKey)
+		initial_blob = $2, banged_at = now(), last_active_at = now() WHERE id = $1`, id, blobKey)
 	return err
 }
 

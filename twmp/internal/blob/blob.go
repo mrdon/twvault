@@ -1,7 +1,7 @@
 // Package blob stores twmp's durable game files: write-once blobs keyed
 // by universe (and later session), e.g. "universes/<id>/initial.zip".
 // A blob is never changed after it is written; a new state is a new
-// key. The filesystem store comes first; an object store (DigitalOcean
+// key. Blobs are only removed when the game they belong to is deleted. The filesystem store comes first; an object store (DigitalOcean
 // Spaces) can implement the same interface later.
 package blob
 
@@ -26,6 +26,9 @@ type Store interface {
 	Get(ctx context.Context, key string) (io.ReadCloser, error)
 	// List returns the keys starting with prefix, sorted.
 	List(ctx context.Context, prefix string) ([]string, error)
+	// Delete removes a blob. Deleting one that isn't there is not an
+	// error, so an interrupted cleanup can simply run again.
+	Delete(ctx context.Context, key string) error
 }
 
 var (
@@ -121,4 +124,21 @@ func (s FS) List(_ context.Context, prefix string) ([]string, error) {
 	})
 	sort.Strings(out)
 	return out, err
+}
+
+func (s FS) Delete(_ context.Context, key string) error {
+	p, err := s.path(key)
+	if err != nil {
+		return err
+	}
+	if err := os.Remove(p); err != nil && !errors.Is(err, fs.ErrNotExist) {
+		return err
+	}
+	// Drop directories the blob leaves empty, up to the store's root.
+	for dir := filepath.Dir(p); dir != filepath.Clean(s.Dir); dir = filepath.Dir(dir) {
+		if os.Remove(dir) != nil {
+			break
+		}
+	}
+	return nil
 }

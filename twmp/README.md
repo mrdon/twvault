@@ -37,6 +37,7 @@ Everything is an environment variable. On Dokku, set them with
 | `TWMP_ADMIN_EMAILS` | no | Comma-separated addresses made admin when they sign in |
 | `TWMP_GOOGLE_CLIENT_ID`, `TWMP_GOOGLE_CLIENT_SECRET` | no | Shows "Continue with Google" |
 | `TWMP_GITHUB_CLIENT_ID`, `TWMP_GITHUB_CLIENT_SECRET` | no | Shows "Continue with GitHub" |
+| `TWMP_GAME_RETENTION_DAYS` | no | Delete games nobody has touched (created, banged, joined) for this many days; default 90, `0` keeps them forever. Checked hourly |
 | `TWMP_DEV` | never in prod | Dev shortcuts; refused unless the base URL is localhost |
 | `TWMP_DATA`, `PORT`, `TW_LOG` | set by the Dockerfile | Data directory, listen port, log destination |
 
