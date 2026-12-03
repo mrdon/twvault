@@ -1,7 +1,7 @@
 {{define "head"}}{{if or (eq .Data.U.Status "new") (eq .Data.U.Status "banging")}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
-<div class="pagehead"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, run by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div></div>
+<div class="pagehead"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div></div>
 
 {{if eq $u.Status "ready"}}
 	{{if not $u.Role}}
@@ -31,7 +31,7 @@
 		<thead><tr><th>Trader</th><th>Last played</th></tr></thead>
 		<tbody>
 		{{range .Data.Players}}
-		<tr><td>{{.Handle}}{{if eq .Role "owner"}} <span class="dim">(sysop)</span>{{end}}</td>
+		<tr><td>{{.Handle}}{{if eq .Role "owner"}} <span class="dim">(creator)</span>{{end}}</td>
 			<td>{{if .LastPlayedAt}}{{when .LastPlayedAt}}{{else}}<span class="dim">Not yet</span>{{end}}</td></tr>
 		{{end}}
 		</tbody>
