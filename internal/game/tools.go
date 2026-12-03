@@ -1,7 +1,6 @@
 package game
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -87,30 +86,24 @@ func (s *Session) RunTool(t Tool, started func(*dos.Machine)) (int, error) {
 		}
 		return code, err
 	}
-	m := dos.New(s.GameDir, dos.Console{Out: s.Out, In: s.In})
+	m := s.newMachine()
 	m.AttachLocalScreen(s.Out)
-	if s.Version.CPU386 {
-		m.Enable386()
-	}
-	m.TraceInts = s.TraceInts
-	env := []string{"COMSPEC=C:\\COMMAND.COM", `PATH=C:\`, "PROMPT=$P$G"}
-	if err := m.Load(`C:\`+t.Exe, t.Tail, env); err != nil {
+	if err := m.Load(`C:\`+t.Exe, t.Tail, dosEnv(`C:\`)); err != nil {
 		return -1, fmt.Errorf("load %s: %w", t.Exe, err)
 	}
 	if started != nil {
 		started(m)
 	}
 	log.Info("starting sysop tool", "tool", t.Key, "exe", t.Exe, "tail", t.Tail)
-	err := m.Run()
-	var exit *dos.ErrExit
-	if !errors.As(err, &exit) {
+	code, err := runToExit(m)
+	if err != nil {
 		return -1, err
 	}
-	log.Info("sysop tool exited", "tool", t.Key, "code", exit.Code)
-	if exit.Code == 0 {
+	log.Info("sysop tool exited", "tool", t.Key, "code", code)
+	if code == 0 {
 		s.toolDone(t)
 	}
-	return int(exit.Code), nil
+	return int(code), nil
 }
 
 // toolDone keeps the daily-maintenance record in step with a tool that

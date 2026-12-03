@@ -244,14 +244,7 @@ func (s *Session) exec(exe, tail, path string, serial bool) error {
 // execHook is exec with a hook that may configure the machine before it
 // runs, and extra environment variables (NAME=value).
 func (s *Session) execHook(exe, tail, path string, serial bool, hook func(*dos.Machine), extraEnv ...string) error {
-	m := dos.New(s.GameDir, dos.Console{Out: s.Out, In: s.In})
-	m.SetClock(s.now()) // the game's calendar (see NextDay)
-	// Single-node doors ran on DOS without SHARE.EXE, where sharing modes
-	// and record locks are ignored; multinode games relied on SHARE.
-	m.Share = s.Version.Multinode
-	if s.Version.CPU386 {
-		m.Enable386()
-	}
+	m := s.newMachine()
 	if serial {
 		if s.Version.IO == IOFossil {
 			m.AttachFossil()
@@ -264,23 +257,50 @@ func (s *Session) execHook(exe, tail, path string, serial bool, hook func(*dos.M
 			m.EnableScreenScrape()
 		}
 	}
-	m.TraceInts = s.TraceInts
 	if hook != nil {
 		hook(m)
 	}
-	env := append([]string{"COMSPEC=C:\\COMMAND.COM", "PATH=" + path, "PROMPT=$P$G"}, extraEnv...)
-	if err := m.Load(`C:\`+exe, tail, env); err != nil {
+	if err := m.Load(`C:\`+exe, tail, dosEnv(path, extraEnv...)); err != nil {
 		return fmt.Errorf("load %s: %w", exe, err)
 	}
 	log.Info("starting program", "exe", exe, "tail", tail, "node", s.Caller.Node)
+	code, err := runToExit(m)
+	if err != nil {
+		return err
+	}
+	log.Info("program exited", "exe", exe, "code", code)
+	if code != 0 {
+		return &ExitError{Exe: exe, Code: code}
+	}
+	return nil
+}
+
+// newMachine is a DOS machine on the game directory set up as every
+// program run on this game sees it, the game and sysop tools alike.
+func (s *Session) newMachine() *dos.Machine {
+	m := dos.New(s.GameDir, dos.Console{Out: s.Out, In: s.In})
+	m.SetClock(s.now()) // the game's calendar (see NextDay)
+	// Single-node doors ran on DOS without SHARE.EXE, where sharing modes
+	// and record locks are ignored; multinode games relied on SHARE.
+	m.Share = s.Version.Multinode
+	if s.Version.CPU386 {
+		m.Enable386()
+	}
+	m.TraceInts = s.TraceInts
+	return m
+}
+
+// dosEnv is the environment a program starts with.
+func dosEnv(path string, extra ...string) []string {
+	return append([]string{"COMSPEC=C:\\COMMAND.COM", "PATH=" + path, "PROMPT=$P$G"}, extra...)
+}
+
+// runToExit runs m until the program exits and returns its exit code.
+func runToExit(m *dos.Machine) (byte, error) {
 	err := m.Run()
 	var exit *dos.ErrExit
 	if errors.As(err, &exit) {
-		log.Info("program exited", "exe", exe, "code", exit.Code)
-		if exit.Code != 0 {
-			return &ExitError{Exe: exe, Code: exit.Code}
-		}
-		return nil
+		return exit.Code, nil
 	}
-	return err
+	return 0, err
 }
