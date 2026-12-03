@@ -27,6 +27,8 @@ type Mod struct {
 	Year   int
 	// Desc says in a line what it does to the game.
 	Desc string
+	// URL is where the original distribution can be downloaded.
+	URL string
 	// Archives are the mod's distribution files: each is unpacked into a
 	// scratch directory, and the files matching Files are copied from
 	// there into the game directory.
