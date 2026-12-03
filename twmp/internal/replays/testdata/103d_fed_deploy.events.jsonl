@@ -1,0 +1,6 @@
+{"seq":6,"type":"turn","v":1}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","planets":[{"class":"M","name":"Terra"}],"port":{"class":0,"name":"Sol"},"sector":1,"seq":6,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[2,3,4,5,6,7]}
+{"seq":7,"type":"turn","v":1}
+{"action":"deploy_fighters","answer":"number","cancel":"0\r","max":30,"sector":1,"seq":7,"source":"text","text":"How many fighters do you want defending this sector?","type":"confirm","v":1}
+{"seq":8,"type":"turn","v":1}
+{"kind":"fed_attacked","sector":1,"seq":8,"source":"text","text":"...as your fighters deploy within Federation space, they are immediately","type":"notice","v":1}

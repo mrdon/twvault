@@ -1,0 +1,215 @@
+{"seq":28,"type":"turn","v":1}
+{"cluster":"uncharted space","port":{"class":2,"name":"Burtson","trade":"BSB"},"sector":67,"seq":28,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[174,69,556,143,674,941]}
+{"seq":29,"type":"turn","v":1}
+{"seq":30,"type":"turn","v":1}
+{"class":2,"name":"Burtson","products":[{"amount":2670,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":1760,"on_board":0,"percent":100,"product":"organics","status":"selling"},{"amount":2270,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":67,"seq":30,"source":"text","type":"port","v":1}
+{"available":1760,"default":8,"on_board":0,"port":"Burtson","product":"organics","sector":67,"seq":30,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":300,"holds_empty":20,"seq":30,"source":"text","turns":55,"type":"status","v":1}
+{"seq":31,"type":"turn","v":1}
+{"port":"Burtson","price":264,"product":"organics","quantity":8,"sector":67,"seq":31,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":32,"type":"turn","v":1}
+{"counter":150,"port":"Burtson","price":264,"product":"organics","quantity":8,"sector":67,"seq":32,"side":"buy","source":"text","step":"offer","text":"Get real ion-brain, make me a real offer.","type":"trade","v":1}
+{"seq":33,"type":"turn","v":1}
+{"counter":240,"port":"Burtson","price":259,"product":"organics","quantity":8,"sector":67,"seq":33,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":34,"type":"turn","v":1}
+{"counter":245,"port":"Burtson","price":257,"product":"organics","quantity":8,"sector":67,"seq":34,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":35,"type":"turn","v":1}
+{"counter":250,"experience":2,"port":"Burtson","price":250,"product":"organics","quantity":8,"sector":67,"seq":35,"side":"buy","source":"text","step":"done","text":"SOLD!  Come back anytime!","type":"trade","v":1}
+{"credits":50,"holds_empty":12,"seq":35,"source":"text","type":"status","v":1}
+{"seq":36,"type":"turn","v":1}
+{"seq":37,"type":"turn","v":1}
+{"seq":38,"type":"turn","v":1}
+{"cluster":"The Maxentian Empire","port":{"class":8,"name":"Jimgrim","trade":"BBB"},"sector":174,"seq":38,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[67,397,111,502,387]}
+{"seq":39,"type":"turn","v":1}
+{"seq":40,"type":"turn","v":1}
+{"class":8,"name":"Jimgrim","products":[{"amount":2080,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":920,"on_board":8,"percent":100,"product":"organics","status":"buying"},{"amount":1410,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":174,"seq":40,"source":"text","type":"port","v":1}
+{"available":920,"default":8,"on_board":8,"port":"Jimgrim","product":"organics","sector":174,"seq":40,"side":"sell","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":50,"holds_empty":12,"seq":40,"source":"text","turns":53,"type":"status","v":1}
+{"seq":41,"type":"turn","v":1}
+{"available":920,"default":8,"on_board":8,"port":"Jimgrim","product":"organics","sector":174,"seq":41,"side":"sell","source":"text","step":"quantity","text":"You don't have that many in your holds.","type":"trade","v":1}
+{"credits":50,"holds_empty":12,"seq":41,"source":"text","type":"status","v":1}
+{"seq":42,"type":"turn","v":1}
+{"port":"Jimgrim","price":603,"product":"organics","quantity":8,"sector":174,"seq":42,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":43,"type":"turn","v":1}
+{"counter":600,"port":"Jimgrim","price":600,"product":"organics","quantity":8,"sector":174,"seq":43,"side":"sell","source":"text","step":"done","text":"Oh well, maybe I can sell these to some other fool, we'll take them.","type":"trade","v":1}
+{"credits":650,"holds_empty":20,"seq":43,"source":"text","type":"status","v":1}
+{"seq":44,"type":"turn","v":1}
+{"seq":45,"type":"turn","v":1}
+{"seq":46,"type":"turn","v":1}
+{"cluster":"uncharted space","port":{"class":2,"name":"Burtson","trade":"BSB"},"sector":67,"seq":46,"source":"text","type":"sector","v":1,"warps":[174,69,556,143,674,941]}
+{"seq":47,"type":"turn","v":1}
+{"seq":48,"type":"turn","v":1}
+{"class":2,"name":"Burtson","products":[{"amount":2670,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":1752,"on_board":0,"percent":99,"product":"organics","status":"selling"},{"amount":2270,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":67,"seq":48,"source":"text","type":"port","v":1}
+{"available":1752,"default":19,"on_board":0,"port":"Burtson","product":"organics","sector":67,"seq":48,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":650,"holds_empty":20,"seq":48,"source":"text","turns":51,"type":"status","v":1}
+{"seq":49,"type":"turn","v":1}
+{"port":"Burtson","price":629,"product":"organics","quantity":19,"sector":67,"seq":49,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":50,"type":"turn","v":1}
+{"counter":300,"port":"Burtson","price":629,"product":"organics","quantity":19,"sector":67,"seq":50,"side":"buy","source":"text","step":"offer","text":"My patience grows short with you.","type":"trade","v":1}
+{"seq":51,"type":"turn","v":1}
+{"counter":400,"port":"Burtson","price":629,"product":"organics","quantity":19,"sector":67,"seq":51,"side":"buy","source":"text","step":"offer","text":"So, you think I'm as stupid as you look? Make a real offer.","type":"trade","v":1}
+{"seq":52,"type":"turn","v":1}
+{"counter":450,"port":"Burtson","price":629,"product":"organics","quantity":19,"sector":67,"seq":52,"side":"buy","source":"text","step":"failed","text":"How have you survived this long?  Get lost, I'm not interested.","type":"trade","v":1}
+{"credits":650,"holds_empty":20,"seq":52,"source":"text","type":"status","v":1}
+{"seq":53,"type":"turn","v":1}
+{"from":67,"path":[67,69,675,572,262,221,845,193,480],"seq":53,"source":"text","to":480,"type":"course","v":1}
+{"seq":54,"type":"turn","v":1}
+{"seq":55,"type":"turn","v":1}
+{"seq":56,"type":"turn","v":1}
+{"class":2,"name":"Burtson","products":[{"amount":2670,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":1732,"on_board":0,"percent":98,"product":"organics","status":"selling"},{"amount":2270,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":67,"seq":56,"source":"text","type":"port","v":1}
+{"available":1732,"default":18,"on_board":0,"port":"Burtson","product":"organics","sector":67,"seq":56,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":650,"holds_empty":20,"seq":56,"source":"text","turns":50,"type":"status","v":1}
+{"seq":57,"type":"turn","v":1}
+{"port":"Burtson","price":631,"product":"organics","quantity":18,"sector":67,"seq":57,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":58,"type":"turn","v":1}
+{"counter":560,"port":"Burtson","price":625,"product":"organics","quantity":18,"sector":67,"seq":58,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":59,"type":"turn","v":1}
+{"counter":570,"port":"Burtson","price":624,"product":"organics","quantity":18,"sector":67,"seq":59,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":60,"type":"turn","v":1}
+{"counter":575,"experience":2,"port":"Burtson","price":575,"product":"organics","quantity":18,"sector":67,"seq":60,"side":"buy","source":"text","step":"done","text":"(Sigh) Very well, pay up and take them away.","type":"trade","v":1}
+{"credits":75,"holds_empty":2,"seq":60,"source":"text","type":"status","v":1}
+{"seq":61,"type":"turn","v":1}
+{"from":67,"path":[67,143,9,639,582,917,921,580],"seq":61,"source":"text","to":580,"type":"course","v":1}
+{"seq":62,"type":"turn","v":1}
+{"seq":63,"type":"turn","v":1}
+{"seq":64,"type":"turn","v":1}
+{"cluster":"The Maxentian Empire","port":{"class":8,"name":"Jimgrim","trade":"BBB"},"sector":174,"seq":64,"source":"text","type":"sector","v":1,"warps":[67,397,111,502,387]}
+{"seq":65,"type":"turn","v":1}
+{"seq":66,"type":"turn","v":1}
+{"class":8,"name":"Jimgrim","products":[{"amount":2080,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":912,"on_board":18,"percent":99,"product":"organics","status":"buying"},{"amount":1410,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":174,"seq":66,"source":"text","type":"port","v":1}
+{"available":912,"default":18,"on_board":18,"port":"Jimgrim","product":"organics","sector":174,"seq":66,"side":"sell","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":75,"holds_empty":2,"seq":66,"source":"text","turns":48,"type":"status","v":1}
+{"seq":67,"type":"turn","v":1}
+{"port":"Jimgrim","price":1355,"product":"organics","quantity":18,"sector":174,"seq":67,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":68,"type":"turn","v":1}
+{"counter":2000,"port":"Jimgrim","price":1355,"product":"organics","quantity":18,"sector":174,"seq":68,"side":"sell","source":"text","step":"failed","text":"I think you'd better leave if you value your life!","type":"trade","v":1}
+{"credits":75,"holds_empty":2,"seq":68,"source":"text","type":"status","v":1}
+{"seq":69,"type":"turn","v":1}
+{"seq":70,"type":"turn","v":1}
+{"seq":71,"type":"turn","v":1}
+{"seq":72,"type":"turn","v":1}
+{"class":8,"name":"Jimgrim","products":[{"amount":2080,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":894,"on_board":18,"percent":97,"product":"organics","status":"buying"},{"amount":1410,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":174,"seq":72,"source":"text","type":"port","v":1}
+{"available":894,"default":18,"on_board":18,"port":"Jimgrim","product":"organics","sector":174,"seq":72,"side":"sell","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":75,"holds_empty":2,"seq":72,"source":"text","turns":47,"type":"status","v":1}
+{"seq":73,"type":"turn","v":1}
+{"port":"Jimgrim","price":1329,"product":"organics","quantity":18,"sector":174,"seq":73,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":74,"type":"turn","v":1}
+{"counter":1450,"port":"Jimgrim","price":1340,"product":"organics","quantity":18,"sector":174,"seq":74,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":75,"type":"turn","v":1}
+{"counter":1440,"port":"Jimgrim","price":1346,"product":"organics","quantity":18,"sector":174,"seq":75,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":76,"type":"turn","v":1}
+{"counter":1435,"port":"Jimgrim","price":1348,"product":"organics","quantity":18,"sector":174,"seq":76,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":77,"type":"turn","v":1}
+{"counter":1430,"port":"Jimgrim","price":1348,"product":"organics","quantity":18,"sector":174,"seq":77,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":78,"type":"turn","v":1}
+{"counter":1430,"final":true,"port":"Jimgrim","price":1348,"product":"organics","quantity":18,"sector":174,"seq":78,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":79,"type":"turn","v":1}
+{"counter":1420,"experience":2,"port":"Jimgrim","price":1420,"product":"organics","quantity":18,"sector":174,"seq":79,"side":"sell","source":"text","step":"done","text":"You drive a hard bargain, but we'll take them.","type":"trade","v":1}
+{"credits":1495,"holds_empty":20,"seq":79,"source":"text","type":"status","v":1}
+{"seq":80,"type":"turn","v":1}
+{"seq":81,"type":"turn","v":1}
+{"cluster":"uncharted space","port":{"class":2,"name":"Burtson","trade":"BSB"},"sector":67,"seq":81,"source":"text","type":"sector","v":1,"warps":[174,69,556,143,674,941]}
+{"seq":82,"type":"turn","v":1}
+{"seq":83,"type":"turn","v":1}
+{"class":2,"name":"Burtson","products":[{"amount":2670,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":1713,"on_board":0,"percent":97,"product":"organics","status":"selling"},{"amount":2270,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":67,"seq":83,"source":"text","type":"port","v":1}
+{"available":1713,"default":20,"on_board":0,"port":"Burtson","product":"organics","sector":67,"seq":83,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":1495,"holds_empty":20,"seq":83,"source":"text","turns":45,"type":"status","v":1}
+{"seq":84,"type":"turn","v":1}
+{"available":1713,"default":20,"on_board":0,"port":"Burtson","product":"organics","sector":67,"seq":84,"side":"buy","source":"text","step":"quantity","text":"You don't have enough cargo holds.","type":"trade","v":1}
+{"credits":1495,"holds_empty":20,"seq":84,"source":"text","type":"status","v":1}
+{"seq":85,"type":"turn","v":1}
+{"port":"Burtson","price":690,"product":"organics","quantity":20,"sector":67,"seq":85,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":86,"type":"turn","v":1}
+{"counter":0,"port":"Burtson","price":690,"product":"organics","quantity":20,"sector":67,"seq":86,"side":"buy","source":"text","step":"failed","text":"Nothing in this universe is free, my friend.","type":"trade","v":1}
+{"credits":1495,"holds_empty":20,"seq":86,"source":"text","type":"status","v":1}
+{"seq":87,"type":"turn","v":1}
+{"seq":88,"type":"turn","v":1}
+{"class":2,"name":"Burtson","products":[{"amount":2670,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":1693,"on_board":0,"percent":96,"product":"organics","status":"selling"},{"amount":2270,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":67,"seq":88,"source":"text","type":"port","v":1}
+{"available":1693,"default":20,"on_board":0,"port":"Burtson","product":"organics","sector":67,"seq":88,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":1495,"holds_empty":20,"seq":88,"source":"text","turns":44,"type":"status","v":1}
+{"seq":89,"type":"turn","v":1}
+{"port":"Burtson","price":670,"product":"organics","quantity":20,"sector":67,"seq":89,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":90,"type":"turn","v":1}
+{"counter":1600,"port":"Burtson","price":670,"product":"organics","quantity":20,"sector":67,"seq":90,"side":"buy","source":"text","step":"offer","text":"I have much better things to do than waste my time.  Try again.\nYou only have 1,495 credits!","type":"trade","v":1}
+{"seq":91,"type":"turn","v":1}
+{"counter":700,"port":"Burtson","price":700,"product":"organics","quantity":20,"sector":67,"seq":91,"side":"buy","source":"text","step":"done","text":"I have much better things to do than waste my time.  Try again.\nI could have twice that much in the Androcan Empire, but they're yours.","type":"trade","v":1}
+{"credits":795,"holds_empty":0,"seq":91,"source":"text","type":"status","v":1}
+{"seq":92,"type":"turn","v":1}
+{"seq":93,"type":"turn","v":1}
+{"cluster":"The Maxentian Empire","port":{"class":8,"name":"Jimgrim","trade":"BBB"},"sector":174,"seq":93,"source":"text","type":"sector","v":1,"warps":[67,397,111,502,387]}
+{"seq":94,"type":"turn","v":1}
+{"seq":95,"type":"turn","v":1}
+{"class":8,"name":"Jimgrim","products":[{"amount":2080,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":876,"on_board":20,"percent":95,"product":"organics","status":"buying"},{"amount":1410,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":174,"seq":95,"source":"text","type":"port","v":1}
+{"available":876,"default":20,"on_board":20,"port":"Jimgrim","product":"organics","sector":174,"seq":95,"side":"sell","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":795,"holds_empty":0,"seq":95,"source":"text","turns":42,"type":"status","v":1}
+{"seq":96,"type":"turn","v":1}
+{"port":"Jimgrim","price":1470,"product":"organics","quantity":20,"sector":174,"seq":96,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":97,"type":"turn","v":1}
+{"counter":1620,"port":"Jimgrim","price":1488,"product":"organics","quantity":20,"sector":174,"seq":97,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":98,"type":"turn","v":1}
+{"counter":1620,"port":"Jimgrim","price":1501,"product":"organics","quantity":20,"sector":174,"seq":98,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":99,"type":"turn","v":1}
+{"counter":1620,"port":"Jimgrim","price":1510,"product":"organics","quantity":20,"sector":174,"seq":99,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":100,"type":"turn","v":1}
+{"counter":1620,"final":true,"port":"Jimgrim","price":1516,"product":"organics","quantity":20,"sector":174,"seq":100,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":101,"type":"turn","v":1}
+{"counter":1620,"port":"Jimgrim","price":1516,"product":"organics","quantity":20,"sector":174,"seq":101,"side":"sell","source":"text","step":"failed","text":"We're not interested.","type":"trade","v":1}
+{"credits":795,"holds_empty":0,"seq":101,"source":"text","type":"status","v":1}
+{"seq":102,"type":"turn","v":1}
+{"seq":103,"type":"turn","v":1}
+{"class":8,"name":"Jimgrim","products":[{"amount":2080,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":876,"on_board":20,"percent":95,"product":"organics","status":"buying"},{"amount":1410,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":174,"seq":103,"source":"text","type":"port","v":1}
+{"available":876,"default":20,"on_board":20,"port":"Jimgrim","product":"organics","sector":174,"seq":103,"side":"sell","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":795,"holds_empty":0,"seq":103,"source":"text","turns":41,"type":"status","v":1}
+{"seq":104,"type":"turn","v":1}
+{"port":"Jimgrim","price":1448,"product":"organics","quantity":20,"sector":174,"seq":104,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":105,"type":"turn","v":1}
+{"port":"Jimgrim","price":1448,"product":"organics","quantity":20,"sector":174,"seq":105,"side":"sell","source":"text","step":"done","text":"You insult my intelligence, but we'll buy them anyway.","type":"trade","v":1}
+{"credits":2243,"holds_empty":20,"seq":105,"source":"text","type":"status","v":1}
+{"seq":106,"type":"turn","v":1}
+{"seq":107,"type":"turn","v":1}
+{"class":8,"name":"Jimgrim","products":[{"amount":2080,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":856,"on_board":0,"percent":93,"product":"organics","status":"buying"},{"amount":1410,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":174,"seq":107,"source":"text","type":"port","v":1}
+{"credits":2243,"holds_empty":20,"seq":107,"source":"text","turns":40,"type":"status","v":1}
+{"seq":108,"type":"turn","v":1}
+{"seq":109,"type":"turn","v":1}
+{"cluster":"uncharted space","port":{"class":2,"name":"Burtson","trade":"BSB"},"sector":67,"seq":109,"source":"text","type":"sector","v":1,"warps":[174,69,556,143,674,941]}
+{"seq":110,"type":"turn","v":1}
+{"seq":111,"type":"turn","v":1}
+{"cluster":"uncharted space","port":{"class":6,"name":"Ihrig","trade":"BSS"},"sector":143,"seq":111,"source":"text","type":"sector","v":1,"warps":[9,67]}
+{"seq":112,"type":"turn","v":1}
+{"seq":113,"type":"turn","v":1}
+{"class":6,"name":"Ihrig","products":[{"amount":1980,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":1360,"on_board":0,"percent":100,"product":"organics","status":"selling"},{"amount":1230,"on_board":0,"percent":100,"product":"equipment","status":"selling"}],"sector":143,"seq":113,"source":"text","type":"port","v":1}
+{"available":1360,"default":20,"on_board":0,"port":"Ihrig","product":"organics","sector":143,"seq":113,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":2243,"holds_empty":20,"seq":113,"source":"text","turns":37,"type":"status","v":1}
+{"seq":114,"type":"turn","v":1}
+{"available":1230,"default":20,"on_board":0,"port":"Ihrig","product":"equipment","sector":143,"seq":114,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":2243,"holds_empty":20,"seq":114,"source":"text","type":"status","v":1}
+{"seq":115,"type":"turn","v":1}
+{"port":"Ihrig","price":1331,"product":"equipment","quantity":20,"sector":143,"seq":115,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":116,"type":"turn","v":1}
+{"counter":1200,"port":"Ihrig","price":1301,"product":"equipment","quantity":20,"sector":143,"seq":116,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":117,"type":"turn","v":1}
+{"counter":1230,"port":"Ihrig","price":1288,"product":"equipment","quantity":20,"sector":143,"seq":117,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":118,"type":"turn","v":1}
+{"counter":1250,"port":"Ihrig","price":1286,"product":"equipment","quantity":20,"sector":143,"seq":118,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":119,"type":"turn","v":1}
+{"counter":1270,"experience":1,"port":"Ihrig","price":1270,"product":"equipment","quantity":20,"sector":143,"seq":119,"side":"buy","source":"text","step":"done","text":"SOLD!  Come back anytime!","type":"trade","v":1}
+{"credits":973,"holds_empty":0,"seq":119,"source":"text","type":"status","v":1}
+{"seq":120,"type":"turn","v":1}
+{"seq":121,"type":"turn","v":1}
+{"cluster":"uncharted space","port":{"class":2,"name":"Burtson","trade":"BSB"},"sector":67,"seq":121,"source":"text","type":"sector","v":1,"warps":[174,69,556,143,674,941]}
+{"seq":122,"type":"turn","v":1}
+{"seq":123,"type":"turn","v":1}
+{"class":2,"name":"Burtson","products":[{"amount":2670,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":1673,"on_board":0,"percent":95,"product":"organics","status":"selling"},{"amount":2270,"on_board":20,"percent":100,"product":"equipment","status":"buying"}],"sector":67,"seq":123,"source":"text","type":"port","v":1}
+{"available":2270,"default":20,"on_board":20,"port":"Burtson","product":"equipment","sector":67,"seq":123,"side":"sell","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":973,"holds_empty":0,"seq":123,"source":"text","turns":35,"type":"status","v":1}
+{"seq":124,"type":"turn","v":1}
+{"port":"Burtson","price":2731,"product":"equipment","quantity":20,"sector":67,"seq":124,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":125,"type":"turn","v":1}
+{"port":"Burtson","price":2731,"product":"equipment","quantity":20,"sector":67,"seq":125,"side":"sell","source":"text","step":"done","text":"Agreed! We'll purchase them!","type":"trade","v":1}
+{"available":1673,"default":20,"on_board":0,"port":"Burtson","product":"organics","sector":67,"seq":125,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":3704,"holds_empty":20,"seq":125,"source":"text","type":"status","v":1}
+{"seq":126,"type":"turn","v":1}
+{"port":"Burtson","price":715,"product":"organics","quantity":20,"sector":67,"seq":126,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":127,"type":"turn","v":1}
+{"port":"Burtson","price":715,"product":"organics","quantity":20,"sector":67,"seq":127,"side":"buy","source":"text","step":"done","text":"You will put me out of business, I'll take your offer.","type":"trade","v":1}
+{"credits":2989,"holds_empty":0,"seq":127,"source":"text","type":"status","v":1}

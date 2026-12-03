@@ -1,0 +1,10 @@
+{"seq":7,"type":"turn","v":1}
+{"seq":8,"type":"turn","v":1}
+{"cluster":"uncharted space","fighters":{"count":200,"mode":"defensive","owner":"The Ferrengi"},"sector":463,"seq":8,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[240,564,1000,500]}
+{"fighters":200,"mode":"defensive","own":1881,"sector":463,"seq":8,"source":"text","type":"encounter","v":1,"who":"The Ferrengi"}
+{"seq":9,"type":"turn","v":1}
+{"action":"attack_fighters","answer":"number","cancel":"0\r","max":1000,"sector":463,"seq":9,"source":"text","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","v":1,"who":"The Ferrengi"}
+{"seq":10,"type":"turn","v":1}
+{"cluster":"uncharted space","sector":463,"seq":10,"source":"text","type":"sector","v":1,"warps":[240,564,1000,500]}
+{"count":38800,"kind":"bounty_received","seq":10,"source":"text","text":"You just received 38,800 Bounty Credits for that!","type":"notice","v":1}
+{"enemy_left":0,"killed":200,"lost":199,"sector":463,"sent":300,"seq":10,"source":"text","text":"You lost 199 fighter(s)\nYou destroyed 200 enemy fighters.\nYou destroyed all the fighters.","type":"combat","v":1,"who":"The Ferrengi"}

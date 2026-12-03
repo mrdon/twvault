@@ -26,6 +26,8 @@ const (
 type Screen struct {
 	w, h   int
 	cells  [][]rune
+	attrs  [][]uint8 // each cell's VGA attribute (color.go)
+	pen    pen       // the attribute SGR has set for new text
 	x, y   int
 	sx, sy int // saved cursor (ESC[s / ESC[u)
 
@@ -41,10 +43,7 @@ const (
 
 // New returns a blank w×h screen.
 func New(w, h int) *Screen {
-	s := &Screen{w: w, h: h, cells: make([][]rune, h)}
-	for y := range s.cells {
-		s.cells[y] = make([]rune, w)
-	}
+	s := &Screen{w: w, h: h, cells: make([][]rune, h), attrs: make([][]uint8, h), pen: defaultPen}
 	s.clear()
 	return s
 }
@@ -104,6 +103,7 @@ func (s *Screen) put(r rune) {
 		s.newline()
 	}
 	s.cells[s.y][s.x] = r
+	s.attrs[s.y][s.x] = s.pen.attr()
 	s.x++
 }
 
@@ -111,7 +111,8 @@ func (s *Screen) newline() {
 	s.y++
 	if s.y >= s.h {
 		copy(s.cells, s.cells[1:])
-		s.cells[s.h-1] = blankRow(s.w)
+		copy(s.attrs, s.attrs[1:])
+		s.cells[s.h-1], s.attrs[s.h-1] = blankRow(s.w), s.blankAttrs()
 		s.y = s.h - 1
 	}
 }
@@ -126,7 +127,7 @@ func blankRow(w int) []rune {
 
 func (s *Screen) clear() {
 	for y := range s.cells {
-		s.cells[y] = blankRow(s.w)
+		s.cells[y], s.attrs[y] = blankRow(s.w), s.blankAttrs()
 	}
 	s.x, s.y = 0, 0
 }
@@ -162,6 +163,8 @@ func (s *Screen) csi(f byte, ps string) {
 		s.sx, s.sy = s.x, s.y
 	case 'u':
 		s.x, s.y = s.sx, s.sy
+	case 'm':
+		s.pen.sgr(args)
 	}
 }
 
@@ -170,12 +173,12 @@ func (s *Screen) eraseDisplay(mode int) {
 	case 0:
 		s.eraseLine(0)
 		for y := s.y + 1; y < s.h; y++ {
-			s.cells[y] = blankRow(s.w)
+			s.cells[y], s.attrs[y] = blankRow(s.w), s.blankAttrs()
 		}
 	case 1:
 		s.eraseLine(1)
 		for y := 0; y < s.y; y++ {
-			s.cells[y] = blankRow(s.w)
+			s.cells[y], s.attrs[y] = blankRow(s.w), s.blankAttrs()
 		}
 	case 2:
 		s.clear() // ANSI.SYS also homes the cursor
@@ -190,8 +193,9 @@ func (s *Screen) eraseLine(mode int) {
 	case 2:
 		from = 0
 	}
+	a := s.pen.blank()
 	for x := from; x < to; x++ {
-		s.cells[s.y][x] = ' '
+		s.cells[s.y][x], s.attrs[s.y][x] = ' ', a
 	}
 }
 

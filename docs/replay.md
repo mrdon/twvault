@@ -174,6 +174,7 @@ twvault replay --quiet --events ev.jsonl game.twrec   # its event stream
 twvault replay --events ev.jsonl --to-turn 40 game.twrec  # stop after turn 40
 twvault replay --events ev.jsonl --to-turn 40 --fork game.twrec  # play on from there
 twvault replay --dir DIR game.twrec           # restore into DIR and keep it
+twvault replay --quiet --gif clip.gif --from 1m --to 1m20s game.twrec  # a GIF clip
 ```
 
 A replay restores the snapshot into a temporary directory (removed
@@ -187,6 +188,26 @@ game sees no jump. Keys typed while it replays are dropped. The game
 directory is the fork's own copy, kept and named on exit. A fork is not
 recorded yet: its recording would be "the parent recording up to count N,
 then these inputs", which needs the parent's id in the header.
+
+## Clips
+
+`--gif FILE` renders the replay, or the part of it from `--from` to
+`--to` (times into the session, e.g. `1m30s`), as an animated GIF of the
+player's screen: `internal/clip` draws the output on the screen model
+(`internal/screen`, which keeps each cell's VGA colours) in the IBM VGA
+8x16 font, 9-dot cells, and the 16-colour palette, 720x400 pixels. A clip
+from part way in opens on the screen as it was at `--from`.
+
+Times come from the game's clock, which a replay reproduces
+(`game.ReplayOptions.Output` gives each write with its time since the
+recording's start), so a clip is paced as the session was played, at
+the clock's 55 ms resolution. To keep clips small enough to share:
+each frame stores only the rectangle of cells that changed, writes less
+than 100 ms apart share a frame, a frame never shows for more than
+1.5 s (a player thinking for a minute becomes a short pause), and the
+last frame holds 3 s before the GIF loops. 20 seconds of play is
+typically 100-300 KB. GIF and the standard library's `image/gif` only:
+no ffmpeg, so the server and the vault build need nothing extra.
 
 ## Verifying
 
@@ -202,6 +223,12 @@ computer (time, course plot), moves and a port trade with haggling, with
 keys typed at random intervals, records it, replays it, and requires the
 two event streams to match turn for turn (all fields but `t` and
 `in_reply_to`) and the game directories to hash the same.
+
+`go test ./internal/game -run TestReplayClip103d` records a session,
+replays it with its output timed and renders half of it as a GIF;
+`go test ./internal/clip` renders that session's timed output
+(`internal/clip/testdata`, written by the former with
+`TWVAULT_CLIP_TESTDATA=1`) and checks frames, sizes and pacing.
 
 What a replay does not repeat: each event's `t` (wall time since the
 stream started), and `in_reply_to` (a helper's send id; the keys
