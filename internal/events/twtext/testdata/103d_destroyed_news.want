@@ -1,0 +1,3 @@
+{"date":"12/02/38","kind":"ferrengi","seq":2,"text":"The Ferrengi moved at 11:04:59 PM, on 12/02/38","type":"news"}
+{"date":"12/02/38","kind":"attacked","seq":2,"text":"Tester2 was attacked by Tester's fighters","type":"news","who":"Tester2"}
+{"date":"12/02/38","kind":"destroyed","seq":2,"text":"Tester2 DESTROYED Tester's Merchant Cruiser at 11:14:31 PM on 12/02/38\n\"May your ship self destruct Tester2!\", says Tester, as he smiles knowingly.","type":"news","who":"Tester2"}

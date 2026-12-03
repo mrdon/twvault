@@ -30,6 +30,8 @@ type Decoder struct {
 	wanted    string             // the trader a reward is being posted on
 	standoff  *events.Encounter  // the fighters stopping the ship
 	claim     string             // the trader a reward is being claimed for
+	journal   journal            // the Daily Journal, across its pages
+	ranks     rankings           // the trader rankings, across their pages
 }
 
 // File ignores file I/O.
@@ -127,6 +129,12 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	}
 	if n := d.reward(t); n != nil {
 		out = append(out, n)
+	}
+	for _, n := range d.journal.turn(t.Text) {
+		out = append(out, n)
+	}
+	if r := d.ranks.turn(t.Text); r != nil {
+		out = append(out, r)
 	}
 	for _, b := range ParseBank(t.Text) {
 		out = append(out, b)

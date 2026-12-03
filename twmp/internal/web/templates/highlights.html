@@ -1,0 +1,8 @@
+{{define "content"}}
+{{$u := .Data.U}}
+<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>Highlights</h1><p class="sub">{{$u.Name}}, created by {{$u.OwnerName}}.{{if .P}} <a href="/games/{{$u.ID}}">The game</a>{{end}}</p></div></div>
+<section class="panel">
+	{{template "published" .Data}}
+</section>
+{{if not .P}}<div class="row mt"><a class="btn primary" href="/signin">Sign in to join</a></div>{{end}}
+{{end}}

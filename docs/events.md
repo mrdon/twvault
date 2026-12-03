@@ -33,7 +33,7 @@ Schema version: **1**.
 |-------|--------|---------|
 | L0 raw | `open` `close` `read` `write` `lock` `unlock`; a turn's `keys`/`out` | file events only with `--events-raw` |
 | L1 turns | `turn`, `turn_end` | on |
-| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` | on |
+| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` | on |
 | session | `start` `exit` | on |
 | input channel | `error`, `done` | with `--events-in` |
 
@@ -429,6 +429,45 @@ while the player was away. Defined so far:
 
 Reserved for decoders to come: `photon_hit` (photon missiles are
 disabled in unregistered 1.03d).
+
+### news
+
+An entry of the game's public news: what the game shows every player
+alike, not just this one. In 1.03d that is the Daily Journal, printed
+at login (the day's entries) and by the computer's `D` (its history,
+day by day). It is fog-of-war safe to pass on to other players: any of
+them is shown the same. One event per entry, in the order shown; an
+entry cut by a page break comes with the page that finishes it.
+
+| field | type | |
+|-------|------|-|
+| `text` | string | the entry as shown, its lines joined with `\n` |
+| `date` | string | the day the entry is news for, as the game wrote it (1.03d: `MM/DD/YY` of its stardate) |
+| `kind` | string | when recognised, below; kinds are open-ended |
+| `who` | string | the trader the entry is about, when known: who posted, was attacked, destroyed something, or lost a ship |
+
+| kind | |
+|------|-|
+| `announcement` | `who` posted an announcement to everyone; `text` holds it |
+| `ferrengi` | the Ferrengi moved (nightly maintenance) |
+| `attacked` | `who` was attacked (by fighters) |
+| `destroyed` | `who` destroyed a ship, port or planet; a taunt the winner left follows on the next line |
+| `lost` | `who`'s ship was destroyed (mines, radiation, a port...) |
+
+### rankings
+
+The game's trader rankings, which any player can list: in 1.03d the
+computer's `L`, by titles (`T`) or by values (`V`). One event once the
+whole list has been shown (it pages with `[Pause]`).
+
+| field | type | |
+|-------|------|-|
+| `traders` | list | in the game's order: `{rank, name, title, experience, alignment, corp, ship}` |
+
+`rank` is the place, 1 first. `title` is shown when listed by titles,
+`experience` and `alignment` when listed by values. `corp` is the
+corporation's number, absent for a trader without one. `ship` is the
+ship's type (1.03d prints "Ship Destroyed" for a trader without one).
 
 ## Input channel
 

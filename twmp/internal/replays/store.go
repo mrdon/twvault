@@ -35,8 +35,10 @@ type Highlight struct {
 	CreatedAt                           time.Time
 	GIFKey                              string
 	Shared                              bool
+	Published                           bool // shown to the game (publish.go)
 	// Filled by lookups that join them.
 	Player, Game string
+	PublishedAt  time.Time // filled by Published
 }
 
 const recCols = `r.id::text, r.universe_id::text, r.user_id::text, r.snapshot_seq, r.recording_key, r.bytes,
@@ -80,14 +82,14 @@ func Recordings(ctx context.Context, db *pgxpool.Pool, universeID, userID string
 
 const hlCols = `h.id::text, h.recording_id::text, h.universe_id::text, h.user_id::text, h.kind, h.text, h.seq,
 	h.start_ms, h.at_ms, h.end_ms, h.created_at, coalesce(h.gif_key, ''), h.share_hash IS NOT NULL,
-	coalesce(nullif(p.handle, ''), p.display_name, ''), g.name`
+	h.published_at IS NOT NULL, coalesce(nullif(p.handle, ''), p.display_name, ''), g.name`
 
 const hlFrom = ` FROM highlights h JOIN users p ON p.id = h.user_id JOIN universes g ON g.id = h.universe_id `
 
 func scanHL(row pgx.Row) (*Highlight, error) {
 	var h Highlight
 	err := row.Scan(&h.ID, &h.RecordingID, &h.UniverseID, &h.UserID, &h.Kind, &h.Text, &h.Seq,
-		&h.StartMS, &h.AtMS, &h.EndMS, &h.CreatedAt, &h.GIFKey, &h.Shared, &h.Player, &h.Game)
+		&h.StartMS, &h.AtMS, &h.EndMS, &h.CreatedAt, &h.GIFKey, &h.Shared, &h.Published, &h.Player, &h.Game)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

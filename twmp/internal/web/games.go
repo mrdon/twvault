@@ -14,6 +14,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/presets"
+	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -63,7 +64,22 @@ func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load the games. Please try again.")
 		return
 	}
-	s.render(w, r, http.StatusOK, "browse", page{Title: "Browse games", Nav: "games", Data: list})
+	ids := make([]string, len(list))
+	for i, u := range list {
+		ids[i] = u.ID
+	}
+	// Published highlights let people watch a game before joining it.
+	counts, err := replays.PublishedCounts(r.Context(), s.auth.Pool, ids)
+	if err != nil {
+		log.Error("twmp: highlight counts", "err", err)
+	}
+	s.render(w, r, http.StatusOK, "browse", page{Title: "Browse games", Nav: "games",
+		Data: browseData{Games: list, Highlights: counts}})
+}
+
+type browseData struct {
+	Games      []*universes.Universe
+	Highlights map[string]int // published highlights per game
 }
 
 func (s *Server) addons(w http.ResponseWriter, r *http.Request) {
@@ -280,6 +296,7 @@ type gameData struct {
 	InviteURL string // the owner's: the current invite link, if any
 	CanPlay   bool   // the Play page is on
 	Helpers   []helpers.Helper
+	Published []*replays.Highlight // highlights its players chose to show (feed.go)
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -337,6 +354,9 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 		log.Error("twmp: players", "err", err)
 	}
 	d.Players = players
+	if d.Published, err = replays.Published(r.Context(), s.auth.Pool, u.ID, 6); err != nil {
+		log.Error("twmp: published highlights", "err", err)
+	}
 	for _, f := range settings.Fields {
 		if v, ok := u.Settings[f.Key]; ok {
 			d.Settings = append(d.Settings, settingRow{Field: f, Value: v})

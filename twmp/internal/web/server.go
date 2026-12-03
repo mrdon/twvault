@@ -85,6 +85,7 @@ func (s *Server) Handler() http.Handler {
 	s.gameRoutes(mux)
 	s.playRoutes(mux)
 	s.replayRoutes(mux)
+	s.feedRoutes(mux)
 	s.adminRoutes(mux)
 
 	var h http.Handler = mux

@@ -1,6 +1,6 @@
 {{define "content"}}
 {{$u := .Data.U}}
-<div class="pagehead"><div><h1>What happened</h1><p class="sub"><a href="/games/{{$u.ID}}">{{$u.Name}}</a>. Your turns only.</p></div></div>
+<div class="pagehead"><div><h1>What happened</h1><p class="sub"><a href="/games/{{$u.ID}}">{{$u.Name}}</a></p></div></div>
 
 {{if .Data.Shared}}
 <section class="panel">
@@ -10,23 +10,65 @@
 </section>
 {{end}}
 
+{{with .Data.Standings}}
 <section class="panel mt">
-	<span class="ptitle">Key moments</span>
+	<span class="ptitle">Trader rankings</span>
+	{{if .Moves}}<ul class="moves">{{range .Moves}}<li>{{.}}</li>{{end}}</ul>
+	{{else if .Since}}<p class="dim">No change since your last turn.</p>{{end}}
+	<table class="t ranks">
+		<thead><tr><th>#</th><th>Trader</th><th class="r">Experience</th><th class="r">Alignment</th><th>Ship</th><th></th></tr></thead>
+		<tbody>
+		{{range .Traders}}
+		<tr><td>{{.Rank}}</td><td>{{.Name}}</td>
+			<td class="r">{{with .Experience}}{{.}}{{end}}</td><td class="r">{{with .Alignment}}{{.}}{{end}}</td>
+			<td>{{.Ship}}</td>
+			<td>{{if .Up}}<span class="move up">&#9650; from #{{.Was}}</span>{{else if .Down}}<span class="move down">&#9660; from #{{.Was}}</span>{{end}}</td></tr>
+		{{end}}
+		</tbody>
+	</table>
+	<p class="hint">As the game listed them {{when .TakenAt}}.</p>
+</section>
+{{end}}
+
+<section class="panel mt">
+	<span class="ptitle">Daily Log</span>
+	{{if .Data.Feed}}
+	<ul class="happened news">
+	{{range .Data.Feed}}
+		{{if .News}}
+		<li><span class="hlkind">{{.News.Day}}</span><span class="hltext"><span class="journal">{{.News.Text}}</span></span></li>
+		{{else}}{{with .HL}}
+		<li class="shared"><span class="hlkind">{{kindLabel .Kind}}</span>
+			<span class="hltext">{{.Player}}: {{.Text}}<small>Shared {{when .PublishedAt}}</small></span>
+			<span class="hlact"><a class="btn sm primary" href="/games/{{$u.ID}}/highlights/{{.ID}}">&#9658; Watch</a></span></li>
+		{{end}}{{end}}
+	{{end}}
+	</ul>
+	{{else}}
+	<p class="dim">Nothing yet. The Daily Log fills in after each turn.</p>
+	{{end}}
+</section>
+
+<section class="panel mt" id="moments">
+	<span class="ptitle">Your key moments</span>
 	{{if .Data.Highlights}}
 	<ul class="happened">
 	{{range .Data.Highlights}}
 		<li{{if eq .ID $.Data.SharedID}} class="new"{{end}}>
 			<span class="hlkind">{{kindLabel .Kind}}</span>
-			<span class="hltext">{{.Text}}<small>{{date .CreatedAt}}</small></span>
+			<span class="hltext">{{.Text}}<small>{{date .CreatedAt}}{{if .Published}} &middot; published to the game{{end}}</small></span>
 			<span class="hlact">
 				<a class="btn sm primary" href="/games/{{$u.ID}}/watch/{{.RecordingID}}?h={{.ID}}">&#9658; Watch</a>
 				<a class="btn sm" href="/games/{{$u.ID}}/highlights/{{.ID}}/clip.gif" download>GIF</a>
+				{{if .Published}}<form class="inline" method="post" action="/games/{{$u.ID}}/highlights/{{.ID}}/unpublish">{{template "csrf" $}}<button class="btn sm" type="submit">Unpublish</button></form>
+				{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/highlights/{{.ID}}/publish">{{template "csrf" $}}<button class="btn sm" type="submit">Publish</button></form>{{end}}
 				<form class="inline" method="post" action="/games/{{$u.ID}}/highlights/{{.ID}}/share">{{template "csrf" $}}<button class="btn sm" type="submit">{{if .Shared}}New link{{else}}Share{{end}}</button></form>
 				{{if .Shared}}<form class="inline" method="post" action="/games/{{$u.ID}}/highlights/{{.ID}}/unshare">{{template "csrf" $}}<button class="btn sm" type="submit">Unshare</button></form>{{end}}
 			</span>
 		</li>
 	{{end}}
 	</ul>
+	<p class="hint">Only you see these. Publish one to show it to the game; Share makes a link for anyone.</p>
 	{{else}}
 	<p class="dim">Nothing yet.</p>
 	{{end}}

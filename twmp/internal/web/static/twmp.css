@@ -435,3 +435,12 @@ textarea { width: 100%; resize: vertical; font: inherit; }
 .hltext small { display: block; color: var(--dim); font-size: 15px; }
 .hlact { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
 img.clip { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }
+
+/* ---------- the game's feed: Daily Log, rankings, shared highlights ---------- */
+.journal { font: 17px var(--vga); white-space: pre-line; color: var(--vga-b); }
+.panel ul.happened li.shared .hltext { color: var(--vga-f); }
+ul.moves { list-style: none; padding: 0; margin: 0 0 12px; font: 17px var(--vga); color: var(--vga-e); }
+.move { font: 15px var(--vga); white-space: nowrap; }
+.move.up { color: var(--good); }
+.move.down { color: var(--bad); }
+.gcard-hl { margin: 4px 0 0; font-size: 16px; }

@@ -1,0 +1,22 @@
+{{define "width"}}wide{{end}}
+{{define "head"}}<link rel="stylesheet" href="{{static "vendor/xterm/xterm.css"}}">
+<script src="{{static "vendor/xterm/xterm.js"}}" defer></script>
+<script src="{{static "vendor/xterm/addon-canvas.js"}}" defer></script>
+<script src="{{static "dosterm.js"}}" defer></script>
+<script src="{{static "replay.js"}}" defer></script>{{end}}
+{{define "content"}}
+{{$u := .Data.U}}{{$h := .Data.H}}
+<div class="playbar">
+	<h1>{{$h.Text}}</h1>
+	<span class="spacer"></span>
+	<span class="playstatus" id="replay-time" role="status"></span>
+	<button class="btn sm" id="replay-back" type="button" disabled>&#9668;&#9668; Back</button>
+	<button class="btn sm primary" id="replay-play" type="button" disabled>Play</button>
+	<a class="btn sm" href="/games/{{$u.ID}}/highlights/{{$h.ID}}/clip.gif" download>GIF</a>
+	{{if $u.Role}}<a class="btn sm" href="/games/{{$u.ID}}/happened">What happened</a>
+	{{else}}<a class="btn sm" href="/games/{{$u.ID}}/highlights">Highlights</a>{{end}}
+</div>
+<div class="crt" id="replay" data-src="/games/{{$u.ID}}/highlights/{{$h.ID}}/window" data-from="0"><div id="term"></div></div>
+<p class="lede mt">{{$h.Player}} in <b>{{$u.Name}}</b>, {{date $h.CreatedAt}}.</p>
+<noscript><p class="flash err">The replay needs JavaScript.</p></noscript>
+{{end}}

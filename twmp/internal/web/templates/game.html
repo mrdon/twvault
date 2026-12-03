@@ -39,6 +39,14 @@
 	</section>
 {{end}}
 
+{{if .Data.Published}}
+<section class="panel mt">
+	<span class="ptitle">Highlights</span>
+	{{template "published" .Data}}
+	<p class="hint"><a href="/games/{{$u.ID}}/highlights">All highlights</a></p>
+</section>
+{{end}}
+
 <section class="panel mt">
 	<span class="ptitle">Players</span>
 	<table class="t">

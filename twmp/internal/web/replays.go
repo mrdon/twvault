@@ -18,6 +18,7 @@ import (
 // (docs/vision.md): while a game runs, a player sees the highlights and
 // replays of their own turns only. Every handler here checks that
 // through mine, so there is one place to open it up once games can end.
+// The one exception, a highlight its player published, is in feed.go.
 
 // SetReplays turns on What happened and the replay viewer.
 func (s *Server) SetReplays(r *replays.Service) { s.replays = r }
@@ -30,7 +31,6 @@ func (s *Server) replayRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /games/{id}/happened", user(s.happened))
 	mux.Handle("GET /games/{id}/watch/{rec}", user(s.watchPage))
 	mux.Handle("GET /games/{id}/watch/{rec}/screen", user(s.watchScreen))
-	mux.Handle("GET /games/{id}/highlights/{hl}/clip.gif", user(s.clipDownload))
 	mux.Handle("POST /games/{id}/highlights/{hl}/share", user(s.shareClip))
 	mux.Handle("POST /games/{id}/highlights/{hl}/unshare", user(s.unshareClip))
 	// Share links work signed out: they are how a clip leaves the site.
@@ -73,6 +73,7 @@ type happenedData struct {
 	// Shared is a link just made, shown once: only its hash is kept.
 	Shared   string
 	SharedID string
+	feedData // what every member may see (feed.go)
 }
 
 // game loads the game for a member: watching is for its players.
@@ -103,9 +104,13 @@ func (s *Server) renderHappened(w http.ResponseWriter, r *http.Request, u *unive
 	if err == nil {
 		var recs []*replays.Recording
 		recs, err = replays.Recordings(ctx, s.auth.Pool, u.ID, me, 50)
+		var fd feedData
+		if err == nil {
+			fd, err = s.feed(ctx, u, me)
+		}
 		if err == nil {
 			s.render(w, r, http.StatusOK, "happened", page{Title: "What happened: " + u.Name, Nav: "games",
-				Data: happenedData{U: u, Highlights: hs, Turns: recs, Shared: shared, SharedID: sharedID}})
+				Data: happenedData{U: u, Highlights: hs, Turns: recs, Shared: shared, SharedID: sharedID, feedData: fd}})
 			return
 		}
 	}
@@ -210,7 +215,7 @@ func (s *Server) watchScreen(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) clipDownload(w http.ResponseWriter, r *http.Request) {
-	_, h := s.highlight(w, r)
+	_, h := s.watchable(w, r) // the player's own, or published (feed.go)
 	if h == nil {
 		return
 	}

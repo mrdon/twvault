@@ -33,6 +33,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/db"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/news"
 	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
@@ -115,13 +116,18 @@ func serve(args []string) error {
 	// Every turn is recorded; replaying it once at the end tags its
 	// highlights for What happened.
 	recs := &replays.Service{Pool: pool, Blobs: blobs, WorkDir: filepath.Join(*data, "replays")}
+	// After each turn, the game's news and rankings are read from a
+	// throwaway copy of the saved state, for the feed.
+	feed := &news.Service{Pool: pool, Blobs: blobs, Bases: games.Bases, WorkDir: filepath.Join(*data, "news")}
 	plays := &turns.Service{Pool: pool, Blobs: blobs, Bases: games.Bases,
-		WorkDir: filepath.Join(*data, "turns"), Limits: games.Limits, Recorder: recs}
+		WorkDir: filepath.Join(*data, "turns"), Limits: games.Limits, Recorder: turns.Recorders{recs, feed}}
 	if err := plays.CleanWorkDir(); err != nil {
 		return err
 	}
-	if err := os.RemoveAll(recs.WorkDir); err != nil { // scratch replays a restart cut short
-		return err
+	for _, dir := range []string{recs.WorkDir, feed.WorkDir} { // scratch a restart cut short
+		if err := os.RemoveAll(dir); err != nil {
+			return err
+		}
 	}
 	if err := recs.Start(ctx); err != nil {
 		return err
@@ -144,6 +150,9 @@ func serve(args []string) error {
 		_ = srv.Shutdown(shut)
 		if err := recs.Wait(shut); err != nil {
 			log.Error("twmp: tagging turns", "err", err)
+		}
+		if err := feed.Wait(shut); err != nil {
+			log.Error("twmp: reading the news", "err", err)
 		}
 	}()
 	log.Info("twmp listening", "addr", *addr, "data", *data, "base", cfg.BaseURL.String(), "dev", cfg.Dev)

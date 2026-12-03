@@ -20,6 +20,19 @@ type Recorder interface {
 	Recorded(ctx context.Context, r Recording) error
 }
 
+// Recorders tells several Recorders of each turn, in order: replays keep
+// the recording, the news reads the state it saved.
+type Recorders []Recorder
+
+// Recorded hands r to each; one failing doesn't stop the others.
+func (rs Recorders) Recorded(ctx context.Context, r Recording) error {
+	var errs []error
+	for _, rec := range rs {
+		errs = append(errs, rec.Recorded(ctx, r))
+	}
+	return errors.Join(errs...)
+}
+
 // Recording is a finished turn's recording.
 type Recording struct {
 	UniverseID, UserID string

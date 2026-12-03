@@ -1,5 +1,10 @@
 {{define "gamestatus"}}{{if eq .Status "ready"}}{{if .OnNow}}<span class="chip wait">{{.OnNow}} is on</span>{{else}}<span class="chip go">Ready</span>{{end}}{{else if eq .Status "failed"}}<span class="chip live">Big Bang failed</span>{{else}}<span class="chip wait">Big Bang running</span>{{end}}{{end}}
 {{define "lastplayed"}}{{if .LastPlayer}}{{.LastPlayer}}, {{when .LastPlayedAt}}{{else}}<span class="dim">Nobody yet</span>{{end}}{{end}}
+{{define "published"}}{{$u := .U}}{{if .Published}}<ul class="happened">
+	{{range .Published}}<li><span class="hlkind">{{kindLabel .Kind}}</span>
+		<span class="hltext">{{.Text}}<small>{{.Player}}, {{date .CreatedAt}}</small></span>
+		<span class="hlact"><a class="btn sm primary" href="/games/{{$u.ID}}/highlights/{{.ID}}">&#9658; Watch</a></span></li>
+	{{end}}</ul>{{else}}<p class="dim">No highlights shared yet.</p>{{end}}{{end}}
 {{define "visibility"}}{{if eq . "public"}}Public{{else}}Private{{end}}{{end}}
 {{define "visibilitypick"}}<select name="visibility">
 	<option value="invite"{{if eq . "invite"}} selected{{end}}>Private: only people with the link</option>

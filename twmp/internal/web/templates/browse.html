@@ -1,13 +1,14 @@
 {{define "content"}}
 <div class="pagehead"><div><h1>Browse games</h1></div></div>
-{{if .Data}}
+{{if .Data.Games}}
 <div class="cards">
-	{{range .Data}}
+	{{range $g := .Data.Games}}
 	<article class="gcard">
 		<a class="gcard-art" href="/games/{{.ID}}"><img src="{{.ArtPath}}" alt="" width="320" height="200"></a>
 		<h2><a href="/games/{{.ID}}">{{.Name}}</a></h2>
 		{{if .Description}}<p class="gcard-desc">{{.Description}}</p>{{end}}
 		<p class="gcard-meta">{{.OwnerName}} &middot; {{.Members}} {{if eq .Members 1}}player{{else}}players{{end}} &middot; {{.TurnsThisWeek}} {{if eq .TurnsThisWeek 1}}turn{{else}}turns{{end}} this week</p>
+		{{with index $.Data.Highlights .ID}}<p class="gcard-hl"><a href="/games/{{$g.ID}}/highlights">&#9658; Watch {{.}} {{if eq . 1}}highlight{{else}}highlights{{end}}</a></p>{{end}}
 		<div class="gcard-foot">
 			<span class="dim">Started {{when .CreatedAt}}</span>
 			{{if .Role}}<span class="chip go">You're in</span>{{else}}<form class="inline" method="post" action="/games/{{.ID}}/join">{{template "csrf" $}}<button class="btn sm primary" type="submit">Join</button></form>{{end}}

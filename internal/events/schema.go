@@ -50,6 +50,8 @@ const (
 	TypeCourse    = "course"
 	TypeEncounter = "encounter"
 	TypeBank      = "bank"
+	TypeNews      = "news"
+	TypeRankings  = "rankings"
 	TypeSend      = "send"  // input channel command, see docs/events.md
 	TypeAbort     = "abort" // input channel command: drop queued sends
 	TypeDo        = "do"    // input channel command: a named action
@@ -417,6 +419,33 @@ type Bank struct {
 	Action  string `json:"action"` // deposit, withdraw, balance
 	Amount  *int64 `json:"amount,omitempty"`
 	Balance *int64 `json:"balance,omitempty"`
+}
+
+// News is an entry of the game's public news, which the game shows
+// every player (1.03d: the Daily Journal at login).
+type News struct {
+	L2
+	Kind string `json:"kind,omitempty"` // see docs/events.md; absent when not recognised
+	Date string `json:"date,omitempty"` // the day it is news for, as the game wrote it
+	Who  string `json:"who,omitempty"`  // the trader it is about, when known
+	Text string `json:"text"`
+}
+
+// Rankings is the game's trader rankings, which any player can list.
+type Rankings struct {
+	L2
+	Traders []Ranked `json:"traders"`
+}
+
+// Ranked is one trader of the rankings, in the game's order.
+type Ranked struct {
+	Rank       int    `json:"rank"` // 1 is first
+	Name       string `json:"name"`
+	Title      string `json:"title,omitempty"` // when listed by titles
+	Experience *int   `json:"experience,omitempty"`
+	Alignment  *int   `json:"alignment,omitempty"`
+	Corp       *int   `json:"corp,omitempty"` // absent: not in a corporation
+	Ship       string `json:"ship,omitempty"` // the ship's type
 }
 
 // Send is an input channel command: keys to type for the player. It is

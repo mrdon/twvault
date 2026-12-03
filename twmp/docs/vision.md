@@ -129,6 +129,14 @@ as the player, using only what the player has seen.
   trades.
 * Fog of war: during a game you can replay only your own sessions. The
   full interleaved view of everyone unlocks when the game ends.
+* The rule for what a player sees of others while the game runs: what
+  the game shows every player anyway, plus what another player chose to
+  share. What happened shows the game's own Daily Log and trader
+  rankings (read after each turn from what the game displays, never
+  from other players' records; `internal/news`), with movement since
+  your last turn. A player can publish one of their highlights to the
+  game: members see it in the feed, and a public game shows it to
+  anyone, signed out too, as its moment only, never the rest of the turn.
 * Clips are rendered to animated GIF or MP4 for sharing with old BBS
   buddies.
 * Play from here: fork any moment into a private copy and play on. It
