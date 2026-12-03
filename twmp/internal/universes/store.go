@@ -82,6 +82,11 @@ type Universe struct {
 	// Helper is the asking member's chosen helper (a helpers key; "" for
 	// none). It applies only while the game allows helpers.
 	Helper string
+	// TurnsLeft is the asking member's turns left (the game's daily
+	// turns) as their last call ended; nil before a call has shown them.
+	TurnsLeft *int
+	// Preset is the presets key the creator started from ("" for none).
+	Preset string
 }
 
 // PlayHelper is the helper the asking member plays through: their
@@ -108,6 +113,9 @@ type Spec struct {
 	Mods        []string
 	// AllowHelpers lets players play through a period helper.
 	AllowHelpers bool
+	// Preset is the presets key the settings started from, if any: kept
+	// so Browse games can say what the game is like.
+	Preset string
 }
 
 // Check validates the spec, trimming the name.
@@ -159,11 +167,11 @@ func checkLimits(ctx context.Context, db users.DB, ownerID string, perUser, tota
 func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `WITH u AS (
-			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers)
-			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9) RETURNING id)
+			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset)
+			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
-		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers).Scan(&id)
+		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset).Scan(&id)
 	return id, err
 }
 
@@ -176,7 +184,8 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 		coalesce((SELECT h.handle FROM universe_turns t JOIN users h ON h.id = t.user_id
 			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers,
-		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), '')
+		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
+		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
 	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
@@ -187,7 +196,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
-		&u.AllowHelpers, &u.Helper)
+		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset)
 	return u, err
 }
 

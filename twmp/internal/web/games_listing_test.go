@@ -21,6 +21,8 @@ func TestGameListing(t *testing.T) {
 	f := newGameForm(name)
 	f.Set("visibility", "public")
 	f.Set("description", "  Fast trades, 250 turns a day.  ")
+	f.Set("preset", "ww2") // the edit it started from is kept
+	f.Set("allow_helpers", "1")
 	code, loc, cbody := owner.post("/games", f)
 	if code != http.StatusSeeOther {
 		t.Fatalf("create: %d %s", code, flashOf(cbody))
@@ -31,7 +33,9 @@ func TestGameListing(t *testing.T) {
 	stranger := st.browser(t)
 	st.signInByEmail(t, stranger, uniqueEmail(), uniqueHandle())
 	_, _, body := stranger.get("/browse")
-	for _, want := range []string{name, "Fast trades, 250 turns a day.", "1 player", "0 turns this week", "/art/" + id + ".svg"} {
+	for _, want := range []string{name, "Fast trades, 250 turns a day.", "1 player", "0 calls this week", "/art/" + id + ".svg",
+		// The line veterans choose by.
+		`<p class="gcard-rules">250 turns a day · World War II · 2 add-ons · Helpers allowed</p>`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("browse card lacks %q", want)
 		}

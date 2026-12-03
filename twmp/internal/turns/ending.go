@@ -72,8 +72,3 @@ func (e *ending) get() play.Ending {
 
 // Ending is how the game ended for the player (play.Ender).
 func (t *Turn) Ending() play.Ending { return t.end.get() }
-
-// followEvents has the game write its event stream to the turn's ending.
-func (t *Turn) followEvents() {
-	t.gs.Events = events.New(&t.end, events.Options{})
-}

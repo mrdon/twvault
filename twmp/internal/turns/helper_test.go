@@ -2,6 +2,8 @@ package turns
 
 import (
 	"context"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -61,14 +63,13 @@ func TestPlayTurnWithHelper(t *testing.T) {
 	}
 	scr = watchScreen(turn)
 	pc := &pcScreen{t: t, scr: scr, turn: turn}
-	pc.wait("Trade Wars Helper")
-	pc.wait("Enter number (1-30)")
-	pc.typ("1\r")
-	pc.wait("How many sectors")
-	pc.typ("\r")
-	pc.wait("Press any key")
-	pc.typ(" ") // TWHELP takes the line: the game answers
+	// Readied for this game on the first call, TWHELP dials at once: no
+	// data file picker, universe size or menu.
 	pc.toCommand()
+	noPrompts(t, scr)
+	if _, err := os.Stat(filepath.Join(turn.helper.dir, "TURNSTES.TWH")); err != nil {
+		t.Errorf("the helper's data file isn't named after the game: %v", err)
+	}
 	t.Logf("open to command prompt through the helper: %v", time.Since(start))
 	// TWHELP asks the game for the trader's info (I) at the first
 	// prompt, to fill its database; wait for it to finish.
@@ -96,12 +97,8 @@ func TestPlayTurnWithHelper(t *testing.T) {
 	}
 	scr = watchScreen(turn)
 	pc = &pcScreen{t: t, scr: scr, turn: turn}
-	pc.wait("Enter number (1-30)")
-	pc.typ("1\r")
-	pc.wait("Press any key")
-	if strings.Contains(scr.plain(), "How many sectors") {
-		t.Error("the helper's database was not kept between turns")
-	}
+	pc.toCommand() // the game, at once
+	noPrompts(t, scr)
 	endTurn(t, scr, turn)
 	var again string
 	if err := svc.Pool.QueryRow(ctx, `SELECT blob_key FROM universe_helper_data
@@ -113,6 +110,16 @@ func TestPlayTurnWithHelper(t *testing.T) {
 	}
 	if _, err := svc.Blobs.Get(ctx, saved); err == nil {
 		t.Error("the replaced helper files were kept")
+	}
+}
+
+// noPrompts fails if the helper asked anything before calling the game.
+func noPrompts(t *testing.T, scr *screen) {
+	t.Helper()
+	for _, asked := range []string{"Enter number (1-30)", "How many sectors", "Press any key to proceed"} {
+		if strings.Contains(scr.plain(), asked) {
+			t.Errorf("the helper asked %q", asked)
+		}
 	}
 }
 

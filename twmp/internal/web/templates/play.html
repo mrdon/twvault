@@ -1,5 +1,5 @@
 {{define "width"}}wide{{end}}
-{{define "head"}}{{if not .Data.Problem}}<link rel="stylesheet" href="{{static "vendor/xterm/xterm.css"}}">
+{{define "head"}}{{if not (or .Data.Problem .Data.Wait)}}<link rel="stylesheet" href="{{static "vendor/xterm/xterm.css"}}">
 <!-- Vendored @xterm/xterm 5.5.0 (as twvault's web build uses) and @xterm/addon-canvas 0.7.0, both MIT: see vendor/xterm/LICENSE*. -->
 <script src="{{static "vendor/xterm/xterm.js"}}" defer></script>
 <script src="{{static "vendor/xterm/addon-canvas.js"}}" defer></script>
@@ -10,10 +10,17 @@
 <div class="playbar">
 	<h1>{{$u.Name}}</h1>
 	<span class="spacer"></span>
-	{{if not .Data.Problem}}<span class="playstatus" id="play-status" role="status"></span>
+	{{if not (or .Data.Problem .Data.Wait)}}<span class="playturns" id="play-turns" hidden></span>
+	<span class="playstatus" id="play-status" role="status"></span>
 	<button class="btn sm danger" id="play-hangup" type="button" disabled>Hang up</button>{{end}}
 </div>
-{{if .Data.Problem}}
+{{if .Data.Wait}}{{with .Data.Wait}}
+<section class="panel playmsg">
+	<p class="lede">{{.Handle}} is on. They've been on for {{.For}}.</p>
+	<div class="row">{{if .Asked}}<span class="waitnote">We'll email you when it's free.</span>{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<button class="btn primary" type="submit">Email me when it's free</button></form>{{end}}
+	<a class="btn" href="/games/{{$u.ID}}">Back to the game</a></div>
+</section>
+{{end}}{{else if .Data.Problem}}
 <section class="panel playmsg">
 	<p class="lede">{{.Data.Problem}}</p>
 	<a class="btn" href="/games/{{$u.ID}}">Back to the game</a>

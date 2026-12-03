@@ -65,8 +65,10 @@ func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ids := make([]string, len(list))
+	rules := map[string]string{}
 	for i, u := range list {
 		ids[i] = u.ID
+		rules[u.ID] = gameRules(u)
 	}
 	// Published highlights let people watch a game before joining it.
 	counts, err := replays.PublishedCounts(r.Context(), s.auth.Pool, ids)
@@ -74,12 +76,13 @@ func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
 		log.Error("twmp: highlight counts", "err", err)
 	}
 	s.render(w, r, http.StatusOK, "browse", page{Title: "Browse games", Nav: "browse",
-		Data: browseData{Games: list, Highlights: counts}})
+		Data: browseData{Games: list, Highlights: counts, Rules: rules}})
 }
 
 type browseData struct {
 	Games      []*universes.Universe
-	Highlights map[string]int // published highlights per game
+	Highlights map[string]int    // published highlights per game
+	Rules      map[string]string // per game: turns a day, preset, add-ons, helpers
 }
 
 func (s *Server) addons(w http.ResponseWriter, r *http.Request) {
@@ -133,7 +136,7 @@ type shipRow struct {
 }
 
 // newGameData fills the form; presetKey marks the edit the settings
-// came from (it only fills in the form, so it isn't stored). names are the
+// came from (Browse games names it; the settings are the form's). names are the
 // ship names to show; nil shows the spec's renames over the stock names.
 func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.Renames) newGameData {
 	d := newGameData{Name: spec.Name, Description: spec.Description, Visibility: spec.Visibility, Presets: presets.List(),
@@ -227,6 +230,9 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		spec.Settings[f.Key] = n
 	}
 	spec.Mods = r.PostForm["mod"]
+	if p, ok := presets.Lookup(r.PostFormValue("preset")); ok {
+		spec.Preset = p.Key
+	}
 	// The typed names are kept for the form even when renaming is off.
 	typed := ships.Renames{}
 	for c := range ships.StockNames {

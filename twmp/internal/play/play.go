@@ -48,6 +48,12 @@ type Ender interface {
 	Ending() Ending
 }
 
+// TurnsReporter is a Session that reports the player's turns left (the
+// game's daily turns) each time the game shows a new count.
+type TurnsReporter interface {
+	TurnsLeft() <-chan int
+}
+
 var (
 	ErrBusy      = errors.New("play: someone else is taking their turn")
 	ErrNotMember = errors.New("play: not a member of this universe")

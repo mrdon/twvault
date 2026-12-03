@@ -1,8 +1,9 @@
 // The Play page: an 80x25 xterm.js screen wired to the game over a
 // WebSocket. Binary frames carry raw bytes both ways (the game's CP437/ANSI
 // output, the caller's keys); the one text frame from the page, "hangup",
-// asks the server to drop carrier, and the server's "screen:pc" says the
-// screen is a helper PC's, as UTF-8. The server closes the socket when the game has
+// asks the server to drop carrier, the server's "screen:pc" says the
+// screen is a helper PC's, as UTF-8, and its "turns:N" gives the player's
+// turns left. The server closes the socket when the game has
 // ended, with the words to show in the close reason. A separate file, not
 // inline, so the CSP can forbid inline script.
 (function () {
@@ -12,12 +13,13 @@
 	if (!root) return; // a "can't play" message instead of the terminal
 
 	const $ = (id) => document.getElementById(id);
-	const els = { term: $("term"), status: $("play-status"), hangup: $("play-hangup"),
+	const els = { term: $("term"), status: $("play-status"), turns: $("play-turns"), hangup: $("play-hangup"),
 		end: $("play-end"), endMsg: $("play-end-msg") };
 
 	// Close codes the server uses for "you can't play now"; the terminal
 	// is hidden for these since nothing was ever on it.
 	const REFUSED_MIN = 4000;
+	const BUSY = 4001;
 
 	const vga = {
 		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
@@ -37,6 +39,12 @@
 	// finish shows how the call ended, with the server's words when it
 	// gave any.
 	function finish(code, reason) {
+		// Someone else is on: the page itself says who, and offers an email.
+		if (code === BUSY) {
+			online = false; // no "leave the call?" prompt: there is none
+			location.replace(location.pathname + "?busy=1");
+			return;
+		}
 		online = false;
 		els.hangup.disabled = true;
 		let msg = reason;
@@ -95,6 +103,12 @@
 				// Playing through a helper: the screen is its PC's, already
 				// rendered as UTF-8 text, not the door's CP437 bytes.
 				if (e.data === "screen:pc") pcScreen = new TextDecoder();
+				// The game's daily turns left, as the game last showed them.
+				if (e.data.startsWith("turns:")) {
+					const n = Number(e.data.slice(6));
+					els.turns.textContent = n === 1 ? "1 turn left" : n.toLocaleString() + " turns left";
+					els.turns.hidden = false;
+				}
 				return;
 			}
 			const bytes = new Uint8Array(e.data);

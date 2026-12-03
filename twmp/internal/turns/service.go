@@ -65,6 +65,10 @@ type Service struct {
 	WorkDir string
 	// Recorder, if set, keeps every turn's recording (see record.go).
 	Recorder Recorder
+	// Freed, if set, is told when a call has ended and the universe is
+	// free again, with who was on (e.g. to email players waiting for
+	// it). It must not block.
+	Freed func(universeID, userID string)
 	// Limits gives the retention period, which bounds how many missed
 	// nights are run on waking. nil: DefaultMaxCatchUp.
 	Limits func(context.Context) (universes.Limits, error)
@@ -181,7 +185,7 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	sess.userID = userID
 	// A helper since withdrawn from the catalogue is simply not used.
 	if h, ok := helpers.Lookup(u.helper); ok {
-		sess.helper = &helperRun{h: h, dir: dir + "-helper"}
+		sess.helper = &helperRun{h: h, dir: dir + "-helper", game: u.name}
 		sess.keys = &keyFeed{in: sess.in}
 	}
 	s.mu.Lock()

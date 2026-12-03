@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/url"
+	"strconv"
 	"sync"
 	"sync/atomic"
 	"time"
@@ -32,7 +33,7 @@ const (
 	msgBusy      = "Another player is on. Try again later."
 	msgNotMember = "Join this game first."
 	msgNotReady  = "Not ready yet. Try again in a minute."
-	msgHungUp    = "Hung up. Your turn is saved."
+	msgHungUp    = "Hung up. Your call is saved."
 	msgLoggedOff = "You logged off. Your progress is saved"
 	msgGameOver  = "Game over: your ship was destroyed. Your progress is saved."
 	msgBroken    = "Something went wrong. Try again."
@@ -53,11 +54,13 @@ func (s *Server) playRoutes(mux *http.ServeMux) {
 	user := func(h http.HandlerFunc) http.Handler { return auth.RequireUser(h) }
 	mux.Handle("GET /games/{id}/play", user(s.playPage))
 	mux.Handle("GET /games/{id}/play/ws", user(s.playSocket))
+	mux.Handle("POST /games/{id}/wait", user(s.askToWait))
 }
 
 type playData struct {
 	U       *universes.Universe
-	Problem string // why the caller can't play; shown instead of the terminal
+	Problem string    // why the caller can't play; shown instead of the terminal
+	Wait    *waitData // someone else is on: shown instead of the terminal
 }
 
 func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
@@ -72,6 +75,8 @@ func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
 		d.Problem, status = msgNotReady, http.StatusConflict
 	case u.Role == "":
 		d.Problem, status = msgNotMember, http.StatusForbidden
+	default:
+		s.checkLine(r, u, &d, r.URL.Query().Has("busy"))
 	}
 	s.render(w, r, status, "play", page{Title: u.Name, Nav: "games", Data: d})
 }
@@ -132,6 +137,9 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 	}
+	if tr, ok := sess.(play.TurnsReporter); ok {
+		go sendTurns(ctx, conn, tr.TurnsLeft())
+	}
 	call(ctx, conn, sess, u.ID)
 }
 
@@ -154,9 +162,27 @@ func endedMsg(sess play.Session) string {
 	return msgLoggedOff + "."
 }
 
+// sendTurns tells the page the player's turns left (the game's daily
+// turns) each time the game shows a new count, until the call ends.
+func sendTurns(ctx context.Context, conn *websocket.Conn, left <-chan int) {
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case n := <-left:
+			if conn.Write(ctx, websocket.MessageText, []byte(msgTurnsLeft+strconv.Itoa(n))) != nil {
+				return
+			}
+		}
+	}
+}
+
 // msgPCScreen tells the page the screen is a helper PC's, rendered as
 // UTF-8, not the door's CP437.
 const msgPCScreen = "screen:pc"
+
+// msgTurnsLeft, then a number, is the player's turns left.
+const msgTurnsLeft = "turns:"
 
 // call pumps bytes between the browser and the game until the game ends.
 // If the browser goes first, it hangs up for them and waits for the game

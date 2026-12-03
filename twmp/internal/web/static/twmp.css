@@ -477,3 +477,8 @@ table.shipstats input[type=number] { width: 5em; appearance: textfield; -moz-app
 table.shipstats input[type=number]::-webkit-inner-spin-button,
 table.shipstats input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 table.shipstats input[type=text] { width: 12em; }
+
+/* The play bar's turns left, and the waiting page's note. */
+.playturns { font: 16px var(--vga); color: var(--vga-e); }
+.waitnote { color: var(--dim); align-self: center; }
+.gcard-rules { margin: 2px 14px 0; color: var(--dim); font-size: 13px; }

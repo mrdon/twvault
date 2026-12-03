@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
@@ -32,7 +33,8 @@ type Turn struct {
 	// takes keys as scan codes, through keys (see helper.go).
 	helper *helperRun
 	keys   *keyFeed
-	end    ending // how the game ended, from its events (ending.go)
+	end    ending      // how the game ended, from its events (ending.go)
+	turns  *turnsWatch // the player's turns left, from the game's events
 
 	mu       sync.Mutex
 	game     *dos.Machine // the game's machine once it starts (not maintenance's)
@@ -48,9 +50,11 @@ type Turn struct {
 }
 
 func newTurn(svc *Service, l *lease, gs *game.Session, maxCatchUp int) *Turn {
-	t := &Turn{svc: svc, lease: l, gs: gs, in: dos.NewInput(), out: newOutBuf(),
+	t := &Turn{svc: svc, lease: l, gs: gs, in: dos.NewInput(), out: newOutBuf(), turns: newTurnsWatch(),
 		maxCatchUp: maxCatchUp, lastKey: time.Now(), done: make(chan struct{})}
 	gs.In, gs.Out = t.in, t.out
+	// Not Raw: only what the player was shown, and their own record.
+	gs.Events = events.New(io.MultiWriter(t.turns, &t.end), events.Options{})
 	return t
 }
 
@@ -142,6 +146,7 @@ func (t *Turn) run() {
 	ctx, cancel := context.WithCancel(context.Background())
 	go t.watch(ctx)
 	caughtUp, err := t.play()
+	t.gs.Events.Close()
 	cancel()
 	t.mu.Lock()
 	t.ended = true
@@ -162,6 +167,9 @@ func (t *Turn) run() {
 	t.removeHelperDir()
 	if rerr := t.lease.release(context.Background(), t.svc.Pool); rerr != nil {
 		err = errors.Join(err, rerr)
+	}
+	if t.svc.Freed != nil {
+		t.svc.Freed(t.lease.universeID, t.userID)
 	}
 	if rerr := os.RemoveAll(t.gs.GameDir); rerr != nil {
 		log.Error("twmp: remove turn dir", "dir", t.gs.GameDir, "err", rerr)
@@ -211,7 +219,6 @@ func (t *Turn) play() (caughtUp bool, err error) {
 		t.mu.Unlock()
 	}
 	gs.Record = t.recordPath()
-	t.followEvents()
 	err = gs.Run()
 	if t.helper != nil {
 		// Undo the PC screen's scroll region and colours, and leave the
@@ -298,7 +305,12 @@ func (t *Turn) save() error {
 	if err := svc.Blobs.Put(ctx, key, bytes.NewReader(data)); err != nil {
 		return err
 	}
-	if err := t.lease.finish(ctx, svc.Pool, key); err != nil {
+	left, known := t.turns.get()
+	var turnsLeft *int
+	if known {
+		turnsLeft = &left
+	}
+	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft); err != nil {
 		if errors.Is(err, errLostTurn) {
 			// Someone took over; this state must not shadow theirs.
 			svc.Blobs.Delete(ctx, key)

@@ -41,7 +41,7 @@ func (s *Server) saveClip(w http.ResponseWriter, r *http.Request) {
 	h, err := replays.NewClip(r.Context(), s.auth.Pool, rec, rec.UserID, start, end, r.PostFormValue("title"))
 	switch {
 	case errors.Is(err, replays.ErrRange):
-		s.errorPage(w, r, http.StatusBadRequest, "A clip must be part of the turn, from 1 to "+
+		s.errorPage(w, r, http.StatusBadRequest, "A clip must be part of the call, from 1 to "+
 			strconv.Itoa(int(replays.MaxClip.Seconds()))+" seconds long.")
 		return
 	case err != nil:

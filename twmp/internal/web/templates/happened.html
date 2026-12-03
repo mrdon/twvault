@@ -6,7 +6,7 @@
 <section class="panel mt">
 	<span class="ptitle">Trader rankings</span>
 	{{if .Moves}}<ul class="moves">{{range .Moves}}<li>{{.}}</li>{{end}}</ul>
-	{{else if .Since}}<p class="dim">No change since your last turn.</p>{{end}}
+	{{else if .Since}}<p class="dim">No change since your last call.</p>{{end}}
 	<table class="t ranks">
 		<thead><tr><th>#</th><th>Trader</th><th class="r">Experience</th><th class="r">Alignment</th><th>Ship</th><th></th></tr></thead>
 		<tbody>
@@ -37,7 +37,7 @@
 	{{end}}
 	</ul>
 	{{else}}
-	<p class="dim">Nothing yet. The Daily Log fills in after each turn.</p>
+	<p class="dim">Nothing yet. The Daily Log fills in after each call.</p>
 	{{end}}
 </section>
 
@@ -69,7 +69,7 @@
 </section>
 
 <section class="panel mt">
-	<span class="ptitle">Your turns</span>
+	<span class="ptitle">Your calls</span>
 	{{if .Data.Turns}}
 	<table class="t">
 		<thead><tr><th>Played</th><th>Length</th><th></th></tr></thead>
@@ -82,7 +82,7 @@
 		</tbody>
 	</table>
 	{{else}}
-	<p class="dim">No turns yet.</p>
+	<p class="dim">No calls yet.</p>
 	{{end}}
 </section>
 {{end}}

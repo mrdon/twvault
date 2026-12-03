@@ -10,6 +10,8 @@
 package helpers
 
 import (
+	"strings"
+
 	"github.com/mrdon/twvault/internal/game"
 )
 
@@ -34,7 +36,7 @@ type Helper struct {
 var offered = []Helper{
 	{Key: "twhelp", Release: "twhelp88",
 		Blurb:   "Maps the universe as you fly and finds trade pairs and routes.",
-		Connect: "Pick data file 1, then press a key at its menu to call the game. /? shows its commands; /q quits it."},
+		Connect: "It calls the game as it starts. /? shows its commands; /q quits it."},
 }
 
 // List returns the helpers on offer, with twvault's names for them.
@@ -60,6 +62,25 @@ func Lookup(key string) (Helper, bool) {
 
 // Game is the twvault helper to run.
 func (h Helper) Game() (game.Helper, error) { return game.LookupHelper(h.Release) }
+
+// DataFile is the base name of a helper's data file for the game named
+// name: its first eight letters and digits, as DOS allows, or KELVIN if
+// that leaves nothing usable.
+func DataFile(name string) string {
+	var b strings.Builder
+	for _, c := range strings.ToUpper(name) {
+		if b.Len() == 8 {
+			break
+		}
+		if c >= 'A' && c <= 'Z' || c >= '0' && c <= '9' {
+			b.WriteRune(c)
+		}
+	}
+	if !game.ValidDataFile(b.String()) {
+		return "KELVIN"
+	}
+	return b.String()
+}
 
 func fill(h Helper) (Helper, bool) {
 	g, err := h.Game()

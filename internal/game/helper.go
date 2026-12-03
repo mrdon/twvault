@@ -35,6 +35,11 @@ type Helper struct {
 	// helper's own first-run configuration, answered as a new player
 	// would, so play can start straight away.
 	Setup []Step
+	// ForGame, if set, readies a copy of the installed helper for one
+	// game (see ReadyForGame); {datafile} and {sectors} in its steps are
+	// replaced. GameTail is the command tail to run it with after that.
+	ForGame  []Step
+	GameTail string
 	// Games lists the IDs of the game versions it works with.
 	Games []string
 }
@@ -48,7 +53,7 @@ var (
 )
 
 var helpers = []Helper{
-	twhelp("88", 1995, "d678eeaf9c084d55f977ea760bb5dd3abd55a6db3673ade27d19e5132e0617ed", twhelp88Setup, tw2betaGames),
+	twhelp88(twhelp("88", 1995, "d678eeaf9c084d55f977ea760bb5dd3abd55a6db3673ade27d19e5132e0617ed", twhelp88Setup, tw2betaGames)),
 	twhelp("83", 1994, "f55c197f305e2bfde5769702fe736c37a4da760021adfe4440b274c40b7aa6ad", twhelp83Setup, tw2betaGames),
 	twhelp("72", 1993, "6270ace825e3e6dbdf71bd560462a78b9694d262d154d89d9776e68ec137bd61", twhelp72Setup, tw2betaGames[:3]),
 	twhelp("60", 1993, "ce3c4ef10cff3baa0438de6fd985826e260b578e527e411c509c53057c70ea51", twhelp60Setup, nil),

@@ -203,7 +203,7 @@ func (s *Server) watchScreen(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	if !rec.Tagged {
-		http.Error(w, "This turn isn't ready to watch yet.", http.StatusConflict)
+		http.Error(w, "This call isn't ready to watch yet.", http.StatusConflict)
 		return
 	}
 	chunks, err := s.replays.Screen(r.Context(), rec)

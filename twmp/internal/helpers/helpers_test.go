@@ -51,3 +51,21 @@ func TestTradeWarsHelperIsLatest(t *testing.T) {
 		t.Error(`"" is no helper`)
 	}
 }
+
+// A helper's data file is named after the game, as a DOS name.
+func TestDataFile(t *testing.T) {
+	for name, want := range map[string]string{
+		"Turns test":        "TURNSTES",
+		"Kelvin":            "KELVIN",
+		"The Crimson Void!": "THECRIMS",
+		"Ærø 9":             "R9",
+		"!!!":               "KELVIN",
+		"Con":               "KELVIN",
+		"com1":              "KELVIN",
+	} {
+		got := DataFile(name)
+		if got != want || !game.ValidDataFile(got) {
+			t.Errorf("DataFile(%q) = %q, want %q", name, got, want)
+		}
+	}
+}

@@ -4,12 +4,13 @@
 <section class="panel">
 	<div class="tablewrap">
 	<table class="t">
-		<thead><tr><th>Game</th><th>Status</th><th>Last played</th><th></th></tr></thead>
+		<thead><tr><th>Game</th><th>Status</th><th>Turns left</th><th>Last played</th><th></th></tr></thead>
 		<tbody>
 		{{range .Data.Games}}
 		<tr>
 			<td><a class="gamename" href="/games/{{.ID}}"><img class="gameart" src="{{.ArtPath}}" alt="" width="96" height="60">{{.Name}}</a>{{if eq .Role "owner"}} <span class="dim">(yours)</span>{{end}}</td>
 			<td>{{template "gamestatus" .}}</td>
+			<td>{{with .TurnsLeft}}{{.}} <span class="dim">at your last call</span>{{else}}<span class="dim">&ndash;</span>{{end}}</td>
 			<td>{{template "lastplayed" .}}</td>
 			<td class="r">{{if and $.Data.CanPlay (eq .Status "ready") (not .OnNow)}}<a class="btn sm primary" href="/games/{{.ID}}/play">&#9658; Play</a>{{end}}</td>
 		</tr>

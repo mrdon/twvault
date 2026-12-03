@@ -7,7 +7,8 @@
 		<a class="gcard-art" href="/games/{{.ID}}"><img src="{{.ArtPath}}" alt="" width="320" height="200"></a>
 		<h2><a href="/games/{{.ID}}">{{.Name}}</a></h2>
 		{{if .Description}}<p class="gcard-desc">{{.Description}}</p>{{end}}
-		<p class="gcard-meta">{{.OwnerName}} &middot; {{.Members}} {{if eq .Members 1}}player{{else}}players{{end}} &middot; {{.TurnsThisWeek}} {{if eq .TurnsThisWeek 1}}turn{{else}}turns{{end}} this week</p>
+		<p class="gcard-meta">{{.OwnerName}} &middot; {{.Members}} {{if eq .Members 1}}player{{else}}players{{end}} &middot; {{.TurnsThisWeek}} {{if eq .TurnsThisWeek 1}}call{{else}}calls{{end}} this week</p>
+		<p class="gcard-rules">{{index $.Data.Rules .ID}}</p>
 		{{with index $.Data.Highlights .ID}}<p class="gcard-hl"><a href="/games/{{$g.ID}}/highlights">&#9658; Watch {{.}} {{if eq . 1}}highlight{{else}}highlights{{end}}</a></p>{{end}}
 		<div class="gcard-foot">
 			<span class="dim">Started {{when .CreatedAt}}</span>
