@@ -153,6 +153,11 @@ func play103d(t *testing.T, out *syncBuf, in *dos.Input, done chan error) {
 			keys = "t"
 		case strings.Contains(last, "How many holds"):
 			keys, haggles = "\r", 0
+			if strings.Contains(fresh, "We are selling") {
+				// The suggested holds can cost more than the
+				// player's credits; one hold never does.
+				keys = "1\r"
+			}
 		case offerRE.MatchString(last):
 			// Haggle once, then take the port's price.
 			n, _ := strconv.Atoi(offerRE.FindStringSubmatch(last)[1])
