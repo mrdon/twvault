@@ -123,7 +123,10 @@ func play103d(t *testing.T, out *syncBuf, in *dos.Input, done chan error) {
 	plan := []string{"d", "i", "c", "move", "trade", "move", "trade", "quit"}
 	computer := []string{"t", "f", "q"}
 	seen, haggles := 0, 0
-	deadline := time.Now().Add(3 * time.Minute)
+	// About 20s on a desktop, but CI runs every package at once on a
+	// small runner and has taken over 3 minutes; go test's own -timeout
+	// still catches a real hang.
+	deadline := time.Now().Add(10 * time.Minute)
 	for time.Now().Before(deadline) {
 		text := quiet(out, done)
 		if text == "" {
