@@ -522,30 +522,30 @@ turn. Commands after `exit` are ignored.
 ### Playing from events alone
 
 `examples/pairtrader` is a bot that plays 1.03d from this stream and
-`send` alone, never reading `text`: the `status`, `sector`, `trade` and
-`notice` events, and each turn's `prompt.kind`. It explores until it
-knows two adjacent ports where one sells what the other buys, then
-trades between them. Its test (`go test ./examples/pairtrader`) runs it
-on a new universe and checks it bought, sold and came back to buy
-again at a profit. Two things it relies on: it answers a turn at its
-`turn_end`, once the turn's L2 events are all in, and it sends one
+the input channel alone, never reading `text`: the `status`, `sector`
+and `trade` events, each turn's `prompt.kind`, and `done`. It explores
+until it knows two adjacent ports where one sells what the other buys,
+then trades between them. Its test (`go test ./examples/pairtrader`)
+runs it on a new universe and checks it bought, sold and came back to
+buy again at a profit. It moves and trades with named actions (`do`
+`move`, `do` `trade`; see below), which type the keys and haggle, and
+uses `send` only for logging in and quitting. Two things it relies on:
+it acts at a turn's `turn_end`, once the turn's L2 events are all in
+(or at `done`, when an action ended without a turn), and it sends one
 prompt's answer at a time, each with `wait_for` the prompt kind it
-expects. One trap it handles: the amount the game suggests can cost
-more than the player has, and 1.03d then repeats its offer ("You only
-have 300 credits!") for as long as the price is taken; the bot offers
-what it has until the port breaks off, and buys fewer next time.
+expects.
 
 What else events cover for a bot, in 1.03d: buying holds, fighters and
 shields at Sol and equipment at the StarDock (`buy`), scanning
-(`scan`), making, landing on, claiming and stocking planets (`planet`,
-planet notices), deploying fighters and mines (`deploy`), attacking
-(`confirm`, `combat`), stealing (`stole`, `busted`) and posting
-rewards (`bounty_posted`, `bounty_received`). Not yet decoded: robbing
-credits (no port in the captured games had any), claiming a Federal
-reward, attacking a port, the other options when the player meets enemy
-fighters (retreat, pay a toll), the StarDock's other shops (Shipyards,
-bank, tavern),
-and the registered version's citadels and photon missiles.
+(`scan`), plotting courses (`course`), making, landing on, claiming
+and stocking planets (`planet`, planet notices), deploying fighters and
+mines (`deploy`), attacking ships and ports (`confirm`, `combat`),
+meeting enemy fighters (`encounter`, `retreated`, `toll_paid`),
+stealing and robbing (`stole`, `robbed`, `busted`), Federal rewards
+(`bounty_posted`, `bounty_received`, `reward_claimed`) and the bank
+(`bank`). Not decoded: the Tavern and the CinePlex (flavour; their
+credits show in `status`), the Shipyards (closed in the unregistered
+version), and the registered version's citadels and photon missiles.
 
 ### do: named commands
 
@@ -631,7 +631,15 @@ Actions (1.03d):
 
 Adding a version: write a decoder (implementing `events.Decoder`) in
 `internal/events/<version>`, register it for its version IDs, add it to
-`internal/events/decoders`, and test it on captured real output.
+`internal/events/decoders`, and test it on captured real output. Named
+actions are registered the same way (`events.RegisterActions`), in the
+version's package.
+
+1.03d has no computer interrogation mode to use: its program holds the
+strings of one ("ENDINTERROG", "Invalid interrogation mode", the sysop
+status line "is in Computer Interrogation Mode"), but `^` and the
+control keys at the computer prompt only give "Display Menu?" in the
+unregistered build twvault runs, so its events come from text.
 
 Notes for 3.x (TW2002 v3.34b, on the Win32 emulator): CIM (`^` gives
 the `:` prompt; `I` prints warp lines like ` 260  399  659`, `R` port
