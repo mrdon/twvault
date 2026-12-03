@@ -8,7 +8,9 @@ import (
 	"context"
 	"fmt"
 	"io"
+	netmail "net/mail"
 	"os"
+	"strings"
 
 	gomail "github.com/wneessen/go-mail"
 
@@ -82,6 +84,13 @@ func (s *SMTPSender) Send(ctx context.Context, m Message) error {
 
 func (s *SMTPSender) options() []gomail.Option {
 	opts := []gomail.Option{gomail.WithPort(s.cfg.Port)}
+	// Introduce the server by the sender's domain, not the container's
+	// random hostname: Google's SMTP relay asks for a unique HELO.
+	if from, err := netmail.ParseAddress(s.cfg.From); err == nil {
+		if _, domain, ok := strings.Cut(from.Address, "@"); ok {
+			opts = append(opts, gomail.WithHELO(domain))
+		}
+	}
 	sec := s.cfg.Security
 	if sec == "" {
 		sec = "starttls"
