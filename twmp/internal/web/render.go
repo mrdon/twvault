@@ -106,6 +106,7 @@ var notices = map[string]string{
 	"setting":    "Saved.",
 	"reset":      "Setting reset.",
 	"gamegone":   "Game deleted.",
+	"revoked":    "Link revoked.",
 }
 
 // errorPage shows a friendly problem page.
@@ -114,6 +115,7 @@ func (s *Server) errorPage(w http.ResponseWriter, r *http.Request, status int, m
 }
 
 var funcs = template.FuncMap{
+	"static": staticURL,
 	"initial": func(name string) string {
 		for _, r := range name {
 			return string(unicode.ToUpper(r))

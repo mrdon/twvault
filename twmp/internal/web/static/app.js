@@ -1,9 +1,29 @@
-// twmp's only script. Pages work without it; it just asks before
-// destructive admin actions. Kept as a file (not inline) so the CSP can
+// twmp's only script. Pages work without it; it asks before destructive
+// admin actions and keeps the new-game form filled in across presets. Kept as a file (not inline) so the CSP can
 // forbid inline scripts entirely.
 document.addEventListener("submit", function (e) {
 	var msg = e.target.getAttribute("data-confirm");
 	if (msg && !window.confirm(msg)) {
 		e.preventDefault();
 	}
+});
+
+// Picking a preset reloads the new-game form with its settings. Carry
+// what was already filled in along with it, so it isn't lost.
+document.addEventListener("click", function (e) {
+	var a = e.target.closest && e.target.closest("a.preset");
+	var f = document.getElementById("newgame");
+	if (!a || !f) {
+		return;
+	}
+	var u = new URL(a.href);
+	var name = f.elements.name.value.trim();
+	if (name) {
+		u.searchParams.set("name", name);
+	}
+	u.searchParams.set("visibility", f.elements.visibility.value);
+	f.querySelectorAll("input[name=mod]:checked").forEach(function (m) {
+		u.searchParams.append("mod", m.value);
+	});
+	a.href = u.toString();
 });

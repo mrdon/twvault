@@ -258,3 +258,15 @@ func grantAdmin(t *testing.T, st *site, email string) {
 		t.Fatal(err)
 	}
 }
+
+// Static URLs carry their content's hash, so a deploy busts the cache.
+func TestStaticURLsVersioned(t *testing.T) {
+	st := newSite(t)
+	_, _, body := st.browser(t).get("/")
+	if !strings.Contains(body, staticURL("app.js")) || !strings.Contains(body, staticURL("twmp.css")) {
+		t.Error("layout doesn't use versioned static URLs")
+	}
+	if strings.Contains(body, `"/static/app.js"`) {
+		t.Error("an unversioned static URL is left")
+	}
+}

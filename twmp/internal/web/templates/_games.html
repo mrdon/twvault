@@ -1,6 +1,7 @@
-{{define "gamestatus"}}{{if eq .Status "ready"}}<span class="chip go">Ready</span>{{else if eq .Status "failed"}}<span class="chip live">Big Bang failed</span>{{else}}<span class="chip wait">Big Bang running</span>{{end}}{{end}}
-{{define "visibility"}}{{if eq . "public"}}Public: listed on Browse games{{else}}Invite only{{end}}{{end}}
+{{define "gamestatus"}}{{if eq .Status "ready"}}{{if .OnNow}}<span class="chip wait">{{.OnNow}} is on</span>{{else}}<span class="chip go">Ready</span>{{end}}{{else if eq .Status "failed"}}<span class="chip live">Big Bang failed</span>{{else}}<span class="chip wait">Big Bang running</span>{{end}}{{end}}
+{{define "lastplayed"}}{{if .LastPlayer}}{{.LastPlayer}}, {{when .LastPlayedAt}}{{else}}<span class="dim">Nobody yet</span>{{end}}{{end}}
+{{define "visibility"}}{{if eq . "public"}}Public{{else}}Private{{end}}{{end}}
 {{define "visibilitypick"}}<select name="visibility">
-	<option value="invite"{{if eq . "invite"}} selected{{end}}>Invite only: people you send the link to</option>
-	<option value="public"{{if eq . "public"}} selected{{end}}>Public: listed on Browse games</option>
+	<option value="invite"{{if eq . "invite"}} selected{{end}}>Private: only people with the link</option>
+	<option value="public"{{if eq . "public"}} selected{{end}}>Public: anyone can find and join it</option>
 </select>{{end}}

@@ -109,10 +109,16 @@ func TestCreateShareAndJoinGame(t *testing.T) {
 		t.Error("invite-only game listed")
 	}
 
-	_, _, body = owner.post(loc+"/invite", nil)
+	owner.post(loc+"/invite", nil)
+	_, _, body = owner.get(loc)
 	m := inviteRE.FindStringSubmatch(body)
 	if m == nil {
 		t.Fatal("no invite link shown")
+	}
+	// The link stays on the owner's page, like a Discord invite, and
+	// only the owner sees it.
+	if _, _, again := owner.get(loc); !strings.Contains(again, m[0]) {
+		t.Error("invite link not shown again")
 	}
 	// Following the invite while signed out goes to sign-in and back.
 	if code, loc, _ := st.browser(t).get(m[0]); code != http.StatusSeeOther || !strings.Contains(loc, url.QueryEscape(m[0])) {
@@ -281,6 +287,71 @@ func TestCreateGameWithShipEdits(t *testing.T) {
 		}
 		if field == "ship_name_3" && !strings.Contains(body, `name="ship_name_3" value="~4Red"`) {
 			t.Error("the bad name wasn't kept on the form")
+		}
+	}
+}
+
+// Revoking the link turns it off; a new link replaces the old one.
+func TestInviteRevokeAndReplace(t *testing.T) {
+	st := newSite(t)
+	owner := st.browser(t)
+	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
+	code, loc, _ := owner.post("/games", newGameForm("Links "+uniqueHandle()))
+	if code != http.StatusSeeOther {
+		t.Fatalf("create: %d", code)
+	}
+	st.waitReady(t, strings.TrimPrefix(loc, "/games/"))
+	link := func() string {
+		_, _, body := owner.get(loc)
+		if m := inviteRE.FindString(body); m != "" {
+			return m
+		}
+		return ""
+	}
+	owner.post(loc+"/invite", nil)
+	first := link()
+	friend := st.browser(t)
+	st.signInByEmail(t, friend, uniqueEmail(), uniqueHandle())
+	if code, _, _ := friend.get(first); code != 200 {
+		t.Fatalf("invite: %d", code)
+	}
+	if _, _, body := friend.get(loc); strings.Contains(body, first) {
+		t.Error("a non-owner saw the invite link")
+	}
+
+	owner.post(loc+"/invite", nil)
+	second := link()
+	if second == "" || second == first {
+		t.Fatalf("new link %q", second)
+	}
+	if code, _, _ := friend.get(first); code != http.StatusNotFound {
+		t.Errorf("replaced link still works: %d", code)
+	}
+
+	if code, l, _ := owner.post(loc+"/invite/revoke", nil); code != http.StatusSeeOther || !strings.Contains(l, "ok=revoked") {
+		t.Fatalf("revoke: %d %s", code, l)
+	}
+	if link() != "" {
+		t.Error("revoked link still shown")
+	}
+	if code, _, _ := friend.get(second); code != http.StatusNotFound {
+		t.Errorf("revoked link still works: %d", code)
+	}
+	if code, _, _ := friend.post(loc+"/invite/revoke", nil); code != 404 && code != 403 {
+		t.Errorf("non-owner revoked: %d", code)
+	}
+}
+
+// Picking a preset keeps what was filled in: app.js passes it along.
+func TestPresetKeepsForm(t *testing.T) {
+	st := newSite(t)
+	owner := st.browser(t)
+	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
+	_, _, body := owner.get("/games/new?preset=ww2&name=Old+Crowd&visibility=public&mod=twbank")
+	for _, want := range []string{`value="Old Crowd"`, `value="public" selected`, `value="twbank" checked`,
+		`name="turns_per_day" value="3000"`, "<details class=\"advanced mt\" open>\n\t\t<summary>Sysop add-ons"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("form lacks %q", want)
 		}
 	}
 }

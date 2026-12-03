@@ -1,10 +1,10 @@
 {{define "width"}}wide{{end}}
-{{define "head"}}{{if not .Data.Problem}}<link rel="stylesheet" href="/static/vendor/xterm/xterm.css">
+{{define "head"}}{{if not .Data.Problem}}<link rel="stylesheet" href="{{static "vendor/xterm/xterm.css"}}">
 <!-- Vendored @xterm/xterm 5.5.0 (as twvault's web build uses) and @xterm/addon-canvas 0.7.0, both MIT: see vendor/xterm/LICENSE*. -->
-<script src="/static/vendor/xterm/xterm.js" defer></script>
-<script src="/static/vendor/xterm/addon-canvas.js" defer></script>
-<script src="/static/dosterm.js" defer></script>
-<script src="/static/play.js" defer></script>{{end}}{{end}}
+<script src="{{static "vendor/xterm/xterm.js"}}" defer></script>
+<script src="{{static "vendor/xterm/addon-canvas.js"}}" defer></script>
+<script src="{{static "dosterm.js"}}" defer></script>
+<script src="{{static "play.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
 <div class="playbar">

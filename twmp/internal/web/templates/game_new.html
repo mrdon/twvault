@@ -14,14 +14,14 @@
 	<p class="hint">The edits were made for TradeWars 3. 1.03d keeps only their turns, starting stake, corp rules and ship names.</p>
 </section>
 
-<form method="post" action="/games">
+<form id="newgame" method="post" action="/games">
 	{{template "csrf" $}}
 	{{with .Data.Preset}}<input type="hidden" name="preset" value="{{.Key}}">{{end}}
 	<section class="panel mt">
 		<span class="ptitle">The game</span>
 		<label class="field"><span>Name</span>
 			<input type="text" name="name" value="{{.Data.Name}}" maxlength="40" required autofocus></label>
-		<label class="field"><span>Who can find it</span>{{template "visibilitypick" .Data.Visibility}}</label>
+		<label class="field"><span>Who can join</span>{{template "visibilitypick" .Data.Visibility}}</label>
 	</section>
 
 	<details class="advanced mt"{{if .Data.ModsOpen}} open{{end}}>

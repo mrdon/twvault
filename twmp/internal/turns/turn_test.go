@@ -158,6 +158,9 @@ func TestPlayTurn(t *testing.T) {
 	if _, err := svc.Open(ctx, id, other); !errors.Is(err, ErrBusy) {
 		t.Fatalf("another player opened a busy universe: %v", err)
 	}
+	if u, err := universes.Get(ctx, svc.Pool, id, other); err != nil || u.OnNow != handle || u.LastPlayer != "" {
+		t.Errorf("during the turn: on now %q, last played by %q (%v)", u.OnNow, u.LastPlayer, err)
+	}
 	scr := watchScreen(turn)
 	playToCommand(t, scr, turn)
 	t.Logf("open to command prompt: %v", time.Since(start))
@@ -169,6 +172,9 @@ func TestPlayTurn(t *testing.T) {
 	saved := turn.SavedKey()
 	if saved != SnapshotKey(id, 1) {
 		t.Fatalf("saved as %q", saved)
+	}
+	if u, err := universes.Get(ctx, svc.Pool, id, other); err != nil || u.OnNow != "" || u.LastPlayer != handle || u.LastPlayedAt == nil {
+		t.Errorf("after the turn: on now %q, last played by %q (%v)", u.OnNow, u.LastPlayer, err)
 	}
 	dir := restored(t, svc, saved)
 	if !bytes.Contains(twdata(t, dir), []byte(handle)) {

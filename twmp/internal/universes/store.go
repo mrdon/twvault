@@ -64,6 +64,12 @@ type Universe struct {
 	BangedAt     *time.Time
 	LastActiveAt time.Time
 	Members      int
+	// OnNow is the handle of whoever is taking a turn right now, if anyone.
+	OnNow string
+	// LastPlayer finished the latest turn, at LastPlayedAt ("" and nil
+	// before anyone has played).
+	LastPlayer   string
+	LastPlayedAt *time.Time
 	// Role is the asking user's role ("owner", "player"), "" if not a member.
 	Role string
 }
@@ -140,14 +146,20 @@ const selectUniverse = `SELECT u.id, u.name, u.version, u.owner_kind, u.owner_id
 		coalesce(o.handle, ''), u.visibility, u.settings, u.ships, u.mods, u.status, u.status_detail,
 		coalesce(u.initial_blob, ''), u.created_at, u.banged_at, u.last_active_at,
 		(SELECT count(*) FROM universe_members m WHERE m.universe_id = u.id),
-		coalesce((SELECT role FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), '')
-	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id `
+		coalesce((SELECT role FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
+		coalesce((SELECT h.handle FROM universe_turns t JOIN users h ON h.id = t.user_id
+			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
+		coalesce(lp.handle, ''), lp.last_played_at
+	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
+	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
+		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
+		ORDER BY m.last_played_at DESC LIMIT 1) lp ON true `
 
 func scan(r pgx.CollectableRow) (*Universe, error) {
 	u := &Universe{}
 	err := r.Scan(&u.ID, &u.Name, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
-		&u.LastActiveAt, &u.Members, &u.Role)
+		&u.LastActiveAt, &u.Members, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt)
 	return u, err
 }
 
@@ -168,7 +180,7 @@ func Get(ctx context.Context, db users.DB, id, viewerID string) (*Universe, erro
 func Mine(ctx context.Context, db users.DB, userID string) ([]*Universe, error) {
 	rows, err := db.Query(ctx, selectUniverse+`
 		WHERE EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1)
-		ORDER BY u.created_at DESC`, userID)
+		ORDER BY u.last_active_at DESC`, userID)
 	if err != nil {
 		return nil, err
 	}
@@ -217,14 +229,14 @@ func SetVisibility(ctx context.Context, db users.DB, id, vis string) error {
 }
 
 // NewInvite makes a fresh invite token for the universe, turning off the
-// previous link. Only its hash is stored, so the token is shown once.
+// previous link.
 func NewInvite(ctx context.Context, db users.DB, id string) (string, error) {
 	b := make([]byte, 24)
 	if _, err := rand.Read(b); err != nil {
 		return "", err
 	}
 	tok := base64.RawURLEncoding.EncodeToString(b)
-	tag, err := db.Exec(ctx, `UPDATE universes SET invite_hash = $2 WHERE id = $1`, id, hashToken(tok))
+	tag, err := db.Exec(ctx, `UPDATE universes SET invite_hash = $2, invite_token = $3 WHERE id = $1`, id, hashToken(tok), tok)
 	if err != nil {
 		return "", err
 	}

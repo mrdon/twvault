@@ -10,7 +10,8 @@
 	</section>
 	{{else}}
 	<section class="panel">
-		{{if .Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
+		{{if $u.OnNow}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>
+		{{else if .Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
 	</section>
 	{{end}}
 {{else if eq $u.Status "failed"}}
@@ -24,18 +25,34 @@
 	</section>
 {{end}}
 
+<section class="panel mt">
+	<span class="ptitle">Players</span>
+	<table class="t">
+		<thead><tr><th>Trader</th><th>Last played</th></tr></thead>
+		<tbody>
+		{{range .Data.Players}}
+		<tr><td>{{.Handle}}{{if eq .Role "owner"}} <span class="dim">(sysop)</span>{{end}}</td>
+			<td>{{if .LastPlayedAt}}{{when .LastPlayedAt}}{{else}}<span class="dim">Not yet</span>{{end}}</td></tr>
+		{{end}}
+		</tbody>
+	</table>
+</section>
+
 {{if .Data.Owner}}
 <section class="panel mt">
 	<span class="ptitle">Share the game</span>
 	{{if .Data.InviteURL}}
-	<label class="field"><span>Invite link (shown once)</span>
+	<label class="field"><span>Invite link</span>
 		<input type="text" readonly value="{{.Data.InviteURL}}"></label>
+	<div class="row">
+		<form class="inline" method="post" action="/games/{{$u.ID}}/invite">{{template "csrf" $}}<button class="btn sm" type="submit">New link</button></form>
+		<form class="inline" method="post" action="/games/{{$u.ID}}/invite/revoke">{{template "csrf" $}}<button class="btn sm" type="submit">Revoke</button></form>
+	</div>
+	{{else}}
+	<form method="post" action="/games/{{$u.ID}}/invite">{{template "csrf" $}}<button class="btn" type="submit">Make an invite link</button></form>
 	{{end}}
-	<form method="post" action="/games/{{$u.ID}}/invite">{{template "csrf" $}}
-		<button class="btn" type="submit">{{if .Data.InviteURL}}Make another link{{else}}Make an invite link{{end}}</button></form>
-	<p class="hint">A new link turns off the previous one.</p>
 	<form class="mt" method="post" action="/games/{{$u.ID}}/visibility">{{template "csrf" $}}
-		<label class="field"><span>Who can find it</span>{{template "visibilitypick" $u.Visibility}}</label>
+		<label class="field"><span>Who can join</span>{{template "visibilitypick" $u.Visibility}}</label>
 		<button class="btn sm" type="submit">Save</button>
 	</form>
 </section>

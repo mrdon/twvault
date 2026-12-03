@@ -1,17 +1,17 @@
 {{define "content"}}
 <div class="pagehead"><div><h1>My games</h1></div></div>
-{{if .Data}}
+{{if .Data.Games}}
 <section class="panel">
 	<div class="tablewrap">
 	<table class="t">
-		<thead><tr><th>Game</th><th>Status</th><th>Players</th><th>Started</th></tr></thead>
+		<thead><tr><th>Game</th><th>Status</th><th>Last played</th><th></th></tr></thead>
 		<tbody>
-		{{range .Data}}
+		{{range .Data.Games}}
 		<tr>
 			<td><a href="/games/{{.ID}}">{{.Name}}</a>{{if eq .Role "owner"}} <span class="dim">(yours)</span>{{end}}</td>
 			<td>{{template "gamestatus" .}}</td>
-			<td class="num">{{.Members}}</td>
-			<td>{{when .CreatedAt}}</td>
+			<td>{{template "lastplayed" .}}</td>
+			<td class="r">{{if and $.Data.CanPlay (eq .Status "ready") (not .OnNow)}}<a class="btn sm primary" href="/games/{{.ID}}/play">&#9658; Play</a>{{end}}</td>
 		</tr>
 		{{end}}
 		</tbody>

@@ -105,16 +105,21 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string) error 
 		return err
 	}
 	defer tx.Rollback(ctx)
-	tag, err := tx.Exec(ctx, `DELETE FROM universe_turns WHERE universe_id = $1 AND token = $2`,
-		l.universeID, l.token)
+	var userID string
+	err = tx.QueryRow(ctx, `DELETE FROM universe_turns WHERE universe_id = $1 AND token = $2 RETURNING user_id`,
+		l.universeID, l.token).Scan(&userID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return errLostTurn
+	}
 	if err != nil {
 		return err
 	}
-	if tag.RowsAffected() == 0 {
-		return errLostTurn
-	}
 	if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, last_active_at = now() WHERE id = $1`,
 		l.universeID, key); err != nil {
+		return err
+	}
+	if _, err := tx.Exec(ctx, `UPDATE universe_members SET last_played_at = now() WHERE universe_id = $1 AND user_id = $2`,
+		l.universeID, userID); err != nil {
 		return err
 	}
 	return tx.Commit(ctx)

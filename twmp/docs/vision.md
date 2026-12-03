@@ -100,7 +100,8 @@ as the player, using only what the player has seen.
   1.03d is single-node, so a universe needs at most one running emulator.
   Idle universes are just stored files.
 * Universes are small, and their owner picks who can find them:
-  invite-only (just the link) or public (listed on **Browse games**, so
+  private (joined through its invite link, which the owner can see,
+  replace or revoke any time) or public (listed on **Browse games**, so
   anyone signed in can join an existing game). Each is still a small
   game run by its owner, not a public competitive server, which keeps
   moderation load, abuse and flooding down.
