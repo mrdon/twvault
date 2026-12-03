@@ -1,0 +1,165 @@
+package universes_test
+
+import (
+	"bytes"
+	"context"
+	"io/fs"
+	"os"
+	"path/filepath"
+	"strings"
+	"testing"
+
+	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/internal/tw103d/ships"
+	"github.com/mrdon/twvault/twmp/internal/blob"
+	"github.com/mrdon/twvault/twmp/internal/snapshot"
+	"github.com/mrdon/twvault/twmp/internal/universes"
+)
+
+// The real Big Bang: BIGBANG and EXTERN on the emulator, then the
+// settings, packed as a snapshot of the pristine install. Restoring it
+// elsewhere gives the game directory back byte for byte, and so does a
+// snapshot taken after another day's maintenance.
+func TestRealBang(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs BIGBANG on the emulator")
+	}
+	ctx := context.Background()
+	store := blob.FS{Dir: t.TempDir()}
+	bases := &snapshot.Bases{Dir: t.TempDir(), Blobs: store}
+	want := settings.Values{"turns_per_day": 150, "initial_credits": 5000, "show_stardock": 1, "ferrengi_move": 12}
+	var msgs []string
+	work := t.TempDir()
+	data, err := universes.Bang(ctx, bases, work, universes.Edits{Settings: want}, func(m string) { msgs = append(msgs, m) })
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(msgs) == 0 {
+		t.Error("no progress messages")
+	}
+	gameDir := filepath.Join(work, universes.Version)
+	t.Logf("initial snapshot: %d bytes", len(data))
+	if len(data) > 60<<10 {
+		t.Errorf("initial snapshot is %d bytes; the install crept in?", len(data))
+	}
+
+	// Restore with an empty cache, as a fresh server would.
+	fresh := &snapshot.Bases{Dir: t.TempDir(), Blobs: store}
+	out := filepath.Join(t.TempDir(), "restored")
+	if err := snapshot.Restore(ctx, fresh, data, out); err != nil {
+		t.Fatal(err)
+	}
+	sameTree(t, gameDir, out)
+	got, err := settings.Read(out)
+	if err != nil {
+		t.Fatal("no TWDATA.DAT in the snapshot:", err)
+	}
+	for k, n := range want {
+		if got[k] != n {
+			t.Errorf("%s = %d, want %d", k, got[k], n)
+		}
+	}
+
+	v, _ := game.Lookup(universes.Version)
+	s := &game.Session{Version: v, GameDir: gameDir, Caller: game.Caller{Name: "twmp", Node: 1}}
+	if err := s.NextDay(func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	base, err := bases.Ensure(ctx, universes.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	later, err := snapshot.Pack(gameDir, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("snapshot a day later: %d bytes", len(later))
+	out2 := filepath.Join(t.TempDir(), "restored")
+	if err := snapshot.Restore(ctx, fresh, later, out2); err != nil {
+		t.Fatal(err)
+	}
+	sameTree(t, gameDir, out2)
+}
+
+// sameTree fails t unless a and b hold the same files and directories,
+// byte for byte, leaving out twvault's lock files.
+func sameTree(t *testing.T, a, b string) {
+	t.Helper()
+	ta, tb := readTree(t, a), readTree(t, b)
+	for n, x := range ta {
+		if y, ok := tb[n]; !ok {
+			t.Errorf("%s: missing after restore", n)
+		} else if !bytes.Equal(x, y) {
+			t.Errorf("%s: differs after restore", n)
+		}
+	}
+	for n := range tb {
+		if _, ok := ta[n]; !ok {
+			t.Errorf("%s: extra after restore", n)
+		}
+	}
+	if len(ta) < 50 {
+		t.Errorf("only %d entries in %s", len(ta), a)
+	}
+}
+
+// readTree maps each name under dir to its contents (nil for a
+// directory).
+func readTree(t *testing.T, dir string) map[string][]byte {
+	t.Helper()
+	out := map[string][]byte{}
+	err := filepath.WalkDir(dir, func(p string, d fs.DirEntry, err error) error {
+		if err != nil || p == dir || strings.HasPrefix(d.Name(), ".tw-lock") {
+			return err
+		}
+		rel, _ := filepath.Rel(dir, p)
+		if d.IsDir() {
+			out[rel] = nil
+			return nil
+		}
+		b, err := os.ReadFile(p)
+		out[rel] = b
+		return err
+	})
+	if err != nil {
+		t.Fatal(err)
+	}
+	return out
+}
+
+// Ship edits patch the game programs, so the snapshot carries the
+// universe's own copies and a restore runs exactly those.
+func TestRealBangShips(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs BIGBANG on the emulator")
+	}
+	ctx := context.Background()
+	store := blob.FS{Dir: t.TempDir()}
+	bases := &snapshot.Bases{Dir: t.TempDir(), Blobs: store}
+	edits := universes.Edits{Settings: settings.Values{"turns_per_day": 150},
+		Ships: universes.Ships{PricePercent: 50, Names: ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan"}}}
+	data, err := universes.Bang(ctx, bases, t.TempDir(), edits, func(string) {})
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("snapshot with ship edits: %d bytes", len(data))
+	out := filepath.Join(t.TempDir(), "restored")
+	if err := snapshot.Restore(ctx, &snapshot.Bases{Dir: t.TempDir(), Blobs: store}, data, out); err != nil {
+		t.Fatal(err)
+	}
+	stats, err := ships.ReadStats(out)
+	if err != nil {
+		t.Fatal("no SHIPSTAT.DAT:", err)
+	}
+	if p := stats[1].Price(); p != 13150 {
+		t.Errorf("half-price Merchant Cruiser costs %d", p)
+	}
+	names, err := ships.Names(out)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names[0] != "*** Parachute ***" || names[1] != "AT-6 Texan" || names[2] != "Scout Marauder" {
+		t.Errorf("ship names %q", names)
+	}
+}

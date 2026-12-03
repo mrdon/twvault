@@ -12,11 +12,12 @@ import (
 
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/presets"
+	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
 // fakeBang stands in for the emulator, which other tests run for real.
-func fakeBang(string, universes.Edits, func(string)) ([]byte, error) {
+func fakeBang(context.Context, *snapshot.Bases, string, universes.Edits, func(string)) ([]byte, error) {
 	return []byte("universe"), nil
 }
 

@@ -34,6 +34,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
+	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/web"
 )
@@ -92,9 +93,12 @@ func serve(args []string) error {
 	a.SecureCookie = cfg.SecureCookies()
 	a.IsAdminEmail = cfg.IsAdminEmail
 	// Universe files: write-once blobs, plus scratch game directories
-	// for Big Bangs in progress (a cache; safe to delete when stopped).
-	games := &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(*data, "blobs")},
-		WorkDir: filepath.Join(*data, "work"), Bang: universes.Bang, Mods: mods.Stub}
+	// for Big Bangs in progress and unpacked pristine installs (caches;
+	// safe to delete when stopped).
+	blobs := blob.FS{Dir: filepath.Join(*data, "blobs")}
+	games := &universes.Service{Pool: pool, Blobs: blobs, WorkDir: filepath.Join(*data, "work"),
+		Bases: &snapshot.Bases{Dir: filepath.Join(*data, "bases"), Blobs: blobs},
+		Bang:  universes.Bang, Mods: mods.Stub}
 	settings := &sitecfg.Store{DB: pool, Env: cfg.Settings}
 	games.Limits = universes.LimitsFrom(settings)
 	if err := games.Start(ctx); err != nil {

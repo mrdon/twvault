@@ -1,5 +1,6 @@
 // Package blob stores twmp's durable game files: write-once blobs keyed
-// by universe (and later session), e.g. "universes/<id>/initial.zip".
+// by universe (and later session), e.g. "universes/<id>/initial.zip",
+// plus the pristine installs universes are snapshots of ("bases/...").
 // A blob is never changed after it is written; a new state is a new
 // key. Blobs are only removed when the game they belong to is deleted. The filesystem store comes first; an object store (DigitalOcean
 // Spaces) can implement the same interface later.

@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"io"
 	"os"
 	"path/filepath"
 	"sync"
@@ -17,6 +18,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
+	"github.com/mrdon/twvault/twmp/internal/snapshot"
 )
 
 // Service creates universes and runs their Big Bangs one at a time in
@@ -28,8 +30,11 @@ type Service struct {
 	// WorkDir holds scratch game directories while a Big Bang runs. It
 	// is a cache: the blob is the durable copy.
 	WorkDir string
-	Bang    BangFunc
-	Mods    mods.Catalog
+	// Bases holds the pristine installs that universes' blobs are
+	// snapshots of.
+	Bases *snapshot.Bases
+	Bang  BangFunc
+	Mods  mods.Catalog
 	// Limits returns the current caps and retention. It is called on
 	// each use, so an admin's change applies at once. nil means none.
 	Limits func(context.Context) (Limits, error)
@@ -76,6 +81,22 @@ func (s *Service) limits(ctx context.Context) (Limits, error) {
 
 // InitialKey is the blob key of a universe's initial files.
 func InitialKey(id string) string { return "universes/" + id + "/initial.zip" }
+
+// RestoreInitial unpacks the universe's initial files into dst (empty
+// or not there yet), giving the game directory as it was after the Big
+// Bang.
+func (s *Service) RestoreInitial(ctx context.Context, id, dst string) error {
+	r, err := s.Blobs.Get(ctx, InitialKey(id))
+	if err != nil {
+		return err
+	}
+	data, err := io.ReadAll(r)
+	r.Close()
+	if err != nil {
+		return err
+	}
+	return snapshot.Restore(ctx, s.Bases, data, dst)
+}
 
 // Create records a new universe owned by ownerID and queues its Big Bang.
 func (s *Service) Create(ctx context.Context, ownerID string, spec Spec) (string, error) {
@@ -214,7 +235,7 @@ func (s *Service) bang(ctx context.Context, id string) error {
 			log.Error("twmp: big bang status", "universe", id, "err", err)
 		}
 	}
-	data, err := s.Bang(dir, Edits{Settings: u.Settings, Ships: u.Ships}, status)
+	data, err := s.Bang(ctx, s.Bases, dir, Edits{Settings: u.Settings, Ships: u.Ships}, status)
 	if err != nil {
 		return fmt.Errorf("big bang: %w", err)
 	}

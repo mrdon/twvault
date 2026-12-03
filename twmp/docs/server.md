@@ -7,8 +7,29 @@ storage rules are in `twmp/CLAUDE.md`.
 
 ## A universe at rest
 
-* Storage: the latest snapshot (a zipped 1.03d universe is about
-  500 KB) and each session's recording (inputs and clock ticks; small).
+* Storage: the latest snapshot and each session's recording (inputs
+  and clock ticks; small).
+* A snapshot (`twmp/internal/snapshot`) holds only what differs from
+  the pristine 1.03d install, plus a manifest naming that install by
+  digest and listing any of its files the game deleted. Restoring copies
+  the install and overlays the snapshot, giving the directory back byte
+  for byte. The install is stored once per digest as `bases/<digest>.zip`
+  (about 450 KB, shared by every universe and never expired) and
+  unpacked once per server into a cache.
+* Measured (December 2026): a whole banged game directory zips to
+  496 KB; its snapshot is 23 KB. 93 install files (1.15 MB) are
+  unchanged; 12 differ or are new, and TWDATA.DAT (214 KB raw, 20 KB
+  packed) is nearly all of it. Five days of EXTERN add about 0.2 KB.
+  zstd -19 would pack it to 18 KB and xz to 17 KB; not worth a new
+  dependency and a non-standard zip method, so it's deflate at best
+  compression (5% smaller than the default).
+* Mods add their programs and docs to the game directory, and those
+  count as changed: with Roaming StarDock, Bank, Crystalline Entity,
+  Romulan and TW Events on, a snapshot is 150 KB, 126 KB of it the mods'
+  own files (TW Events' EXE alone is 74 KB). When twmp runs mods, make
+  the base the install plus the enabled mods' files.
+* Universes banged before snapshots have a whole-directory zip as
+  their initial blob (no manifest); restoring unpacks it as it is.
 * Postgres: the universe row, members, settings, mods, the turn lease,
   and `last_active_at`.
 * Nothing running: no process, no memory, no timers.
