@@ -28,6 +28,8 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /games/{id}/invite", user(s.ownerOnly(s.newInvite)))
 	mux.Handle("POST /games/{id}/invite/revoke", user(s.ownerOnly(s.revokeInvite)))
 	mux.Handle("POST /games/{id}/visibility", user(s.ownerOnly(s.setVisibility)))
+	mux.Handle("POST /games/{id}/listing", user(s.ownerOnly(s.setListing)))
+	mux.Handle("POST /games/{id}/art", user(s.ownerOnly(s.nextArt)))
 	mux.Handle("POST /games/{id}/retry", user(s.ownerOnly(s.retryBang)))
 	mux.Handle("GET /join", user(s.joinInvitePage))
 	mux.Handle("POST /join", user(s.joinInvite))
@@ -77,12 +79,13 @@ type modRow struct {
 }
 
 type newGameData struct {
-	Name       string
-	Visibility string
-	Settings   []settingRow
-	Mods       []modRow
-	Presets    []presets.Preset
-	Preset     *presets.Preset // the edit the settings started from, if any
+	Name        string
+	Description string
+	Visibility  string
+	Settings    []settingRow
+	Mods        []modRow
+	Presets     []presets.Preset
+	Preset      *presets.Preset // the edit the settings started from, if any
 	// Advanced opens the settings, e.g. to show a problem with one.
 	Advanced bool
 	ModsOpen bool // add-ons are chosen: show them
@@ -110,7 +113,7 @@ type shipRow struct {
 // came from (it only fills in the form, so it isn't stored). names are the
 // ship names to show; nil shows the spec's renames over the stock names.
 func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.Renames) newGameData {
-	d := newGameData{Name: spec.Name, Visibility: spec.Visibility, Presets: presets.List(),
+	d := newGameData{Name: spec.Name, Description: spec.Description, Visibility: spec.Visibility, Presets: presets.List(),
 		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName,
 		StatHeads: shipStatHeads()}
 	if d.PricePercent == 0 {
@@ -159,7 +162,7 @@ func has(list []string, s string) bool {
 // the link, so picking a preset doesn't lose it.
 func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	spec := universes.Spec{Name: q.Get("name"), Visibility: universes.Invite, Settings: settings.Defaults(), Mods: q["mod"]}
+	spec := universes.Spec{Name: q.Get("name"), Description: q.Get("description"), Visibility: universes.Invite, Settings: settings.Defaults(), Mods: q["mod"]}
 	if q.Get("visibility") == universes.Public {
 		spec.Visibility = universes.Public
 	}
@@ -180,8 +183,9 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 
 func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	p := auth.From(r.Context())
-	spec := universes.Spec{Name: r.PostFormValue("name"), Visibility: r.PostFormValue("visibility"),
-		Settings: settings.Values{}}
+	spec := universes.Spec{Name: r.PostFormValue("name"), Description: r.PostFormValue("description"),
+		Visibility: r.PostFormValue("visibility"),
+		Settings:   settings.Values{}}
 	var problem string
 	for _, f := range settings.Fields {
 		if f.Bool {
@@ -348,6 +352,23 @@ func (s *Server) setVisibility(w http.ResponseWriter, r *http.Request, u *univer
 		return
 	}
 	http.Redirect(w, r, "/games/"+u.ID+"?ok=visibility", http.StatusSeeOther)
+}
+
+func (s *Server) setListing(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
+	err := universes.SetListing(r.Context(), s.auth.Pool, u.ID, r.PostFormValue("name"), r.PostFormValue("description"))
+	if err != nil {
+		s.errorPage(w, r, http.StatusBadRequest, sentence(err.Error()))
+		return
+	}
+	http.Redirect(w, r, "/games/"+u.ID+"?ok=listing", http.StatusSeeOther)
+}
+
+func (s *Server) nextArt(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
+	if err := universes.NextArt(r.Context(), s.auth.Pool, u.ID); err != nil {
+		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't change the picture.")
+		return
+	}
+	http.Redirect(w, r, "/games/"+u.ID+"?ok=listing#listing", http.StatusSeeOther)
 }
 
 func (s *Server) retryBang(w http.ResponseWriter, r *http.Request, u *universes.Universe) {

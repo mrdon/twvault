@@ -122,6 +122,10 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string) error 
 		l.universeID, userID); err != nil {
 		return err
 	}
+	if _, err := tx.Exec(ctx, `INSERT INTO universe_turn_log (universe_id, user_id) VALUES ($1, $2)`,
+		l.universeID, userID); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 

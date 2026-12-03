@@ -21,6 +21,8 @@
 		<span class="ptitle">The game</span>
 		<label class="field"><span>Name</span>
 			<input type="text" name="name" value="{{.Data.Name}}" maxlength="40" required autofocus></label>
+		<label class="field"><span>Description</span>
+			<textarea name="description" rows="3" maxlength="300" placeholder="What makes this game worth joining: the edit, the pace, who's playing.">{{.Data.Description}}</textarea></label>
 		<label class="field"><span>Who can join</span>{{template "visibilitypick" .Data.Visibility}}</label>
 	</section>
 

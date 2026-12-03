@@ -21,6 +21,10 @@ document.addEventListener("click", function (e) {
 	if (name) {
 		u.searchParams.set("name", name);
 	}
+	var desc = f.elements.description.value.trim();
+	if (desc) {
+		u.searchParams.set("description", desc);
+	}
 	u.searchParams.set("visibility", f.elements.visibility.value);
 	f.querySelectorAll("input[name=mod]:checked").forEach(function (m) {
 		u.searchParams.append("mod", m.value);

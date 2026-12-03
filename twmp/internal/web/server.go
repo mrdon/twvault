@@ -14,6 +14,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/admin"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/config"
+	"github.com/mrdon/twvault/twmp/internal/gameart"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
@@ -76,6 +77,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheStatic(http.FileServerFS(static))))
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /{$}", s.home)
+	mux.HandleFunc("GET /art/{id}", gameArt)
 	s.signinRoutes(mux)
 	s.accountRoutes(mux)
 	s.gameRoutes(mux)
@@ -113,6 +115,7 @@ func (s *Server) needHandle(next http.Handler) http.Handler {
 
 func handleExempt(path string) bool {
 	return path == "/welcome" || path == "/health" || strings.HasPrefix(path, "/static/") ||
+		strings.HasPrefix(path, "/art/") ||
 		strings.HasPrefix(path, "/auth/") || strings.HasPrefix(path, "/signin")
 }
 
@@ -149,6 +152,19 @@ func securityHeaders(https bool, next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+// gameArt serves a game's default picture. It is drawn from the ID alone,
+// so it needs no lookup and shows nothing about the game.
+func gameArt(w http.ResponseWriter, r *http.Request) {
+	id := strings.TrimSuffix(r.PathValue("id"), ".svg")
+	if id == "" || len(id) > 64 || strings.Trim(id, "0123456789abcdefABCDEF-") != "" {
+		http.NotFound(w, r)
+		return
+	}
+	w.Header().Set("Content-Type", "image/svg+xml")
+	w.Header().Set("Cache-Control", "public, max-age=86400")
+	w.Write(gameart.SVG(id))
 }
 
 func cacheStatic(next http.Handler) http.Handler {

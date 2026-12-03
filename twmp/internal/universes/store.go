@@ -49,6 +49,8 @@ var (
 type Universe struct {
 	ID           string
 	Name         string
+	Description  string
+	ArtSeed      int
 	Version      string
 	OwnerKind    string
 	OwnerID      string
@@ -64,6 +66,9 @@ type Universe struct {
 	BangedAt     *time.Time
 	LastActiveAt time.Time
 	Members      int
+	// TurnsThisWeek counts turns finished in the last 7 days: how much the
+	// game is played, shown in Browse games like a video's views.
+	TurnsThisWeek int
 	// OnNow is the handle of whoever is taking a turn right now, if anyone.
 	OnNow string
 	// LastPlayer finished the latest turn, at LastPlayedAt ("" and nil
@@ -81,11 +86,12 @@ func (u *Universe) OwnedBy(userID string) bool {
 
 // Spec is what the creator chooses.
 type Spec struct {
-	Name       string
-	Visibility string
-	Settings   settings.Values
-	Ships      Ships
-	Mods       []string
+	Name        string
+	Description string
+	Visibility  string
+	Settings    settings.Values
+	Ships       Ships
+	Mods        []string
 }
 
 // Check validates the spec, trimming the name.
@@ -93,6 +99,9 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 	s.Name = strings.TrimSpace(s.Name)
 	if s.Name == "" || utf8.RuneCountInString(s.Name) > 40 {
 		return ErrBadName
+	}
+	if err := checkDescription(&s.Description); err != nil {
+		return err
 	}
 	if s.Visibility != Public && s.Visibility != Invite {
 		return errors.New("choose who can find the game")
@@ -134,18 +143,19 @@ func checkLimits(ctx context.Context, db users.DB, ownerID string, perUser, tota
 func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `WITH u AS (
-			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods)
-			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7) RETURNING id)
+			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description)
+			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
-		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods).Scan(&id)
+		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description).Scan(&id)
 	return id, err
 }
 
-const selectUniverse = `SELECT u.id, u.name, u.version, u.owner_kind, u.owner_id,
+const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.version, u.owner_kind, u.owner_id,
 		coalesce(o.handle, ''), u.visibility, u.settings, u.ships, u.mods, u.status, u.status_detail,
 		coalesce(u.initial_blob, ''), u.created_at, u.banged_at, u.last_active_at,
 		(SELECT count(*) FROM universe_members m WHERE m.universe_id = u.id),
+		(SELECT count(*) FROM universe_turn_log t WHERE t.universe_id = u.id AND t.ended_at > now() - interval '7 days'),
 		coalesce((SELECT role FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		coalesce((SELECT h.handle FROM universe_turns t JOIN users h ON h.id = t.user_id
 			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
@@ -157,9 +167,9 @@ const selectUniverse = `SELECT u.id, u.name, u.version, u.owner_kind, u.owner_id
 
 func scan(r pgx.CollectableRow) (*Universe, error) {
 	u := &Universe{}
-	err := r.Scan(&u.ID, &u.Name, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
+	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
-		&u.LastActiveAt, &u.Members, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt)
+		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt)
 	return u, err
 }
 
@@ -217,6 +227,49 @@ func Join(ctx context.Context, db users.DB, universeID, userID string) error {
 		UPDATE universes SET last_active_at = now() WHERE id IN (SELECT universe_id FROM j)`,
 		universeID, userID)
 	return err
+}
+
+// MaxDescription is the longest description, in characters: enough for
+// a pitch, short enough to fit a card in Browse games.
+const MaxDescription = 300
+
+// ErrBadDescription is a description over MaxDescription.
+var ErrBadDescription = fmt.Errorf("keep the description under %d characters", MaxDescription)
+
+func checkDescription(d *string) error {
+	*d = strings.TrimSpace(strings.ReplaceAll(*d, "\r\n", "\n"))
+	if utf8.RuneCountInString(*d) > MaxDescription {
+		return ErrBadDescription
+	}
+	return nil
+}
+
+// SetListing changes how the game shows in Browse games: its name and
+// description.
+func SetListing(ctx context.Context, db users.DB, id, name, description string) error {
+	name = strings.TrimSpace(name)
+	if name == "" || utf8.RuneCountInString(name) > 40 {
+		return ErrBadName
+	}
+	if err := checkDescription(&description); err != nil {
+		return err
+	}
+	_, err := db.Exec(ctx, `UPDATE universes SET name = $2, description = $3 WHERE id = $1`, id, name, description)
+	return err
+}
+
+// NextArt moves the game on to its next generated picture.
+func NextArt(ctx context.Context, db users.DB, id string) error {
+	_, err := db.Exec(ctx, `UPDATE universes SET art_seed = art_seed + 1 WHERE id = $1`, id)
+	return err
+}
+
+// ArtPath is the URL of the game's picture.
+func (u *Universe) ArtPath() string {
+	if u.ArtSeed == 0 {
+		return "/art/" + u.ID + ".svg"
+	}
+	return fmt.Sprintf("/art/%s-%d.svg", u.ID, u.ArtSeed)
 }
 
 // SetVisibility changes who can find the universe.

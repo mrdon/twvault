@@ -102,6 +102,7 @@ var notices = map[string]string{
 	"enabled":    "Account enabled.",
 	"signout":    "Sessions revoked.",
 	"visibility": "Saved.",
+	"listing":    "Saved.",
 	"joined":     "Joined.",
 	"setting":    "Saved.",
 	"reset":      "Setting reset.",

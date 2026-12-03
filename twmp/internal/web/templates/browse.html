@@ -1,24 +1,20 @@
 {{define "content"}}
 <div class="pagehead"><div><h1>Browse games</h1></div></div>
 {{if .Data}}
-<section class="panel">
-	<div class="tablewrap">
-	<table class="t">
-		<thead><tr><th>Game</th><th>Created by</th><th>Players</th><th>Started</th><th></th></tr></thead>
-		<tbody>
-		{{range .Data}}
-		<tr>
-			<td><a href="/games/{{.ID}}">{{.Name}}</a></td>
-			<td>{{.OwnerName}}</td>
-			<td class="num">{{.Members}}</td>
-			<td>{{when .CreatedAt}}</td>
-			<td class="r">{{if .Role}}<span class="chip go">You're in</span>{{else}}<form class="inline" method="post" action="/games/{{.ID}}/join">{{template "csrf" $}}<button class="btn sm primary" type="submit">Join</button></form>{{end}}</td>
-		</tr>
-		{{end}}
-		</tbody>
-	</table>
-	</div>
-</section>
+<div class="cards">
+	{{range .Data}}
+	<article class="gcard">
+		<a class="gcard-art" href="/games/{{.ID}}"><img src="{{.ArtPath}}" alt="" width="320" height="200"></a>
+		<h2><a href="/games/{{.ID}}">{{.Name}}</a></h2>
+		{{if .Description}}<p class="gcard-desc">{{.Description}}</p>{{end}}
+		<p class="gcard-meta">{{.OwnerName}} &middot; {{.Members}} {{if eq .Members 1}}player{{else}}players{{end}} &middot; {{.TurnsThisWeek}} {{if eq .TurnsThisWeek 1}}turn{{else}}turns{{end}} this week</p>
+		<div class="gcard-foot">
+			<span class="dim">Started {{when .CreatedAt}}</span>
+			{{if .Role}}<span class="chip go">You're in</span>{{else}}<form class="inline" method="post" action="/games/{{.ID}}/join">{{template "csrf" $}}<button class="btn sm primary" type="submit">Join</button></form>{{end}}
+		</div>
+	</article>
+	{{end}}
+</div>
 {{else}}
 <section class="panel"><p>No public games yet.</p></section>
 {{end}}

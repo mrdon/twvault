@@ -1,7 +1,7 @@
 {{define "head"}}{{if or (eq .Data.U.Status "new") (eq .Data.U.Status "banging")}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
-<div class="pagehead"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div></div>
+<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div></div>
 
 {{if eq $u.Status "ready"}}
 	{{if not $u.Role}}
@@ -39,6 +39,20 @@
 </section>
 
 {{if .Data.Owner}}
+<section class="panel mt" id="listing">
+	<span class="ptitle">Listing</span>
+	<div class="listing">
+		<div>
+			<img class="gameart card" src="{{$u.ArtPath}}" alt="" width="320" height="200">
+			<form method="post" action="/games/{{$u.ID}}/art">{{template "csrf" $}}<button class="btn sm" type="submit">Another picture</button></form>
+		</div>
+		<form method="post" action="/games/{{$u.ID}}/listing">{{template "csrf" $}}
+			<label class="field"><span>Name</span><input type="text" name="name" value="{{$u.Name}}" maxlength="40" required></label>
+			<label class="field"><span>Description</span><textarea name="description" rows="4" maxlength="300" placeholder="What makes this game worth joining: the edit, the pace, who's playing.">{{$u.Description}}</textarea></label>
+			<button class="btn sm" type="submit">Save</button>
+		</form>
+	</div>
+</section>
 <section class="panel mt">
 	<span class="ptitle">Share the game</span>
 	{{if .Data.InviteURL}}

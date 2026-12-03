@@ -280,10 +280,28 @@ table.t tr.ghost td { color: var(--text-2); font-style: italic; }
 .steps .shot { border: 3px double var(--line-hi); background: #000; aspect-ratio: 2 / 1; overflow: hidden; display: flex; align-items: center; justify-content: center; }
 .steps .shot img { display: block; width: 100%; height: auto; }
 .steps .shot.term { padding: 14px; }
-.steps figcaption { font: 24px var(--vga); color: var(--vga-f); margin-top: 16px; display: flex; gap: 12px; align-items: baseline; }
-.steps .n { color: #000; background: var(--vga-e); font-size: 18px; padding: 0 8px; box-shadow: 2px 2px 0 var(--vga-1); }
+/* The panels slide through their screens together, 4s apiece, and
+   hovering any of them pauses all three. CSS only: the CSP has no room
+   for a script here. */
+.slides { position: relative; }
+.slides img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: translateX(100%);
+	animation: slide3 12s calc(var(--i, 0) * 4s - .48s) infinite both; }
+.slides.term img { inset: 14px; width: calc(100% - 28px); height: calc(100% - 28px); }
+.slides img:nth-child(2) { --i: 1; }
+.slides img:nth-child(3) { --i: 2; }
+.steps:has(.slides:hover) .slides img { animation-play-state: paused; }
+@keyframes slide3 { 0% { transform: translateX(100%); } 4%, 33.3% { transform: none; } 37.3%, 100% { transform: translateX(-100%); } }
+@media (prefers-reduced-motion: reduce) {
+	.slides img { animation: none; }
+	.slides img:first-child { transform: none; }
+}
+.steps figcaption { margin-top: 16px; }
+.steps figcaption h2 { font: 24px var(--vga); color: var(--vga-f); margin: 0 0 10px; }
+.steps figcaption ul { list-style: none; margin: 0; padding: 0; font: 17px/1.6 var(--vga); color: var(--text-2); }
+.steps figcaption li::before { content: "\25A0"; color: var(--vga-e); margin-right: 10px; }
 .home-cta { text-align: center; margin: 64px 0 24px; }
 .home-cta .btn { box-shadow: 4px 4px 0 var(--vga-1); }
+.home-cta p { font: 18px var(--vga); color: var(--text-2); margin: 18px 0 0; }
 @media (max-width: 900px) {
 	.home-title { font-size: 30px; }
 	.steps { grid-template-columns: 1fr; }
@@ -382,3 +400,24 @@ table.shipstats th, table.shipstats td { padding: 3px 4px; }
 table.shipstats tbody th { font: 14px var(--mono); color: var(--text-2); white-space: nowrap; }
 table.shipstats input[type=text] { width: 13em; font-size: 14px; padding: 4px 6px; }
 table.shipstats input[type=number] { width: 5.6em; font-size: 14px; padding: 4px 5px; text-align: right; }
+
+/* A game's picture: generated from its ID until games get their own. */
+.gameart { display: block; border: 1px solid var(--line); image-rendering: pixelated; }
+.gamename { display: inline-flex; align-items: center; gap: 12px; }
+.gamehead { display: flex; align-items: center; justify-content: flex-start; gap: 20px; }
+
+/* Browse games: cards that sell each game, as video thumbnails do:
+   picture, name, pitch, then how alive it is. */
+.cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 24px; }
+.gcard { display: flex; flex-direction: column; background: var(--panel, #0d0d24); border: 1px solid var(--line); padding: 0 0 14px; }
+.gcard-art img { display: block; width: 100%; height: auto; aspect-ratio: 16 / 10; image-rendering: pixelated; }
+.gcard h2 { font: 22px var(--vga); margin: 12px 14px 4px; }
+.gcard h2 a { color: var(--vga-e); text-decoration: none; }
+.gcard h2 a:hover { text-decoration: underline; }
+.gcard-desc { margin: 0 14px 8px; color: var(--text); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.gcard-meta { margin: 0 14px; color: var(--text-2); font-size: 14px; }
+.gcard-foot { margin: auto 14px 0; padding-top: 12px; display: flex; align-items: center; justify-content: space-between; font-size: 14px; }
+.listing { display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
+.listing .gameart.card { width: 320px; height: 200px; margin-bottom: 10px; }
+textarea { width: 100%; resize: vertical; font: inherit; }
+@media (max-width: 900px) { .listing { grid-template-columns: 1fr; } }

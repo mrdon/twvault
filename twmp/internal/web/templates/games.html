@@ -8,7 +8,7 @@
 		<tbody>
 		{{range .Data.Games}}
 		<tr>
-			<td><a href="/games/{{.ID}}">{{.Name}}</a>{{if eq .Role "owner"}} <span class="dim">(yours)</span>{{end}}</td>
+			<td><a class="gamename" href="/games/{{.ID}}"><img class="gameart" src="{{.ArtPath}}" alt="" width="96" height="60">{{.Name}}</a>{{if eq .Role "owner"}} <span class="dim">(yours)</span>{{end}}</td>
 			<td>{{template "gamestatus" .}}</td>
 			<td>{{template "lastplayed" .}}</td>
 			<td class="r">{{if and $.Data.CanPlay (eq .Status "ready") (not .OnNow)}}<a class="btn sm primary" href="/games/{{.ID}}/play">&#9658; Play</a>{{end}}</td>
