@@ -83,7 +83,8 @@ func TestRealBang(t *testing.T) {
 }
 
 // sameTree fails t unless a and b hold the same files and directories,
-// byte for byte, leaving out twvault's lock files.
+// byte for byte and with the same dates, leaving out twvault's lock
+// files.
 func sameTree(t *testing.T, a, b string) {
 	t.Helper()
 	ta, tb := readTree(t, a), readTree(t, b)
@@ -92,6 +93,8 @@ func sameTree(t *testing.T, a, b string) {
 			t.Errorf("%s: missing after restore", n)
 		} else if !bytes.Equal(x, y) {
 			t.Errorf("%s: differs after restore", n)
+		} else if x != nil && modTime(t, filepath.Join(a, n)) != modTime(t, filepath.Join(b, n)) {
+			t.Errorf("%s: dated %d after restore, want %d", n, modTime(t, filepath.Join(b, n)), modTime(t, filepath.Join(a, n)))
 		}
 	}
 	for n := range tb {
@@ -102,6 +105,16 @@ func sameTree(t *testing.T, a, b string) {
 	if len(ta) < 50 {
 		t.Errorf("only %d entries in %s", len(ta), a)
 	}
+}
+
+// modTime is p's date, to the second (as snapshots keep it).
+func modTime(t *testing.T, p string) int64 {
+	t.Helper()
+	fi, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fi.ModTime().Unix()
 }
 
 // readTree maps each name under dir to its contents (nil for a

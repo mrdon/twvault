@@ -211,7 +211,16 @@ func (b Base) CopyTo(dst string) error {
 		if err != nil {
 			return err
 		}
-		return os.WriteFile(out, data, 0o644)
+		if err := os.WriteFile(out, data, 0o644); err != nil {
+			return err
+		}
+		// Keep the base's dates: Pack leaves out files whose content and
+		// date match it.
+		fi, err := d.Info()
+		if err != nil {
+			return err
+		}
+		return os.Chtimes(out, fi.ModTime(), fi.ModTime())
 	})
 }
 

@@ -7,10 +7,13 @@
 //
 //   - "twmp-state.json", the manifest: the version, the base's digest,
 //     and the base's files and directories the game has deleted;
-//   - every file (and directory) that is new or differs from the base.
+//   - every file (and directory) that is new or differs from the base,
+//     in content or in date.
 //
 // Restoring copies the base, removes what was deleted and unpacks the
-// rest, which gives back the zipped directory byte for byte. A zip with
+// rest, which gives back the zipped directory byte for byte, with each
+// file's date to the second. DOS programs can see file dates, so a game
+// must find them as it left them. A zip with
 // no manifest is a whole game directory (how universes were first
 // stored) and is simply unpacked.
 package snapshot
@@ -43,7 +46,8 @@ type manifest struct {
 	Deleted []string `json:"deleted,omitempty"`
 }
 
-// zipEpoch dates every entry, so the zip depends only on the files.
+// zipEpoch dates the manifest and directories, so the zip depends only
+// on the files and their dates.
 var zipEpoch = time.Date(1980, 1, 1, 0, 0, 0, 0, time.UTC)
 
 // Pack zips what differs in dir from base.
@@ -76,6 +80,12 @@ func Pack(dir string, base Base) ([]byte, error) {
 			same, err := sameFile(filepath.Join(dir, n), filepath.Join(base.Dir, n))
 			if err != nil {
 				return nil, err
+			}
+			if same {
+				same, err = sameDate(filepath.Join(dir, n), filepath.Join(base.Dir, n))
+				if err != nil {
+					return nil, err
+				}
 			}
 			if same {
 				continue
@@ -183,6 +193,22 @@ func sameFile(a, b string) (bool, error) {
 	return bytes.Equal(x, y), nil
 }
 
+// sameDate reports whether files a and b have the same date, to the
+// second, which is as fine as a zip keeps it (and finer than DOS's two).
+func sameDate(a, b string) (bool, error) {
+	x, err := os.Stat(a)
+	if err != nil {
+		return false, err
+	}
+	y, err := os.Stat(b)
+	if err != nil {
+		return false, err
+	}
+	return sameTime(x.ModTime(), y.ModTime()), nil
+}
+
+func sameTime(a, b time.Time) bool { return a.Unix() == b.Unix() }
+
 // zipFiles zips the named entries of dir (all of them if names is nil),
 // after the manifest m if there is one. Deflate at its best level: the
 // state is mostly TWDATA.DAT, which it packs about 5% smaller than the
@@ -232,7 +258,7 @@ func zipFiles(dir string, names []string, m *manifest) ([]byte, error) {
 		if err != nil {
 			return nil, err
 		}
-		w, err := zw.CreateHeader(&zip.FileHeader{Name: n, Method: zip.Deflate, Modified: zipEpoch})
+		w, err := zw.CreateHeader(&zip.FileHeader{Name: n, Method: zip.Deflate, Modified: fi.ModTime().UTC()})
 		if err != nil {
 			return nil, err
 		}
@@ -278,6 +304,9 @@ func unzip(zr *zip.Reader, dst string) error {
 			return fmt.Errorf("%s: %w", f.Name, err)
 		}
 		if err := os.WriteFile(p, data, 0o644); err != nil {
+			return err
+		}
+		if err := os.Chtimes(p, f.Modified, f.Modified); err != nil {
 			return err
 		}
 	}

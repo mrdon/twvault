@@ -9,6 +9,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/blob"
 )
@@ -57,12 +58,32 @@ func sameTree(t *testing.T, a, b string) {
 			if same, err := sameFile(filepath.Join(a, n), filepath.Join(b, n)); err != nil || !same {
 				t.Errorf("%s: differs after restore (%v)", n, err)
 			}
+			if ma, mb := modTime(t, filepath.Join(a, n)), modTime(t, filepath.Join(b, n)); !sameTime(ma, mb) {
+				t.Errorf("%s: dated %v after restore, want %v", n, mb, ma)
+			}
 		}
 	}
 	for n := range tb {
 		if _, ok := ta[n]; !ok {
 			t.Errorf("%s: extra after restore", n)
 		}
+	}
+}
+
+func modTime(t *testing.T, p string) time.Time {
+	t.Helper()
+	fi, err := os.Stat(p)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return fi.ModTime()
+}
+
+// setDate dates the file name under dir.
+func setDate(t *testing.T, dir, name string, when time.Time) {
+	t.Helper()
+	if err := os.Chtimes(filepath.Join(dir, filepath.FromSlash(name)), when, when); err != nil {
+		t.Fatal(err)
 	}
 }
 
@@ -110,6 +131,12 @@ func TestRoundTrip(t *testing.T) {
 		"NEW/A.DAT":   "a",
 		".tw-lock-1":  "left out",
 	})
+	// DOS programs see file dates, so they survive a restore: those of
+	// changed and new files, and a date the game changed on a file it
+	// left alone (TW2002.EXE).
+	setDate(t, game, "TWOPENG.DAT", time.Date(2038, 12, 3, 1, 54, 18, 0, time.UTC))
+	setDate(t, game, "NEW/A.DAT", time.Date(1993, 6, 1, 12, 0, 0, 0, time.UTC))
+	setDate(t, game, "TW2002.EXE", time.Date(1994, 2, 3, 4, 5, 6, 0, time.UTC))
 	data, err := Pack(game, base)
 	if err != nil {
 		t.Fatal(err)
@@ -119,7 +146,7 @@ func TestRoundTrip(t *testing.T) {
 	for _, f := range zr.File {
 		names = append(names, f.Name)
 	}
-	if got, want := strings.Join(names, " "), ManifestName+" FLIP/ NEW/ NEW/A.DAT NEW/SUB/ NOTHING.DAT TWDATA.DAT TWOPENG.DAT"; got != want {
+	if got, want := strings.Join(names, " "), ManifestName+" FLIP/ NEW/ NEW/A.DAT NEW/SUB/ NOTHING.DAT TW2002.EXE TWDATA.DAT TWOPENG.DAT"; got != want {
 		t.Errorf("snapshot holds %s\nwant %s", got, want)
 	}
 
