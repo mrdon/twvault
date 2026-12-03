@@ -65,6 +65,10 @@ var noticeRules = []struct {
 	// seen: "<Retreat>", this, "You have 999 fighter(s) left."
 	{kind: "retreated", re: regexp.MustCompile(`^Your fighters make a valiant attempt to stall the oncoming horde`),
 		more: regexp.MustCompile(`^You have (?P<count>[\d,]+) fighter\(s\) left`)},
+	// seen: deploying fighters in sectors 1-10. 1.03d skips the mode
+	// question, the fighters are lost, and the Intrepid takes 10% of the
+	// ship's fighters and holds (MENUFILE.TXT's KENTMAD section).
+	{kind: "fed_attacked", re: regexp.MustCompile(`as your fighters deploy within Federation space`)},
 	// seen, in mail, for the owner of toll fighters.
 	{kind: "toll_received", re: regexp.MustCompile(`^(?P<who>.+?) paid the toll of (?P<count>[\d,]+) credits to your fighters in sector (?P<sector>\d+)`)},
 }

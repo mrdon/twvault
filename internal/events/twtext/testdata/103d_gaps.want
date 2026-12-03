@@ -48,3 +48,5 @@
 {"kind":"port_destroyed","sector":501,"seq":35,"text":"You destroyed the Star Port!","type":"notice","who":"Zaibon"}
 {"lost":723,"port":"Zaibon","sector":501,"sent":2000,"seq":35,"text":"You lost 723 fighter(s)","type":"combat"}
 {"cluster":"Alba Longa","fighters":{"count":100,"mode":"toll","owner":"Bob"},"port_destroyed":true,"sector":501,"seq":36,"type":"sector","warps":[95,436,781]}
+# 103d_fed_deploy.jsonl
+{"kind":"fed_attacked","sector":1,"seq":8,"text":"...as your fighters deploy within Federation space, they are immediately","type":"notice"}

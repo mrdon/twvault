@@ -113,6 +113,12 @@ func (d *deploy) Step(t *events.Turn, evs []events.Semantic) events.Step {
 				return ok()
 			}
 		}
+		// Fighters in Federation space: 1.03d skips the mode question
+		// and the Intrepid shoots them down; the last line said is only
+		// the end of its story.
+		if noticeOf(evs, "fed_attacked") != nil {
+			return fail(events.ReasonRefused, "fighters are not allowed in Federation space; the Federation destroyed them")
+		}
 		return fail(events.ReasonRefused, said(t))
 	}
 	return unexpected(t)

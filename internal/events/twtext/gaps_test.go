@@ -11,8 +11,8 @@ import (
 // its credits, robbing more than it had, and attacking it until it shot
 // the ship down; the Galactic Bank; enemy toll fighters stopping the
 // ship (retreating, paying, then destroying their owner's ship); the
-// owner's mail about the toll; claiming the FedPolice reward; and
-// destroying a port.
+// owner's mail about the toll; claiming the FedPolice reward;
+// destroying a port; and deploying fighters in Federation space.
 func TestGaps(t *testing.T) {
 	var got string
 	for _, c := range []struct {
@@ -26,6 +26,7 @@ func TestGaps(t *testing.T) {
 		{"103d_toll_mail.jsonl", []string{events.TypeNotice}},
 		{"103d_reward.jsonl", []string{events.TypeNotice}},
 		{"103d_port_destroyed.jsonl", []string{events.TypeNotice, events.TypeConfirm, events.TypeCombat, events.TypeSector}},
+		{"103d_fed_deploy.jsonl", []string{events.TypeNotice, events.TypeDeploy}},
 	} {
 		got += "# " + c.file + "\n" + decodeSession(t, c.file, c.types...)
 	}

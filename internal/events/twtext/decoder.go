@@ -93,8 +93,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 			if s := before; s != nil && s.Port != nil {
 				n.Who, n.Sector = s.Port.Name, events.Ptr(s.Sector)
 			}
-		case "retreated":
-			// From the sector the fighters held, shown before.
+		case "retreated", "fed_attacked":
+			// The sector shown before: the fighters held it, or were
+			// deployed there.
 			n.Sector = sectorOf(before)
 		}
 		out = append(out, n)

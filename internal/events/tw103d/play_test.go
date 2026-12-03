@@ -105,7 +105,7 @@ func (p *play) next() map[string]any {
 			p.prompt = events.Prompt{Kind: pm["kind"].(string), Line: pm["line"].(string)}
 		}
 		p.tail = append(p.tail, s)
-		if len(p.tail) > 30 {
+		if len(p.tail) > 60 {
 			p.tail = p.tail[1:]
 		}
 		return m

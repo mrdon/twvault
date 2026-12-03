@@ -1,7 +1,9 @@
 package tw103d
 
 import (
+	"fmt"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -29,7 +31,7 @@ func wantOK(t *testing.T, what string, d map[string]any) {
 }
 
 // Named actions played on a new trader in a new 1.03d universe: plot,
-// move next door and by autopilot, buy at a port, deploy fighters,
+// move next door and by autopilot, deploy fighters, buy at a port,
 // land on Terra and lift off, and the failures a helper must expect.
 func TestActions103d(t *testing.T) {
 	p := newPlay(t, "Tester")
@@ -56,6 +58,14 @@ func TestActions103d(t *testing.T) {
 		t.Errorf("autopilot = %v, want path %v", d, course[1:])
 	}
 
+	// Fighters are shot down in Federation space; 500 is outside it
+	// unless the StarDock is there.
+	if p.sectors[500].Cluster == "The Federation" {
+		t.Logf("sector 500 is in Federation space; deploy untested there")
+	} else {
+		wantOK(t, "deploy", p.do("deploy", map[string]any{"item": "fighters", "count": 5, "mode": "toll"}))
+	}
+
 	d = p.do("land", nil)
 	if d["ok"] != false || (d["reason"] != events.ReasonNoPlanet && len(p.sectors[500].Planets) == 0) {
 		t.Errorf("land with no planet: %v", d)
@@ -78,15 +88,15 @@ func TestActions103d(t *testing.T) {
 	} else {
 		wantOK(t, "move to port", p.do("move", map[string]any{"sector": port}))
 		d = p.do("trade", map[string]any{"buy": map[string]any{product: "max"}})
-		wantOK(t, "trade", d)
+		if d["ok"] != true {
+			// With the haggling: how it went depends on the universe.
+			p.fatal(fmt.Sprint("trade: ", d))
+		}
 		tr, _ := d["trades"].([]any)
 		if len(tr) != 1 || tr[0].(map[string]any)["product"] != product || tr[0].(map[string]any)["side"] != "buy" {
 			t.Errorf("trades = %v, want a buy of %s", d["trades"], product)
 		}
 	}
-
-	d = p.do("deploy", map[string]any{"item": "fighters", "count": 5, "mode": "toll"})
-	wantOK(t, "deploy", d)
 
 	wantOK(t, "move home", p.do("move", map[string]any{"sector": 1}))
 	// Sol is class 0: no trading.
@@ -97,5 +107,11 @@ func TestActions103d(t *testing.T) {
 	wantOK(t, "liftoff", p.do("liftoff", nil))
 	if p.prompt.Kind != events.PromptCommand {
 		t.Errorf("liftoff ended at a %s prompt", p.prompt.Kind)
+	}
+
+	// At Sol the Federation shoots deployed fighters down.
+	d = p.do("deploy", map[string]any{"item": "fighters", "count": 5})
+	if d["ok"] != false || d["reason"] != events.ReasonRefused || !strings.Contains(fmt.Sprint(d["error"]), "Federation space") {
+		t.Errorf("deploy at Sol: %v", d)
 	}
 }

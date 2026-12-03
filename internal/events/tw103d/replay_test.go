@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -106,6 +107,26 @@ func TestReplayLand(t *testing.T) {
 	d = replay(t, "103d_terra.jsonl", 6, "land", `{}`)
 	if !d.OK {
 		t.Errorf("land on Terra: %+v", d)
+	}
+}
+
+// Fighters deployed at Sol: 1.03d skips the mode question, and the
+// last line before the prompt is the end of the Intrepid's story.
+func TestReplayDeployFedSpace(t *testing.T) {
+	d := replay(t, "103d_fed_deploy.jsonl", 6, "deploy", `{"item":"fighters","count":5,"mode":"toll"}`)
+	if d.OK || d.Reason != events.ReasonRefused || !strings.Contains(d.Error, "Federation space") {
+		t.Errorf("deploy in Federation space: %+v", d)
+	}
+}
+
+// A new trader's 300 credits do not cover the 18 holds the game
+// suggests: the action offers 0, which ends the haggling, then docks
+// again for what the credits buy. (Offering the 300 credits against a
+// price of 507 got insults forever in a test run.)
+func TestReplayTradeOverCredits(t *testing.T) {
+	d := replay(t, "103d_trade_over_credits.jsonl", 5, "trade", `{"buy":{"fuel_ore":"max"}}`)
+	if !d.OK || len(d.Trades) != 1 || d.Trades[0].Quantity != 12 {
+		t.Errorf("trade: %+v", d)
 	}
 }
 

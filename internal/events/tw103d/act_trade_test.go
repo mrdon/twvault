@@ -26,12 +26,13 @@ func TestTradeOverCredits(t *testing.T) {
 	offer := &events.Trade{Step: events.TradeOffer, Product: "equipment", Side: "buy", Sector: sector,
 		Quantity: events.Ptr(5), Price: events.Ptr(int64(369)), Text: "You only have 300 credits!"}
 
-	// Taking the price would be refused: offer what the player has,
-	// also after a counter, so the port breaks off.
+	// Taking the price would be refused, and offering the credits can
+	// get insults forever: offer 0, also after a counter, which ends
+	// the haggling.
 	for _, counter := range []*int64{nil, events.Ptr(int64(300))} {
 		offer.Counter = counter
-		if got := tr.offer(offer); got != "300\r" {
-			t.Errorf("counter %v: sent %q, want 300\\r", counter, got)
+		if got := tr.offer(offer); got != "0\r" {
+			t.Errorf("counter %v: sent %q, want 0\\r", counter, got)
 		}
 	}
 
@@ -43,19 +44,28 @@ func TestTradeOverCredits(t *testing.T) {
 		t.Errorf("quantity: sent %q, want 3\\r", got)
 	}
 
-	// With credits enough, the game's suggestion stands.
+	// Fewer than the lot that cost too much, even with credits to
+	// cover it: a smaller lot can cost more per unit.
 	a.st.credits = events.Ptr(int64(5000))
+	if got := tr.quantity(q); got != "4\r" {
+		t.Errorf("quantity after a lot too dear: sent %q, want 4\\r", got)
+	}
+
+	// With credits enough, the game's suggestion stands.
+	delete(tr.tooMany, "equipment")
 	if got := tr.quantity(q); got != "5\r" {
 		t.Errorf("quantity with credits: sent %q, want 5\\r", got)
 	}
 
-	// The dock ends without the buy: it docks again, once, for it.
+	// The dock ends without the buy: it docks again for it, up to
+	// maxRetries times.
 	if s := tr.end(); s.Keys != "p" || s.Done != nil {
 		t.Errorf("end after a buy the credits did not cover: %+v", s)
 	}
+	tr.retries = maxRetries
 	tr.asked["equipment"] = true
 	tr.failed["equipment"] = events.ReasonCredits
 	if s := tr.end(); s.Done == nil || s.Done.Reason != events.ReasonCredits {
-		t.Errorf("end after the second dock: %+v", s)
+		t.Errorf("end after the last dock: %+v", s)
 	}
 }

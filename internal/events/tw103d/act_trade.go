@@ -9,6 +9,10 @@ import (
 	"github.com/mrdon/twvault/internal/events"
 )
 
+// maxRetries is how many times a trade docks again for buys the
+// credits did not cover.
+const maxRetries = 3
+
 // maxOffers is how many offers one product's haggling may take before
 // the actor takes the port's price.
 const maxOffers = 4
@@ -29,7 +33,10 @@ type trade struct {
 	haggle string // auto, none
 
 	docked  bool
-	retried bool              // docked again for a buy the credits did not cover
+	retries int // docks again for buys the credits did not cover
+	// tooMany is, per product, the amount whose price was more than the
+	// credits, so a dock again asks for fewer.
+	tooMany map[string]int
 	offers  int               // offers made for the product being traded
 	asked   map[string]bool   // products a quantity was given for
 	failed  map[string]string // products the port broke off, and why
@@ -37,7 +44,8 @@ type trade struct {
 }
 
 func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor, error) {
-	t := &trade{st: st, haggle: haggle, asked: map[string]bool{}, failed: map[string]string{}}
+	t := &trade{st: st, haggle: haggle, asked: map[string]bool{}, failed: map[string]string{},
+		tooMany: map[string]int{}}
 	var err error
 	if t.buy, err = amounts(buy, "max"); err != nil {
 		return nil, fmt.Errorf("buy: %v", err)
@@ -168,6 +176,9 @@ func (t *trade) quantity(q *events.Trade) string {
 		if p := t.st.prices[priceKey{*q.Sector, q.Product}]; p > 0 {
 			n = min(n, int(float64(*t.st.credits)*0.9/p))
 		}
+		if m, ok := t.tooMany[q.Product]; ok {
+			n = min(n, m-1)
+		}
 	}
 	if n <= 0 {
 		return "0\r"
@@ -187,10 +198,15 @@ func (t *trade) offer(o *events.Trade) string {
 		t.st.prices[priceKey{*o.Sector, o.Product}] = float64(p) / float64(*o.Quantity)
 	}
 	// More than the player has: taking it would be asked again
-	// forever. Offer what there is, so the port breaks off.
+	// forever, and an offer of the credits, when far below the price,
+	// only gets insults forever. 0 ends the haggling at once ("Nothing
+	// in this universe is free, my friend.").
 	if c := t.st.credits; o.Side == "buy" && c != nil && p > *c {
 		t.failed[o.Product] = events.ReasonCredits
-		return fmt.Sprint(*c, "\r")
+		if o.Quantity != nil {
+			t.tooMany[o.Product] = *o.Quantity
+		}
+		return "0\r"
 	}
 	if t.haggle == "none" || o.Counter != nil || o.Final || t.offers > maxOffers {
 		return "\r"
@@ -207,8 +223,9 @@ func (t *trade) offer(o *events.Trade) string {
 // end reports the dock, back at the command prompt.
 func (t *trade) end() events.Step {
 	// A buy the credits did not cover: the price is known now, so dock
-	// once more for what the credits buy.
-	if !t.retried {
+	// again for what the credits buy. A smaller lot can cost more per
+	// unit, so this may take more than once.
+	if t.retries < maxRetries {
 		again := map[string]amount{}
 		for p, why := range t.failed {
 			if why == events.ReasonCredits && t.buy[p] != 0 &&
@@ -217,7 +234,8 @@ func (t *trade) end() events.Step {
 			}
 		}
 		if len(again) > 0 {
-			t.retried, t.docked = true, false
+			t.retries++
+			t.docked = false
 			t.buy, t.sell, t.asked, t.failed = again, map[string]amount{}, map[string]bool{}, map[string]string{}
 			return keys("p")
 		}
