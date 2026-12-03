@@ -27,7 +27,9 @@ var gateSigs = map[string]int{
 // Gate holds the game's registered callbacks and its output.
 type Gate struct {
 	Callbacks map[string][2]uint32 // name -> (code, self)
-	Out       strings.Builder
+	// Out, if set, collects all output (a transcript for tools like
+	// w32run); left nil in a session, where it would grow without bound.
+	Out       *strings.Builder
 	userID    uint32
 	// Keys are input chunks; each is delivered once the game is idle.
 	Keys []string
@@ -204,7 +206,9 @@ func registerGate(m *Machine) {
 	m.def(d, "GS_sendString", 1, func(m *Machine, a []uint32) uint32 {
 		s := m.CPU.CString(a[0])
 		m.Gate.lastOut = time.Now()
-		m.Gate.Out.WriteString(s)
+		if m.Gate.Out != nil {
+			m.Gate.Out.WriteString(s)
+		}
 		if m.Gate.OnOutput != nil {
 			m.Gate.OnOutput(s)
 		}

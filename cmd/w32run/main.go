@@ -53,10 +53,11 @@ func main() {
 			cmds = append(cmds, k)
 		}
 	}
+	m.Gate.Out = &strings.Builder{}
 	if *login == "" {
 		m.Gate.Keys = cmds
 	} else {
-		r := newResponder(&m.Gate.Out, *login, *password, cmds)
+		r := newResponder(m.Gate.Out, *login, *password, cmds)
 		r.hangup = m.Gate.HangUp
 		r.think = *think
 		m.Gate.Respond = r.respond

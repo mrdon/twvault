@@ -187,7 +187,7 @@ func registerKernel32(m *Machine) {
 		return 1
 	})
 	m.def(k, "SetThreadAffinityMask", 2, ret(1))
-	m.def(k, "GlobalAddAtomA", 1, func(m *Machine, a []uint32) uint32 { m.tlsUsed++; return 0xC000 + uint32(m.tlsUsed) })
+	m.def(k, "GlobalAddAtomA", 1, func(m *Machine, a []uint32) uint32 { m.nextAtom++; return 0xC000 + m.nextAtom })
 	m.def(k, "GlobalDeleteAtom", 1, ret(0))
 	m.def(k, "MulDiv", 3, func(m *Machine, a []uint32) uint32 {
 		if a[2] == 0 {
