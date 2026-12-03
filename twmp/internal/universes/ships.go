@@ -13,8 +13,8 @@ type Ships struct {
 	// file, as a sysop edited it). 0 or 100 leaves prices alone.
 	PricePercent int `json:"price_percent,omitempty"`
 	// Names renames classes by number. Unlike every other edit it
-	// patches the universe's copy of the game programs, so it is opt-in
-	// and never filled in by default.
+	// patches the universe's copy of the game programs; the form fills
+	// it in only from a preset that renames ships.
 	Names ships.Renames `json:"names,omitempty"`
 }
 
