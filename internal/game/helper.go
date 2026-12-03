@@ -209,6 +209,9 @@ func (s *Session) runWithHelper(game func() error) error {
 	select {
 	case <-connected:
 		log.Info("helper connected; starting the game")
+		// What the helper sent before the call was answered (its modem
+		// commands) went to the modem, never to the BBS's door.
+		gameIn.TakeBytes()
 		gameErr = game()
 		line.Close()
 	case herr := <-helperDone:
