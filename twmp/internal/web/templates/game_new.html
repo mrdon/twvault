@@ -1,5 +1,5 @@
 {{define "content"}}
-<div class="pagehead"><div><h1>Start a new game</h1><p class="sub">TradeWars 2002 v1.03d. Start from BIGBANG's defaults or a classic edit; you can change any setting under Advanced.</p></div></div>
+<div class="pagehead"><div><h1>Start a new game</h1><p class="sub">TradeWars 2002 v1.03d. Start from BIGBANG's defaults or a classic edit adapted for 1.03d; you can change any setting under Advanced.</p></div></div>
 
 <section class="panel">
 	<span class="ptitle">Start from</span>
@@ -8,11 +8,11 @@
 			<b>Classic</b><small>What a fresh BIGBANG gives you: 60 turns a day, 300 credits.</small></a>
 		{{range .Data.Presets}}
 		<a class="preset{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} on{{end}}" href="/games/new?preset={{.Key}}"{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} aria-current="true"{{end}}>
-			<b>{{.Name}}</b><span class="by">by {{.Author}}, {{.Year}}</span><small>{{.Blurb}}</small>
+			<b>{{.Name}}</b><span class="by">Adapted from {{.Author}}&rsquo;s {{.Year}} edit</span><small>{{.Blurb}}</small>
 			<span class="hl">{{index .Highlights 0}}</span></a>
 		{{end}}
 	</div>
-	<p class="hint">Edits were made for TradeWars 3. 1.03d keeps their turns, starting stake and corp rules, and can take their ship names; not their ship stats, planets or universe size.</p>
+	<p class="hint">These are adaptations, not the original edits, which were made for TradeWars 3. 1.03d keeps their turns, starting stake and corp rules, and can take their ship names; not their ship stats, planets, universe size or most of their rules.</p>
 </section>
 
 <form method="post" action="/games">
@@ -39,7 +39,7 @@
 		<section class="panel">
 			<span class="ptitle">Game settings (TEDIT)</span>
 			{{with .Data.Preset}}
-			<p class="hint">Filled in from <b>{{.Name}}</b> by {{.Author}} (<a href="{{.URL}}" rel="noopener">forum post</a>). 1.03d kept {{.Kept}}.</p>
+			<p class="hint">Adapted for 1.03d from <b>{{.Name}}</b> by {{.Author}} (<a href="{{.URL}}" rel="noopener">forum post</a>), not the edit itself: 1.03d kept {{.Kept}}.</p>
 			{{end}}
 			<div class="grid cols2">
 			{{range .Data.Settings}}{{if not .Bool}}
