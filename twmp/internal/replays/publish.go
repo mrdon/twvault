@@ -39,9 +39,7 @@ func Published(ctx context.Context, db *pgxpool.Pool, universeID string, limit i
 	var out []*Highlight
 	for rows.Next() {
 		var h Highlight
-		if err := rows.Scan(&h.ID, &h.RecordingID, &h.UniverseID, &h.UserID, &h.Kind, &h.Text, &h.Seq,
-			&h.StartMS, &h.AtMS, &h.EndMS, &h.CreatedAt, &h.GIFKey, &h.Shared, &h.Published, &h.Player, &h.Game,
-			&h.PublishedAt); err != nil {
+		if err := rows.Scan(h.dest(&h.PublishedAt)...); err != nil {
 			return nil, err
 		}
 		out = append(out, &h)

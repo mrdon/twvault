@@ -117,11 +117,14 @@ func TestWhatHappenedAndClips(t *testing.T) {
 		t.Errorf("another player shared the owner's highlight: %d", code)
 	}
 
-	// Sharing: the link is shown once and works signed out.
-	code, _, body = owner.post(loc+"/highlights/"+hlID+"/share", nil)
-	m := shareRE.FindStringSubmatch(body)
-	if code != 200 || m == nil {
+	// Sharing: the link is listed with the highlight and works signed out.
+	if code, _, _ := owner.post(loc+"/highlights/"+hlID+"/share", nil); code != http.StatusSeeOther {
 		t.Fatalf("share: %d", code)
+	}
+	_, _, body = owner.get(loc + "/happened")
+	m := shareRE.FindStringSubmatch(body)
+	if m == nil {
+		t.Fatalf("no share link on What happened")
 	}
 	link, token := m[1], m[2]
 	anon := st.browser(t)

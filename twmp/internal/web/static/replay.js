@@ -1,9 +1,14 @@
 // The replay viewer: plays a recorded turn's screen output in the same
 // 80x25 terminal as the Play page. The server sends the output once, as
 // chunks with their times on the game's clock ({t: ms, d: base64}); this
-// writes them out at that pace, cutting long pauses short. Back rewinds
-// by redrawing from the start up to the earlier time: the output is all
-// there is, so it is the only way to get the screen as it was.
+// writes them out at that pace, cutting long pauses short. Going back
+// redraws from the start up to the earlier time: the output is all there
+// is, so it is the only way to get the screen as it was. It is a few KB a
+// turn, so that is quick, and seeking never asks the server for anything.
+//
+// On a whole turn (watch.html) there is also a scrub bar, with ticks at
+// the turn's highlights, and start and end markers that choose a clip;
+// the Save clip form posts the range and the server checks it.
 (function () {
 	"use strict";
 
@@ -11,11 +16,18 @@
 	if (!root) return;
 
 	const $ = (id) => document.getElementById(id);
-	const els = { term: $("term"), play: $("replay-play"), back: $("replay-back"), time: $("replay-time") };
+	const els = {
+		term: $("term"), play: $("replay-play"), back: $("replay-back"), time: $("replay-time"),
+		scrub: $("scrub"), head: $("scrub-head"), range: $("scrub-range"), mIn: $("scrub-in"), mOut: $("scrub-out"),
+		cin: $("clip-in"), cout: $("clip-out"), preview: $("clip-preview"), save: $("clip-save"),
+		label: $("clip-range"), fStart: $("clip-start"), fEnd: $("clip-end"),
+	};
 
 	const BACK_MS = 10000; // how far Back goes
 	const MAX_GAP = 1500; // a longer pause (the player thinking) plays as this long
 	const TICK = 40;
+	const MIN_CLIP = 1000; // as replays.MinClip
+	const MAX_CLIP = Number(root.dataset.max) || 60000; // replays.MaxClip
 
 	const vga = {
 		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
@@ -28,15 +40,31 @@
 
 	let term, filter, chunks = [], duration = 0;
 	let pos = 0, next = 0, timer = null;
+	// The clip: start and end (ms), limit the turn's length as the server
+	// counts it (a clip must fit in it), stopAt where a preview stops.
+	let start = Number(root.dataset.start) || 0, end = Number(root.dataset.end) || 0;
+	let limit = 0, stopAt = -1;
 
 	const clock = (ms) => {
 		const s = Math.floor(ms / 1000);
 		return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 	};
+	const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+	const pct = (t) => (duration ? (100 * t) / duration : 0) + "%";
 
 	function show() {
 		els.time.textContent = clock(pos) + " / " + clock(duration);
 		els.play.textContent = timer ? "Pause" : (next >= chunks.length ? "Play again" : "Play");
+		if (!els.scrub) return;
+		// Positions are set through the CSSOM, which the CSP allows.
+		els.head.style.left = pct(pos);
+		els.mIn.style.left = els.range.style.left = pct(start);
+		els.mOut.style.left = pct(end);
+		els.range.style.width = duration ? (100 * (end - start)) / duration + "%" : "0";
+		els.scrub.setAttribute("aria-valuenow", Math.round(pos / 1000));
+		els.label.textContent = clock(start) + " to " + clock(end) + " (" + ((end - start) / 1000).toFixed(1) + "s)";
+		els.fStart.value = start;
+		els.fEnd.value = end;
 	}
 
 	function decode(b64) {
@@ -54,19 +82,36 @@
 		}
 	}
 
-	// seek redraws the screen as it was at time t.
+	// seek shows the screen as it was at time t: forward, by writing on;
+	// back, by redrawing from the start.
 	function seek(t) {
-		term.reset();
-		filter = new window.DosFilter();
-		next = 0;
-		pos = Math.max(0, Math.min(t, duration));
+		t = clamp(t, 0, duration);
+		if (!filter || t < pos) {
+			term.reset();
+			filter = new window.DosFilter();
+			next = 0;
+		}
+		pos = t;
 		writeTo(pos);
 		show();
+	}
+
+	// seekSoon seeks at the next frame, so dragging redraws once a frame.
+	let pending = null;
+	function seekSoon(t) {
+		if (pending === null) requestAnimationFrame(() => { seek(pending); pending = null; });
+		pending = t;
 	}
 
 	function tick() {
 		if (next < chunks.length && chunks[next].t - pos > MAX_GAP) pos = chunks[next].t - MAX_GAP;
 		pos = Math.min(pos + TICK, duration);
+		if (stopAt >= 0 && pos >= stopAt) {
+			pos = stopAt;
+			writeTo(pos);
+			pause();
+			return;
+		}
 		writeTo(pos);
 		if (next >= chunks.length) pause();
 		show();
@@ -82,7 +127,87 @@
 	function pause() {
 		clearInterval(timer);
 		timer = null;
+		stopAt = -1;
 		show();
+	}
+
+	// setStart and setEnd move one end of the clip, taking the other along
+	// when the clip would be shorter than MIN_CLIP or longer than MAX_CLIP.
+	function setStart(t) {
+		start = Math.round(clamp(t, 0, limit - MIN_CLIP));
+		if (end - start > MAX_CLIP) end = start + MAX_CLIP;
+		if (end - start < MIN_CLIP) end = start + MIN_CLIP;
+		show();
+	}
+
+	function setEnd(t) {
+		end = Math.round(clamp(t, MIN_CLIP, limit));
+		if (end - start > MAX_CLIP) start = end - MAX_CLIP;
+		if (end - start < MIN_CLIP) start = end - MIN_CLIP;
+		show();
+	}
+
+	function preview() {
+		pause();
+		seek(start);
+		stopAt = end;
+		play();
+	}
+
+	// drag calls f with each pointer position over el while it is held.
+	function drag(el, f) {
+		el.addEventListener("pointerdown", (e) => {
+			e.preventDefault();
+			e.stopPropagation();
+			el.setPointerCapture(e.pointerId);
+			f(e);
+			const move = (ev) => f(ev);
+			el.addEventListener("pointermove", move);
+			el.addEventListener("pointerup", () => el.removeEventListener("pointermove", move), { once: true });
+		});
+	}
+
+	function timeAt(e) {
+		const r = els.scrub.getBoundingClientRect();
+		return clamp((e.clientX - r.left) / r.width, 0, 1) * duration;
+	}
+
+	function setupClip() {
+		if (!els.scrub) return;
+		drag(els.scrub, (e) => { stopAt = -1; seekSoon(timeAt(e)); });
+		drag(els.mIn, (e) => { setStart(timeAt(e)); seekSoon(start); });
+		drag(els.mOut, (e) => { setEnd(timeAt(e)); seekSoon(end); });
+		// Ticks at the turn's highlights; clicking one chooses its moment.
+		document.querySelectorAll("#moments li[data-tick]").forEach((li) => {
+			const tk = document.createElement("div");
+			tk.className = "scrub-tick";
+			tk.title = li.dataset.text;
+			tk.style.left = pct(Number(li.dataset.tick));
+			els.scrub.appendChild(tk);
+			drag(tk, () => {
+				setStart(Number(li.dataset.start));
+				setEnd(Number(li.dataset.end));
+				seekSoon(start);
+			});
+		});
+		els.cin.addEventListener("click", () => setStart(pos));
+		els.cout.addEventListener("click", () => setEnd(pos));
+		els.preview.addEventListener("click", preview);
+		els.scrub.addEventListener("keydown", (e) => {
+			const step = { ArrowLeft: -1000, ArrowRight: 1000, PageDown: -10000, PageUp: 10000 }[e.key];
+			if (step) { e.preventDefault(); seek(pos + step); }
+		});
+		document.addEventListener("keydown", (e) => {
+			if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select")) return;
+			if (e.key === "i" || e.key === "I") setStart(pos);
+			else if (e.key === "o" || e.key === "O") setEnd(pos);
+		});
+		if (limit >= MIN_CLIP) {
+			// The page's range may come from a highlight longer than a clip may be.
+			setStart(start);
+			setEnd(Math.max(end, start + MIN_CLIP));
+			els.cin.disabled = els.cout.disabled = els.preview.disabled = els.save.disabled = false;
+		}
 	}
 
 	// fit picks the largest font, in steps of half the VGA font's native
@@ -118,9 +243,11 @@
 		const data = await resp.json();
 		chunks = (data.chunks || []).map((c) => ({ t: c.t, bytes: decode(c.d) }));
 		duration = Math.max(data.duration || 0, chunks.length ? chunks[chunks.length - 1].t : 0);
+		limit = data.duration || duration;
 		els.play.addEventListener("click", () => (timer ? pause() : play()));
 		els.back.addEventListener("click", () => seek(pos - BACK_MS));
 		els.play.disabled = els.back.disabled = false;
+		setupClip();
 		seek(Number(root.dataset.from) || 0);
 		play();
 	}

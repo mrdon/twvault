@@ -31,6 +31,7 @@ func (s *Server) replayRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /games/{id}/happened", user(s.happened))
 	mux.Handle("GET /games/{id}/watch/{rec}", user(s.watchPage))
 	mux.Handle("GET /games/{id}/watch/{rec}/screen", user(s.watchScreen))
+	mux.Handle("POST /games/{id}/watch/{rec}/clip", user(s.saveClip))
 	mux.Handle("POST /games/{id}/highlights/{hl}/share", user(s.shareClip))
 	mux.Handle("POST /games/{id}/highlights/{hl}/unshare", user(s.unshareClip))
 	// Share links work signed out: they are how a clip leaves the site.
@@ -50,7 +51,7 @@ var kindLabels = map[string]string{
 	replays.KindPort: "Port destroyed", replays.KindPlanet: "New planet", replays.KindClaim: "Planet taken",
 	replays.KindBusted: "Busted", replays.KindRobbery: "Robbery", replays.KindTheft: "Theft",
 	replays.KindFed: "The Feds", replays.KindReward: "Reward", replays.KindTrade: "Big trade",
-	replays.KindRank: "New rank",
+	replays.KindRank: "New rank", replays.KindClip: "Your clip",
 }
 
 func init() {
@@ -70,10 +71,9 @@ type happenedData struct {
 	U          *universes.Universe
 	Highlights []*replays.Highlight
 	Turns      []*replays.Recording
-	// Shared is a link just made, shown once: only its hash is kept.
-	Shared   string
-	SharedID string
-	feedData // what every member may see (feed.go)
+	New        string // the highlight just saved or shared, marked in the list
+	ShareURL   string // a share link's URL, less the token
+	feedData          // what every member may see (feed.go)
 }
 
 // game loads the game for a member: watching is for its players.
@@ -94,10 +94,6 @@ func (s *Server) happened(w http.ResponseWriter, r *http.Request) {
 	if u == nil {
 		return
 	}
-	s.renderHappened(w, r, u, "", "")
-}
-
-func (s *Server) renderHappened(w http.ResponseWriter, r *http.Request, u *universes.Universe, shared, sharedID string) {
 	ctx := r.Context()
 	me := auth.From(ctx).User.ID
 	hs, err := replays.Highlights(ctx, s.auth.Pool, u.ID, me, 200)
@@ -110,7 +106,8 @@ func (s *Server) renderHappened(w http.ResponseWriter, r *http.Request, u *unive
 		}
 		if err == nil {
 			s.render(w, r, http.StatusOK, "happened", page{Title: "What happened: " + u.Name, Nav: "games",
-				Data: happenedData{U: u, Highlights: hs, Turns: recs, Shared: shared, SharedID: sharedID, feedData: fd}})
+				Data: happenedData{U: u, Highlights: hs, Turns: recs, New: r.URL.Query().Get("new"),
+					ShareURL: s.cfg.BaseURL.String() + "/c/", feedData: fd}})
 			return
 		}
 	}
@@ -165,6 +162,10 @@ type watchData struct {
 	Highlight  *replays.Highlight // the moment being watched, if any
 	Highlights []*replays.Highlight
 	From       int64 // where playing starts, ms
+	// The clip range the viewer starts with: the highlight's, else the
+	// turn's start, at most MaxClip long.
+	Start, End int64
+	Max        int64 // the longest clip, ms
 }
 
 func (s *Server) watchPage(w http.ResponseWriter, r *http.Request) {
@@ -177,16 +178,20 @@ func (s *Server) watchPage(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r, err)
 		return
 	}
-	d := watchData{U: u, Rec: rec}
+	d := watchData{U: u, Rec: rec, Max: replays.MaxClip.Milliseconds()}
 	for _, h := range all {
 		if h.RecordingID != rec.ID {
 			continue
 		}
 		d.Highlights = append([]*replays.Highlight{h}, d.Highlights...) // in the order they happened
 		if h.ID == r.URL.Query().Get("h") {
-			d.Highlight, d.From = h, h.StartMS
+			d.Highlight, d.From, d.Start, d.End = h, h.StartMS, h.StartMS, h.EndMS
 		}
 	}
+	if d.Highlight == nil {
+		d.End = rec.DurationMS
+	}
+	d.End = min(d.End, d.Start+d.Max, rec.DurationMS)
 	s.render(w, r, http.StatusOK, "watch", page{Title: "Replay: " + u.Name, Nav: "games", Data: d})
 }
 
@@ -237,31 +242,6 @@ func (s *Server) serveGIF(w http.ResponseWriter, r *http.Request, h *replays.Hig
 		w.Header().Set("Content-Disposition", disposition)
 	}
 	w.Write(b)
-}
-
-func (s *Server) shareClip(w http.ResponseWriter, r *http.Request) {
-	u, h := s.highlight(w, r)
-	if h == nil {
-		return
-	}
-	raw, hash := replays.NewShareToken()
-	if err := replays.SetShare(r.Context(), s.auth.Pool, h.ID, h.UserID, hash); err != nil {
-		s.notFound(w, r, err)
-		return
-	}
-	s.renderHappened(w, r, u, s.cfg.BaseURL.String()+"/c/"+raw, h.ID)
-}
-
-func (s *Server) unshareClip(w http.ResponseWriter, r *http.Request) {
-	u, h := s.highlight(w, r)
-	if h == nil {
-		return
-	}
-	if err := replays.SetShare(r.Context(), s.auth.Pool, h.ID, h.UserID, nil); err != nil {
-		s.notFound(w, r, err)
-		return
-	}
-	http.Redirect(w, r, "/games/"+u.ID+"/happened?ok=revoked", http.StatusSeeOther)
 }
 
 // shared finds a share link's highlight; nil (and a 404 page) if the
