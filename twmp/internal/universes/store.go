@@ -1,0 +1,235 @@
+// Package universes creates TradeWars universes (games), runs their Big
+// Bang in the background, and keeps track of who plays in them.
+package universes
+
+import (
+	"context"
+	"crypto/rand"
+	"crypto/sha256"
+	"encoding/base64"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/users"
+)
+
+// Statuses of a universe's Big Bang.
+const (
+	StatusNew     = "new"
+	StatusBanging = "banging"
+	StatusReady   = "ready"
+	StatusFailed  = "failed"
+)
+
+// Visibilities.
+const (
+	Public = "public" // listed on Browse; anyone signed in may join
+	Invite = "invite" // only people with the invite link
+)
+
+// Version is the only game version universes use.
+const Version = "1.03d"
+
+var (
+	ErrNotFound = errors.New("no such game")
+	ErrBadName  = errors.New("give the game a name of up to 40 characters")
+)
+
+// Universe is one game.
+type Universe struct {
+	ID           string
+	Name         string
+	Version      string
+	OwnerKind    string
+	OwnerID      string
+	OwnerName    string
+	Visibility   string
+	Settings     settings.Values
+	Mods         []string
+	Status       string
+	StatusDetail string
+	InitialBlob  string
+	CreatedAt    time.Time
+	BangedAt     *time.Time
+	Members      int
+	// Role is the asking user's role ("owner", "player"), "" if not a member.
+	Role string
+}
+
+// OwnedBy reports whether the user owns the universe.
+func (u *Universe) OwnedBy(userID string) bool {
+	return u.OwnerKind == "user" && u.OwnerID == userID
+}
+
+// Spec is what the creator chooses.
+type Spec struct {
+	Name       string
+	Visibility string
+	Settings   settings.Values
+	Mods       []string
+}
+
+// Check validates the spec, trimming the name.
+func (s *Spec) Check(catalog mods.Catalog) error {
+	s.Name = strings.TrimSpace(s.Name)
+	if s.Name == "" || utf8.RuneCountInString(s.Name) > 40 {
+		return ErrBadName
+	}
+	if s.Visibility != Public && s.Visibility != Invite {
+		return errors.New("choose who can find the game")
+	}
+	if err := s.Settings.Validate(); err != nil {
+		return err
+	}
+	for _, m := range s.Mods {
+		if _, ok := catalog.Lookup(m); !ok {
+			return fmt.Errorf("unknown add-on %q", m)
+		}
+	}
+	return nil
+}
+
+// insert creates the universe with its owner as the first member.
+func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, error) {
+	var id string
+	err := db.QueryRow(ctx, `WITH u AS (
+			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, mods)
+			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6) RETURNING id)
+		INSERT INTO universe_members (universe_id, user_id, role)
+			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
+		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Mods).Scan(&id)
+	return id, err
+}
+
+const selectUniverse = `SELECT u.id, u.name, u.version, u.owner_kind, u.owner_id,
+		coalesce(o.handle, ''), u.visibility, u.settings, u.mods, u.status, u.status_detail,
+		coalesce(u.initial_blob, ''), u.created_at, u.banged_at,
+		(SELECT count(*) FROM universe_members m WHERE m.universe_id = u.id),
+		coalesce((SELECT role FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), '')
+	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id `
+
+func scan(r pgx.CollectableRow) (*Universe, error) {
+	u := &Universe{}
+	err := r.Scan(&u.ID, &u.Name, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
+		&u.Settings, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
+		&u.Members, &u.Role)
+	return u, err
+}
+
+// Get returns a universe as seen by viewerID (for Role).
+func Get(ctx context.Context, db users.DB, id, viewerID string) (*Universe, error) {
+	rows, err := db.Query(ctx, selectUniverse+`WHERE u.id = $2`, viewerID, id)
+	if err != nil {
+		return nil, err
+	}
+	u, err := pgx.CollectExactlyOneRow(rows, scan)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	return u, err
+}
+
+// Mine lists the universes a user belongs to, newest first.
+func Mine(ctx context.Context, db users.DB, userID string) ([]*Universe, error) {
+	rows, err := db.Query(ctx, selectUniverse+`
+		WHERE EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1)
+		ORDER BY u.created_at DESC`, userID)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scan)
+}
+
+// PublicList lists public universes that are ready to play, newest first.
+func PublicList(ctx context.Context, db users.DB, viewerID string, limit int) ([]*Universe, error) {
+	rows, err := db.Query(ctx, selectUniverse+`
+		WHERE u.visibility = 'public' AND u.status = 'ready'
+		ORDER BY u.created_at DESC LIMIT $2`, viewerID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scan)
+}
+
+// Join adds the user as a player. Joining twice is harmless.
+func Join(ctx context.Context, db users.DB, universeID, userID string) error {
+	_, err := db.Exec(ctx, `INSERT INTO universe_members (universe_id, user_id, role)
+		VALUES ($1, $2, 'player') ON CONFLICT DO NOTHING`, universeID, userID)
+	return err
+}
+
+// SetVisibility changes who can find the universe.
+func SetVisibility(ctx context.Context, db users.DB, id, vis string) error {
+	if vis != Public && vis != Invite {
+		return errors.New("bad visibility")
+	}
+	_, err := db.Exec(ctx, `UPDATE universes SET visibility = $2 WHERE id = $1`, id, vis)
+	return err
+}
+
+// NewInvite makes a fresh invite token for the universe, turning off the
+// previous link. Only its hash is stored, so the token is shown once.
+func NewInvite(ctx context.Context, db users.DB, id string) (string, error) {
+	b := make([]byte, 24)
+	if _, err := rand.Read(b); err != nil {
+		return "", err
+	}
+	tok := base64.RawURLEncoding.EncodeToString(b)
+	tag, err := db.Exec(ctx, `UPDATE universes SET invite_hash = $2 WHERE id = $1`, id, hashToken(tok))
+	if err != nil {
+		return "", err
+	}
+	if tag.RowsAffected() != 1 {
+		return "", ErrNotFound
+	}
+	return tok, nil
+}
+
+// ByInvite finds the universe an invite token is for.
+func ByInvite(ctx context.Context, db users.DB, token, viewerID string) (*Universe, error) {
+	if token == "" || len(token) > 100 {
+		return nil, ErrNotFound
+	}
+	rows, err := db.Query(ctx, selectUniverse+`WHERE u.invite_hash = $2`, viewerID, hashToken(token))
+	if err != nil {
+		return nil, err
+	}
+	u, err := pgx.CollectExactlyOneRow(rows, scan)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	return u, err
+}
+
+func hashToken(tok string) []byte {
+	h := sha256.Sum256([]byte(tok))
+	return h[:]
+}
+
+func setStatus(ctx context.Context, db users.DB, id, status, detail string) error {
+	_, err := db.Exec(ctx, `UPDATE universes SET status = $2, status_detail = $3 WHERE id = $1`, id, status, detail)
+	return err
+}
+
+func setReady(ctx context.Context, db users.DB, id, blobKey string) error {
+	_, err := db.Exec(ctx, `UPDATE universes SET status = 'ready', status_detail = '',
+		initial_blob = $2, banged_at = now() WHERE id = $1`, id, blobKey)
+	return err
+}
+
+// pending lists universes whose Big Bang hasn't finished: new ones, and
+// ones a restart cut off part way.
+func pending(ctx context.Context, db users.DB) ([]string, error) {
+	rows, err := db.Query(ctx, `SELECT id::text FROM universes WHERE status IN ('new', 'banging') ORDER BY created_at`)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowTo[string])
+}

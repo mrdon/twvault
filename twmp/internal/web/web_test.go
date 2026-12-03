@@ -7,15 +7,19 @@ import (
 	"net/http/cookiejar"
 	"net/http/httptest"
 	"net/url"
+	"path/filepath"
 	"regexp"
 	"strings"
 	"sync"
 	"testing"
 
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/config"
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/mail"
+	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/users"
 )
 
@@ -40,8 +44,9 @@ func (m *mailbox) last() mail.Message {
 
 type site struct {
 	*httptest.Server
-	svc  *auth.Service
-	mail *mailbox
+	svc   *auth.Service
+	mail  *mailbox
+	games *universes.Service
 }
 
 func newSite(t *testing.T, providers ...*auth.Provider) *site {
@@ -52,7 +57,15 @@ func newSite(t *testing.T, providers ...*auth.Provider) *site {
 	st.Server = httptest.NewUnstartedServer(nil)
 	base, _ := url.Parse("http://" + st.Listener.Addr().String())
 	cfg := &config.Config{BaseURL: base}
-	srv, err := New(cfg, st.svc, st.mail, providers)
+	data := t.TempDir()
+	st.games = &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(data, "blobs")},
+		WorkDir: filepath.Join(data, "work"), Bang: fakeBang, Mods: mods.Stub}
+	ctx, cancel := context.WithCancel(context.Background())
+	if err := st.games.Start(ctx); err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { cancel(); st.games.Wait() })
+	srv, err := New(cfg, st.svc, st.mail, providers, st.games)
 	if err != nil {
 		t.Fatal(err)
 	}

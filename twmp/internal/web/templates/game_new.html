@@ -1,0 +1,39 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Start a new game</h1><p class="sub">TradeWars 2002 v1.03d. The defaults are what BIGBANG gives you; change what you like, as you would in TEDIT.</p></div></div>
+<form method="post" action="/games">
+	{{template "csrf" $}}
+	<section class="panel">
+		<span class="ptitle">The game</span>
+		<label class="field"><span>Name</span>
+			<input type="text" name="name" value="{{.Data.Name}}" maxlength="40" required autofocus></label>
+		<label class="field"><span>Who can find it</span>{{template "visibilitypick" .Data.Visibility}}</label>
+	</section>
+
+	<section class="panel mt">
+		<span class="ptitle">Game settings (TEDIT)</span>
+		<div class="grid cols2">
+		{{range .Data.Settings}}{{if not .Bool}}
+			<label class="field"><span>{{.Name}}</span>
+				<input type="number" name="{{.Key}}" value="{{.Value}}" min="{{.Min}}" max="{{.Max}}" required>
+				{{with .Help}}<small class="hint">{{.}}</small>{{end}}</label>
+		{{end}}{{end}}
+		</div>
+		{{range .Data.Settings}}{{if .Bool}}
+		<label class="toggle"><input type="checkbox" name="{{.Key}}" value="1"{{if eq .Value 1}} checked{{end}}><span class="sw"></span>
+			<span><b>{{.Name}}</b>{{with .Help}}<small>{{.}}</small>{{end}}</span></label>
+		{{end}}{{end}}
+	</section>
+
+	<section class="panel mt">
+		<span class="ptitle">Sysop add-ons</span>
+		<p class="hint">Programs sysops ran in nightly maintenance. Your choice is saved; they don't run yet.</p>
+		{{range .Data.Mods}}
+		<label class="toggle"><input type="checkbox" name="mod" value="{{.Key}}"{{if .Checked}} checked{{end}}><span class="sw"></span>
+			<span><b>{{.Name}}</b><small>{{.Blurb}}</small></span></label>
+		{{end}}
+	</section>
+
+	<div class="row mt"><button class="btn primary big" type="submit">&#9658; Run the Big Bang</button></div>
+	<p class="hint">Making the universe takes about a minute.</p>
+</form>
+{{end}}

@@ -1,0 +1,26 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Browse games</h1><p class="sub">Public universes anyone can join. Invite-only games aren't listed.</p></div></div>
+{{if .Data}}
+<section class="panel">
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Game</th><th>Sysop</th><th>Players</th><th>Started</th><th></th></tr></thead>
+		<tbody>
+		{{range .Data}}
+		<tr>
+			<td><a href="/games/{{.ID}}">{{.Name}}</a></td>
+			<td>{{.OwnerName}}</td>
+			<td class="num">{{.Members}}</td>
+			<td>{{when .CreatedAt}}</td>
+			<td class="r">{{if .Role}}<span class="chip go">You're in</span>{{else}}<form class="inline" method="post" action="/games/{{.ID}}/join">{{template "csrf" $}}<button class="btn sm primary" type="submit">Join</button></form>{{end}}</td>
+		</tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+</section>
+{{else}}
+<section class="panel"><p>No public games yet. Why not start one?</p></section>
+{{end}}
+<div class="row mt"><a class="btn" href="/games/new">Start a new game</a></div>
+{{end}}

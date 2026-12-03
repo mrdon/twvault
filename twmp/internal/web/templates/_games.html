@@ -1,0 +1,6 @@
+{{define "gamestatus"}}{{if eq .Status "ready"}}<span class="chip go">Ready</span>{{else if eq .Status "failed"}}<span class="chip live">Big Bang failed</span>{{else}}<span class="chip wait">Big Bang running</span>{{end}}{{end}}
+{{define "visibility"}}{{if eq . "public"}}Public: listed on Browse games{{else}}Invite only{{end}}{{end}}
+{{define "visibilitypick"}}<select name="visibility">
+	<option value="invite"{{if eq . "invite"}} selected{{end}}>Invite only: people you send the link to</option>
+	<option value="public"{{if eq . "public"}} selected{{end}}>Public: listed on Browse games</option>
+</select>{{end}}

@@ -167,6 +167,9 @@ func (s *Server) finishSignin(w http.ResponseWriter, r *http.Request, u *users.U
 	}
 	dest := auth.SafeNext(next)
 	switch {
+	case u.Handle == "" && dest != "":
+		// Carry where they were going (e.g. an invite) past the handle.
+		dest = "/welcome?next=" + url.QueryEscape(dest)
 	case u.Handle == "":
 		dest = "/welcome"
 	case dest == "":

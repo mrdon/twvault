@@ -1,0 +1,15 @@
+{{define "width"}}narrow{{end}}
+{{define "content"}}
+<div class="pagehead"><div><h1>{{.Data.U.Name}}</h1><p class="sub">You're invited to a TradeWars 2002 game run by {{.Data.U.OwnerName}}.</p></div></div>
+<section class="panel">
+	<dl class="facts">
+		<dt>Players</dt><dd>{{.Data.U.Members}}</dd>
+		<dt>Started</dt><dd>{{when .Data.U.CreatedAt}}</dd>
+	</dl>
+	<form class="mt" method="post" action="/join">
+		{{template "csrf" $}}
+		<input type="hidden" name="t" value="{{.Data.Token}}">
+		<button class="btn primary big wide" type="submit">&#9658; Join the game</button>
+	</form>
+</section>
+{{end}}

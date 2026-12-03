@@ -7,11 +7,11 @@ account rules in `twmp/CLAUDE.md` still apply and take precedence.
 ## What it is
 
 twmp is server-hosted, turn-based multiplayer TradeWars 2002 v1.03d,
-played in the browser. Players join small, invite-only universes and take
-turns one at a time, as callers did on a single-node BBS door. The
-original 1991 game binary runs unmodified on twvault's emulator, on the
-server, so the server is authoritative and players can't tamper with the
-game files.
+played in the browser. Players join small universes (by invite, or from
+a public list) and take turns one at a time, as callers did on a
+single-node BBS door. The original 1991 game binary runs unmodified on
+twvault's emulator, on the server, so the server is authoritative and
+players can't tamper with the game files.
 
 What makes it worth building is what a live game server can't offer:
 watching replays of the key moments, sharing clips (e.g. the moment your
@@ -99,8 +99,14 @@ as the player, using only what the player has seen.
   or a timeout passes, the next player gets an "it's your turn" email.
   1.03d is single-node, so a universe needs at most one running emulator.
   Idle universes are just stored files.
-* Universes are invite-only and small. There's no public competitive
-  server. That avoids moderation load, abuse and flooding.
+* Universes are small, and their owner picks who can find them:
+  invite-only (just the link) or public (listed on **Browse games**, so
+  anyone signed in can join an existing game). Each is still a small
+  game run by its owner, not a public competitive server, which keeps
+  moderation load, abuse and flooding down.
+* Creating a universe takes a name, the visibility, a few TEDIT
+  settings and optional period sysop add-ons; the server runs BIGBANG
+  and stores the result as the universe's initial blob.
 * Nightly maintenance (EXTERN: aliens, Ferrengi, port regeneration) runs
   between sessions on the server's schedule.
 * While waiting, players can read What happened and watch replays.

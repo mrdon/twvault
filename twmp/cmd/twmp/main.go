@@ -1,7 +1,8 @@
 // Command twmp is the server for turn-based multiplayer TradeWars: players
 // take turns one at a time in small invite-only universes, as BBS callers
 // did, while the server runs the game on twvault's emulator. So far it
-// serves the web app's accounts: sign-in, the account page and /admin.
+// serves accounts (sign-in, the account page, /admin) and universes:
+// creating one (its Big Bang runs in the background), sharing and joining.
 //
 //	twmp                       # listen on $PORT (default 8090), as on Dokku
 //	twmp -addr 127.0.0.1:9000
@@ -21,14 +22,18 @@ import (
 	"net/http"
 	"os"
 	"os/signal"
+	"path/filepath"
 	"syscall"
 	"time"
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/config"
 	"github.com/mrdon/twvault/twmp/internal/db"
 	"github.com/mrdon/twvault/twmp/internal/mail"
+	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/web"
 )
 
@@ -85,7 +90,14 @@ func serve(args []string) error {
 	a.MagicTTL, a.SessionTTL = cfg.MagicTTL, cfg.SessionTTL
 	a.SecureCookie = cfg.SecureCookies()
 	a.IsAdminEmail = cfg.IsAdminEmail
-	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg))
+	// Universe files: write-once blobs, plus scratch game directories
+	// for Big Bangs in progress (a cache; safe to delete when stopped).
+	games := &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(*data, "blobs")},
+		WorkDir: filepath.Join(*data, "work"), Bang: universes.Bang, Mods: mods.Stub}
+	if err := games.Start(ctx); err != nil {
+		return err
+	}
+	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games)
 	if err != nil {
 		return err
 	}

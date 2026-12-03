@@ -1,0 +1,30 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>My games</h1><p class="sub">The universes you run or play in.</p></div></div>
+{{if .Data}}
+<section class="panel">
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Game</th><th>Status</th><th>Players</th><th>Started</th></tr></thead>
+		<tbody>
+		{{range .Data}}
+		<tr>
+			<td><a href="/games/{{.ID}}">{{.Name}}</a>{{if eq .Role "owner"}} <span class="dim">(yours)</span>{{end}}</td>
+			<td>{{template "gamestatus" .}}</td>
+			<td class="num">{{.Members}}</td>
+			<td>{{when .CreatedAt}}</td>
+		</tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+</section>
+{{else}}
+<section class="panel">
+	<p>You're not in any games yet. Start one for your old BBS crowd, or find one to join.</p>
+</section>
+{{end}}
+<div class="row mt">
+	<a class="btn primary big" href="/games/new">&#9658; Start a new game</a>
+	<a class="btn" href="/browse">Browse games</a>
+</div>
+{{end}}

@@ -93,14 +93,16 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, name
 // notices are the fixed success messages a redirect can ask for with
 // ?ok=key. Fixed strings, so a crafted link can't put words on the page.
 var notices = map[string]string{
-	"profile":  "Saved.",
-	"session":  "That session is signed out.",
-	"unlinked": "Login removed.",
-	"linked":   "Login linked.",
-	"role":     "Roles updated.",
-	"disabled": "Account disabled and signed out everywhere.",
-	"enabled":  "Account enabled.",
-	"signout":  "Sessions revoked.",
+	"profile":    "Saved.",
+	"session":    "That session is signed out.",
+	"unlinked":   "Login removed.",
+	"linked":     "Login linked.",
+	"role":       "Roles updated.",
+	"disabled":   "Account disabled and signed out everywhere.",
+	"enabled":    "Account enabled.",
+	"signout":    "Sessions revoked.",
+	"visibility": "Saved. Your game is now listed as you chose.",
+	"joined":     "You're in. Your trader name comes when you first play.",
 }
 
 // errorPage shows a friendly problem page.

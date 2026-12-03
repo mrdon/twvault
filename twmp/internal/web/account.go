@@ -24,7 +24,8 @@ func (s *Server) welcomePage(w http.ResponseWriter, r *http.Request) {
 		http.Redirect(w, r, "/account", http.StatusSeeOther)
 		return
 	}
-	s.render(w, r, http.StatusOK, "welcome", page{Title: "Pick your handle", Data: map[string]string{"Handle": ""}})
+	s.render(w, r, http.StatusOK, "welcome", page{Title: "Pick your handle",
+		Data: map[string]string{"Handle": "", "Next": auth.SafeNext(r.URL.Query().Get("next"))}})
 }
 
 // welcomeSave claims the caller's handle on first sign-in. Handles can be
@@ -34,10 +35,14 @@ func (s *Server) welcomeSave(w http.ResponseWriter, r *http.Request) {
 	h := r.PostFormValue("handle")
 	if _, err := users.SetHandle(r.Context(), s.auth.Pool, p.User.ID, h); err != nil {
 		s.render(w, r, http.StatusBadRequest, "welcome", page{Title: "Pick your handle",
-			Error: handleProblem(err), Data: map[string]string{"Handle": h}})
+			Error: handleProblem(err), Data: map[string]string{"Handle": h, "Next": auth.SafeNext(r.PostFormValue("next"))}})
 		return
 	}
-	http.Redirect(w, r, "/", http.StatusSeeOther)
+	dest := auth.SafeNext(r.PostFormValue("next"))
+	if dest == "" {
+		dest = "/"
+	}
+	http.Redirect(w, r, dest, http.StatusSeeOther)
 }
 
 func handleProblem(err error) string {

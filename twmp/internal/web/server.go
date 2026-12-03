@@ -14,6 +14,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/config"
 	"github.com/mrdon/twvault/twmp/internal/mail"
+	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
 // Server holds the site's dependencies.
@@ -24,17 +25,18 @@ type Server struct {
 	mail      mail.Sender
 	providers []*auth.Provider
 	tmpl      map[string]*template.Template
+	games     *universes.Service
 }
 
 // New builds the site. Providers are the configured social logins (an
-// empty list hides the buttons).
-func New(cfg *config.Config, a *auth.Service, m mail.Sender, providers []*auth.Provider) (*Server, error) {
+// empty list hides the buttons); games creates and runs universes.
+func New(cfg *config.Config, a *auth.Service, m mail.Sender, providers []*auth.Provider, games *universes.Service) (*Server, error) {
 	t, err := parseTemplates()
 	if err != nil {
 		return nil, err
 	}
 	return &Server{cfg: cfg, auth: a, admin: &admin.Admin{Pool: a.Pool}, mail: m,
-		providers: providers, tmpl: t}, nil
+		providers: providers, tmpl: t, games: games}, nil
 }
 
 // Providers builds the social logins configured in cfg.
@@ -69,6 +71,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /{$}", s.home)
 	s.signinRoutes(mux)
 	s.accountRoutes(mux)
+	s.gameRoutes(mux)
 	s.adminRoutes(mux)
 
 	var h http.Handler = mux
