@@ -42,6 +42,11 @@ type Result struct {
 	Renames ships.Renames
 	// NameNotes say which of the edit's names didn't fit.
 	NameNotes []string
+	// Stats are the 16 classes' stats: the edit's where it has them
+	// (StatsCarried), else 1.03d's. StatNotes say which had to change.
+	Stats        [ships.Classes]ships.ClassStats
+	StatsCarried bool
+	StatNotes    []string
 	// Extra are the edit's ship types past the 16 classes, which 1.03d
 	// can't have.
 	Extra   []string
@@ -151,8 +156,13 @@ func groupOf(key string) string {
 func Map(a *Archive, fit map[string]string) Result {
 	r := Result{Settings: settings.Defaults(), Planets: a.PlanetBytes > 0}
 	r.Sectors, _ = number(a.GameStat["Universe/Sectors"])
-	r.Renames, r.NameNotes = renames(a.Ships, fit)
-	for i, s := range a.Ships {
+	names := make([]string, len(a.Ships))
+	for i, t := range a.Ships {
+		names[i] = t.Name
+	}
+	r.Renames, r.NameNotes = renames(names, fit)
+	r.Stats, r.StatsCarried, r.StatNotes = shipStats(a.Ships, r.Renames)
+	for i, s := range names {
 		if s != "" && !strings.HasPrefix(s, "Alien Derelict") {
 			r.Ships = append(r.Ships, s)
 			if i >= ships.Classes && !filler[strings.ToLower(s)] {
@@ -302,7 +312,10 @@ func (r Result) DroppedSummary() []string {
 	if r.Sectors != 0 && r.Sectors != 1000 {
 		out = append(out, fmt.Sprintf("%s sectors (1.03d always has 1,000)", comma(r.Sectors)))
 	}
-	if len(r.Ships) > 0 {
+	switch {
+	case r.StatsCarried:
+		out = append(out, "Ships' turns per warp, defensive odds and other TradeWars 3 ship stats 1.03d lacks")
+	case len(r.Ships) > 0:
 		out = append(out, "Its ship stats: 1.03d's 16 ship classes keep their own")
 	}
 	if len(r.Extra) > 0 {
@@ -331,8 +344,8 @@ func (r Result) DroppedSummary() []string {
 	return out
 }
 
-// Notes lists the settings whose values had to change, and the ship
-// names that didn't fit.
+// Notes lists the settings whose values had to change, the ship names
+// that didn't fit, and the ship stats that had to change.
 func (r Result) Notes() []string {
 	var out []string
 	for _, f := range r.Fields {
@@ -340,5 +353,6 @@ func (r Result) Notes() []string {
 			out = append(out, f.Note)
 		}
 	}
-	return append(out, r.NameNotes...)
+	out = append(out, r.NameNotes...)
+	return append(out, r.StatNotes...)
 }

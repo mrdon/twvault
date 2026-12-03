@@ -22,6 +22,7 @@ import (
 	"strings"
 
 	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/internal/tw103d/ships"
 	"github.com/mrdon/twvault/twmp/internal/presets"
 )
 
@@ -91,9 +92,19 @@ func build(dir, srcPath, out string) error {
 		if err := r.Settings.Validate(); err != nil {
 			return fmt.Errorf("%s: %w", s.File, err)
 		}
+		var stats *[ships.Classes]ships.ClassStats
+		if r.StatsCarried {
+			stats = &r.Stats
+			for c, cs := range r.Stats {
+				if err := cs.Check(); err != nil {
+					return fmt.Errorf("%s: %s: %w", s.File, ships.StockNames[c], err)
+				}
+			}
+		}
 		exact, approx, dropped := r.Counts()
 		ps = append(ps, presets.Preset{
-			Key: s.Key, Name: s.Name, Author: s.Author, Year: s.Year, Topic: s.Topic, Blurb: s.Blurb,
+			ShipStats: stats,
+			Key:       s.Key, Name: s.Name, Author: s.Author, Year: s.Year, Topic: s.Topic, Blurb: s.Blurb,
 			Settings: r.Settings, ShipNames: r.Renames, Highlights: highlights(r.Settings), Notes: r.Notes(),
 			Dropped: r.DroppedSummary(),
 			Kept:    fmt.Sprintf("%d of %d settings", exact+approx, exact+approx+dropped),
@@ -145,7 +156,7 @@ func runSurvey(dir string) error {
 	type tally struct{ exact, approx, dropped int }
 	perField := map[string]*tally{}
 	var sumKept, sumAll, files int
-	fmt.Printf("%-40s %7s %5s %6s %7s %5s %5s %s\n", "archive", "sectors", "exact", "approx", "dropped", "kept", "ships", "renamed")
+	fmt.Printf("%-40s %7s %5s %6s %7s %5s %5s %7s %s\n", "archive", "sectors", "exact", "approx", "dropped", "kept", "ships", "renamed", "stat notes")
 	for _, e := range ents {
 		if !strings.EqualFold(filepath.Ext(e.Name()), ".twa") {
 			continue
@@ -160,8 +171,8 @@ func runSurvey(dir string) error {
 		files++
 		sumKept += exact + approx
 		sumAll += total
-		fmt.Printf("%-40s %7d %5d %6d %7d %4.0f%% %5d %d\n", trunc(e.Name(), 40), r.Sectors, exact, approx, dropped,
-			100*float64(exact+approx)/float64(total), len(r.Ships), len(r.Renames))
+		fmt.Printf("%-40s %7d %5d %6d %7d %4.0f%% %5d %7d %d\n", trunc(e.Name(), 40), r.Sectors, exact, approx, dropped,
+			100*float64(exact+approx)/float64(total), len(r.Ships), len(r.Renames), len(r.StatNotes))
 		for _, f := range r.Fields {
 			t := perField[f.From]
 			if t == nil {
@@ -178,7 +189,7 @@ func runSurvey(dir string) error {
 			}
 		}
 	}
-	fmt.Printf("\n%d archives: %d of %d settings kept (%.0f%%); every archive loses its universe, ships and planets\n\n",
+	fmt.Printf("\n%d archives: %d of %d settings kept (%.0f%%); every archive loses its universe, extra ships and planets\n\n",
 		files, sumKept, sumAll, 100*float64(sumKept)/float64(sumAll))
 	keys := make([]string, 0, len(perField))
 	for k := range perField {

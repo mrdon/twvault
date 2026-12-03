@@ -63,8 +63,12 @@ func TestReadAndMap(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if want := []string{"*** Pod ***", "P-51 Mustang", "Alien Derelict 1"}; !slices.Equal(a.Ships, want) {
-		t.Errorf("ships = %q", a.Ships)
+	var names []string
+	for _, st := range a.Ships {
+		names = append(names, st.Name)
+	}
+	if want := []string{"*** Pod ***", "P-51 Mustang", "Alien Derelict 1"}; !slices.Equal(names, want) {
+		t.Errorf("ships = %q", names)
 	}
 	r := Map(a, nil)
 	want := settings.Values{"turns_per_day": 9999, "initial_fighters": 99, "initial_credits": 32767,
@@ -91,12 +95,14 @@ func TestReadAndMap(t *testing.T) {
 		t.Errorf("renames = %v", r.Renames)
 	}
 	sum := strings.Join(r.DroppedSummary(), "\n")
-	for _, s := range []string{"12,000 sectors", "ship stats", "planet types", "Hardware prices (1)"} {
+	for _, s := range []string{"12,000 sectors", "turns per warp", "planet types", "Hardware prices (1)"} {
 		if !strings.Contains(sum, s) {
 			t.Errorf("dropped summary lacks %q:\n%s", s, sum)
 		}
 	}
-	if notes := r.Notes(); len(notes) != 3 || !strings.Contains(notes[0], "unlimited became 9,999") {
+	// The made-up records have no holds or odds: raised to 1.03d's least.
+	if notes := r.Notes(); len(notes) != 9 || !strings.Contains(notes[0], "unlimited became 9,999") ||
+		notes[3] != "*** Pod *** maximum holds: 0 became 1, the least 1.03d allows" {
 		t.Errorf("notes = %q", notes)
 	}
 }
@@ -135,8 +141,9 @@ func TestShipNamesLateRecords(t *testing.T) {
 		copy(rec[11:], n)
 		b = append(b, rec...)
 	}
-	if got := shipNames(b); !slices.Equal(got, []string{"*** Pod ***", "Trade Master"}) {
-		t.Errorf("names = %q", got)
+	got := shipTypes(b)
+	if len(got) != 2 || got[0].Name != "*** Pod ***" || got[1].Name != "Trade Master" {
+		t.Errorf("ships = %+v", got)
 	}
 }
 
@@ -190,6 +197,15 @@ func TestShippedPresets(t *testing.T) {
 		}
 		if err := p.ShipNames.Check(); err != nil {
 			t.Errorf("%s: %v", p.Key, err)
+		}
+		if p.ShipStats == nil {
+			t.Errorf("%s: no ship stats", p.Key)
+		} else {
+			for c, cs := range p.ShipStats {
+				if err := cs.Check(); err != nil {
+					t.Errorf("%s class %d: %v", p.Key, c, err)
+				}
+			}
 		}
 		if got, ok := Lookup(p.Key); !ok || got.Name != p.Name {
 			t.Errorf("lookup %s", p.Key)

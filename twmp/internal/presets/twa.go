@@ -34,9 +34,8 @@ type Archive struct {
 	// GameStat is GAMESTAT.LST: "Section/Key" to value, e.g.
 	// "General Info/Turn Base" = "1200 Turns".
 	GameStat map[string]string
-	// Ships are the names of the Gold ship types (GOLD\SHIPD.DAT), in
-	// record order, colour codes removed.
-	Ships []string
+	// Ships are the Gold ship types (GOLD\SHIPD.DAT), in record order.
+	Ships []ShipType
 	// PlanetBytes is the size of GOLD\PLAND.DAT (custom planet types).
 	PlanetBytes int
 }
@@ -88,7 +87,7 @@ func ReadArchive(r io.Reader) (*Archive, error) {
 		case "GAMESTAT.LST":
 			a.GameStat = parseGameStat(string(data))
 		case "SHIPD.DAT":
-			a.Ships = shipNames(data)
+			a.Ships = shipTypes(data)
 		case "PLAND.DAT":
 			a.PlanetBytes = len(data)
 		}
@@ -118,8 +117,38 @@ func parseGameStat(text string) map[string]string {
 }
 
 // Gold ship records are 346 bytes, or 382 in archives from later TWGS
-// releases; either way the name is a length-prefixed string at byte 10,
-// with TWGS colour codes like "{N+r}" inside.
+// releases, which add 36 bytes at the end; the fields below sit at the
+// same offsets in both. Integers are little-endian.
+//
+//	 10  name: length byte, then up to 126 bytes with TWGS colour codes
+//	     like "{N+r}" inside
+//	282  hold, drive, computer and hull costs, uint32 each
+//	298  maximum holds, uint8
+//	299  starting holds, uint8
+//	300  turns per warp, uint8
+//	301  maximum fighters, uint32
+//	305  maximum shields, uint16
+//	309  offensive odds times 10, uint8
+//	311  maximum mines, uint8
+//	312  maximum beacons, uint8
+//	314  maximum genesis torpedoes, uint8
+//	323  fitments: bit 0 long range scanner, bit 2 TransWarp drive,
+//	     bit 3 planet scanner
+//	327  maximum photon missiles, uint8
+//	328  fighters per attack, uint32
+//
+// No layout was published. These offsets come from comparing the first
+// 16 records of the 68 archives on classictw.com with ship records:
+// the most common value of each field is TW3's stock ship (the Merchant
+// Cruiser costs 10,000 + 1,000 + 20,300 + 10,000 = 41,300 and has 75 holds,
+// 20 to start, 2,500 fighters, 400 shields, 1.0 odds and 750 fighters
+// per attack; the Imperial StarShip 50,000 fighters, 2,000 shields and
+// 1.5 odds), and for 1.03d's 16 classes the mines,
+// beacons, genesis, odds, photons, TransWarp and planet scanner fields
+// match SHIPSTAT.DAT's stock values class for class. Edited archives
+// keep them in range (holds up to 255, shields up to 16,000). The other
+// bytes (byte 310 is likely defensive odds, which 1.03d lacks) aren't
+// decoded.
 const (
 	shipRecord     = 346
 	shipRecordLate = 382
@@ -127,20 +156,57 @@ const (
 	shipNameMax    = 126
 )
 
+// ShipType is a Gold ship record: its name and the stats 1.03d has a
+// home for, as TWGS stores them (wider than 1.03d's).
+type ShipType struct {
+	Name         string // colour codes removed
+	Costs        [4]int // hold, drive, computer, hull
+	MaxHolds     int
+	InitHolds    int
+	TurnsPerWarp int
+	MaxFighters  int
+	MaxShields   int
+	OffenseOdds  int // times 10
+	MaxMines     int
+	MaxBeacons   int
+	MaxGenesis   int
+	MaxPhotons   int
+	MaxAttack    int
+	LongRange    bool
+	TransWarp    bool
+	PlanetScan   bool
+}
+
 var colourCode = regexp.MustCompile(`\{[^}]*\}`)
 
-func shipNames(data []byte) []string {
+func shipTypes(data []byte) []ShipType {
 	size := shipRecord
 	if len(data)%shipRecordLate == 0 && len(data)%shipRecord != 0 {
 		size = shipRecordLate
 	}
-	var out []string
+	var out []ShipType
 	for off := 0; off+size <= len(data); off += size {
-		rec := data[off : off+size]
-		n := min(int(rec[shipNameOff]), shipNameMax)
-		out = append(out, cleanName(rec[shipNameOff+1:shipNameOff+1+n]))
+		out = append(out, shipType(data[off:off+size]))
 	}
 	return out
+}
+
+func shipType(rec []byte) ShipType {
+	n := min(int(rec[shipNameOff]), shipNameMax)
+	u32 := func(o int) int { return int(binary.LittleEndian.Uint32(rec[o:])) }
+	fit := rec[323]
+	t := ShipType{
+		Name:     cleanName(rec[shipNameOff+1 : shipNameOff+1+n]),
+		MaxHolds: int(rec[298]), InitHolds: int(rec[299]), TurnsPerWarp: int(rec[300]),
+		MaxFighters: u32(301), MaxShields: int(binary.LittleEndian.Uint16(rec[305:])),
+		OffenseOdds: int(rec[309]), MaxMines: int(rec[311]), MaxBeacons: int(rec[312]),
+		MaxGenesis: int(rec[314]), MaxPhotons: int(rec[327]), MaxAttack: u32(328),
+		LongRange: fit&1 != 0, TransWarp: fit&4 != 0, PlanetScan: fit&8 != 0,
+	}
+	for i := range t.Costs {
+		t.Costs[i] = u32(282 + 4*i)
+	}
+	return t
 }
 
 // cleanName strips colour codes and anything that isn't printable ASCII.
