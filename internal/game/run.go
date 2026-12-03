@@ -7,6 +7,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/mrdon/twvault/internal/dos"
 	"github.com/mrdon/twvault/internal/events"
@@ -48,6 +49,8 @@ type Session struct {
 
 	// nodes is the session's hold on a multi-node game (see Lock).
 	nodes *nodeLock
+	// asOf, if set, is the game's date while CatchUp runs a past day.
+	asOf time.Time
 }
 
 func nodeDirName(node int) string { return fmt.Sprintf("NODE%d", node) }

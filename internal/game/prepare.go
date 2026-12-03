@@ -43,20 +43,29 @@ func (s *Session) Prepare(status func(string)) error {
 	if len(v.Daily) == 0 || MaintainedToday(s.GameDir) {
 		return nil
 	}
+	_, err := s.maintain(status)
+	return err
+}
+
+// maintain runs one day's maintenance, for the day s.now() is in, and
+// records it as done. It reports false if the version said the game
+// wasn't ready for it (DailyWhen).
+func (s *Session) maintain(status func(string)) (bool, error) {
+	v := s.Version
 	if v.DailyWhen != nil && !v.DailyWhen(s.GameDir) {
 		log.Info("skipping daily maintenance: not ready", "version", v.ID)
-		return nil
+		return false, nil
 	}
 	status("Running daily maintenance...")
 	for _, st := range v.Daily {
 		if err := s.local(st); err != nil {
-			return err
+			return false, err
 		}
 	}
 	// The sysop's add-ons ran after the game's own maintenance in the
 	// nightly event; one failing doesn't stop the night (runMods logs it).
 	s.runMods(dailyHook, status)
-	return markMaintained(s.GameDir)
+	return true, writeMaintained(s.GameDir, s.now())
 }
 
 // HasSetup reports whether the version has a first-use setup.
@@ -95,6 +104,17 @@ func MaintainedToday(gameDir string) bool {
 // markMaintained records today's maintenance (on the game's calendar)
 // as done.
 func markMaintained(gameDir string) error { return writeMaintained(gameDir, GameNow(gameDir)) }
+
+// lastMaintained is the day the maintenance last ran, on the game's
+// calendar; ok is false if it never has.
+func lastMaintained(gameDir string) (day time.Time, ok bool) {
+	b, err := os.ReadFile(filepath.Join(gameDir, lastMaintFile))
+	if err != nil {
+		return time.Time{}, false
+	}
+	t, err := time.ParseInLocation("2006-01-02", strings.TrimSpace(string(b)), time.Local)
+	return t, err == nil
+}
 
 // writeMaintained records the maintenance as last run on day t.
 func writeMaintained(gameDir string, t time.Time) error {

@@ -48,8 +48,14 @@ func GameNow(gameDir string) time.Time {
 	return time.Now().AddDate(0, 0, DayOffset(gameDir))
 }
 
-// now is the time on s's game's calendar.
-func (s *Session) now() time.Time { return GameNow(s.GameDir) }
+// now is the time on s's game's calendar: GameNow, or the past day
+// CatchUp is running maintenance for.
+func (s *Session) now() time.Time {
+	if !s.asOf.IsZero() {
+		return s.asOf
+	}
+	return GameNow(s.GameDir)
+}
 
 // CanNextDay reports whether NextDay works on v. The Win32 emulator
 // reads the host's clock, not the game's.
