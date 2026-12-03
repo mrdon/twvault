@@ -96,11 +96,14 @@
 
 	async function main() {
 		try { await document.fonts.load('16px "IBM VGA"'); } catch { /* fall back */ }
+		// customGlyphs: xterm draws box-drawing, block and shade characters
+		// itself, filling each cell exactly. The VGA font's own glyphs leave
+		// seams between cells when scaled by 1.5 (24px cells are 13.5px wide).
 		term = new window.Terminal({
 			cols: 80, rows: 25,
 			fontFamily: '"IBM VGA", monospace', fontSize: 16, lineHeight: 1, letterSpacing: 0,
 			theme: vga, cursorBlink: true, cursorStyle: "underline",
-			scrollback: 0, drawBoldTextInBrightColors: true, customGlyphs: false,
+			scrollback: 0, drawBoldTextInBrightColors: true, customGlyphs: true,
 		});
 		// The canvas renderer, loaded before open so xterm.js never builds
 		// its DOM renderer: that one injects <style> elements and style
