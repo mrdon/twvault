@@ -74,6 +74,47 @@ in TWHELP) or press **Ctrl-]** to hang up. It's the unregistered
 shareware copy, so registered-only commands are refused, as they were.
 `twvault --list` shows the helpers and the games each works with.
 
+## Sysop add-ons
+
+BBS sysops rarely ran TradeWars as it shipped. They added third-party
+programs to the nightly event that roamed the StarDock, paid bank
+interest, scattered rogue fighters or set new monsters loose. twvault
+can run these too, on TradeWars 2002 1.03 and 1.03d:
+
+```bash
+twvault --mode 1.03d --mods roamsd,twbank,events   # from now on, on this game
+twvault --mode 1.03d --mods none                   # back to the plain game
+```
+
+The choice is kept with the game. Each add-on is unpacked from its
+original archive into the game's directory and runs after EXTERN in the
+daily maintenance. A few also run after each session (TW Events, TW
+Missions). `twvault --list` describes them all.
+
+| Add-on | What it does |
+|---|---|
+| `roamsd` Roaming StarDock (David Proper, 1993) | moves the StarDock every night |
+| `twbank` Galactic Bank Interest (Proper, 1992) | 1-5% a day on bank accounts |
+| `fedfite` Federation Fighters (Jerry Woody, 1993) | Federation toll fighters in a random sector |
+| `portdef` Port Defenders (Woody, 1993) | toll fighters guarding a random port |
+| `rogue` Rogue Mercenaries (Proper, 1992) | rogue fighters in a random sector |
+| `rmsg` Random Message (Woody, 1993) | messages to traders from the Feds and Ferrengi |
+| `warpfail` Warp Fail (Proper, 1992) | a wandering black hole that cuts a sector's warps |
+| `crystal` The Crystalline Entity (Proper, 1993) | eats colonists on a random sector's planets |
+| `meteor` Meteor Showers (Proper, 1993) | kills colonists, leaves ore |
+| `restock` Port Restocker (Jim Harding, 1993) | restocks ports every 14 days |
+| `romulan` Romulan (William Counts, 1993) | turns a Ferrengi into a Romulan warship |
+| `hooman`, `hoomlite` HooMan! (Patrick Powers, 1993) | randomizes the Ferrengi and adds three brutes |
+| `events` TW Events (Brandon Bannerman, 1993) | random universe events |
+| `missions` TW Missions (Bannerman, 1993) | missions for traders, with rewards |
+
+Romulan and the two HooMan! versions all rewrite the Ferrengi, so only
+one of them can be used at a time. They are the unregistered shareware
+copies, so some stop for a while with a registration nag (Romulan
+for 15 seconds, TW Events for 10). Add-ons change the game's files
+outside play, so the daily maintenance that runs them is not part of a
+session recording (see [docs/replay.md](docs/replay.md)).
+
 ## Sysop tools
 
 ```bash

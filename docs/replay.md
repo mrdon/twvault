@@ -78,6 +78,16 @@ session at a time, so the game directory is the session's alone; a
 recording of concurrent nodes would also have to journal file reads.
 Win32 versions (3.x) run on another emulator and cannot be recorded yet.
 
+Setup, the daily maintenance and the sysop add-ons (`--mods`, which run
+after the maintenance and some after each session) are not recorded
+either: they run before the recorded program starts or after it exits.
+Their effect is still kept, since each recording snapshots the game
+directory as the session found it, so a chain of recordings stays
+consistent; but replaying the chain does not re-run them, and a
+universe history built from recordings alone would need their runs
+recorded too (each is an ordinary DOS run, so `Machine.Record` would
+work on them unchanged).
+
 ### Divergence
 
 A replay checks itself: each journaled event must be taken at its count,

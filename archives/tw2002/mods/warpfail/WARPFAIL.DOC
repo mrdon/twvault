@@ -1,0 +1,121 @@
+ Check this out. I'm flying my StarMaster around looking for a good port to rob
+when all the sudden, I find myself in a sector with no warps out! Don't ya just
+       hate it when the stinking warps fail? Ya ask how this can be done?
+                              Real simple with...
+
+
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ ÛÛÛÛÛÛÛÛÛÛİÛÛÛÛÛÛÛÛÛÛİÛÛİÛÛİ
+ İÛ   Û İÜÛÛÛÜ İÛÛÛÛÜ İÛÛÛÛÜ ŞÛÛ        ŞÛÛ     ŞÛÛŞÛÛŞÛÛ    Şİ Û Şİ ÜßßÜ ÜßßÜ
+ İÛ   Û İÛß ßÛ İÛ  ŞÛ İÛ  ŞÛ ÛÛİ        ÛÛ     ŞÛÛİÛÛİÛÛİ     ÛŞİ Şİ ÛÜßÛ ÛÜßÛ
+ İÛ   ÛŞŞÛÜÜÜÛİİÛÛÛÛß İÛÛÛÛßŞÛÛÛÛÛÛÛ   ŞÛÛÛÛÛÛÛÛÛÛŞÛÛŞÛÛ      ŞÛ  ŞİÜßÜÜß ßÜÜß
+ İÛ Û ÛŞŞİ   ŞİİÛ Ûİ  İÛ    ÛÛİ        ÛÛİ     ÛÛİÛÛİÛÛİ
+ ŞŞÛßÛİŞŞİ   ŞİİÛ  Ûİ İÛ   ŞÛÛ        ŞÛÛ     ŞÛÛŞÛÛŞÛÛ          Written by
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ ÛÛİ        ÛÛİ     ÛÛİÛÛİÛÛİ         David Proper
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄŞÛÛ        ŞÛÛ     ŞÛÛŞÛÛŞÛÛÛÛÛÛÛÛİ
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+
+"Oh great, another file from you." - Ya, I'm happy your alive too.
+
+"I didn't mean it like that." - Sure ya didn't. :p
+
+"I ment I just downloaded this editor for the grimy trader and already ya
+ got another program out for Trade Wars 2002" - I'm cool, what can I say.
+
+"OK, what does this one do. Maybe it will be more usfull then the last release
+ I got." - Warp Fail lets you add a feature to your Trade Wars 2002 that the
+players will simply hate. :) It is best described as a wandering black hole.
+What it does, is everytime it is run, it will hit a random sector, what it
+does to that sector is as follows:
+
+o Removes all outbound warps
+o Replaces Nebula name
+o Repalces Beacon
+
+Of course it sticks all that information in a save file so the next time it's
+run it will replace the old data.
+
+It's rather neat. I got the idea when I was setting up the black hole program
+I got and saw one of my users get nailed with it for the first time. Needless
+to say they were less then happy. They left a message saying something like
+"Don't goto sector 123! Black hole!". Well, I though it would be cool if the
+black hole would wander around the galaxy so no one would know where it is 
+since after someone hits the black hole, they leave a universal anouncment
+and everyone sticks it in thier avoids. Now they can't get away from it. ]:)
+
+Heres how to setup the program. Stick the WARPFAIL program in the tradewar
+directory. Then you can either stick the command in your nightly event, or
+in the batch file that goes to the door from the BBS to have it hop around
+after or befor each caller.
+
+"Uh, what happens when they get stuck in this thing?" - There screwed until
+the WARPFAIL program is run again and the hole moves. Unlike the Black Hole,
+they wont loss holds or anything since they wont need "towed" out. The next
+time the program is run the hole will jump to a new sector and all the warp 
+lanes are replaced as if nothing has happened.
+
+In it's defualt state it will NOT fail the warp lanes in areas like the
+FedSpace 1-10, StarDock, Ferrengi Homeworld, The other 2 Class 0 ports. If
+you want ANY warp to fail, including the ones just mentioned, include this
+command on the command line when calling WARPFAIL:  /ALL
+
+Another defualt is the way the warps fail. In it's defualt state, when a warp
+fails it zeros all the outbound warps. This has some side effects. Altho it 
+gives the neat looking
+
+Warps to Sectors: NONE!
+
+warning which I think is cool, for some reason it puts the sector in the users
+avoid list when they find it. So if a trader has alot of avoids, it would be a
+bitch since they'd have to zero them out and replace them all. I don't know
+why this happens since my program don't even go near the avoid lists. So if
+you want it to "loop", replace warps 2-6 with a 0 and warp 1 with that sector 
+number, include the following command when calling WARPFAIL: /LOOP
+
+Some examples follow:
+
+WARPFAIL              - None FedSpace warps don't fail and warps are zeroed
+WARPFAIL /ALL         - Any warp can fail, warps are zeroed
+WARPFAIL/LOOP         - None FedSpace and 1st warp is looped
+WARPFAIL/all/LooP     - Any warp, Looped warp 1
+
+That should be enough. Now the stuff no one reads.. If you like this or
+any of the other programs I've done that you have or have seen, please send
+me something for my time and testing. I currently don't have a "real" job and
+my only income is from my BBS and my programming. Do you know how hard it is
+for a 21 year old computer nerd to get a job in a small hick town?
+
+Send any donations, or your own programs that you've written to be placed on
+my BBS to:
+
+David Proper
+927 Maple Avenue, NW
+New Philadephia, Ohio 44663-1522
+
+
+Or if you just want to check out my BBS, which has all my publicly released
+programs online, give my BBS a call:
+
+
+                              The Ace of Sapdes
+                                1-216-339-4592
+                     300/1200/2400 baud - 24hrs - 7dys
+                 21,000+ files - 130+ doors - 7+megs Gfiles
+         800megs online - 30+ message bases - Truly Private Email
+           Adult Section - CMF/MOD/GIF/MID/ROL/VOC/Etc files
+       Supports the 1st Admendment - Lots more goodies like a SysOp
+                 who accualys answers mail and the pager.
+ Yea, I also have a Sound Blaster Pro so I can do any audio samples for the
+                          users that they may want.
+
+
+A quick little thank you goes out to Dan Rosen, SysOp of Nite Owl BBS
+206-631-4949. He gave the TW file formats to one of my users that called his 
+system looking for them. Thanks Dan, we need more SysOps like that who are
+willing to help out thier users and other SysOps. (You wouldn't belive the
+bullshit in this area between the local systems. It's unbelivable)
+
+
+Guess that's the end of this file. Increase the peace. Later.
+

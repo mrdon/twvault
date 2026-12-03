@@ -53,6 +53,9 @@ func (s *Session) Prepare(status func(string)) error {
 			return err
 		}
 	}
+	// The sysop's add-ons ran after the game's own maintenance in the
+	// nightly event; one failing doesn't stop the night (runMods logs it).
+	s.runMods(dailyHook, status)
 	return markMaintained(s.GameDir)
 }
 

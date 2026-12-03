@@ -138,9 +138,16 @@ func (s *Session) Run() error {
 		if err := s.helperReady(); err != nil {
 			return err
 		}
-		return s.runWithHelper(func() error { return s.runGame(l) })
+		err = s.runWithHelper(func() error { return s.runGame(l) })
+	} else {
+		err = s.runGame(l)
 	}
-	return s.runGame(l)
+	if err == nil && !s.othersOn() {
+		// As the BBS ran the lines after the door in its batch file. A
+		// failing mod is logged; the player's session went fine.
+		s.runMods(sessionHook, nil)
+	}
+	return err
 }
 
 // runGame runs the game's program, recording it if asked.

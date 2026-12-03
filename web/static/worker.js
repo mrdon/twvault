@@ -3,7 +3,7 @@
 // stays responsive however busy it is. (OPFS's synchronous file handles,
 // which a persistent storage backend will want, are also worker-only.)
 //
-// Messages in:  {type: "init", assets, debug, regKeys} {type: "start", id, name, newUniverse, helper}
+// Messages in:  {type: "init", assets, debug, regKeys} {type: "start", id, name, newUniverse, helper, mods}
 //               {type: "input", data: Uint8Array} {type: "hangup"}
 // Messages out: {type: "ready", versions} {type: "output", data: string}
 //               {type: "status", text} {type: "exit", error} {type: "fatal", error}
@@ -22,7 +22,7 @@ self.onmessage = (e) => {
 			output: (data) => postMessage({ type: "output", data }),
 			status: (text) => postMessage({ type: "status", text }),
 			exit: (error) => postMessage({ type: "exit", error }),
-		}, { newUniverse: !!m.newUniverse, helper: m.helper || "" });
+		}, { newUniverse: !!m.newUniverse, helper: m.helper || "", mods: m.mods || [] });
 		if (err) postMessage({ type: "exit", error: err });
 		break;
 	}

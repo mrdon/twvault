@@ -1,0 +1,90 @@
+
+
+ ÛÛÛÛÛÜ    ÜÛÛÛÛÛ  ÛÛÛ  ÛÛŞÛÛ ÜÛÛ
+ ÛÛÛŞÛÛ   ÜÛÛÛßÛÛ  ÛÛÛİ ÛÛŞÛÛÜÛÛßÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+ ÛÛÛ ÛÛ   ÛÛÛß ÛÛ  ÛÛÛÛİÛÛŞÛÛÛÛß ³ÛÛÛÛÛ³Û  ³Û³ÛÛÛÛÛ³ÛÛÛÛ³ÛÛÛÛÛ³ÛÛÛÛÛ³ÛÛÛÛ³ÛÛÛÛÛ
+ ÛÛÛÛÛÛÜ  ÛÛÛÛÛÛÛ  ÛÛÛÛÛÛÛŞÛÛÛİ  ÀÄ¿ÛÄÙ³ÛÛ ³ÛÀÄ¿Û  ³ÛÄÄÙ³ÛÄÄÄÛ³ÛÄÄÄÙ³ÛÄÄÙÀÄ¿ÛÄÙ
+ ÛÛÛ ßÛÛİ ÛÛ   ÛÛ  ÛÛÛŞÛÛÛŞÛÛÛÛÜ   ³Û  ³Û³Û³Û  ³Û  ³ÛÛ  ³ÛÛÛÛÛ³ÛÛÛ  ³ÛÛÛÛ  ³Û
+     ÜÛÛİ      ÛÛ      ŞÛÛŞÛÛßÛÛÜ  ³Û  ³ÛÀ¿ÛÛ  ³Û  ³Û³  ³Û ³Û ³ÛÄÙ  ÀÄÄÄÛ  ³Û
+ÛÛÛÛÛÛÛßÜÛÛÛÛÛÛÛßÜÛÛÛÛ  ÛÛŞÛÛ ßÛÛ³ÛÛÛÛÛ³Û À¿Û  ³Û  ³ÛÛÛÛ³Û À¿Û³ÛÛÛÛÛ³ÛÛÛÛ  ³Û
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÀÄÄÄÄÄÀÄ  ÀÄ  ÀÄ  ÀÄÄÄÄÀÄ  ÀÄÀÄÄÄÄÄÀÄÄÄÄ  ÀÄ
+ÄÄÄÄÄÄÄ Written by David Proper. Copyright 1992 Radical Computer Systems ÄÄÄÄÄÄ
+ÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄÄ
+
+
+"Damn it man, you ever going to stop releasing Trade Wars stuff??" - Yea, when
+I run out of ideas.
+
+"I just downloaded Edit Grimy Trader and that cool Warp Fail program, what's
+ this one?" - This is simple. About as simple as picking your nose. What it
+does is lets you have an interest rate in the Galaxtic Bank. 
+
+"I already got something called AEDIT that deos that." - Yea, but not as good
+as this one. :) AEDIT (Which I use) has the 100,000 cap on the total amount
+that can be in the bank. So if you have 100,000 credits in the bank, you wont
+get no interest. Whereas with this one, you DO get interest. The cap on the
+data file is so bloody high that you wont have to worry about it.
+
+There are two ways to setup interest.
+
+1:
+BANK 4
+
+Which would add a constant 4% interest to all accounts. And
+
+2: BANK 1 5
+
+Which would pick a random number between 1 and 5 for that day's interest rate.
+
+
+As always, this program goes in the directory with all the Trade War 2002 
+v1.03d data files. (Or more accuratly the directory with GALABANK.DAT in it).
+
+And in case your REALLY dense, the BANK command goes in your nightly event
+after or before (who cares which) Trade Wars' EXTERN runs.
+
+As for the limit, it wont effect game play much. One the stored amount goes
+above 100,000 credits, they wont be able to deposite any or have funds
+transfered to thier account. But they will be able to withdraw.
+
+
+
+That should be enough. Now the stuff no one reads.. If you like this or
+any of the other programs I've done that you have or have seen, please send
+me something for my time and testing. I currently don't have a "real" job and
+my only income is from my BBS and my programming. Do you know how hard it is
+for a 21 year old computer nerd to get a job in a small hick town?
+
+Send any donations, or your own programs that you've written to be placed on
+my BBS to:
+
+David Proper
+927 Maple Avenue, NW
+New Philadephia, Ohio 44663-1522
+
+
+Or if you just want to check out my BBS, which has all my publicly released
+programs online, give my BBS a call:
+
+
+                              The Ace of Sapdes
+                                1-216-339-4592
+                     300/1200/2400 baud - 24hrs - 7dys
+                 21,000+ files - 130+ doors - 7+megs Gfiles
+         800megs online - 30+ message bases - Truly Private Email
+           Adult Section - CMF/MOD/GIF/MID/ROL/VOC/Etc files
+       Supports the 1st Admendment - Lots more goodies like a SysOp
+                 who accualys answers mail and the pager.
+ Yea, I also have a Sound Blaster Pro so I can do any audio samples for the
+                          users that they may want.
+
+
+A quick little thank you goes out to Dan Rosen, SysOp of Nite Owl BBS
+206-631-4949. He gave the TW file formats to one of my users that called his 
+system looking for them. Thanks Dan, we need more SysOps like that who are
+willing to help out thier users and other SysOps. (You wouldn't belive the
+bullshit in this area between the local systems. It's unbelivable)
+
+
+Guess that's the end of this file. Increase the peace. Later.
+

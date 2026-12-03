@@ -18,7 +18,7 @@
 
 	const $ = (id) => document.getElementById(id);
 	const els = { version: $("version"), name: $("name"), play: $("play"), hangup: $("hangup"), reset: $("reset"), status: $("status"),
-		helper: $("helper"), helperBox: $("helper-box"), screen: $("screen"), keybar: $("keybar") };
+		helper: $("helper"), helperBox: $("helper-box"), mods: $("mods"), modsBox: $("mods-box"), screen: $("screen"), keybar: $("keybar") };
 
 	// Per-viewer conveniences only; the page works without storage.
 	const store = {
@@ -51,6 +51,7 @@
 		els.hangup.disabled = !on;
 		els.name.disabled = on;
 		els.helper.disabled = on;
+		els.mods.disabled = on;
 		els.version.disabled = on;
 	}
 
@@ -83,6 +84,7 @@
 		els.play.disabled = playing || !id;
 		els.reset.disabled = playing || !id;
 		renderHelpers(id, helper);
+		renderMods(id);
 		changed();
 	}
 
@@ -105,6 +107,28 @@
 		els.helper.value = hs.some((h) => h.id === want) ? want : "";
 		els.helperBox.hidden = hs.length === 0;
 	}
+
+	// Mods: period sysop add-ons (a roaming StarDock, bank interest...)
+	// that change the game's universe each night. Ones that conflict
+	// (rewrite the same records) can't be picked together: the engine
+	// refuses the pair.
+	function renderMods(id) {
+		const ms = (byId[id] && byId[id].mods) || [];
+		const want = (store.get("mods." + id) || "").split(",");
+		els.mods.textContent = "";
+		for (const m of ms) {
+			const o = document.createElement("option");
+			o.value = m.id;
+			o.textContent = `${m.name} (${m.year})${m.destructive ? " - destructive" : ""}`;
+			o.title = `${m.desc} By ${m.author}; runs ${m.hooks}.${m.conflicts ? " Not with: " + m.conflicts + "." : ""}`;
+			o.selected = want.includes(m.id);
+			els.mods.append(o);
+		}
+		els.mods.size = Math.min(6, Math.max(2, ms.length));
+		els.modsBox.hidden = ms.length === 0;
+	}
+
+	const currentMods = () => els.modsBox.hidden ? [] : [...els.mods.selectedOptions].map((o) => o.value);
 
 	const currentHelper = () => els.helperBox.hidden ? "" : els.helper.value;
 
@@ -129,10 +153,12 @@
 		store.set("name", name);
 		const helper = currentHelper();
 		store.set("helper", helper);
+		const mods = currentMods();
+		store.set("mods." + selected, mods.join(","));
 		term.reset();
 		setPlaying(true);
 		setStatus("Starting…");
-		worker.postMessage({ type: "start", id: selected, name, newUniverse: !!newUniverse, helper });
+		worker.postMessage({ type: "start", id: selected, name, newUniverse: !!newUniverse, helper, mods });
 		term.focus();
 	}
 

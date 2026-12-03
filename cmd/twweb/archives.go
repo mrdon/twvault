@@ -35,6 +35,9 @@ func newArchiveHandler() *archiveHandler {
 	for _, h := range game.AllHelpers() {
 		vs = append(vs, game.Version{Archives: h.Archives})
 	}
+	for _, m := range game.AllMods() {
+		vs = append(vs, game.Version{Archives: m.Archives})
+	}
 	for _, v := range vs {
 		for _, a := range v.Archives {
 			if len(a.Files) == 0 {

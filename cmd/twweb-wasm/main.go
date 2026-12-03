@@ -19,6 +19,7 @@ package main
 
 import (
 	"log/slog"
+	"strings"
 	"syscall/js"
 
 	"github.com/mrdon/twvault/archives"
@@ -76,9 +77,14 @@ func versionList() any {
 				hs = append(hs, map[string]any{"id": h.ID, "name": h.Name, "year": h.Year, "author": h.Author})
 			}
 		}
+		var ms []any
+		for _, m := range game.ModsFor(v) {
+			ms = append(ms, map[string]any{"id": m.ID, "name": m.Name, "year": m.Year, "author": m.Author,
+				"desc": m.Desc, "hooks": m.Hooks(), "conflicts": strings.Join(m.Conflicts, ","), "destructive": m.Destructive})
+		}
 		out = append(out, map[string]any{
 			"id": v.ID, "title": v.Title(), "game": v.Game(), "year": v.Year, "author": v.Author,
-			"helpers": hs,
+			"helpers": hs, "mods": ms,
 		})
 	}
 	return out
@@ -97,7 +103,15 @@ func jsStart(_ js.Value, args []js.Value) any {
 	if opts.Truthy() && opts.Get("helper").Type() == js.TypeString {
 		helper = opts.Get("helper").String()
 	}
-	if err := start(args[0].String(), args[1].String(), args[2], newUniverse, helper); err != nil {
+	// mods, if given (an array of IDs), become the game's sysop add-ons.
+	var mods []string
+	if opts.Truthy() && opts.Get("mods").Type() == js.TypeObject {
+		mods = []string{}
+		for i := range opts.Get("mods").Length() {
+			mods = append(mods, opts.Get("mods").Index(i).String())
+		}
+	}
+	if err := start(args[0].String(), args[1].String(), args[2], newUniverse, helper, mods); err != nil {
 		return err.Error()
 	}
 	return nil

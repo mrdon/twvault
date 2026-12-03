@@ -199,6 +199,7 @@ dl.cmds .k { white-space: normal; overflow-wrap: anywhere; }
 .pick select { font: 16px var(--vga); color: #fff; max-width: 100%; }
 #version { width: 360px; }
 #helper { width: 300px; }
+#mods { width: 300px; color: var(--cyan); }
 #helper { color: var(--cyan); }
 #name { width: 140px; }
 .spacer { flex: 1; }
@@ -250,7 +251,7 @@ dl.cmds .k { white-space: normal; overflow-wrap: anywhere; }
 @media (max-width: 720px) {
 	.toolbar { align-items: stretch; }
 	.pick { flex: 1 1 100%; }
-	.pick select, #name, #version, #helper { width: 100%; min-height: 44px; }
+	.pick select, #name, #version, #helper, #mods { width: 100%; min-height: 44px; }
 	.spacer { display: none; }
 	.buttons { flex: 1 1 100%; }
 	.buttons .btn { flex: 1; justify-content: center; }

@@ -34,7 +34,9 @@ type session struct {
 	// game.Session.Helper): the terminal shows that PC's screen and
 	// input is its keyboard, decoded into BIOS keystrokes by keys.
 	helper *game.Helper
-	keys   *keyFeed
+	// mods, if not nil, are the sysop add-ons to set on the game.
+	mods []string
+	keys *keyFeed
 
 	mu      sync.Mutex
 	machine *dos.Machine
@@ -60,7 +62,7 @@ var (
 
 // start launches a version in its own goroutine; progress and output go
 // to hooks. With newUniverse the game is reinstalled and set up afresh.
-func start(id, name string, hooks js.Value, newUniverse bool, helperID string) error {
+func start(id, name string, hooks js.Value, newUniverse bool, helperID string, mods []string) error {
 	v, err := game.Lookup(id)
 	if err != nil {
 		return err
@@ -76,6 +78,9 @@ func start(id, name string, hooks js.Value, newUniverse bool, helperID string) e
 		}
 		helper = &h
 	}
+	if _, err := game.CheckMods(v, mods); err != nil {
+		return err
+	}
 	if name == "" {
 		name = "Player"
 	}
@@ -84,7 +89,7 @@ func start(id, name string, hooks js.Value, newUniverse bool, helperID string) e
 	if cur != nil {
 		return errors.New("a game is already running")
 	}
-	s := &session{hooks: hooks, in: dos.NewInput(), newUniverse: newUniverse, helper: helper}
+	s := &session{hooks: hooks, in: dos.NewInput(), newUniverse: newUniverse, helper: helper, mods: mods}
 	if helper != nil {
 		s.keys = newKeyFeed(s.in)
 	}
@@ -140,6 +145,11 @@ func (s *session) play(v game.Version, name string) error {
 		}
 		if v.HasSetup() && !s.newUniverse {
 			s.useSeed(gs)
+		}
+	}
+	if s.mods != nil {
+		if err := gs.SetMods(s.mods, s.status); err != nil {
+			return err
 		}
 	}
 	if err := s.prepare(gs); err != nil {

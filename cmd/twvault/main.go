@@ -73,6 +73,7 @@ func run() error {
 	eventsRaw := flag.Bool("events-raw", os.Getenv("TW_EVENTS_RAW") != "", "include the game's file I/O in the event stream (reveals hidden game data)")
 	showVersion := flag.Bool("version", false, "print version and exit")
 	helperID := flag.String("helper", "", "play through a period DOS helper program, e.g. twhelp88 (see --list)")
+	modIDs := flag.String("mods", "", `sysop add-ons to run on this game from now on, comma-separated, e.g. roamsd,twbank ("none" turns them off; see --list)`)
 	flag.Parse()
 	if *showVersion {
 		fmt.Printf("twvault %s (%s, %s)\n", version, commit, date)
@@ -90,6 +91,7 @@ func run() error {
 		for _, h := range game.AllHelpers() {
 			fmt.Printf("%-14s %-44s %4d  %s\n", h.ID, h.Name, h.Year, h.Author)
 		}
+		listMods()
 		return nil
 	}
 	dirs, err := game.DefaultDirs()
@@ -147,6 +149,9 @@ func run() error {
 		if err := dirs.Install(v, status); err != nil {
 			return err
 		}
+	}
+	if err := setMods(s, *modIDs); err != nil {
+		return err
 	}
 	if helper != nil {
 		status := func(s string) { fmt.Fprintln(os.Stderr, s) }
