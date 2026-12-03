@@ -4,8 +4,8 @@ package w32
 
 import (
 	"fmt"
-	"math/bits"
 
+	"github.com/mrdon/twvault/internal/alu"
 	"github.com/mrdon/twvault/internal/x87"
 	"golang.org/x/arch/x86/x86asm"
 )
@@ -251,8 +251,6 @@ func mask(sz int) uint32 {
 	return 1<<(8*sz) - 1
 }
 
-func signBit(sz int) uint32 { return 1 << (8*sz - 1) }
-
 func sext(v uint32, sz int) uint32 {
 	switch sz {
 	case 1:
@@ -265,38 +263,53 @@ func sext(v uint32, sz int) uint32 {
 
 // ---- flags ----
 
-func (c *CPU) szp(r uint32, sz int) {
-	r &= mask(sz)
-	c.ZF = r == 0
-	c.SF = r&signBit(sz) != 0
-	c.PF = bits.OnesCount8(uint8(r))%2 == 0
+// The arithmetic is internal/alu's (shared with the real-mode
+// interpreter); status and setStatus move its flags word in and out of
+// this CPU's flag fields.
+
+func (c *CPU) status() uint16 {
+	var f uint16
+	if c.CF {
+		f |= alu.CF
+	}
+	if c.PF {
+		f |= alu.PF
+	}
+	if c.AF {
+		f |= alu.AF
+	}
+	if c.ZF {
+		f |= alu.ZF
+	}
+	if c.SF {
+		f |= alu.SF
+	}
+	if c.OF {
+		f |= alu.OF
+	}
+	return f
+}
+
+func (c *CPU) setStatus(f uint16) {
+	c.CF, c.PF, c.AF = f&alu.CF != 0, f&alu.PF != 0, f&alu.AF != 0
+	c.ZF, c.SF, c.OF = f&alu.ZF != 0, f&alu.SF != 0, f&alu.OF != 0
 }
 
 func (c *CPU) add(a, b, carry uint32, sz int) uint32 {
-	m := mask(sz)
-	r64 := uint64(a&m) + uint64(b&m) + uint64(carry)
-	r := uint32(r64) & m
-	c.CF = r64>>(8*sz) != 0
-	c.OF = (a^r)&(b^r)&signBit(sz) != 0
-	c.AF = (a^b^r)&0x10 != 0
-	c.szp(r, sz)
+	r, f := alu.Add(a, b, carry != 0, sz, 0)
+	c.setStatus(f)
 	return r
 }
 
 func (c *CPU) sub(a, b, borrow uint32, sz int) uint32 {
-	m := mask(sz)
-	r := (a - b - borrow) & m
-	c.CF = uint64(a&m) < uint64(b&m)+uint64(borrow)
-	c.OF = (a^b)&(a^r)&signBit(sz) != 0
-	c.AF = (a^b^r)&0x10 != 0
-	c.szp(r, sz)
+	r, f := alu.Sub(a, b, borrow != 0, sz, 0)
+	c.setStatus(f)
 	return r
 }
 
 func (c *CPU) logic(r uint32, sz int) uint32 {
-	r &= mask(sz)
-	c.CF, c.OF, c.AF = false, false, false
-	c.szp(r, sz)
+	r, f := alu.Logic(r, sz, 0)
+	c.setStatus(f)
 	return r
 }
 

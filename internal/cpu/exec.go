@@ -1,31 +1,9 @@
 package cpu
 
+import "github.com/mrdon/twvault/internal/alu"
+
 // cond evaluates a Jcc condition code (low nibble of 0x70-0x7F).
-func (c *CPU) cond(cc byte) bool {
-	var r bool
-	switch cc >> 1 {
-	case 0:
-		r = c.flag(FlagOF)
-	case 1:
-		r = c.flag(FlagCF)
-	case 2:
-		r = c.flag(FlagZF)
-	case 3:
-		r = c.flag(FlagCF) || c.flag(FlagZF)
-	case 4:
-		r = c.flag(FlagSF)
-	case 5:
-		r = c.flag(FlagPF)
-	case 6:
-		r = c.flag(FlagSF) != c.flag(FlagOF)
-	case 7:
-		r = c.flag(FlagZF) || c.flag(FlagSF) != c.flag(FlagOF)
-	}
-	if cc&1 != 0 {
-		return !r
-	}
-	return r
-}
+func (c *CPU) cond(cc byte) bool { return alu.Cond(cc, c.Flags) }
 
 // setFlagsWord loads FLAGS with 8086 fixed bits (12-15 and 1 always set).
 // On a 386 in real mode IOPL/NT (bits 12-14) are writable and bit 15 is 0.
