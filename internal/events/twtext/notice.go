@@ -21,7 +21,9 @@ var noticeRules = []struct {
 }{
 	{kind: "busted", re: regexp.MustCompile(`Suddenly you're Busted!`)},
 	{kind: "probe_destroyed", re: regexp.MustCompile(`^Your fighters in sector (?P<sector>\d+) destroyed a Sub Space Ether Probe`)},
-	{kind: "fighters_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed (?P<count>[\d,]+) fighters\.`)}, // seen, in mail
+	// seen, in mail: "Bob destroyed 1049 fighters.", "Bob destroyed 100
+	// shield points and 117 fighters."
+	{kind: "fighters_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed (?:[\d,]+ shield points and )?(?P<count>[\d,]+) fighters\.`)},
 	// seen: "Fighter Attack!", the damage, "15 K3-A Fighters destroyed
 	// by the attack!". The Ferrengi's is "Ferrengi Fighter Attack!".
 	{kind: "attacked", re: regexp.MustCompile(`(?:(?P<who>Ferrengi) )?Fighter Attack!`),
@@ -39,6 +41,16 @@ var noticeRules = []struct {
 	// seen: "You don't have enough turns left." (moving), "You don't
 	// have any turns left." (docking).
 	{kind: "no_turns", re: regexp.MustCompile(`^You don't have (?:enough|any) turns left`)},
+	// seen: "████ 5 space mine(s) detonate near you!", the damage, "66
+	// K3-A Fighters destroyed by the blast!"
+	{kind: "mine_hit", re: regexp.MustCompile(`(?P<count>[\d,]+) space mine\(s\) detonate near you!`),
+		more: regexp.MustCompile(`^The console reports damages|^[\d,]+ K3-A Fighters destroyed by the blast!`)},
+	// seen, in mail, for the owner of the mines and fighters.
+	{kind: "mines_detonated", re: regexp.MustCompile(`^Your mines in (?P<sector>\d+) did (?P<count>[\d,]+) damage to (?P<who>.+)$`)},
+	{kind: "fighters_lost", re: regexp.MustCompile(`^Your fighters in sector (?P<sector>\d+) lost (?P<count>[\d,]+) attacking (?P<who>.+)$`)},
+	// seen, destroying Ferrengi fighters.
+	{kind: "bounty_received", re: regexp.MustCompile(`^You just received (?P<count>[\d,]+) Bounty Credits`)},
+	{kind: "escape_pod", re: regexp.MustCompile(`^You fled in your Escape Pod to sector (?P<sector>\d+)`)},
 }
 
 // moreLines is how far after a notice's first line its other lines are

@@ -152,6 +152,7 @@ func (l *Log) flushTurn() {
 			l.write(typeOf(e), e)
 		}
 	}
+	l.write(TypeTurnEnd, &TurnEnd{Seq: l.seq})
 	if l.onTurn != nil {
 		l.onTurn(l.seq)
 	}
@@ -172,6 +173,18 @@ func typeOf(e Semantic) string {
 		return TypeMsg
 	case *Notice:
 		return TypeNotice
+	case *Confirm:
+		return TypeConfirm
+	case *PlanetInfo:
+		return TypePlanet
+	case *Deploy:
+		return TypeDeploy
+	case *Buy:
+		return TypeBuy
+	case *Scan:
+		return TypeScan
+	case *Combat:
+		return TypeCombat
 	}
 	panic("events: unknown semantic event")
 }

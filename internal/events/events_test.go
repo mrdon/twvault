@@ -66,12 +66,16 @@ func types(evs []map[string]any) string {
 
 func TestLog(t *testing.T) {
 	evs := run(t, Options{})
-	if got := types(evs); got != "start,turn,status,turn,exit" {
+	if got := types(evs); got != "start,turn,status,turn_end,turn,turn_end,exit" {
 		t.Fatalf("types = %s", got)
 	}
 	turn := evs[1]
-	if turn["seq"] != float64(1) || evs[3]["seq"] != float64(2) {
-		t.Errorf("seqs = %v, %v", turn["seq"], evs[3]["seq"])
+	if turn["seq"] != float64(1) || evs[4]["seq"] != float64(2) {
+		t.Errorf("seqs = %v, %v", turn["seq"], evs[4]["seq"])
+	}
+	// Each turn ends with its turn_end, after its L2 events.
+	if evs[3]["seq"] != float64(1) || evs[5]["seq"] != float64(2) {
+		t.Errorf("turn_end seqs = %v, %v", evs[3]["seq"], evs[5]["seq"])
 	}
 	if evs[2]["seq"] != float64(1) || evs[2]["source"] != "file" {
 		t.Errorf("status = %v", evs[2])
@@ -87,14 +91,14 @@ func TestLog(t *testing.T) {
 	if c := turn["cursor"].([]any); c[0] != float64(1) || c[1] != float64(32) {
 		t.Errorf("cursor = %v", c)
 	}
-	if evs[3]["keys"] != "q" {
-		t.Errorf("keys = %v", evs[3]["keys"])
+	if evs[4]["keys"] != "q" {
+		t.Errorf("keys = %v", evs[4]["keys"])
 	}
 }
 
 func TestLogRaw(t *testing.T) {
 	evs := run(t, Options{Raw: true})
-	if got := types(evs); got != "start,write,turn,status,turn,exit" {
+	if got := types(evs); got != "start,write,turn,status,turn_end,turn,turn_end,exit" {
 		t.Fatalf("types = %s", got)
 	}
 	// The two writes run on, so are merged.

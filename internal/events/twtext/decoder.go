@@ -17,6 +17,17 @@ type Decoder struct {
 	sector *events.Sector // the last sector displayed
 	port   *events.Port   // the last port report
 	trades Trades
+
+	// What the turns before showed, for the ones that answer them.
+	prev      *events.Turn       // the previous turn
+	credits   *int64             // the player's credits, as last shown
+	attack    *events.Confirm    // the attack under way
+	planet    *events.PlanetInfo // the planet landed on, once displayed
+	landed    string             // the planet landed on, by name (Terra)
+	scanner   string             // the scanner chosen at the Emporium
+	holds     int                // holds a class 0 port priced
+	deploying *events.Deploy     // a deploy asked for, not yet done
+	wanted    string             // the trader a reward is being posted on
 }
 
 // File ignores file I/O.
@@ -25,10 +36,19 @@ func (d *Decoder) File(events.FileOp) {}
 // Turn parses the turn's text.
 func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	var out []events.Semantic
+	prev, credits, before := d.prev, d.credits, d.sector
+	d.prev = t
 	sectors := ParseSectors(t.Text)
 	for _, s := range sectors {
 		d.sector = s
 		out = append(out, s)
+	}
+	if s := d.scan(t, prev); s != nil {
+		out = append(out, s)
+	}
+	if p := ParsePlanet(t.Text); p != nil {
+		d.planet = p
+		out = append(out, p)
 	}
 	if p := ParsePort(t.Text); p != nil {
 		d.portSector(p, t)
@@ -48,18 +68,52 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 		out = append(out, m)
 	}
 	for _, n := range ParseNotices(t.Text) {
-		if n.Kind == "attacked" {
-			attacker(n, sectors)
+		switch n.Kind {
+		case "attacked":
+			attacker(n, sectors, before)
+		case "mine_hit":
+			if n.Sector == nil && len(sectors) > 0 {
+				n.Sector = events.Ptr(sectors[0].Sector)
+			}
 		}
 		out = append(out, n)
+	}
+	for _, n := range d.planetNotices(t, prev) {
+		out = append(out, n)
+	}
+	for _, n := range d.crimes(t, prev) {
+		out = append(out, n)
+	}
+	if b := d.buy(t, prev, credits); b != nil {
+		out = append(out, b)
+	}
+	if dep := d.deploy(t, prev); dep != nil {
+		out = append(out, dep)
+	}
+	if c := d.combat(t, prev); c != nil {
+		out = append(out, c)
+	}
+	if c := d.confirm(t); c != nil {
+		out = append(out, c)
+	}
+	if c := lastCredits(t.Text); c != nil {
+		d.credits = c
+	}
+	if t.Prompt.Kind == events.PromptCommand {
+		// Back in space: off any planet, the attack over.
+		d.planet, d.landed, d.attack = nil, "", nil
 	}
 	return out
 }
 
 // attacker fills in an attack's sector, and who owns the fighters that
-// attacked, from the sector display shown with it: fighters there that
-// are not the player's.
-func attacker(n *events.Notice, sectors []*events.Sector) {
+// attacked, from the sector display shown with it (or, when the attack
+// destroyed them, the one shown before): fighters there that are not
+// the player's.
+func attacker(n *events.Notice, sectors []*events.Sector, before *events.Sector) {
+	if before != nil && len(sectors) > 0 && before.Sector == sectors[0].Sector {
+		sectors = append(sectors, before)
+	}
 	for _, s := range sectors {
 		if f := s.Fighters; f != nil && f.Owner != "" && f.Owner != "yours" {
 			n.Sector = events.Ptr(s.Sector)

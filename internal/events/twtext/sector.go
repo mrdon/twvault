@@ -55,14 +55,35 @@ var PortTrade = map[int]string{1: "BBS", 2: "BSB", 3: "SBB", 4: "SSB",
 // ParseSectors returns each sector display in text: a "Sector  :" line
 // through its "Warps to Sector(s)" line.
 func ParseSectors(text string) []*events.Sector {
-	var out []*events.Sector
+	full, _ := parseDisplays(text)
+	return full
+}
+
+// ParseSightings returns the sector displays in text that have no warps
+// line: what holo scans and ether probes show. They end at the next
+// display, or at the first line that is not part of one.
+func ParseSightings(text string) []events.SectorView {
+	_, partial := parseDisplays(text)
+	return partial
+}
+
+// parseDisplays returns the sector displays in text, those with warps
+// and those without.
+func parseDisplays(text string) (full []*events.Sector, partial []events.SectorView) {
 	var cur *events.Sector
 	var label string // the field continuation lines belong to
+	end := func() {
+		if cur != nil {
+			partial = append(partial, cur.SectorView)
+		}
+		cur = nil
+	}
 	for _, l := range lines(text) {
 		if m := sectorRe.FindStringSubmatch(l); m != nil {
+			end()
 			n, _ := atoi(m[1])
-			cur = &events.Sector{Sector: n, Cluster: m[2], Unexplored: m[3] != "",
-				Warps: []int{}}
+			cur = &events.Sector{SectorView: events.SectorView{Sector: n, Cluster: m[2],
+				Unexplored: m[3] != ""}, Warps: []int{}}
 			cur.Source = events.SourceText
 			label = ""
 			continue
@@ -72,7 +93,7 @@ func ParseSectors(text string) []*events.Sector {
 		}
 		if m := warpsRe.FindStringSubmatch(l); m != nil {
 			cur.Warps = parseWarps(m[1])
-			out = append(out, cur)
+			full = append(full, cur)
 			cur = nil
 			continue
 		}
@@ -88,10 +109,19 @@ func ParseSectors(text string) []*events.Sector {
 			sectorField(cur, label, strings.TrimSpace(m[2]))
 			continue
 		}
+		if outside.MatchString(l) {
+			end()
+			continue
+		}
 		cur.Unparsed = append(cur.Unparsed, l)
 	}
-	return out
+	end()
+	return full, partial
 }
+
+// outside matches lines that end a display without warps: the probe's
+// reports and the prompt after.
+var outside = regexp.MustCompile(`^Probe |^Command \[`)
 
 func parseWarps(s string) []int {
 	warps := []int{}

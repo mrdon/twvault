@@ -39,8 +39,16 @@ const (
 	TypeMsg    = "msg"
 	TypeNotice = "notice"
 	TypeError  = "error"
-	TypeSend   = "send"  // input channel command, see docs/events.md
-	TypeAbort  = "abort" // input channel command: drop queued sends
+	// Written after a turn's L2 events: the turn is complete.
+	TypeTurnEnd = "turn_end"
+	TypeConfirm = "confirm"
+	TypePlanet  = "planet"
+	TypeDeploy  = "deploy"
+	TypeBuy     = "buy"
+	TypeScan    = "scan"
+	TypeCombat  = "combat"
+	TypeSend    = "send"  // input channel command, see docs/events.md
+	TypeAbort   = "abort" // input channel command: drop queued sends
 )
 
 // Start is the first event: which game and who is playing.
@@ -82,6 +90,12 @@ type Turn struct {
 	Cursor    [2]int   `json:"cursor"` // [row, col], 0-based
 	Prompt    Prompt   `json:"prompt"`
 	InReplyTo string   `json:"in_reply_to,omitempty"` // a send's id
+}
+
+// TurnEnd follows a turn's L2 events: nothing more comes for the turn.
+type TurnEnd struct {
+	Header
+	Seq int64 `json:"seq"`
 }
 
 // Prompt is what the game is waiting for.
@@ -168,6 +182,14 @@ type Cargo struct {
 // Sector is a sector as the game displayed it.
 type Sector struct {
 	L2
+	SectorView
+	Warps    []int    `json:"warps"`
+	Unparsed []string `json:"unparsed,omitempty"` // lines not understood
+}
+
+// SectorView is what a sector display shows, warps aside: a sector
+// event's fields, and those of a holo scan or probe's sighting.
+type SectorView struct {
 	Sector     int          `json:"sector"`
 	Cluster    string       `json:"cluster,omitempty"` // "The Federation"
 	Unexplored bool         `json:"unexplored,omitempty"`
@@ -179,8 +201,6 @@ type Sector struct {
 	Fighters   *Deployed    `json:"fighters,omitempty"`
 	Mines      *Deployed    `json:"mines,omitempty"`
 	NavHaz     *int         `json:"nav_haz,omitempty"` // percent
-	Warps      []int        `json:"warps"`
-	Unparsed   []string     `json:"unparsed,omitempty"` // lines not understood
 }
 
 // PortSummary is a port as listed in a sector display.
@@ -270,11 +290,98 @@ type Msg struct {
 // Notice is something that happened to the player.
 type Notice struct {
 	L2
-	Kind   string `json:"kind"` // open-ended, see docs/events.md
-	Text   string `json:"text"` // the line(s) it was read from
+	Kind    string `json:"kind"` // open-ended, see docs/events.md
+	Text    string `json:"text"` // the line(s) it was read from
+	Sector  *int   `json:"sector,omitempty"`
+	Who     string `json:"who,omitempty"`
+	Count   *int   `json:"count,omitempty"`
+	Planet  string `json:"planet,omitempty"`
+	Product string `json:"product,omitempty"`
+}
+
+// Confirm is a question the game asks before an action against someone
+// else, or one that cannot be undone.
+type Confirm struct {
+	L2
+	Action string `json:"action"` // attack_ship, deploy_fighters...
+	Answer string `json:"answer"` // yes_no, number
+	Cancel string `json:"cancel"` // keys that back out
 	Sector *int   `json:"sector,omitempty"`
 	Who    string `json:"who,omitempty"`
-	Count  *int   `json:"count,omitempty"`
+	Ship   string `json:"ship,omitempty"`
+	Planet string `json:"planet,omitempty"`
+	Max    *int   `json:"max,omitempty"`
+	Text   string `json:"text"` // the prompt line
+}
+
+// PlanetInfo is a planet's display.
+type PlanetInfo struct {
+	L2
+	Number    int          `json:"number"`
+	Sector    int          `json:"sector"`
+	Name      string       `json:"name"`
+	Class     string       `json:"class,omitempty"`
+	ClassName string       `json:"class_name,omitempty"`
+	CreatedBy string       `json:"created_by,omitempty"`
+	Owner     string       `json:"owner,omitempty"`
+	Products  []PlanetItem `json:"products"`
+	Fighters  *PlanetItem  `json:"fighters,omitempty"`
+}
+
+// PlanetItem is a line of a planet display.
+type PlanetItem struct {
+	Product   string `json:"product,omitempty"`   // absent for fighters
+	Colonists *int   `json:"colonists,omitempty"` // absent for fighters
+	Daily     int    `json:"daily"`
+	Amount    int    `json:"amount"`
+	OnBoard   int    `json:"on_board"`
+}
+
+// Deploy is fighters or mines the player left in a sector.
+type Deploy struct {
+	L2
+	Item    string `json:"item"` // fighters, mines
+	Sector  *int   `json:"sector,omitempty"`
+	Count   int    `json:"count"`
+	Mode    string `json:"mode,omitempty"`
+	OnBoard *int   `json:"on_board,omitempty"`
+}
+
+// Buy is ship equipment the player bought.
+type Buy struct {
+	L2
+	Item    string `json:"item"`
+	Count   int    `json:"count"`
+	Price   *int64 `json:"price,omitempty"`
+	Credits *int64 `json:"credits,omitempty"`
+}
+
+// Scan is sectors seen from afar.
+type Scan struct {
+	L2
+	Kind    string       `json:"kind"` // density, holo, probe
+	Sectors []ScanSector `json:"sectors"`
+}
+
+// ScanSector is one sector of a scan.
+type ScanSector struct {
+	SectorView
+	Density   *int  `json:"density,omitempty"`
+	WarpCount *int  `json:"warp_count,omitempty"`
+	Anomaly   *bool `json:"anomaly,omitempty"`
+}
+
+// Combat is the result of the player's attack.
+type Combat struct {
+	L2
+	Who       string `json:"who,omitempty"`
+	Sector    *int   `json:"sector,omitempty"`
+	Sent      *int   `json:"sent,omitempty"`
+	Lost      int    `json:"lost"`
+	Left      *int   `json:"left,omitempty"`
+	Killed    *int   `json:"killed,omitempty"`
+	EnemyLeft *int   `json:"enemy_left,omitempty"`
+	Text      string `json:"text"`
 }
 
 // Send is an input channel command: keys to type for the player. It is

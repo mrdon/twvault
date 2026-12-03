@@ -75,6 +75,18 @@ func typeName(e events.Semantic) string {
 		return events.TypePort
 	case *events.Sector:
 		return events.TypeSector
+	case *events.Confirm:
+		return events.TypeConfirm
+	case *events.PlanetInfo:
+		return events.TypePlanet
+	case *events.Deploy:
+		return events.TypeDeploy
+	case *events.Buy:
+		return events.TypeBuy
+	case *events.Scan:
+		return events.TypeScan
+	case *events.Combat:
+		return events.TypeCombat
 	}
 	return events.TypeStatus
 }

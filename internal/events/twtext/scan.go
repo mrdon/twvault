@@ -1,0 +1,58 @@
+package twtext
+
+import (
+	"regexp"
+	"strings"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+var (
+	// "Sector  830 ==>     489     Warps : 6"
+	densityRe = regexp.MustCompile(`^Sector\s+(\d+)\s+==>\s+([\d,]+)\s+Warps\s*:\s*(\d+)`)
+	// "Select (H)olo Scan or (D)ensity Scan or (Q)uit? [D]"
+	holoAskRe = regexp.MustCompile(`^Select \(H\)olo Scan`)
+	probeRe   = regexp.MustCompile(`^Probe entering sector : \d+`)
+)
+
+// scan returns the scan in t, if it shows one: a density scan's table,
+// or the sector displays without warps that a holo scan or probe shows.
+func (d *Decoder) scan(t *events.Turn, prev *events.Turn) *events.Scan {
+	s := &events.Scan{}
+	s.Source = events.SourceText
+	text := t.Text
+	if i := strings.Index(text, "Relative Density Scan"); i >= 0 {
+		s.Kind = "density"
+		for _, l := range lines(text[i:]) {
+			m := densityRe.FindStringSubmatch(strings.TrimSpace(l))
+			if m == nil {
+				continue
+			}
+			var e events.ScanSector
+			e.Sector, _ = atoi(m[1])
+			n, _ := atoi(m[2])
+			w, _ := atoi(m[3])
+			e.Density, e.WarpCount = &n, &w
+			s.Sectors = append(s.Sectors, e)
+		}
+		return s
+	}
+	switch {
+	case promptMatch(prev, holoAskRe) != nil && strings.EqualFold(strings.TrimSpace(t.Keys), "h"):
+		s.Kind = "holo"
+	default:
+		if _, m := findLine(text, probeRe); m != nil {
+			s.Kind = "probe"
+		}
+	}
+	if s.Kind == "" {
+		return nil
+	}
+	for _, v := range ParseSightings(text) {
+		s.Sectors = append(s.Sectors, events.ScanSector{SectorView: v})
+	}
+	if len(s.Sectors) == 0 {
+		return nil
+	}
+	return s
+}

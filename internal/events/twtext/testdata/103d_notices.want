@@ -3,8 +3,10 @@
 {"kind":"left_sector","seq":28,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"An Escape Pod"}
 {"kind":"no_turns","seq":4,"text":"You don't have any turns left today. You will be not be allowed to move.","type":"notice"}
 {"kind":"entered_sector","sector":174,"seq":4,"text":"Report Sector 174: Tester2's Merchant Cruiser entered sector.","type":"notice","who":"Tester2"}
+{"count":26,"kind":"fighters_lost","sector":174,"seq":4,"text":"Your fighters in sector 174 lost 26 attacking Tester2","type":"notice","who":"Tester2"}
 {"count":6,"kind":"fighters_destroyed","seq":4,"text":"Tester2 destroyed 6 fighters.","type":"notice","who":"Tester2"}
 {"kind":"ship_destroyed","seq":4,"text":"Tester2 destroyed your *** Escape Pod ***!!!","type":"notice","who":"Tester2"}
+{"kind":"escape_pod","sector":450,"seq":4,"text":"You fled in your Escape Pod to sector 450","type":"notice"}
 {"kind":"no_turns","seq":198,"text":"You don't have enough turns left.","type":"notice"}
 {"kind":"no_turns","seq":199,"text":"You don't have enough turns left.","type":"notice"}
 {"kind":"no_turns","seq":201,"text":"You don't have any turns left.","type":"notice"}

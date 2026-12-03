@@ -1,0 +1,44 @@
+{"count":15,"kind":"attacked","sector":174,"seq":24,"text":"Fighter Attack!\nCombat computer reports damages of 15 battle points!\n15 K3-A Fighters destroyed by the attack!","type":"notice","who":"Tester"}
+{"left":14,"lost":1,"sector":174,"seq":27,"text":"You lost 1 fighter(s), 14 remain.","type":"combat"}
+{"kind":"destroyed_ship","seq":28,"text":"└┌┐┘└TARGET DESTROYED\nFor eliminating this do-gooder you receive 5 experience point(s).\nYou find Tester's credits worth 2,989!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","who":"Tester"}
+{"kind":"left_sector","seq":28,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"An Escape Pod"}
+{"count":5,"kind":"mine_hit","sector":1000,"seq":13,"text":"████ 5 space mine(s) detonate near you!\nThe console reports damages of 66 battle points!\n66 K3-A Fighters destroyed by the blast!","type":"notice"}
+{"count":328,"kind":"attacked","sector":1000,"seq":14,"text":"Fighter Attack!\nCombat computer reports damages of 328 battle points!\n328 K3-A Fighters destroyed by the attack!","type":"notice","who":"Alice"}
+{"action":"attack_ship","answer":"yes_no","cancel":"n","sector":1000,"seq":16,"ship":"Merchant Cruiser","text":"Attack Alice's Merchant Cruiser (1,606-1,700) (Y/N) [N]?","type":"confirm","who":"Alice"}
+{"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":1000,"seq":17,"ship":"Merchant Cruiser","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","who":"Alice"}
+{"enemy_left":1583,"killed":117,"left":1406,"lost":200,"sector":1000,"sent":200,"seq":18,"text":"You lost 200 fighter(s), 1406 remain.\nYou destroyed 117 enemy fighters, 1583 remain.","type":"combat","who":"Alice"}
+{"action":"attack_ship","answer":"yes_no","cancel":"n","sector":1000,"seq":20,"ship":"Merchant Cruiser","text":"Attack Alice's Merchant Cruiser (1,406-1,583) (Y/N) [N]?","type":"confirm","who":"Alice"}
+{"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":1000,"seq":21,"ship":"Merchant Cruiser","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","who":"Alice"}
+{"enemy_left":534,"killed":1049,"left":406,"lost":1000,"sector":1000,"sent":1000,"seq":22,"text":"You lost 1000 fighter(s), 406 remain.\nYou destroyed 1049 enemy fighters, 534 remain.","type":"combat","who":"Alice"}
+{"count":2,"kind":"mine_hit","sector":1000,"seq":5,"text":"████ 2 space mine(s) detonate near you!\nThe console reports damages of 25 battle points!\n25 K3-A Fighters destroyed by the blast!","type":"notice"}
+{"action":"attack_ship","answer":"yes_no","cancel":"n","sector":1000,"seq":6,"ship":"Merchant Cruiser","text":"Attack Alice's Merchant Cruiser (2,475-534) (Y/N) [N]?","type":"confirm","who":"Alice"}
+{"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":1000,"seq":7,"ship":"Merchant Cruiser","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","who":"Alice"}
+{"left":1881,"lost":594,"sector":1000,"sent":1000,"seq":8,"text":"You lost 594 fighter(s), 1881 remain.","type":"combat","who":"Alice"}
+{"kind":"destroyed_ship","seq":9,"text":"└┌┐┘└TARGET DESTROYED\nFor eliminating this do-gooder you receive 13 experience point(s).\nYou find Alice's credits worth 647,539!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","who":"Alice"}
+{"kind":"left_sector","seq":9,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"An Escape Pod"}
+{"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":500,"daily":0,"on_board":1881},"name":"Home","number":3,"owner":"Alice","products":[{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":10,"type":"planet"}
+{"kind":"planet_claimed","planet":"Home","sector":1000,"seq":11,"text":"\u003cClaim Ownership of this Planet\u003e","type":"notice"}
+{"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":500,"daily":0,"on_board":1881},"name":"Home","number":3,"owner":"Bob","products":[{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":13,"type":"planet"}
+{"count":20,"kind":"planet_leave","planet":"Home","product":"colonists","sector":1000,"seq":16,"text":"The Colonists disembark to begin their new life.","type":"notice"}
+{"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":500,"daily":0,"on_board":1881},"name":"Home","number":3,"owner":"Bob","products":[{"amount":0,"colonists":20,"daily":6,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":17,"type":"planet"}
+{"count":10,"kind":"stole","product":"equipment","sector":656,"seq":31,"text":"You start your droids loading the cargo and Success!","type":"notice"}
+{"kind":"busted","seq":58,"text":"You start your droids loading the cargo and Suddenly you're Busted!","type":"notice"}
+{"count":20,"kind":"planet_take","planet":"Terra","product":"colonists","sector":1,"seq":9,"text":"The Colonists file aboard your ship, eager to head out to new frontiers.","type":"notice"}
+{"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":500,"daily":0,"on_board":1881},"name":"Home","number":3,"owner":"Bob","products":[{"amount":50,"colonists":20,"daily":6,"on_board":0,"product":"fuel_ore"},{"amount":40,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":30,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":12,"type":"planet"}
+{"count":10,"kind":"planet_take","planet":"Home","product":"fuel_ore","sector":1000,"seq":17,"text":"You load the Fuel Ore aboard your ship.","type":"notice"}
+{"count":5,"kind":"planet_leave","planet":"Home","product":"fuel_ore","sector":1000,"seq":22,"text":"You unload the Fuel Ore from your ship.","type":"notice"}
+{"count":30,"kind":"planet_take","planet":"Home","product":"equipment","sector":1000,"seq":23,"text":"You took 30 holds of equipment.","type":"notice"}
+{"count":1,"kind":"planet_take","planet":"Home","product":"organics","sector":1000,"seq":23,"text":"You took 1 holds of organics.","type":"notice"}
+{"count":66,"kind":"mines_detonated","sector":1000,"seq":4,"text":"Your mines in 1000 did 66 damage to Bob","type":"notice","who":"Bob"}
+{"kind":"entered_sector","sector":1000,"seq":4,"text":"Report Sector 1000: Bob's Merchant Cruiser entered sector.","type":"notice","who":"Bob"}
+{"count":301,"kind":"fighters_lost","sector":1000,"seq":4,"text":"Your fighters in sector 1000 lost 301 attacking Bob","type":"notice","who":"Bob"}
+{"count":117,"kind":"fighters_destroyed","seq":4,"text":"Bob destroyed 100 shield points and 117 fighters.","type":"notice","who":"Bob"}
+{"count":1049,"kind":"fighters_destroyed","seq":4,"text":"Bob destroyed 1049 fighters.","type":"notice","who":"Bob"}
+{"count":25,"kind":"mines_detonated","sector":1000,"seq":4,"text":"Your mines in 1000 did 25 damage to Bob","type":"notice","who":"Bob"}
+{"count":535,"kind":"fighters_destroyed","seq":4,"text":"Bob destroyed 535 fighters.","type":"notice","who":"Bob"}
+{"kind":"ship_destroyed","seq":4,"text":"Bob destroyed your *** Escape Pod ***!!!","type":"notice","who":"Bob"}
+{"kind":"escape_pod","sector":918,"seq":4,"text":"You fled in your Escape Pod to sector 918","type":"notice"}
+{"count":50000,"kind":"bounty_posted","seq":15,"text":"For this noble act your alignment went up by 50 point(s).","type":"notice","who":"Bob"}
+{"action":"attack_fighters","answer":"number","cancel":"0\r","max":1000,"sector":463,"seq":9,"text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","who":"The Ferrengi"}
+{"count":38800,"kind":"bounty_received","seq":10,"text":"You just received 38,800 Bounty Credits for that!","type":"notice"}
+{"enemy_left":0,"killed":200,"lost":199,"sector":463,"sent":300,"seq":10,"text":"You lost 199 fighter(s)\nYou destroyed 200 enemy fighters.\nYou destroyed all the fighters.","type":"combat","who":"The Ferrengi"}

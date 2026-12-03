@@ -32,8 +32,8 @@ Schema version: **1**.
 | Layer | Events | Default |
 |-------|--------|---------|
 | L0 raw | `open` `close` `read` `write` `lock` `unlock`; a turn's `keys`/`out` | file events only with `--events-raw` |
-| L1 turns | `turn` | on |
-| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` | on |
+| L1 turns | `turn`, `turn_end` | on |
+| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` | on |
 | session | `start` `exit` | on |
 | input channel | `error` | with `--events-in` |
 
@@ -44,7 +44,7 @@ included, so they are opt-in: `--events-raw` (or `TW_EVENTS_RAW=1`).
 Order: L0 file events come as the game makes them, before the turn whose
 output they led to. A turn is written when the game waits for input (see
 "Where a turn ends"). The L2 events for a turn follow its `turn` line and
-carry its `seq`.
+carry its `seq`; a `turn_end` line with the same `seq` comes last.
 
 ## Session events
 
@@ -107,10 +107,18 @@ typed or printed for 5 seconds (a line left half typed), and when the
 game exits.
 
 Prompt kinds: `command`, `computer`, `cim`, `port_haggle` (any prompt in
-port trading: quantity or offer), `planet`, `citadel`, `stardock`,
+port trading: quantity or offer), `planet`, `citadel`, `stardock` (the
+StarDock and its shops: `<Hardware Emporium>`, `<FedPolice>`...),
 `corp`, `yes_no`, `number`, `text`, `pause`, `menu`, `unknown`.
 Classification is heuristic (`internal/events/prompt.go`); `unknown` is
 an honest answer.
+
+### turn_end
+
+`{"type":"turn_end","seq":N}`, written after turn N's L2 events: the
+turn is complete, and the game still waits at its prompt. A helper that
+answers prompts acts on `turn_end` instead of waiting for the stream to
+go quiet. It has no other fields.
 
 ## L2: semantic events
 
@@ -214,6 +222,117 @@ Steps:
 - `failed`: the port broke off the haggling ("We're not interested.",
   or a counter-offer it found insulting); nothing was traded.
 
+### confirm
+
+The game asks the player to commit to an action against someone else,
+or one that cannot be undone, and waits for the answer: the turn's
+prompt is the question. It says what is about to happen before it
+does, so a rules layer can refuse (answer with `cancel`) or let the
+player answer. One action can ask more than once (attacking asks Y/N,
+then how many fighters); each question is a `confirm`.
+
+| field | type | |
+|-------|------|-|
+| `action` | string | below |
+| `answer` | string | `yes_no` or `number`: what the prompt takes |
+| `cancel` | string | keys that back out: `n` for Y/N, `0\r` for a number |
+| `sector` | int | where, when known (the last sector displayed) |
+| `who` | string | the target's owner: the trader attacked, the planet's owner |
+| `ship` | string | `attack_ship`: the target's ship type, as printed |
+| `planet` | string | planet actions: the planet's name |
+| `max` | int | `number`: the most the prompt allows, when it says |
+| `text` | string | the prompt line |
+
+Actions (1.03d, seen in captured sessions):
+
+| action | prompt |
+|--------|--------|
+| `attack_ship` | "Attack Bob's Merchant Cruiser (1,606-1,700) (Y/N)", then "How many fighters do you wish to use (0 to 1000)" |
+| `attack_fighters` | "How many fighters do you wish to use", after `A` at the "Option? (A,D,I,R,?)" prompt that fighters guarding a sector give; `who` owns them |
+| `deploy_fighters` | "How many fighters do you want defending this sector?" (the total to leave there) |
+| `deploy_mines` | "How many mines do you want defending this sector?" |
+| `genesis` | "Do you wish to launch one (Y/N)": a Genesis torpedo makes a planet here |
+| `kill_colonists` | "Do you wish to kill off some Colonists?" (landed on a planet) |
+| `detonate_planet` | "<DANGER> Are you sure you want to do this?" (atomic detonators) |
+
+Not every hostile action asks: claiming a planet (`O` on it) and
+moving into a sector with mines or offensive fighters happen at once.
+Those show up only afterwards, as notices.
+
+### planet
+
+A planet's display, shown on landing and with `D` at the planet prompt.
+
+| field | type | |
+|-------|------|-|
+| `number` | int | the planet's registry number |
+| `sector` | int | |
+| `name` | string | |
+| `class` | string | "M" |
+| `class_name` | string | "Earth Type" |
+| `created_by`, `owner` | string | as printed; `owner` is the "Claimed by" line |
+| `products` | list | `{product, colonists, daily, amount, on_board}` for `fuel_ore`, `organics`, `equipment`: colonists working on it (the display's column, in thousands), daily production, the amount on the planet, holds on the player's ship |
+| `fighters` | object | `{daily, amount, on_board}` |
+
+### deploy
+
+The player left fighters or mines in a sector.
+
+| field | type | |
+|-------|------|-|
+| `item` | string | `fighters` or `mines` |
+| `sector` | int | when known |
+| `count` | int | how many are now deployed there (the number the player gave) |
+| `mode` | string | fighters: `defensive`, `offensive` or `toll` |
+| `on_board` | int | how many the ship has left |
+
+### buy
+
+The player bought ship equipment: at a class 0 port or the StarDock's
+Hardware Emporium. Seen: holds and shields at Sol; scanners, Genesis
+torpedoes, ether probes, mines and beacons at the Emporium.
+
+| field | type | |
+|-------|------|-|
+| `item` | string | `holds`, `shields`, `genesis_torpedoes`, `ether_probes`, `mines`, `beacons`, `density_scanner`, `holo_scanner`; other Emporium items are named from their prompt, lower case with `_` |
+| `count` | int | |
+| `price` | int | credits paid in all, when shown (the drop in the credits the game showed) |
+| `credits` | int | the player's credits after, when shown |
+
+### scan
+
+Sectors the player saw without being there. These are not where the
+player is: a helper tracking its position uses `sector` and `status`.
+
+| field | type | |
+|-------|------|-|
+| `kind` | string | `density` (long range density scan), `holo` (holographic scan), `probe` (an ether probe's route) |
+| `sectors` | list | one object per sector, in the order shown |
+
+Each `density` entry is `{sector, density, warp_count}` (and `nav_haz`,
+`anomaly` where a version shows them). Each `holo` and `probe` entry has
+the fields of a `sector` event as far as the display showed them;
+`warps` is left out, since these displays do not list them.
+
+### combat
+
+The result of the player's attack, from its report ("You lost 200
+fighter(s), 1406 remain. You destroyed 117 enemy fighters, 1583
+remain.").
+
+| field | type | |
+|-------|------|-|
+| `who` | string | the target's owner, from the `confirm` that started the attack |
+| `sector` | int | when known |
+| `sent` | int | fighters the player sent |
+| `lost` | int | the player's fighters lost |
+| `left` | int | the player's fighters left, when the report says (not against deployed fighters) |
+| `killed` | int | the target's fighters destroyed, when the report says |
+| `enemy_left` | int | the target's fighters left, when the report says (0 when it destroyed them all) |
+| `text` | string | the report's lines |
+
+A destroyed ship is also a `destroyed_ship` notice.
+
 ### msg
 
 A message: `channel` (`fedcomm`, `subspace`, `hail`, `private`,
@@ -225,7 +344,9 @@ Computer", "The Federation").
 ### notice
 
 Something that happened to the player: `kind`, `text` (the line or
-lines it came from) and, when known, `sector`, `who`, `count`. Kinds are
+lines it came from) and, when known, `sector`, `who`, `count`, `planet`
+(a planet's name) and `product` (`fuel_ore`, `organics`, `equipment`,
+`colonists`, `fighters`). Kinds are
 open-ended; consumers ignore ones they do not know. Notices come from
 what the game printed live and from the lines of the player's mail (a
 `msg` event of the same turn), which is how 1.03d reports what happened
@@ -242,8 +363,19 @@ while the player was away. Defined so far:
 | `entered_sector` | `who` entered `sector`, the player's or one the player's fighters guard |
 | `left_sector` | `who` left the player's sector |
 | `no_turns` | the player has no turns left for what they tried (a move, docking) |
+| `mine_hit` | `count` mines went off against the player's ship in `sector` |
+| `mines_detonated` | the player's mines in `sector` hit `who` for `count` damage (mail) |
+| `fighters_lost` | the player's fighters in `sector` lost `count` attacking `who` (mail) |
+| `escape_pod` | the player fled in an escape pod to `sector` |
+| `planet_created` | the player made `planet` in `sector` with a Genesis torpedo |
+| `planet_claimed` | the player claimed ownership of the planet they are on |
+| `planet_take`, `planet_leave` | the player took `count` of `product` from the planet they are on (one notice per product for "Take all"), or left it there; Terra's colonists included |
+| `stole` | the player stole `count` holds of `product` from a port |
+| `bounty_posted` | the player posted a Federal reward of `count` credits on `who` |
+| `bounty_received` | the player was paid `count` bounty credits (for destroying Ferrengi fighters) |
 
-Reserved for decoders to come: `photon_hit`, `mine_hit`.
+Reserved for decoders to come: `photon_hit` (photon missiles are
+disabled in unregistered 1.03d), `robbed` (credits robbed from a port).
 
 ## Input channel
 
@@ -343,10 +475,22 @@ turn. Commands after `exit` are ignored.
 knows two adjacent ports where one sells what the other buys, then
 trades between them. Its test (`go test ./examples/pairtrader`) runs it
 on a new universe and checks it bought, sold and came back to buy
-again at a profit. Two things it relies on: it answers a turn only once
-the stream has been quiet for a moment (a turn's L2 events follow its
-line, with nothing marking the last), and it sends one prompt's answer
-at a time, each with `wait_for` the prompt kind it expects.
+again at a profit. Two things it relies on: it answers a turn at its
+`turn_end`, once the turn's L2 events are all in, and it sends one
+prompt's answer at a time, each with `wait_for` the prompt kind it
+expects.
+
+What else events cover for a bot, in 1.03d: buying holds, fighters and
+shields at Sol and equipment at the StarDock (`buy`), scanning
+(`scan`), making, landing on, claiming and stocking planets (`planet`,
+planet notices), deploying fighters and mines (`deploy`), attacking
+(`confirm`, `combat`), stealing (`stole`, `busted`) and posting
+rewards (`bounty_posted`, `bounty_received`). Not yet decoded: robbing
+credits (no port in the captured games had any), claiming a Federal
+reward, attacking a port, the other options when the player meets enemy
+fighters (retreat, pay a toll), the StarDock's other shops (Shipyards,
+bank, tavern),
+and the registered version's citadels and photon missiles.
 
 ### Planned: named commands
 
