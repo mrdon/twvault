@@ -22,6 +22,7 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /games/new", user(s.newGameForm))
 	mux.Handle("POST /games", user(s.createGame))
 	mux.Handle("GET /browse", user(s.browseGames))
+	mux.Handle("GET /addons", user(s.addons))
 	mux.Handle("GET /games/{id}", user(s.gamePage))
 	mux.Handle("POST /games/{id}/join", user(s.joinPublic))
 	mux.Handle("POST /games/{id}/invite", user(s.ownerOnly(s.newInvite)))
@@ -58,6 +59,10 @@ func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, http.StatusOK, "browse", page{Title: "Browse games", Nav: "games", Data: list})
+}
+
+func (s *Server) addons(w http.ResponseWriter, r *http.Request) {
+	s.render(w, r, http.StatusOK, "addons", page{Title: "Sysop add-ons", Nav: "games", Data: s.games.Mods.List()})
 }
 
 // settingRow and modRow fill the new-game form.

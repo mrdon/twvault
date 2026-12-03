@@ -355,3 +355,24 @@ func TestPresetKeepsForm(t *testing.T) {
 		}
 	}
 }
+
+func TestAddonsPage(t *testing.T) {
+	st := newSite(t)
+	b := st.browser(t)
+	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
+	code, _, body := b.get("/addons")
+	if code != 200 {
+		t.Fatalf("addons: %d", code)
+	}
+	for _, want := range []string{`id="roamsd"`, "Roaming StarDock", "David Proper, 1993",
+		`href="http://cd.textfiles.com/cavebbsfiles/tw2002/roamsd.zip"`,
+		`href="http://cd.textfiles.com/cavebbsfiles/tw2002/hooman%212.zip"`,
+		"Not with</dt><dd>HooMan! (all Ferrengi), HooMan! Lite"} {
+		if !strings.Contains(body, want) {
+			t.Errorf("addons page lacks %q", want)
+		}
+	}
+	if _, _, body := b.get("/games/new"); !strings.Contains(body, `href="/addons"`) {
+		t.Error("the new-game form doesn't link to the add-ons")
+	}
+}

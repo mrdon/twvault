@@ -1,0 +1,15 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Sysop add-ons</h1></div></div>
+<p class="hint">Period add-ons for v1.03d. They run in the nightly maintenance, and some after each session.</p>
+{{range .Data}}
+<section class="panel mt" id="{{.Key}}">
+	<span class="ptitle">{{.Name}}</span>
+	<p>{{.Blurb}}</p>
+	<dl class="facts">
+		<dt>By</dt><dd>{{.Author}}, {{.Year}}</dd>
+		{{with .Not}}<dt>Not with</dt><dd>{{range $i, $n := .}}{{if $i}}, {{end}}{{$n}}{{end}}</dd>{{end}}
+		{{with .URL}}<dt>Original</dt><dd><a href="{{.}}" rel="noopener">Download</a></dd>{{end}}
+	</dl>
+</section>
+{{end}}
+{{end}}

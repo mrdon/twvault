@@ -13,9 +13,13 @@ const Version = "1.03d"
 
 // Mod is one add-on.
 type Mod struct {
-	Key   string // stable id stored on the universe, e.g. "twbank"
-	Name  string
-	Blurb string // one plain line
+	Key    string // stable id stored on the universe, e.g. "twbank"
+	Name   string
+	Blurb  string // one plain line
+	Author string
+	Year   int
+	URL    string   // the original download
+	Not    []string // names of add-ons it can't be used with
 }
 
 // Catalog is the set of add-ons on offer.
@@ -60,4 +64,12 @@ func (registry) Check(keys []string) error {
 	return err
 }
 
-func fromGame(m game.Mod) Mod { return Mod{Key: m.ID, Name: m.Name, Blurb: m.Desc} }
+func fromGame(m game.Mod) Mod {
+	out := Mod{Key: m.ID, Name: m.Name, Blurb: m.Desc, Author: m.Author, Year: m.Year, URL: m.URL}
+	for _, id := range m.Conflicts {
+		if c, err := game.LookupMod(id); err == nil {
+			out.Not = append(out.Not, c.Name)
+		}
+	}
+	return out
+}

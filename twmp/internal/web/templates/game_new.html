@@ -27,6 +27,7 @@
 	<details class="advanced mt"{{if .Data.ModsOpen}} open{{end}}>
 		<summary>Sysop add-ons</summary>
 		<section class="panel">
+		<p class="hint"><a href="/addons" target="_blank" rel="noopener">About each add-on</a></p>
 		{{range .Data.Mods}}
 		<label class="toggle"><input type="checkbox" name="mod" value="{{.Key}}"{{if .Checked}} checked{{end}}><span class="sw"></span>
 			<span><b>{{.Name}}</b><small>{{.Blurb}}</small></span></label>
