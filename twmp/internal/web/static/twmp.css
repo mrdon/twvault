@@ -322,6 +322,22 @@ details.advanced > summary { cursor: pointer; font: 18px var(--vga); color: var(
 details.advanced > summary:hover { color: var(--vga-f); }
 details.advanced[open] > summary { margin-bottom: 18px; }
 
+/* ---------- play: the terminal, large and centred, with a quiet top line ---------- */
+[hidden] { display: none !important; }
+.lede { font-size: 20px; color: var(--text-2); }
+.btn:disabled { opacity: .5; cursor: default; }
+.playbar { display: flex; align-items: center; gap: 16px; margin-bottom: 14px; }
+.playbar h1 { font: 26px/1.1 var(--vga); color: var(--vga-e); }
+.playbar .spacer { flex: 1; }
+.playstatus { font: 16px var(--vga); color: var(--vga-3); }
+.crt {
+	display: flex; justify-content: center;
+	background: #000; padding: 18px;
+	border: 3px double var(--line-hi); box-shadow: 0 0 40px #00aaaa22, 6px 6px 0 #000;
+}
+.playmsg { max-width: 760px; margin-left: auto; margin-right: auto; }
+.playmsg .lede { color: var(--text); }
+
 /* phones: let wide buttons wrap instead of pushing the page sideways */
 .btn.wide { white-space: normal; text-align: center; }
 @media (max-width: 720px) {

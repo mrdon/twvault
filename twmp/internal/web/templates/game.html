@@ -11,7 +11,11 @@
 	</section>
 	{{else}}
 	<section class="panel">
+		{{if .Data.CanPlay}}
+		<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>
+		{{else}}
 		<p class="lede">The universe is ready. Playing in the browser is coming next.</p>
+		{{end}}
 	</section>
 	{{end}}
 {{else if eq $u.Status "failed"}}

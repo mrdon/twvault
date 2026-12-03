@@ -46,9 +46,10 @@ func (m *mailbox) last() mail.Message {
 
 type site struct {
 	*httptest.Server
-	svc   *auth.Service
-	mail  *mailbox
-	games *universes.Service
+	svc      *auth.Service
+	mail     *mailbox
+	games    *universes.Service
+	sessions *fakeSessions
 }
 
 func newSite(t *testing.T, providers ...*auth.Provider) *site {
@@ -60,7 +61,7 @@ func newSite(t *testing.T, providers ...*auth.Provider) *site {
 // game caps, which count every game, so only use it with testdb.Fresh.
 func newSiteOn(t *testing.T, pool *pgxpool.Pool, limits bool, providers ...*auth.Provider) *site {
 	t.Helper()
-	st := &site{svc: auth.New(pool), mail: &mailbox{}}
+	st := &site{svc: auth.New(pool), mail: &mailbox{}, sessions: &fakeSessions{}}
 	st.svc.LimitPerIP = 1 << 20 // every test request comes from 127.0.0.1
 	st.Server = httptest.NewUnstartedServer(nil)
 	base, _ := url.Parse("http://" + st.Listener.Addr().String())
@@ -76,7 +77,7 @@ func newSiteOn(t *testing.T, pool *pgxpool.Pool, limits bool, providers ...*auth
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { cancel(); st.games.Wait() })
-	srv, err := New(cfg, st.svc, st.mail, providers, st.games)
+	srv, err := New(cfg, st.svc, st.mail, providers, st.games, st.sessions)
 	if err != nil {
 		t.Fatal(err)
 	}

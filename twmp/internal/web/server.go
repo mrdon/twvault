@@ -1,6 +1,7 @@
 // Package web is twmp's server-rendered site: the landing page, sign-in,
-// the account page and the /admin pages. Pages are html/template with
-// one small script; templates and static files are embedded.
+// the account page, the games, the Play page's terminal and the /admin
+// pages. Pages are html/template with small scripts; templates and static
+// files are embedded.
 package web
 
 import (
@@ -14,6 +15,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/config"
 	"github.com/mrdon/twvault/twmp/internal/mail"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
@@ -28,17 +30,19 @@ type Server struct {
 	tmpl      map[string]*template.Template
 	games     *universes.Service
 	site      *sitecfg.Store
+	play      play.Sessions // nil: playing is off
 }
 
 // New builds the site. Providers are the configured social logins (an
-// empty list hides the buttons); games creates and runs universes.
-func New(cfg *config.Config, a *auth.Service, m mail.Sender, providers []*auth.Provider, games *universes.Service) (*Server, error) {
+// empty list hides the buttons); games creates and runs universes;
+// sessions runs the games for the Play page (nil hides it).
+func New(cfg *config.Config, a *auth.Service, m mail.Sender, providers []*auth.Provider, games *universes.Service, sessions play.Sessions) (*Server, error) {
 	t, err := parseTemplates()
 	if err != nil {
 		return nil, err
 	}
 	return &Server{cfg: cfg, auth: a, admin: &admin.Admin{Pool: a.Pool}, mail: m,
-		providers: providers, tmpl: t, games: games,
+		providers: providers, tmpl: t, games: games, play: sessions,
 		site: &sitecfg.Store{DB: a.Pool, Env: cfg.Settings}}, nil
 }
 
@@ -75,6 +79,7 @@ func (s *Server) Handler() http.Handler {
 	s.signinRoutes(mux)
 	s.accountRoutes(mux)
 	s.gameRoutes(mux)
+	s.playRoutes(mux)
 	s.adminRoutes(mux)
 
 	var h http.Handler = mux

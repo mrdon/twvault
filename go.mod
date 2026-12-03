@@ -3,6 +3,7 @@ module github.com/mrdon/twvault
 go 1.26.8
 
 require (
+	github.com/coder/websocket v1.8.15
 	github.com/jackc/pgx/v5 v5.9.1
 	github.com/pressly/goose/v3 v3.27.0
 	github.com/wneessen/go-mail v0.7.2

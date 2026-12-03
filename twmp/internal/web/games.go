@@ -227,6 +227,7 @@ type gameData struct {
 	Mods      []mods.Mod
 	Renamed   []shipRow // ship classes renamed by patching the game
 	InviteURL string    // set only right after making a new link
+	CanPlay   bool      // the Play page is on
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -274,7 +275,7 @@ func (s *Server) gamePage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.Universe, inviteURL string) {
-	d := gameData{U: u, Owner: u.OwnedBy(auth.From(r.Context()).User.ID), InviteURL: inviteURL}
+	d := gameData{U: u, Owner: u.OwnedBy(auth.From(r.Context()).User.ID), InviteURL: inviteURL, CanPlay: s.play != nil}
 	for _, f := range settings.Fields {
 		if v, ok := u.Settings[f.Key]; ok {
 			d.Settings = append(d.Settings, settingRow{Field: f, Value: v})

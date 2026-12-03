@@ -1,0 +1,123 @@
+// The Play page: an 80x25 xterm.js screen wired to the game over a
+// WebSocket. Binary frames carry raw bytes both ways (the game's CP437/ANSI
+// output, the caller's keys); the one text frame, "hangup", asks the
+// server to drop carrier. The server closes the socket when the game has
+// ended, with the words to show in the close reason. A separate file, not
+// inline, so the CSP can forbid inline script.
+(function () {
+	"use strict";
+
+	const root = document.getElementById("play");
+	if (!root) return; // a "can't play" message instead of the terminal
+
+	const $ = (id) => document.getElementById(id);
+	const els = { term: $("term"), status: $("play-status"), hangup: $("play-hangup"),
+		end: $("play-end"), endMsg: $("play-end-msg") };
+
+	// Close codes the server uses for "you can't play now"; the terminal
+	// is hidden for these since nothing was ever on it.
+	const REFUSED_MIN = 4000;
+
+	const vga = {
+		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
+		blue: "#0000aa", magenta: "#aa00aa", cyan: "#00aaaa", white: "#aaaaaa",
+		brightBlack: "#555555", brightRed: "#ff5555", brightGreen: "#55ff55", brightYellow: "#ffff55",
+		brightBlue: "#5555ff", brightMagenta: "#ff55ff", brightCyan: "#55ffff", brightWhite: "#ffffff",
+		background: "#000000", foreground: "#aaaaaa", cursor: "#aaaaaa", cursorAccent: "#000000",
+		selectionBackground: "#00aaaa80",
+	};
+
+	let term, sock, online = false, hangingUp = false;
+	const filter = new window.DosFilter();
+
+	function setStatus(text) { els.status.textContent = text; }
+
+	// finish shows how the call ended, with the server's words when it
+	// gave any.
+	function finish(code, reason) {
+		online = false;
+		els.hangup.disabled = true;
+		let msg = reason;
+		if (!msg) msg = hangingUp ? "You hung up." : "The line dropped. Your turn may still be saving; try calling again in a minute.";
+		if (code >= REFUSED_MIN) root.hidden = true;
+		else term.write("\x1b[0m\r\n\x1b[90mNO CARRIER\x1b[0m");
+		setStatus(code >= REFUSED_MIN ? "" : "Offline");
+		els.endMsg.textContent = msg;
+		els.end.hidden = false;
+	}
+
+	function hangUp() {
+		if (!online || hangingUp) return;
+		hangingUp = true;
+		els.hangup.disabled = true;
+		setStatus("Hanging up…");
+		sock.send("hangup");
+	}
+
+	// What xterm.js sends is what an ANSI terminal sent a BBS: ESC [ A for
+	// the arrows, CR for Enter, DEL for Backspace. Characters outside ASCII
+	// have no CP437 meaning to a door, so they are dropped.
+	function sendKeys(data) {
+		if (!online || hangingUp) return;
+		const bytes = [];
+		for (const ch of data) {
+			const c = ch.codePointAt(0);
+			if (c < 0x80) bytes.push(c);
+		}
+		if (bytes.length) sock.send(new Uint8Array(bytes));
+	}
+
+	// fit picks the largest font, in steps of half the VGA font's native
+	// 16px so its pixels stay crisp, that fits the page's width.
+	function fit() {
+		const cell = els.term.querySelector(".xterm-screen").offsetWidth / term.cols / term.options.fontSize;
+		if (!cell) return;
+		const box = root.clientWidth - 2 * parseFloat(getComputedStyle(root).paddingLeft);
+		const size = Math.max(8, Math.min(24, Math.floor(box / term.cols / cell / 8) * 8));
+		if (size !== term.options.fontSize) term.options.fontSize = size;
+	}
+
+	function connect() {
+		const scheme = location.protocol === "https:" ? "wss:" : "ws:";
+		sock = new WebSocket(scheme + "//" + location.host + root.dataset.ws);
+		sock.binaryType = "arraybuffer";
+		setStatus("Dialing…");
+		sock.addEventListener("open", () => {
+			online = true;
+			els.hangup.disabled = false;
+			setStatus("Connected");
+			term.focus();
+		});
+		sock.addEventListener("message", (e) => {
+			if (typeof e.data !== "string") term.write(filter.write(new Uint8Array(e.data)));
+		});
+		sock.addEventListener("close", (e) => finish(e.code, e.reason));
+	}
+
+	async function main() {
+		try { await document.fonts.load('16px "IBM VGA"'); } catch { /* fall back */ }
+		term = new window.Terminal({
+			cols: 80, rows: 25,
+			fontFamily: '"IBM VGA", monospace', fontSize: 16, lineHeight: 1, letterSpacing: 0,
+			theme: vga, cursorBlink: true, cursorStyle: "underline",
+			scrollback: 0, drawBoldTextInBrightColors: true, customGlyphs: false,
+		});
+		// The canvas renderer, loaded before open so xterm.js never builds
+		// its DOM renderer: that one injects <style> elements and style
+		// attributes, which the CSP (rightly) blocks.
+		term.loadAddon(new window.CanvasAddon.CanvasAddon());
+		term.open(els.term);
+		term.onData(sendKeys);
+		window.twTerm = term; // for debugging and tests
+		fit();
+		addEventListener("resize", fit);
+		root.addEventListener("click", () => term.focus());
+		els.hangup.addEventListener("click", hangUp);
+		// Leaving mid-call drops carrier (the server hangs up for you), but
+		// a stray Ctrl+W shouldn't end a turn unasked.
+		addEventListener("beforeunload", (e) => { if (online && !hangingUp) e.preventDefault(); });
+		connect();
+	}
+
+	main();
+})();

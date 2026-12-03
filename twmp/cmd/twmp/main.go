@@ -107,7 +107,8 @@ func serve(args []string) error {
 	// Untouched games are deleted after the retention period (an admin
 	// setting), so thousands of abandoned games don't pile up on disk.
 	games.StartExpiry(ctx, time.Hour)
-	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games)
+	// No game sessions yet (nil): the Play page stays off.
+	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games, nil)
 	if err != nil {
 		return err
 	}

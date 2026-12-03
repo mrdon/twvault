@@ -1,0 +1,30 @@
+{{define "width"}}wide{{end}}
+{{define "head"}}{{if not .Data.Problem}}<link rel="stylesheet" href="/static/vendor/xterm/xterm.css">
+<!-- Vendored @xterm/xterm 5.5.0 (as twvault's web build uses) and @xterm/addon-canvas 0.7.0, both MIT: see vendor/xterm/LICENSE*. -->
+<script src="/static/vendor/xterm/xterm.js" defer></script>
+<script src="/static/vendor/xterm/addon-canvas.js" defer></script>
+<script src="/static/dosterm.js" defer></script>
+<script src="/static/play.js" defer></script>{{end}}{{end}}
+{{define "content"}}
+{{$u := .Data.U}}
+<div class="playbar">
+	<h1>{{$u.Name}}</h1>
+	<span class="spacer"></span>
+	{{if not .Data.Problem}}<span class="playstatus" id="play-status" role="status"></span>
+	<button class="btn sm danger" id="play-hangup" type="button" disabled>Hang up</button>{{end}}
+</div>
+{{if .Data.Problem}}
+<section class="panel playmsg">
+	<p class="lede">{{.Data.Problem}}</p>
+	<a class="btn" href="/games/{{$u.ID}}">Back to the game</a>
+</section>
+{{else}}
+<div class="crt" id="play" data-ws="/games/{{$u.ID}}/play/ws"><div id="term"></div></div>
+<section class="panel playmsg mt" id="play-end" hidden>
+	<p class="lede" id="play-end-msg"></p>
+	<div class="row"><a class="btn primary" href="/games/{{$u.ID}}">Back to the game</a>
+	<a class="btn" href="/games/{{$u.ID}}/play">Call again</a></div>
+</section>
+<noscript><p class="flash err">The terminal needs JavaScript.</p></noscript>
+{{end}}
+{{end}}

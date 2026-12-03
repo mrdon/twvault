@@ -1,0 +1,207 @@
+package web
+
+import (
+	"context"
+	"errors"
+	"io"
+	"net/http"
+	"net/url"
+	"sync"
+	"sync/atomic"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/play"
+	"github.com/mrdon/twvault/twmp/internal/universes"
+)
+
+// Close codes for a call that never reached the game. The browser can't
+// see an HTTP error on a WebSocket, so these are sent after the upgrade;
+// the reason carries the words to show. 4000+ is the private range.
+const (
+	closeBusy      websocket.StatusCode = 4001
+	closeNotMember websocket.StatusCode = 4003
+	closeNotReady  websocket.StatusCode = 4009
+)
+
+const (
+	msgBusy      = "Someone else is taking their turn. Try again later."
+	msgNotMember = "You haven't joined this game. Join it from the game's page first."
+	msgNotReady  = "That game isn't ready yet. Try again in a minute."
+	msgHungUp    = "You hung up. The game saved your turn."
+	msgEnded     = "The game ended."
+	msgBroken    = "The game stopped unexpectedly. Please try again."
+)
+
+// hangupGrace is how long a call whose browser has gone waits for the game
+// to save and exit after Hangup before giving up on it.
+const hangupGrace = 2 * time.Minute
+
+// pingEvery keeps idle calls alive through proxies (nginx drops a quiet
+// connection after 60s): a player can think a long time between keys.
+const pingEvery = 30 * time.Second
+
+func (s *Server) playRoutes(mux *http.ServeMux) {
+	if s.play == nil {
+		return
+	}
+	user := func(h http.HandlerFunc) http.Handler { return auth.RequireUser(h) }
+	mux.Handle("GET /games/{id}/play", user(s.playPage))
+	mux.Handle("GET /games/{id}/play/ws", user(s.playSocket))
+}
+
+type playData struct {
+	U       *universes.Universe
+	Problem string // why the caller can't play; shown instead of the terminal
+}
+
+func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
+	u := s.loadGame(w, r)
+	if u == nil {
+		return
+	}
+	d := playData{U: u}
+	status := http.StatusOK
+	switch {
+	case u.Status != universes.StatusReady:
+		d.Problem, status = msgNotReady, http.StatusConflict
+	case u.Role == "":
+		d.Problem, status = msgNotMember, http.StatusForbidden
+	}
+	s.render(w, r, status, "play", page{Title: u.Name, Nav: "games", Data: d})
+}
+
+// sameOrigin reports whether a WebSocket handshake comes from a page on
+// this site. The socket is authenticated by cookie, so without this any
+// site could open a game in a visitor's name.
+func (s *Server) sameOrigin(r *http.Request) bool {
+	o, err := url.Parse(r.Header.Get("Origin"))
+	return err == nil && o.Scheme == s.cfg.BaseURL.Scheme && o.Host == s.cfg.BaseURL.Host
+}
+
+func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
+	if !s.sameOrigin(r) {
+		http.Error(w, "Cross-origin request refused.", http.StatusForbidden)
+		return
+	}
+	u := s.loadGame(w, r)
+	if u == nil {
+		return
+	}
+	// Origin is checked above against the configured public URL, which
+	// is stricter than the library's Host comparison behind a proxy.
+	conn, err := websocket.Accept(w, r, &websocket.AcceptOptions{InsecureSkipVerify: true})
+	if err != nil {
+		return // Accept has already answered
+	}
+	conn.SetReadLimit(16 << 10) // keystrokes, or a short paste
+	ctx := r.Context()
+	switch {
+	case u.Status != universes.StatusReady:
+		conn.Close(closeNotReady, msgNotReady)
+		return
+	case u.Role == "":
+		conn.Close(closeNotMember, msgNotMember)
+		return
+	}
+	sess, err := s.play.Open(ctx, u.ID, auth.From(ctx).User.ID)
+	switch {
+	case errors.Is(err, play.ErrBusy):
+		conn.Close(closeBusy, msgBusy)
+		return
+	case errors.Is(err, play.ErrNotMember):
+		conn.Close(closeNotMember, msgNotMember)
+		return
+	case err != nil:
+		log.Error("twmp: open game session", "universe", u.ID, "err", err)
+		conn.Close(websocket.StatusInternalError, msgBroken)
+		return
+	}
+	call(ctx, conn, sess, u.ID)
+}
+
+// call pumps bytes between the browser and the game until the game ends.
+// If the browser goes first, it hangs up for them and waits for the game
+// to save, so ctx (which Open was given) outlives the game.
+func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe string) {
+	var once sync.Once
+	var hungUp atomic.Bool
+	hangup := func() { once.Do(sess.Hangup) }
+
+	ended := make(chan error, 1)
+	go func() { // game -> browser
+		buf := make([]byte, 16<<10)
+		sending := true
+		for {
+			n, err := sess.Read(buf)
+			// Once the browser is gone, keep draining so the game is never
+			// blocked on output while it saves.
+			if n > 0 && sending && conn.Write(ctx, websocket.MessageBinary, buf[:n]) != nil {
+				sending = false
+			}
+			if err != nil {
+				ended <- err
+				return
+			}
+		}
+	}()
+
+	gone := make(chan struct{})
+	go func() { // browser -> game
+		defer close(gone)
+		for {
+			typ, data, err := conn.Read(ctx)
+			if err != nil {
+				return
+			}
+			if typ == websocket.MessageText {
+				if string(data) == "hangup" {
+					hungUp.Store(true)
+					hangup()
+				}
+				continue
+			}
+			// A write after the game has ended fails; Read reports the end.
+			_, _ = sess.Write(data)
+		}
+	}()
+
+	tick := time.NewTicker(pingEvery)
+	defer tick.Stop()
+	for {
+		select {
+		case err := <-ended:
+			code, reason := websocket.StatusNormalClosure, msgEnded
+			switch {
+			case !errors.Is(err, io.EOF):
+				log.Error("twmp: game session", "universe", universe, "err", err)
+				code, reason = websocket.StatusInternalError, msgBroken
+			case hungUp.Load():
+				reason = msgHungUp
+			}
+			conn.Close(code, reason)
+			<-gone
+			return
+		case <-gone:
+			conn.CloseNow()
+			hangup()
+			select {
+			case <-ended:
+			case <-time.After(hangupGrace):
+				log.Warn("twmp: game didn't end after hangup", "universe", universe)
+			}
+			return
+		case <-tick.C:
+			go func() {
+				pctx, cancel := context.WithTimeout(ctx, pingEvery/2)
+				defer cancel()
+				if conn.Ping(pctx) != nil {
+					conn.CloseNow() // the browser is gone: Read fails, then we hang up
+				}
+			}()
+		}
+	}
+}
