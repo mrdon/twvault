@@ -16,6 +16,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/config"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/play"
+	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
@@ -30,7 +31,8 @@ type Server struct {
 	tmpl      map[string]*template.Template
 	games     *universes.Service
 	site      *sitecfg.Store
-	play      play.Sessions // nil: playing is off
+	play      play.Sessions    // nil: playing is off
+	replays   *replays.Service // nil: What happened is off (SetReplays)
 }
 
 // New builds the site. Providers are the configured social logins (an
@@ -80,6 +82,7 @@ func (s *Server) Handler() http.Handler {
 	s.accountRoutes(mux)
 	s.gameRoutes(mux)
 	s.playRoutes(mux)
+	s.replayRoutes(mux)
 	s.adminRoutes(mux)
 
 	var h http.Handler = mux

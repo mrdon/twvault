@@ -33,6 +33,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/db"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/turns"
@@ -111,15 +112,25 @@ func serve(args []string) error {
 	// Turns: one player at a time per universe, run in this process on
 	// the emulator. Their working directories are a cache of the blobs,
 	// kept apart from Big Bang scratch space.
+	// Every turn is recorded; replaying it once at the end tags its
+	// highlights for What happened.
+	recs := &replays.Service{Pool: pool, Blobs: blobs, WorkDir: filepath.Join(*data, "replays")}
 	plays := &turns.Service{Pool: pool, Blobs: blobs, Bases: games.Bases,
-		WorkDir: filepath.Join(*data, "turns"), Limits: games.Limits}
+		WorkDir: filepath.Join(*data, "turns"), Limits: games.Limits, Recorder: recs}
 	if err := plays.CleanWorkDir(); err != nil {
+		return err
+	}
+	if err := os.RemoveAll(recs.WorkDir); err != nil { // scratch replays a restart cut short
+		return err
+	}
+	if err := recs.Start(ctx); err != nil {
 		return err
 	}
 	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games, plays.Play())
 	if err != nil {
 		return err
 	}
+	site.SetReplays(recs)
 	srv := &http.Server{Addr: *addr, Handler: site.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
@@ -131,6 +142,9 @@ func serve(args []string) error {
 			log.Error("twmp: hanging up turns", "err", err)
 		}
 		_ = srv.Shutdown(shut)
+		if err := recs.Wait(shut); err != nil {
+			log.Error("twmp: tagging turns", "err", err)
+		}
 	}()
 	log.Info("twmp listening", "addr", *addr, "data", *data, "base", cfg.BaseURL.String(), "dev", cfg.Dev)
 	fmt.Fprintf(os.Stderr, "twmp listening on http://%s (public URL %s)\n", *addr, cfg.BaseURL)

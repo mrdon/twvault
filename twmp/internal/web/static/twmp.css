@@ -382,3 +382,17 @@ table.shipstats th, table.shipstats td { padding: 3px 4px; }
 table.shipstats tbody th { font: 14px var(--mono); color: var(--text-2); white-space: nowrap; }
 table.shipstats input[type=text] { width: 13em; font-size: 14px; padding: 4px 6px; }
 table.shipstats input[type=number] { width: 5.6em; font-size: 14px; padding: 4px 5px; text-align: right; }
+
+/* ---------- what happened and replays: a Daily Log style list ---------- */
+.panel ul.happened { list-style: none; padding: 0; }
+.panel ul.happened li {
+	display: flex; align-items: center; gap: 16px;
+	padding: 10px 0; margin: 0; border-bottom: 1px solid var(--line); color: var(--text);
+}
+.panel ul.happened li:last-child { border-bottom: 0; }
+.panel ul.happened li.new { background: #ffff5512; }
+.hlkind { flex: 0 0 9em; font: 17px var(--vga); color: var(--vga-e); }
+.hltext { flex: 1; }
+.hltext small { display: block; color: var(--dim); font-size: 15px; }
+.hlact { display: flex; gap: 8px; flex-wrap: wrap; justify-content: flex-end; }
+img.clip { display: block; max-width: 100%; height: auto; image-rendering: pixelated; }

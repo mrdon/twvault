@@ -1,0 +1,19 @@
+{{define "width"}}wide{{end}}
+{{define "head"}}{{$d := .Data}}
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="TW Kelvin">
+<meta property="og:title" content="{{$d.H.Text}}">
+<meta property="og:description" content="{{$d.H.Player}} in {{$d.H.Game}}, TradeWars 2002 on TW Kelvin">
+<meta property="og:url" content="{{$d.PageURL}}">
+<meta property="og:image" content="{{$d.ImageURL}}">
+<meta property="og:image:type" content="image/gif">
+<meta property="og:image:width" content="720">
+<meta property="og:image:height" content="400">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="{{$d.H.Text}}">
+<meta name="twitter:image" content="{{$d.ImageURL}}">{{end}}
+{{define "content"}}{{$d := .Data}}
+<div class="playbar"><h1>{{$d.H.Text}}</h1></div>
+<div class="crt"><img class="clip" src="{{$d.ImageURL}}" width="720" height="400" alt="{{$d.H.Text}}: the game's screen, replayed"></div>
+<p class="lede mt">{{$d.H.Player}} in <b>{{$d.H.Game}}</b>, TradeWars 2002 v1.03d on <a href="/">TW Kelvin</a>.</p>
+{{end}}

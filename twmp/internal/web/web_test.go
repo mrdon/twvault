@@ -20,6 +20,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/users"
@@ -50,6 +51,7 @@ type site struct {
 	mail     *mailbox
 	games    *universes.Service
 	sessions *fakeSessions
+	replays  *replays.Service
 }
 
 func newSite(t *testing.T, providers ...*auth.Provider) *site {
@@ -81,6 +83,8 @@ func newSiteOn(t *testing.T, pool *pgxpool.Pool, limits bool, providers ...*auth
 	if err != nil {
 		t.Fatal(err)
 	}
+	st.replays = &replays.Service{Pool: pool, Blobs: st.games.Blobs, WorkDir: filepath.Join(data, "replays")}
+	srv.SetReplays(st.replays)
 	st.Config.Handler = srv.Handler()
 	st.Start()
 	t.Cleanup(st.Close)
