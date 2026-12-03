@@ -150,8 +150,13 @@ func TestRealBangShips(t *testing.T) {
 	ctx := context.Background()
 	store := blob.FS{Dir: t.TempDir()}
 	bases := &snapshot.Bases{Dir: t.TempDir(), Blobs: store}
+	// The WWII edit's AT-6 Texan in the Merchant Cruiser's slot, at half
+	// price: prices scale after the stats are set.
+	stats := ships.StockClasses()
+	stats[1].ComputerCost, stats[1].InitHolds, stats[1].MaxFighters, stats[1].MaxAttack = 20300, 30, 4000, 1250
+	stats[2].TransWarp = true
 	edits := universes.Edits{Settings: settings.Values{"turns_per_day": 150},
-		Ships: universes.Ships{PricePercent: 50, Names: ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan"}}}
+		Ships: universes.Ships{Stats: &stats, PricePercent: 50, Names: ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan"}}}
 	data, err := universes.Bang(ctx, bases, t.TempDir(), edits, func(string) {})
 	if err != nil {
 		t.Fatal(err)
@@ -161,12 +166,19 @@ func TestRealBangShips(t *testing.T) {
 	if err := snapshot.Restore(ctx, &snapshot.Bases{Dir: t.TempDir(), Blobs: store}, data, out); err != nil {
 		t.Fatal(err)
 	}
-	stats, err := ships.ReadStats(out)
+	got, err := ships.ReadStats(out)
 	if err != nil {
 		t.Fatal("no SHIPSTAT.DAT:", err)
 	}
-	if p := stats[1].Price(); p != 13150 {
-		t.Errorf("half-price Merchant Cruiser costs %d", p)
+	mc, stock := got[1], ships.Stock()
+	if p := mc.Price(); p != 20650 {
+		t.Errorf("half-price AT-6 Texan costs %d, want half of 41,300", p)
+	}
+	if mc.InitHolds != 30 || mc.MaxFighters != 4000 || mc.MaxAttack != 1250 || mc.MaxHolds != 75 {
+		t.Errorf("AT-6 Texan stats %+v", mc)
+	}
+	if !got[2].TransWarp || mc.TurnsPerWarp != stock[1].TurnsPerWarp {
+		t.Errorf("TransWarp %v, turns per warp %v", got[2].TransWarp, mc.TurnsPerWarp)
 	}
 	names, err := ships.Names(out)
 	if err != nil {

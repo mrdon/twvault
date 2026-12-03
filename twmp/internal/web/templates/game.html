@@ -70,6 +70,9 @@
 		{{if .Data.Renamed}}<h3 class="mt">Renamed ships</h3>
 		<ul>{{range .Data.Renamed}}<li>{{.Stock}}: <b>{{.Name}}</b></li>{{end}}</ul>
 		{{end}}
+		{{if .Data.ShipStats}}<h3 class="mt">Ship stats</h3>
+		<ul>{{range .Data.ShipStats}}<li><b>{{.Name}}</b>: {{range $i, $c := .Changes}}{{if $i}}, {{end}}{{$c}}{{end}}</li>{{end}}</ul>
+		{{end}}
 	</section>
 </details>
 {{end}}

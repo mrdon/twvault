@@ -92,15 +92,18 @@ type newGameData struct {
 	// with the names in Ships.
 	RenameShips bool
 	Ships       []shipRow
+	StatHeads   []statHead
 	MaxShipName int
 }
 
-// shipRow is one ship class on the form: its stock name and the name
-// filled in (the stock one, a preset's, or what the creator typed).
+// shipRow is one ship class on the form: its stock name, the name
+// filled in (the stock one, a preset's, or what the creator typed), and
+// its stats.
 type shipRow struct {
 	Class int
 	Stock string
 	Name  string
+	Stats []statCell
 }
 
 // newGameData fills the form; presetKey marks the edit the settings
@@ -108,7 +111,8 @@ type shipRow struct {
 // ship names to show; nil shows the spec's renames over the stock names.
 func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.Renames) newGameData {
 	d := newGameData{Name: spec.Name, Visibility: spec.Visibility, Presets: presets.List(),
-		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName}
+		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName,
+		StatHeads: shipStatHeads()}
 	if d.PricePercent == 0 {
 		d.PricePercent = 100
 	}
@@ -118,12 +122,16 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	if names == nil {
 		names = spec.Ships.Names
 	}
+	stats := ships.StockClasses()
+	if spec.Ships.Stats != nil {
+		stats = *spec.Ships.Stats
+	}
 	for c, stock := range ships.StockNames {
 		n, ok := names[c]
 		if !ok {
 			n = stock
 		}
-		d.Ships = append(d.Ships, shipRow{Class: c, Stock: stock, Name: n})
+		d.Ships = append(d.Ships, shipRow{Class: c, Stock: stock, Name: n, Stats: statCells(c, stats[c])})
 	}
 	for _, f := range settings.Fields {
 		d.Settings = append(d.Settings, settingRow{Field: f, Value: spec.Settings[f.Key]})
@@ -161,6 +169,11 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 		// Picking an edit means wanting its ship names, so renaming
 		// starts on; the creator can still switch it off.
 		spec.Ships.Names = p.ShipNames.Changed()
+		// Its ship stats too; they only change the data file.
+		if p.ShipStats != nil {
+			stats := *p.ShipStats
+			spec.Ships.Stats = &stats
+		}
 	}
 	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: s.newGameData(spec, key, nil)})
 }
@@ -195,6 +208,11 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	}
 	if r.PostFormValue("rename_ships") != "" {
 		spec.Ships.Names = typed.Changed()
+	}
+	stats, bad := shipStatsFromForm(r.PostForm)
+	spec.Ships.Stats = stats
+	if problem == "" {
+		problem = bad
 	}
 	if v := strings.TrimSpace(r.PostFormValue("price_percent")); v != "" {
 		n, err := strconv.Atoi(v)
@@ -245,6 +263,7 @@ type gameData struct {
 	Settings  []settingRow
 	Mods      []mods.Mod
 	Renamed   []shipRow // ship classes renamed by patching the game
+	ShipStats []changedStat
 	Players   []universes.Player
 	InviteURL string // the owner's: the current invite link, if any
 	CanPlay   bool   // the Play page is on
@@ -319,6 +338,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 			d.Renamed = append(d.Renamed, shipRow{Class: c, Stock: stock, Name: n})
 		}
 	}
+	d.ShipStats = changedStats(u.Ships)
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
 }
 

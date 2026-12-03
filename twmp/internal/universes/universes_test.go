@@ -81,6 +81,9 @@ func TestCreateBangShareJoin(t *testing.T) {
 	spec := universes.Spec{Name: "  Sector 7 ", Visibility: universes.Invite,
 		Settings: settings.Values{"turns_per_day": 250}, Mods: []string{"twbank"},
 		Ships: universes.Ships{PricePercent: 50, Names: ships.Renames{1: "AT-6 Texan"}}}
+	stats := ships.StockClasses()
+	stats[1].MaxHolds = 90
+	spec.Ships.Stats = &stats
 	id, err := s.Create(ctx, owner, spec)
 	if err != nil {
 		t.Fatal(err)
@@ -92,8 +95,12 @@ func TestCreateBangShareJoin(t *testing.T) {
 	if u.Settings["turns_per_day"] != 250 || len(u.Mods) != 1 || u.Mods[0] != "twbank" {
 		t.Errorf("settings %v mods %v", u.Settings, u.Mods)
 	}
-	if u.Ships.PricePercent != 50 || u.Ships.Names[1] != "AT-6 Texan" || !u.Ships.Patched() {
+	if u.Ships.PricePercent != 50 || u.Ships.Names[1] != "AT-6 Texan" || !u.Ships.Patched() ||
+		u.Ships.Stats == nil || *u.Ships.Stats != stats {
 		t.Errorf("ships %+v", u.Ships)
+	}
+	if ch := u.Ships.StatsChanged(); len(ch) != 1 || len(ch[1]) != 1 || ch[1][0].Key != "max_holds" {
+		t.Errorf("changed stats %v", ch)
 	}
 	r, err := s.Blobs.Get(ctx, u.InitialBlob)
 	if err != nil {
@@ -190,6 +197,11 @@ func TestSpecChecks(t *testing.T) {
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{PricePercent: 5}},
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Names: ships.Renames{3: "~4Red"}}},
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Names: ships.Renames{16: "Ghost"}}},
+		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Stats: func() *[ships.Classes]ships.ClassStats {
+			s := ships.StockClasses()
+			s[4].MaxFighters = 40000
+			return &s
+		}()}},
 	} {
 		if sp.Check(mods.Registry) == nil {
 			t.Errorf("%+v accepted", sp)
