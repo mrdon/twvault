@@ -97,6 +97,7 @@ func tw1Version(id string, year int, a Archive) Version {
 		SetupCheck: "TWDATA.DAT",
 		Daily:      []Step{{Exe: "EXTERN.EXE", Tail: " -LOCL"}},
 		Tools:      tw1Tools,
+		StaleRAM:   tw1StaleRAM,
 	}
 }
 

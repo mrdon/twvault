@@ -286,6 +286,9 @@ func (s *Session) newMachine() *dos.Machine {
 	if s.Version.CPU386 {
 		m.Enable386()
 	}
+	// Some versions rely on memory DOS left uninitialised (see
+	// Version.StaleRAM).
+	m.StaleRAM = s.Version.StaleRAM
 	m.TraceInts = s.TraceInts
 	return m
 }

@@ -255,3 +255,36 @@ func TestLoadEXEInsufficientMemory(t *testing.T) {
 	}
 	checkChain(t, m)
 }
+
+// StaleRAM fills an EXE's uninitialized data (minAlloc), not its image
+// or the memory past it.
+func TestLoadEXEStaleRAM(t *testing.T) {
+	dir := t.TempDir()
+	exe := make([]byte, 0x40) // 0x20 of header, 0x20 of image
+	copy(exe, "MZ")
+	binary.LittleEndian.PutUint16(exe[0x02:], 0x40) // last page bytes
+	binary.LittleEndian.PutUint16(exe[0x04:], 1)    // pages
+	binary.LittleEndian.PutUint16(exe[0x08:], 2)    // header paras
+	binary.LittleEndian.PutUint16(exe[0x0A:], 4)    // minAlloc paras
+	binary.LittleEndian.PutUint16(exe[0x0C:], 0xFFFF)
+	binary.LittleEndian.PutUint16(exe[0x18:], 0x1C)
+	for i := 0x20; i < 0x40; i++ {
+		exe[i] = 0x90
+	}
+	if err := os.WriteFile(filepath.Join(dir, "T.EXE"), exe, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, fill := range []byte{0, 0xE5} {
+		m, _ := newLoaderMachine(dir)
+		m.StaleRAM = fill
+		if err := m.Load("T.EXE", "", nil); err != nil {
+			t.Fatal(err)
+		}
+		mem := m.CPU.Mem[cpu.Linear(m.psp+0x10, 0):]
+		for i, want := range map[int]byte{0: 0x90, 0x1F: 0x90, 0x20: fill, 0x5F: fill, 0x60: 0} {
+			if mem[i] != want {
+				t.Errorf("fill %#x: byte %#x of the program is %#x, want %#x", fill, i, mem[i], want)
+			}
+		}
+	}
+}

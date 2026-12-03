@@ -153,6 +153,11 @@ type Version struct {
 	// CPU386 emulates an 80386 with an 80387 instead of the default 80186
 	// (TradeWars 2002 v3).
 	CPU386 bool
+	// StaleRAM, if non-zero, fills each program's uninitialized data with
+	// this byte instead of zeros (see dos.Machine.StaleRAM), for programs
+	// that read globals they never set and only worked because DOS left
+	// RAM dirty.
+	StaleRAM byte
 	// Env adds environment variables (NAME=value) for the game program;
 	// the Tail placeholders apply.
 	Env []string
@@ -188,8 +193,20 @@ var versions = map[string]Version{
 		SetupCheck: "TWDATA.DAT",
 		Daily:      []Step{{Exe: "EXTERN.EXE", Tail: " -LOCL"}},
 		Tools:      tw1Tools,
+		StaleRAM:   tw1StaleRAM,
 	},
 }
+
+// tw1StaleRAM is for the 1.0x sector warp table, a global the course
+// plotter fills on first use (avoided sectors get no warps). Moving
+// checks the target for avoidance in that table without asking whether
+// it has been filled: in zeroed RAM every sector looks avoided until the
+// first course plot, and each move warns "You have marked sector N to be
+// avoided!". On the PCs it was written for, the unfilled table held
+// whatever ran there before. 0xE5 is arbitrary: any non-zero byte gives
+// every sector warps. The plotter's own "filled" flag is set by the game,
+// so plotting is unaffected.
+const tw1StaleRAM = 0xE5
 
 const martech = "Gary Martin / Martech Software"
 

@@ -173,6 +173,17 @@ func (m *Machine) loadEXE(data []byte) error {
 	loadSeg := m.psp + 0x10
 	c := m.CPU
 	copy(c.Mem[cpu.Linear(loadSeg, 0):], data[hdrBytes:hdrBytes+imgBytes])
+	if m.StaleRAM != 0 {
+		// DOS never cleared the memory it gave a program: the
+		// uninitialized data after the image (minAlloc, a compiler's
+		// globals and stack) held whatever ran there before. Programs
+		// that read a global before setting it saw that, not zeros.
+		base := cpu.Linear(loadSeg, 0)
+		bss := c.Mem[base+uint32(imgBytes) : base+(imgParas+uint32(h.minAlloc))*16]
+		for i := range bss {
+			bss[i] = m.StaleRAM
+		}
+	}
 	for i := 0; i < int(h.nReloc); i++ {
 		p := int(h.relocOff) + i*4
 		if p+4 > len(data) {

@@ -118,9 +118,17 @@ var (
 
 // play103d plays a new trader's session by answering what the game shows
 // once it goes quiet, with random pauses so keys arrive at varied points.
+// It moves first, before a course plot loads the game's warp table, and
+// fails if the game warns of an avoided sector (see tw1StaleRAM).
 func play103d(t *testing.T, out *syncBuf, in *dos.Input, done chan error) {
 	t.Helper()
-	plan := []string{"d", "i", "c", "move", "trade", "move", "trade", "quit"}
+	playPlan(t, out, in, done, []string{"move", "d", "i", "c", "move", "trade", "move", "trade", "quit"})
+}
+
+// playPlan is play103d with the main-prompt steps given: "move", "trade",
+// "quit" or keys to type.
+func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan []string) {
+	t.Helper()
 	computer := []string{"t", "f", "q"}
 	seen, haggles := 0, 0
 	// About 20s on a desktop, but CI runs every package at once on a
@@ -146,8 +154,10 @@ func play103d(t *testing.T, out *syncBuf, in *dos.Input, done chan error) {
 			keys = "Zed\r"
 		case strings.Contains(last, "name your ship"):
 			keys = "Probe\r"
-		case strings.Contains(last, "is what you want"), strings.Contains(last, "warp there"),
-			strings.Contains(last, "Confirmed?"):
+		case strings.Contains(fresh, "to be avoided"):
+			// A new trader has no avoids.
+			t.Fatalf("game warns of an avoided sector:\n%s", tail(text))
+		case strings.Contains(last, "is what you want"), strings.Contains(last, "Confirmed?"):
 			keys = "y"
 		case strings.Contains(last, "Enter your choice [T]"):
 			keys = "t"

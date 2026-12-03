@@ -80,6 +80,10 @@ type Machine struct {
 	// unattended runs whose scripted answers expect the screens a PC
 	// without a mouse showed.
 	NoMouse bool
+	// StaleRAM, if non-zero, is the byte an EXE's uninitialized data area
+	// (see loadEXE) starts filled with, instead of the zeros of the
+	// emulator's fresh memory.
+	StaleRAM byte
 	// InputTimeout, if set, ends an unattended program that waits in a
 	// blocking keyboard read this long with no input; Run then returns
 	// ErrInputTimeout.
