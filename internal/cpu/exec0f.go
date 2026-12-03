@@ -1,6 +1,10 @@
 package cpu
 
-import "math/bits"
+import (
+	"math/bits"
+
+	"github.com/mrdon/twvault/internal/alu"
+)
 
 // exec0F executes the 386 two-byte (0F-prefixed) opcodes valid in real
 // mode.
@@ -156,35 +160,10 @@ func (c *CPU) bitOp(kind byte, off uint32, regOffset bool) {
 // SingleStepTests 80386 captures.
 func (c *CPU) doubleShift(right bool, n uint32) {
 	sz := c.opSize(true)
-	nbits := uint32(sz) * 8
-	n &= 31
-	if n == 0 {
+	if n&31 == 0 {
 		return
 	}
-	mask, sign := widthMask(sz)
-	dst, src := uint64(c.rm(sz)), uint64(c.reg(sz))
-	var res uint64
-	var cf bool
-	if right {
-		wide := src<<nbits | dst
-		if sz == 2 {
-			wide = src<<32 | wide
-		}
-		res = wide >> n
-		cf = (wide>>(n-1))&1 != 0
-	} else {
-		wide := dst<<nbits | src
-		width := 2 * nbits
-		if sz == 2 {
-			wide = wide<<16 | src
-			width = 48
-		}
-		res = wide << n >> (width - nbits)
-		cf = (wide>>(width-n))&1 != 0
-	}
-	r := uint32(res) & mask
-	c.setFlag(FlagCF, cf)
-	c.setFlag(FlagOF, (r^uint32(dst))&sign != 0)
-	c.setSZP(r, sz)
+	r, f := alu.DoubleShift(right, c.rm(sz), c.reg(sz), n, sz, c.Flags)
+	c.Flags = f
 	c.setRM(sz, r)
 }

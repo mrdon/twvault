@@ -2,6 +2,7 @@ package w32
 
 import (
 	"fmt"
+	"runtime"
 	"time"
 
 	"golang.org/x/arch/x86/x86asm"
@@ -26,19 +27,14 @@ type gthread struct {
 
 const yieldEvery = 20000
 
-type fatal struct{ err error }
-
 func (m *Machine) initSched() {
 	main := &gthread{id: 1, cpu: m.CPU, wake: make(chan struct{})}
-	m.CPU.Yield = m.preempt
+	m.CPU.Yield = m.schedule
 	m.CPU.YieldEvery = yieldEvery
 	m.gthreads = []*gthread{main}
 	m.cur = main
 	m.nextTID = 1
 }
-
-// preempt is the CPU's periodic yield.
-func (m *Machine) preempt() { m.schedule() }
 
 // schedule hands the baton to the next runnable thread (maybe ourselves) and
 // returns when this thread runs again and is runnable.
@@ -49,9 +45,9 @@ func (m *Machine) schedule() { m.scheduleTo(nil) }
 func (m *Machine) scheduleTo(prefer *gthread) {
 	self := m.cur
 	for {
-		if m.fatalErr != nil {
+		if err := m.fatal(); err != nil {
 			m.dumpThreads()
-			panic(&Stop{Reason: m.fatalErr.Error()})
+			panic(&Stop{Reason: err.Error()})
 		}
 		next := m.pickNext(self)
 		if prefer != nil && prefer != self && prefer.runnable() {
@@ -67,17 +63,28 @@ func (m *Machine) scheduleTo(prefer *gthread) {
 			m.cur = next
 			m.CPU = next.cpu
 			next.wake <- struct{}{}
-			<-self.wake
+			m.park(self)
 			m.cur = self
 			m.CPU = self.cpu
-			if m.fatalErr != nil {
-				panic(&Stop{Reason: m.fatalErr.Error()})
+			if err := m.fatal(); err != nil {
+				panic(&Stop{Reason: err.Error()})
 			}
 		}
 		if self.runnable() {
 			self.blocked = nil
 			return
 		}
+	}
+}
+
+// park waits for the baton. If the process ends instead (Start returned),
+// it ends this goroutine: otherwise every parked thread would outlive its
+// session and keep the whole guest memory reachable.
+func (m *Machine) park(t *gthread) {
+	select {
+	case <-t.wake:
+	case <-m.quit:
+		runtime.Goexit()
 	}
 }
 
@@ -175,7 +182,7 @@ func (m *Machine) startThread(start, param uint32, suspended bool) *gthread {
 	}
 	m.gthreads = append(m.gthreads, t)
 	go func() {
-		<-t.wake
+		m.park(t)
 		err := cpu.Run(0xFFFFFFFF, 0)
 		t.done = true
 		if t.obj != nil {
@@ -186,11 +193,11 @@ func (m *Machine) startThread(start, param uint32, suspended bool) *gthread {
 		}
 		if err != nil {
 			m.logf("thread %d died at %08x [%s]: %v; stack %v", t.id, cpu.LastEIP, m.ModuleAt(cpu.LastEIP), err, stackOf(cpu))
-			m.fatalErr = fmt.Errorf("thread %d: %w", t.id, err)
+			m.setFatal(fmt.Errorf("thread %d: %w", t.id, err))
 		}
 		// Pass the baton on; this goroutine ends.
 		next := m.pickNext(t)
-		for next == nil && m.fatalErr == nil {
+		for next == nil && m.fatal() == nil {
 			m.idleWait()
 			next = m.pickNext(t)
 		}

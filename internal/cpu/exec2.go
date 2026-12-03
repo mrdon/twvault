@@ -1,5 +1,7 @@
 package cpu
 
+import "github.com/mrdon/twvault/internal/alu"
+
 func (c *CPU) exec2(op byte) error {
 	switch op {
 	case 0xA0, 0xA1, 0xA2, 0xA3:
@@ -10,7 +12,7 @@ func (c *CPU) exec2(op byte) error {
 		} else {
 			off = uint32(c.fetch16())
 		}
-		seg := c.dataSeg(DS)
+		seg := c.dataSeg()
 		if op < 0xA2 {
 			c.setGR(AX, sz, c.readMem(seg, off, sz))
 		} else {
@@ -100,7 +102,7 @@ func (c *CPU) exec2(op byte) error {
 			c.SetAL(0)
 		}
 	case 0xD7:
-		c.SetAL(byte(c.readMem(c.dataSeg(DS), c.idx(BX)+uint32(c.AL()), 1)))
+		c.SetAL(byte(c.readMem(c.dataSeg(), c.idx(BX)+uint32(c.AL()), 1)))
 	case 0xE0, 0xE1, 0xE2:
 		d := int8(c.fetch8())
 		c.setIdx(CX, c.idx(CX)-1)
@@ -288,10 +290,8 @@ func (c *CPU) group3(sz int) error {
 	case 2: // NOT
 		c.setRM(sz, ^c.rm(sz))
 	case 3: // NEG
-		v := c.rm(sz)
-		r := c.alu(opSUB, 0, v, sz)
-		mask, _ := widthMask(sz)
-		c.setFlag(FlagCF, v&mask != 0)
+		r, f := alu.Neg(c.rm(sz), sz, c.Flags)
+		c.Flags = f
 		c.setRM(sz, r)
 	case 4, 5:
 		c.mul(sz, c.modrmReg == 5)
@@ -301,123 +301,44 @@ func (c *CPU) group3(sz int) error {
 	return nil
 }
 
-func (c *CPU) mul(sz int, signed bool) {
-	src := c.rm(sz)
-	var ov bool
+// mulDivRegs returns the accumulator and its extension for an operand of
+// sz bytes: AL/AH, AX/DX or EAX/EDX.
+func (c *CPU) mulDivRegs(sz int) (lo, hi uint32) {
 	switch sz {
-	case 4:
-		if signed {
-			r := int64(int32(c.Reg32(AX))) * int64(int32(src))
-			c.SetReg32(AX, uint32(r))
-			c.SetReg32(DX, uint32(uint64(r)>>32))
-			ov = r != int64(int32(r))
-		} else {
-			r := uint64(c.Reg32(AX)) * uint64(src)
-			c.SetReg32(AX, uint32(r))
-			c.SetReg32(DX, uint32(r>>32))
-			ov = r>>32 != 0
-		}
-		c.setSZP(c.Reg32(AX), 4)
+	case 1:
+		return uint32(c.AL()), uint32(c.AH())
 	case 2:
-		if signed {
-			r := int32(int16(c.R[AX])) * int32(int16(src))
-			c.R[AX], c.R[DX] = uint16(r), uint16(uint32(r)>>16)
-			ov = r != int32(int16(r))
-		} else {
-			r := uint32(c.R[AX]) * src
-			c.R[AX], c.R[DX] = uint16(r), uint16(r>>16)
-			ov = c.R[DX] != 0
-		}
-		c.setSZP(uint32(c.R[AX]), 2)
-	default:
-		if signed {
-			r := int16(int8(c.AL())) * int16(int8(src))
-			c.R[AX] = uint16(r)
-			ov = r != int16(int8(r))
-		} else {
-			c.R[AX] = uint16(c.AL()) * uint16(src)
-			ov = c.AH() != 0
-		}
-		c.setSZP(uint32(c.AL()), 1)
+		return uint32(c.R[AX]), uint32(c.R[DX])
 	}
-	c.setFlag(FlagCF, ov)
-	c.setFlag(FlagOF, ov)
+	return c.Reg32(AX), c.Reg32(DX)
+}
+
+func (c *CPU) setMulDivRegs(sz int, lo, hi uint32) {
+	switch sz {
+	case 1:
+		c.SetAL(byte(lo))
+		c.SetAH(byte(hi))
+	case 2:
+		c.R[AX], c.R[DX] = uint16(lo), uint16(hi)
+	default:
+		c.SetReg32(AX, lo)
+		c.SetReg32(DX, hi)
+	}
+}
+
+func (c *CPU) mul(sz int, signed bool) {
+	a, _ := c.mulDivRegs(sz)
+	lo, hi, f := alu.Mul(a, c.rm(sz), sz, signed, c.Flags)
+	c.Flags = f
+	c.setMulDivRegs(sz, lo, hi)
 }
 
 func (c *CPU) div(sz int, signed bool) {
-	src := c.rm(sz)
-	if src == 0 {
+	lo, hi := c.mulDivRegs(sz) // the dividend, hi:lo
+	q, r, ok := alu.Div(hi, lo, c.rm(sz), sz, signed)
+	if !ok {
 		c.divideError()
 		return
 	}
-	switch sz {
-	case 4:
-		c.div32(src, signed)
-	case 2:
-		if signed {
-			n := int32(uint32(c.R[DX])<<16 | uint32(c.R[AX]))
-			d := int32(int16(src))
-			q, r := n/d, n%d
-			if q > 32767 || q < -32768 {
-				c.divideError()
-				return
-			}
-			c.R[AX], c.R[DX] = uint16(q), uint16(r)
-		} else {
-			n := uint32(c.R[DX])<<16 | uint32(c.R[AX])
-			q, r := n/src, n%src
-			if q > 0xFFFF {
-				c.divideError()
-				return
-			}
-			c.R[AX], c.R[DX] = uint16(q), uint16(r)
-		}
-	default:
-		if signed {
-			n := int16(c.R[AX])
-			d := int16(int8(src))
-			q, r := n/d, n%d
-			if q > 127 || q < -128 {
-				c.divideError()
-				return
-			}
-			c.SetAL(byte(q))
-			c.SetAH(byte(r))
-		} else {
-			n := uint32(c.R[AX])
-			q, r := n/src, n%src
-			if q > 0xFF {
-				c.divideError()
-				return
-			}
-			c.SetAL(byte(q))
-			c.SetAH(byte(r))
-		}
-	}
-}
-
-func (c *CPU) div32(src uint32, signed bool) {
-	n := uint64(c.Reg32(DX))<<32 | uint64(c.Reg32(AX))
-	if signed {
-		sn, d := int64(n), int64(int32(src))
-		if sn == -1<<63 && d == -1 {
-			c.divideError()
-			return
-		}
-		q, r := sn/d, sn%d
-		if q > 0x7FFFFFFF || q < -0x80000000 {
-			c.divideError()
-			return
-		}
-		c.SetReg32(AX, uint32(q))
-		c.SetReg32(DX, uint32(r))
-		return
-	}
-	q, r := n/uint64(src), n%uint64(src)
-	if q > 0xFFFFFFFF {
-		c.divideError()
-		return
-	}
-	c.SetReg32(AX, uint32(q))
-	c.SetReg32(DX, uint32(r))
+	c.setMulDivRegs(sz, q, r)
 }

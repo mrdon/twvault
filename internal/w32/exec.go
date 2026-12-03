@@ -3,6 +3,7 @@ package w32
 import (
 	"math/bits"
 
+	"github.com/mrdon/twvault/internal/alu"
 	"golang.org/x/arch/x86/x86asm"
 )
 
@@ -171,16 +172,8 @@ func (c *CPU) exec(in *x86asm.Inst) {
 		if n == 0 {
 			break
 		}
-		d, s := c.load(in, a0, sz), c.load(in, a1, sz)
-		var r uint32
-		if op == x86asm.SHLD {
-			r = d<<n | s>>(32-n)
-			c.CF = d>>(32-n)&1 != 0
-		} else {
-			r = d>>n | s<<(32-n)
-			c.CF = d>>(n-1)&1 != 0
-		}
-		c.szp(r, sz)
+		r, f := alu.DoubleShift(op == x86asm.SHRD, c.load(in, a0, sz), c.load(in, a1, sz), n, sz, c.status())
+		c.setStatus(f)
 		c.store(in, a0, sz, r)
 	case x86asm.BT, x86asm.BTS, x86asm.BTR, x86asm.BTC:
 		sz := argSize(in, a0)
@@ -234,7 +227,7 @@ func (c *CPU) exec(in *x86asm.Inst) {
 		if c.ZF {
 			c.store(in, a0, sz, c.load(in, a1, sz))
 		} else {
-			c.store(in, x86asm.Reg(map[int]x86asm.Reg{1: x86asm.AL, 2: x86asm.AX, 4: x86asm.EAX}[sz]), sz, d)
+			c.store(in, accumulator[sz], sz, d)
 		}
 
 	case x86asm.JMP:
@@ -341,80 +334,64 @@ func (c *CPU) mul(in *x86asm.Inst) {
 		return
 	}
 	sz := argSize(in, a0)
-	v := c.load(in, a0, sz)
+	a, _ := c.mulDivRegs(sz)
+	lo, hi, f := alu.Mul(a, c.load(in, a0, sz), sz, in.Op == x86asm.IMUL, c.status())
+	c.setStatus(f)
+	c.setMulDivRegs(sz, lo, hi)
+}
+
+// mulDivRegs returns the accumulator and its extension for an operand of
+// sz bytes: AL/AH, AX/DX or EAX/EDX.
+func (c *CPU) mulDivRegs(sz int) (lo, hi uint32) {
 	switch sz {
 	case 1:
-		var r uint32
-		if in.Op == x86asm.MUL {
-			r = (c.R[EAX] & 0xFF) * v
-			c.CF = r>>8 != 0
-		} else {
-			r = uint32(int32(int8(c.R[EAX])) * int32(int8(v)))
-			c.CF = int32(int8(r)) != int32(int16(r))
-		}
-		c.setReg(x86asm.AX, r)
+		return c.R[EAX] & 0xFF, c.R[EAX] >> 8 & 0xFF
 	case 2:
-		var r uint32
-		if in.Op == x86asm.MUL {
-			r = (c.R[EAX] & 0xFFFF) * v
-			c.CF = r>>16 != 0
-		} else {
-			r = uint32(int32(int16(c.R[EAX])) * int32(int16(v)))
-			c.CF = int32(int16(r)) != int32(r)
-		}
-		c.setReg(x86asm.AX, r)
-		c.setReg(x86asm.DX, r>>16)
-	default:
-		if in.Op == x86asm.MUL {
-			r := uint64(c.R[EAX]) * uint64(v)
-			c.R[EAX], c.R[EDX] = uint32(r), uint32(r>>32)
-			c.CF = c.R[EDX] != 0
-		} else {
-			r := int64(int32(c.R[EAX])) * int64(int32(v))
-			c.R[EAX], c.R[EDX] = uint32(r), uint32(uint64(r)>>32)
-			c.CF = int64(int32(r)) != r
-		}
+		return c.R[EAX] & 0xFFFF, c.R[EDX] & 0xFFFF
 	}
-	c.OF = c.CF
+	return c.R[EAX], c.R[EDX]
+}
+
+func (c *CPU) setMulDivRegs(sz int, lo, hi uint32) {
+	switch sz {
+	case 1:
+		c.setReg(x86asm.AL, lo)
+		c.setReg(x86asm.AH, hi)
+	case 2:
+		c.setReg(x86asm.AX, lo)
+		c.setReg(x86asm.DX, hi)
+	default:
+		c.R[EAX], c.R[EDX] = lo, hi
+	}
 }
 
 func (c *CPU) div(in *x86asm.Inst) {
 	sz := argSize(in, in.Args[0])
-	v := c.load(in, in.Args[0], sz)
-	if v == 0 {
-		stopf("divide by zero at %#08x", c.LastEIP)
+	lo, hi := c.mulDivRegs(sz) // the dividend, hi:lo
+	q, r, ok := alu.Div(hi, lo, c.load(in, in.Args[0], sz), sz, in.Op == x86asm.IDIV)
+	if !ok {
+		stopf("divide error at %#08x", c.LastEIP)
 	}
-	switch sz {
-	case 4:
-		if in.Op == x86asm.DIV {
-			n := uint64(c.R[EDX])<<32 | uint64(c.R[EAX])
-			c.R[EAX], c.R[EDX] = uint32(n/uint64(v)), uint32(n%uint64(v))
-		} else {
-			n := int64(uint64(c.R[EDX])<<32 | uint64(c.R[EAX]))
-			d := int64(int32(v))
-			c.R[EAX], c.R[EDX] = uint32(n/d), uint32(n%d)
-		}
-	case 2:
-		n := c.R[EDX]&0xFFFF<<16 | c.R[EAX]&0xFFFF
-		var q, r uint32
-		if in.Op == x86asm.DIV {
-			q, r = n/v, n%v
-		} else {
-			q, r = uint32(int32(n)/int32(int16(v))), uint32(int32(n)%int32(int16(v)))
-		}
-		c.setReg(x86asm.AX, q)
-		c.setReg(x86asm.DX, r)
-	default:
-		n := c.R[EAX] & 0xFFFF
-		var q, r uint32
-		if in.Op == x86asm.DIV {
-			q, r = n/v, n%v
-		} else {
-			q, r = uint32(int32(int16(n))/int32(int8(v))), uint32(int32(int16(n))%int32(int8(v)))
-		}
-		c.setReg(x86asm.AL, q)
-		c.setReg(x86asm.AH, r)
+	c.setMulDivRegs(sz, q, r)
+}
+
+// shiftOp maps x86asm's group-2 instructions to internal/alu's.
+func shiftOp(op x86asm.Op) int {
+	switch op {
+	case x86asm.ROL:
+		return alu.ROL
+	case x86asm.ROR:
+		return alu.ROR
+	case x86asm.RCL:
+		return alu.RCL
+	case x86asm.RCR:
+		return alu.RCR
+	case x86asm.SHL:
+		return alu.SHL
+	case x86asm.SHR:
+		return alu.SHR
 	}
+	return alu.SAR
 }
 
 func (c *CPU) shift(in *x86asm.Inst) {
@@ -424,58 +401,11 @@ func (c *CPU) shift(in *x86asm.Inst) {
 	if in.Args[1] != nil {
 		n = c.load(in, in.Args[1], 1)
 	}
-	n &= 31
-	if n == 0 {
+	if n&31 == 0 {
 		return
 	}
-	w := uint32(8 * sz)
-	m := mask(sz)
-	v := c.load(in, a0, sz)
-	var r uint32
-	switch in.Op {
-	case x86asm.SHL:
-		r = v << n & m
-		c.CF = n <= w && v>>(w-n)&1 != 0
-		c.OF = (r&signBit(sz) != 0) != c.CF
-		c.szp(r, sz)
-	case x86asm.SHR:
-		r = v >> n
-		c.CF = v>>(n-1)&1 != 0
-		c.OF = v&signBit(sz) != 0
-		c.szp(r, sz)
-	case x86asm.SAR:
-		s := int32(sext(v, sz))
-		r = uint32(s>>n) & m
-		c.CF = uint32(s>>(n-1))&1 != 0
-		c.OF = false
-		c.szp(r, sz)
-	case x86asm.ROL:
-		k := n % w
-		r = (v<<k | v>>(w-k)) & m
-		c.CF = r&1 != 0
-	case x86asm.ROR:
-		k := n % w
-		r = (v>>k | v<<(w-k)) & m
-		c.CF = r&signBit(sz) != 0
-	case x86asm.RCL, x86asm.RCR:
-		r = v
-		for i := uint32(0); i < n; i++ {
-			cf := c.CF
-			if in.Op == x86asm.RCL {
-				c.CF = r&signBit(sz) != 0
-				r = r << 1 & m
-				if cf {
-					r |= 1
-				}
-			} else {
-				c.CF = r&1 != 0
-				r >>= 1
-				if cf {
-					r |= signBit(sz)
-				}
-			}
-		}
-	}
+	r, f := alu.Shift(shiftOp(in.Op), c.load(in, a0, sz), n, sz, c.status())
+	c.setStatus(f)
 	c.store(in, a0, sz, r)
 }
 
@@ -528,7 +458,7 @@ func (c *CPU) str(in *x86asm.Inst) {
 			wr(c.R[EDI], c.R[EAX]&mask(int(sz)))
 			c.R[EDI] += step
 		case x86asm.LODSB, x86asm.LODSW, x86asm.LODSD:
-			c.store(in, map[uint32]x86asm.Reg{1: x86asm.AL, 2: x86asm.AX, 4: x86asm.EAX}[sz], int(sz), rd(c.R[ESI]))
+			c.store(in, accumulator[sz], int(sz), rd(c.R[ESI]))
 			c.R[ESI] += step
 		case x86asm.SCASB, x86asm.SCASW, x86asm.SCASD:
 			c.sub(c.R[EAX]&mask(int(sz)), rd(c.R[EDI]), 0, int(sz))
@@ -549,3 +479,6 @@ func (c *CPU) str(in *x86asm.Inst) {
 		}
 	}
 }
+
+// accumulator is AL, AX or EAX by operand size in bytes.
+var accumulator = [5]x86asm.Reg{1: x86asm.AL, 2: x86asm.AX, 4: x86asm.EAX}

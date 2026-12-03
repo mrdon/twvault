@@ -58,9 +58,9 @@ func (m *Machine) Load(dosPath, cmdTail string, env []string) error {
 	}
 	isEXE := len(data) >= 2 && (string(data[:2]) == "MZ" || string(data[:2]) == "ZM")
 	if isEXE {
-		err = m.loadEXE(data, envSeg)
+		err = m.loadEXE(data)
 	} else {
-		err = m.loadCOM(data, envSeg)
+		err = m.loadCOM(data)
 	}
 	if err != nil {
 		m.free(envSeg)
@@ -148,7 +148,7 @@ func (m *Machine) largestFree() uint16 {
 	return n
 }
 
-func (m *Machine) loadEXE(data []byte, envSeg uint16) error {
+func (m *Machine) loadEXE(data []byte) error {
 	h, err := parseEXEHeader(data)
 	if err != nil {
 		return err
@@ -189,7 +189,7 @@ func (m *Machine) loadEXE(data []byte, envSeg uint16) error {
 	return nil
 }
 
-func (m *Machine) loadCOM(data []byte, envSeg uint16) error {
+func (m *Machine) loadCOM(data []byte) error {
 	if len(data) > 0xFF00 {
 		return errors.New("com file too large")
 	}

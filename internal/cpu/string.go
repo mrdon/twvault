@@ -28,7 +28,7 @@ func (c *CPU) strDelta(sz int) uint32 {
 func (c *CPU) stringOp(op byte) {
 	sz := c.opSize(op&1 != 0)
 	d := c.strDelta(sz)
-	src := c.dataSeg(DS)
+	src := c.dataSeg()
 	compare := op == 0xA6 || op == 0xA7 || op == 0xAE || op == 0xAF
 	for {
 		if c.rep != 0 && c.idx(CX) == 0 {
@@ -84,7 +84,7 @@ func (c *CPU) stringIO(op byte) error {
 			c.setIdx(DI, di+d)
 		case 0x6E, 0x6F:
 			si := c.idx(SI)
-			c.out(c.R[DX], sz, c.readMem(c.dataSeg(DS), si, sz))
+			c.out(c.R[DX], sz, c.readMem(c.dataSeg(), si, sz))
 			c.setIdx(SI, si+d)
 		}
 		if c.rep == 0 {

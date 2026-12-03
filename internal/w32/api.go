@@ -30,7 +30,7 @@ func registerKernel32(m *Machine) {
 			return mod.Base
 		}
 		if m.emulated[name] || isSystemDLL(name) {
-			return fakeModule(name)
+			return m.fakeModule(name)
 		}
 		return 0
 	})
@@ -132,7 +132,7 @@ func registerKernel32(m *Machine) {
 		}
 		if isSystemDLL(name) {
 			m.emulated[name] = true
-			return fakeModule(name)
+			return m.fakeModule(name)
 		}
 		m.logf("LoadLibrary(%s): not available", name)
 		return 0
@@ -187,7 +187,7 @@ func registerKernel32(m *Machine) {
 		return 1
 	})
 	m.def(k, "SetThreadAffinityMask", 2, ret(1))
-	m.def(k, "GlobalAddAtomA", 1, func(m *Machine, a []uint32) uint32 { m.tlsUsed++; return 0xC000 + uint32(m.tlsUsed) })
+	m.def(k, "GlobalAddAtomA", 1, func(m *Machine, a []uint32) uint32 { m.nextAtom++; return 0xC000 + m.nextAtom })
 	m.def(k, "GlobalDeleteAtom", 1, ret(0))
 	m.def(k, "MulDiv", 3, func(m *Machine, a []uint32) uint32 {
 		if a[2] == 0 {
@@ -322,16 +322,19 @@ func (m *Machine) moduleFor(a uint32) *Module {
 	return nil
 }
 
-var fakeMods = map[uint32]string{}
-
-func fakeModule(name string) uint32 {
-	for a, n := range fakeMods {
+// fakeModule returns a stable handle for a system DLL that has no image;
+// per Machine, so concurrent sessions don't share (or race on) the table.
+func (m *Machine) fakeModule(name string) uint32 {
+	for a, n := range m.fakeMods {
 		if n == name {
 			return a
 		}
 	}
-	a := uint32(0x7E000000 + 0x10000*len(fakeMods))
-	fakeMods[a] = name
+	if m.fakeMods == nil {
+		m.fakeMods = map[uint32]string{}
+	}
+	a := uint32(0x7E000000 + 0x10000*len(m.fakeMods))
+	m.fakeMods[a] = name
 	return a
 }
 
@@ -341,7 +344,7 @@ func (m *Machine) nameOfModule(h uint32) string {
 			return mod.Name
 		}
 	}
-	return fakeMods[h]
+	return m.fakeMods[h]
 }
 
 func isSystemDLL(n string) bool {

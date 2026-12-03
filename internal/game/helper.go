@@ -170,7 +170,7 @@ func (s *Session) runWithHelper(game func() error) error {
 	m := dos.New(s.HelperDir, dos.Console{Out: gameIn, In: line})
 	m.AttachTerminal(screen, kbd, h.COM, func() { close(connected) })
 	m.TraceInts = s.TraceInts
-	env := []string{"COMSPEC=C:\\COMMAND.COM", `PATH=C:\`, "PROMPT=$P$G"}
+	env := dosEnv(`C:\`)
 	if err := m.Load(`C:\`+h.Exe, h.Tail, env); err != nil {
 		return fmt.Errorf("load %s: %w", h.Exe, err)
 	}

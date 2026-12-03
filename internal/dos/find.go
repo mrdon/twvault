@@ -3,7 +3,6 @@ package dos
 import (
 	"io/fs"
 	"os"
-	"sort"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/cpu"
@@ -37,7 +36,7 @@ func (m *Machine) findFirst() {
 		file = "*.*"
 	}
 	host := m.FS.Resolve(dir)
-	entries, err := os.ReadDir(host)
+	entries, err := os.ReadDir(host) // sorted by name: a stable search order
 	if err != nil {
 		m.dosError(3)
 		return
@@ -50,7 +49,6 @@ func (m *Machine) findFirst() {
 			}
 		}
 	}
-	sort.Slice(entries, func(i, j int) bool { return entries[i].Name() < entries[j].Name() })
 	for _, e := range entries {
 		name := dosName(e.Name())
 		if name == "" || name == "." || name == ".." || !matchPattern(file, name) {

@@ -3,6 +3,8 @@ package cpu
 import (
 	"math"
 	"testing"
+
+	"github.com/mrdon/twvault/internal/x87"
 )
 
 // Operands live at DS:0000 (DS=2000h).
@@ -24,7 +26,7 @@ func TestFPUInstructions(t *testing.T) {
 			0xDF, 0xE0, 0x9E, // fstsw ax; sahf
 		}, nil, func(c *CPU) bool {
 			// 387: affine infinity, so +inf != -inf (ZF clear); FDISI ignored
-			return c.Read16(0x2000, 0) == 0x037F && c.Read16(0x2000, 2) == 0x037F && !c.flag(FlagZF) && c.FPU.empty(0)
+			return c.Read16(0x2000, 0) == 0x037F && c.Read16(0x2000, 2) == 0x037F && !c.flag(FlagZF) && c.FPU.Empty(0)
 		}},
 		{"fild/fmul/fistp", []byte{
 			0xDF, 0x06, 0x00, 0x00, // fild word [0]
@@ -94,7 +96,7 @@ func TestFPUInstructions(t *testing.T) {
 	for _, tc := range tests {
 		t.Run(tc.name, func(t *testing.T) {
 			if c := run386(t, tc.code, tc.setup); !tc.check(c) {
-				t.Errorf("AX=%04X flags=%04X sw=%04X st0=%v", c.R[AX], c.Flags, c.FPU.status(), c.FPU.st[c.FPU.phys(0)])
+				t.Errorf("AX=%04X flags=%04X sw=%04X st0=%v", c.R[AX], c.Flags, c.FPU.Status(), c.FPU.St[c.FPU.Phys(0)])
 			}
 		})
 	}
@@ -102,12 +104,12 @@ func TestFPUInstructions(t *testing.T) {
 
 func TestExt80Conversion(t *testing.T) {
 	for _, v := range []float64{0, 1, -1, 0.1, 1e300, -2.5e-310, math.Inf(1), math.Pi} {
-		m, se := floatToExt80(v)
-		if got := ext80ToFloat(m, se); got != v {
+		m, se := x87.FloatToExt80(v)
+		if got := x87.Ext80ToFloat(m, se); got != v {
 			t.Errorf("%v round-tripped to %v", v, got)
 		}
 	}
-	if !math.IsNaN(ext80ToFloat(floatToExt80(math.NaN()))) {
+	if !math.IsNaN(x87.Ext80ToFloat(x87.FloatToExt80(math.NaN()))) {
 		t.Error("NaN lost")
 	}
 }

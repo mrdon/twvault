@@ -4,13 +4,11 @@ package w32
 
 import (
 	"fmt"
-	"math/bits"
 
+	"github.com/mrdon/twvault/internal/alu"
+	"github.com/mrdon/twvault/internal/x87"
 	"golang.org/x/arch/x86/x86asm"
 )
-
-const pageBits = 12
-const pageSize = 1 << pageBits
 
 // Stop ends a Run with a reason (unimplemented feature, exit, ...).
 type Stop struct {
@@ -31,8 +29,7 @@ type CPU struct {
 	CF, PF, AF, ZF, SF, OF, DF bool
 	IDF                        bool // EFLAGS.ID: toggleable, so CPUID is available
 	FSBase                     uint32
-	FPUCW                      uint16 // x87 control word
-	FPU                        *fpu
+	FPU                        *x87.FPU // created on first use
 
 	*mem // shared by all threads of a process
 	// Yield, if set, is called every YieldEvery instructions (thread switch).
@@ -52,6 +49,12 @@ type CPU struct {
 
 	Steps   uint64
 	LastEIP uint32
+
+	// sinceYield counts toward YieldEvery (cheaper than Steps%YieldEvery).
+	sinceYield uint64
+	// lastCode is the decode table of the page this thread last ran in.
+	lastCode   *codeTable
+	lastCodePg uint32
 }
 
 const (
@@ -76,98 +79,10 @@ const (
 // frame, skipping inner ones; that CallGuest recovers it.
 type HostUnwind struct{ Addr uint32 }
 
-type mem struct {
-	pages    [1 << (32 - pageBits)]*[pageSize]byte
-	codePage [1 << (32 - pageBits)]bool
-	cache    map[uint32]*x86asm.Inst
-}
-
-func NewCPU() *CPU { return &CPU{mem: &mem{cache: map[uint32]*x86asm.Inst{}}} }
-
 // Thread returns a CPU with fresh registers sharing c's memory and hooks.
 func (c *CPU) Thread() *CPU {
 	return &CPU{mem: c.mem, HookLo: c.HookLo, HookHi: c.HookHi, Hook: c.Hook, Yield: c.Yield, YieldEvery: c.YieldEvery, Trace: c.Trace,
 		Watch: c.Watch, WatchLo: c.WatchLo, WatchHi: c.WatchHi}
-}
-
-// Map makes [addr, addr+n) addressable (zero-filled).
-func (c *CPU) Map(addr, n uint32) {
-	for p := addr >> pageBits; p <= (addr+n-1)>>pageBits; p++ {
-		if c.pages[p] == nil {
-			c.pages[p] = new([pageSize]byte)
-		}
-	}
-}
-
-func (c *CPU) Mapped(addr uint32) bool { return c.pages[addr>>pageBits] != nil }
-
-func (c *CPU) page(addr uint32) *[pageSize]byte {
-	p := c.pages[addr>>pageBits]
-	if p == nil {
-		stopf("page fault at %#08x (eip %#08x)", addr, c.LastEIP)
-	}
-	return p
-}
-
-func (c *CPU) R8(a uint32) byte { return c.page(a)[a&(pageSize-1)] }
-func (c *CPU) W8(a uint32, v byte) {
-	if c.Watch != nil && a >= c.WatchLo && a < c.WatchHi {
-		c.Watch(c, a, v)
-	}
-	c.page(a)[a&(pageSize-1)] = v
-	c.invalidate(a)
-}
-func (c *CPU) R16(a uint32) uint16    { return uint16(c.R8(a)) | uint16(c.R8(a+1))<<8 }
-func (c *CPU) R32(a uint32) uint32    { return uint32(c.R16(a)) | uint32(c.R16(a+2))<<16 }
-func (c *CPU) W16(a uint32, v uint16) { c.W8(a, byte(v)); c.W8(a+1, byte(v>>8)) }
-func (c *CPU) W32(a uint32, v uint32) { c.W16(a, uint16(v)); c.W16(a+2, uint16(v>>16)) }
-
-// invalidate drops cached decodes near a written byte (self-modifying code
-// and thunk patching). Cheap enough: only code pages are cached.
-func (c *CPU) invalidate(a uint32) {
-	if !c.codePage[a>>pageBits] {
-		return
-	}
-	for i := uint32(0); i < 16; i++ {
-		delete(c.cache, a-i)
-	}
-}
-
-func (c *CPU) WriteBytes(a uint32, b []byte) {
-	if c.Watch != nil && a < c.WatchHi && a+uint32(len(b)) > c.WatchLo {
-		for i, v := range b {
-			if x := a + uint32(i); x >= c.WatchLo && x < c.WatchHi {
-				c.Watch(c, x, v)
-			}
-		}
-	}
-	for i, v := range b {
-		c.page(a + uint32(i))[(a+uint32(i))&(pageSize-1)] = v
-	}
-}
-
-func (c *CPU) ReadBytes(a uint32, n int) []byte {
-	b := make([]byte, n)
-	for i := range b {
-		b[i] = c.R8(a + uint32(i))
-	}
-	return b
-}
-
-// CString reads a NUL-terminated string (max 4096).
-func (c *CPU) CString(a uint32) string {
-	if a == 0 {
-		return ""
-	}
-	var b []byte
-	for i := 0; i < 4096; i++ {
-		v := c.R8(a + uint32(i))
-		if v == 0 {
-			break
-		}
-		b = append(b, v)
-	}
-	return string(b)
 }
 
 func (c *CPU) Push(v uint32) { c.R[ESP] -= 4; c.W32(c.R[ESP], v) }
@@ -175,27 +90,6 @@ func (c *CPU) Pop() uint32   { v := c.R32(c.R[ESP]); c.R[ESP] += 4; return v }
 
 // Arg returns stdcall argument i (0-based) when ESP points at the return address.
 func (c *CPU) Arg(i int) uint32 { return c.R32(c.R[ESP] + 4 + uint32(4*i)) }
-
-func (c *CPU) fetch(eip uint32) *x86asm.Inst {
-	if in, ok := c.cache[eip]; ok {
-		return in
-	}
-	buf := make([]byte, 16)
-	for i := range buf {
-		if !c.Mapped(eip + uint32(i)) {
-			buf = buf[:i]
-			break
-		}
-		buf[i] = c.R8(eip + uint32(i))
-	}
-	in, err := x86asm.Decode(buf, 32)
-	if err != nil {
-		stopf("decode error at %#08x: %v (% x)", eip, err, buf)
-	}
-	c.cache[eip] = &in
-	c.codePage[eip>>pageBits] = true
-	return &in
-}
 
 // Run executes until EIP == until, or a Stop panic (returned as error).
 func (c *CPU) Run(until uint32, maxSteps uint64) (err error) {
@@ -225,7 +119,8 @@ func (c *CPU) Run(until uint32, maxSteps uint64) (err error) {
 			return &Stop{Reason: "step limit"}
 		}
 		c.Steps++
-		if c.Yield != nil && c.Steps%c.YieldEvery == 0 {
+		if c.sinceYield++; c.Yield != nil && c.sinceYield >= c.YieldEvery {
+			c.sinceYield = 0
 			c.Yield()
 		}
 		c.LastEIP = c.EIP
@@ -356,8 +251,6 @@ func mask(sz int) uint32 {
 	return 1<<(8*sz) - 1
 }
 
-func signBit(sz int) uint32 { return 1 << (8*sz - 1) }
-
 func sext(v uint32, sz int) uint32 {
 	switch sz {
 	case 1:
@@ -370,38 +263,53 @@ func sext(v uint32, sz int) uint32 {
 
 // ---- flags ----
 
-func (c *CPU) szp(r uint32, sz int) {
-	r &= mask(sz)
-	c.ZF = r == 0
-	c.SF = r&signBit(sz) != 0
-	c.PF = bits.OnesCount8(uint8(r))%2 == 0
+// The arithmetic is internal/alu's (shared with the real-mode
+// interpreter); status and setStatus move its flags word in and out of
+// this CPU's flag fields.
+
+func (c *CPU) status() uint16 {
+	var f uint16
+	if c.CF {
+		f |= alu.CF
+	}
+	if c.PF {
+		f |= alu.PF
+	}
+	if c.AF {
+		f |= alu.AF
+	}
+	if c.ZF {
+		f |= alu.ZF
+	}
+	if c.SF {
+		f |= alu.SF
+	}
+	if c.OF {
+		f |= alu.OF
+	}
+	return f
+}
+
+func (c *CPU) setStatus(f uint16) {
+	c.CF, c.PF, c.AF = f&alu.CF != 0, f&alu.PF != 0, f&alu.AF != 0
+	c.ZF, c.SF, c.OF = f&alu.ZF != 0, f&alu.SF != 0, f&alu.OF != 0
 }
 
 func (c *CPU) add(a, b, carry uint32, sz int) uint32 {
-	m := mask(sz)
-	r64 := uint64(a&m) + uint64(b&m) + uint64(carry)
-	r := uint32(r64) & m
-	c.CF = r64>>(8*sz) != 0
-	c.OF = (a^r)&(b^r)&signBit(sz) != 0
-	c.AF = (a^b^r)&0x10 != 0
-	c.szp(r, sz)
+	r, f := alu.Add(a, b, carry != 0, sz, 0)
+	c.setStatus(f)
 	return r
 }
 
 func (c *CPU) sub(a, b, borrow uint32, sz int) uint32 {
-	m := mask(sz)
-	r := (a - b - borrow) & m
-	c.CF = uint64(a&m) < uint64(b&m)+uint64(borrow)
-	c.OF = (a^b)&(a^r)&signBit(sz) != 0
-	c.AF = (a^b^r)&0x10 != 0
-	c.szp(r, sz)
+	r, f := alu.Sub(a, b, borrow != 0, sz, 0)
+	c.setStatus(f)
 	return r
 }
 
 func (c *CPU) logic(r uint32, sz int) uint32 {
-	r &= mask(sz)
-	c.CF, c.OF, c.AF = false, false, false
-	c.szp(r, sz)
+	r, f := alu.Logic(r, sz, 0)
+	c.setStatus(f)
 	return r
 }
 

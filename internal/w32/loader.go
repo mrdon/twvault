@@ -22,8 +22,6 @@ type Module struct {
 const (
 	thunkBase = 0xFE000000
 	thunkSize = 0x00100000
-	// HostReturn is a return address that ends a host-initiated guest call.
-	HostReturn = thunkBase
 )
 
 func (m *Machine) LoadPE(path string) (*Module, error) {
