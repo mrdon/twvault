@@ -166,6 +166,8 @@ func typeOf(e Semantic) string {
 		return TypeSector
 	case *Port:
 		return TypePort
+	case *Trade:
+		return TypeTrade
 	case *Msg:
 		return TypeMsg
 	case *Notice:

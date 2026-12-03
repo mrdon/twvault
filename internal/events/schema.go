@@ -35,6 +35,7 @@ const (
 	TypeStatus = "status"
 	TypeSector = "sector"
 	TypePort   = "port"
+	TypeTrade  = "trade"
 	TypeMsg    = "msg"
 	TypeNotice = "notice"
 	TypeError  = "error"
@@ -230,6 +231,33 @@ type Product struct {
 	Percent int    `json:"percent"`
 	OnBoard *int   `json:"on_board,omitempty"`
 }
+
+// Trade is a step of trading one product at a port.
+type Trade struct {
+	L2
+	Step       string `json:"step"`    // quantity, offer, done, failed
+	Product    string `json:"product"` // fuel_ore, organics, equipment
+	Side       string `json:"side"`    // the player's: buy, sell
+	Sector     *int   `json:"sector,omitempty"`
+	Port       string `json:"port,omitempty"`
+	Available  *int   `json:"available,omitempty"` // quantity: the port trades up to
+	OnBoard    *int   `json:"on_board,omitempty"`  // quantity
+	Default    *int   `json:"default,omitempty"`   // quantity: what Enter answers
+	Quantity   *int   `json:"quantity,omitempty"`  // offer, done, failed
+	Price      *int64 `json:"price,omitempty"`     // offer: the port's; done: paid or received
+	Counter    *int64 `json:"counter,omitempty"`   // the player's offer this step answers
+	Final      bool   `json:"final,omitempty"`     // offer: the port's final offer
+	Experience *int   `json:"experience,omitempty"`
+	Text       string `json:"text,omitempty"` // what the port said
+}
+
+// Trade steps.
+const (
+	TradeQuantity = "quantity"
+	TradeOffer    = "offer"
+	TradeDone     = "done"
+	TradeFailed   = "failed"
+)
 
 // Msg is a message from another player or the game.
 type Msg struct {

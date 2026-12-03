@@ -1,0 +1,6 @@
+{"seq": 196, "keys": "m", "text": "M\n<Move>\nWarps to Sector(s) :  174 - 69 - 556 - 143 - 674 - 941\nTo which Sector [580] ? "}
+{"seq": 197, "keys": "174\r", "text": "174\n\nYou have 0 turns left.\n\nSector  : 174 in The Maxentian Empire.\nPorts   : Jimgrim, Class 8\nWarps to Sector(s) :  67 - 397 - 111 - 502 - 387\n\nCommand [TL=01:52:32] (?=Help)? "}
+{"seq": 198, "keys": "m", "text": "M\n<Move>\nYou don't have enough turns left.\n\nCommand [TL=01:52:31] (?=Help)? "}
+{"seq": 199, "keys": "67\r", "text": "67\n<Move>\nYou don't have enough turns left.\n\nCommand [TL=01:52:30] (?=Help)? "}
+{"seq": 200, "keys": "p", "text": "P\n\n<A> Attack this Port\n<T> Trade at this Port\n<Q> Quit, nevermind\n\nEnter your choice [T] ? "}
+{"seq": 201, "keys": "t", "text": "T\n<Port>\n\nDocking...\nYou don't have any turns left.\n\nCommand [TL=01:52:26] (?=Help)? "}

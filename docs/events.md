@@ -33,7 +33,7 @@ Schema version: **1**.
 |-------|--------|---------|
 | L0 raw | `open` `close` `read` `write` `lock` `unlock`; a turn's `keys`/`out` | file events only with `--events-raw` |
 | L1 turns | `turn` | on |
-| L2 semantic | `status` `sector` `port` `msg` `notice` | on |
+| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` | on |
 | session | `start` `exit` | on |
 | input channel | `error` | with `--events-in` |
 
@@ -177,6 +177,43 @@ A port's trade report (docking, or the computer's port report).
 | `class` | int | when known |
 | `products` | list | `{product, status, amount, percent, on_board}`: product `fuel_ore`/`organics`/`equipment`, status `buying`/`selling` |
 
+### trade
+
+A step of trading one product at a port, so a helper can trade and
+haggle without reading the text. Each question the port asks is a
+`port_haggle` prompt and a `trade` event of that turn; one turn can hold
+several steps (the end of one product's trade and the next product's
+quantity question).
+
+| field | type | |
+|-------|------|-|
+| `step` | string | `quantity`, `offer`, `done` or `failed` (below) |
+| `product` | string | `fuel_ore`, `organics`, `equipment` |
+| `side` | string | the player's side: `buy` (the port sells) or `sell` |
+| `sector`, `port` | int, string | where, when known (the port's name) |
+| `available` | int | `quantity`: how many the port will trade ("We are selling up to 1760") |
+| `on_board` | int | `quantity`: holds of the product the player has |
+| `default` | int | `quantity`: the amount the game suggests, what Enter answers: the most the player can trade |
+| `quantity` | int | `offer`, `done`, `failed`: the units agreed |
+| `price` | int | `offer`: the port's price for all the units, what Enter answers. `done`: the credits paid or received. `failed`: the port's last price |
+| `counter` | int | the player's offer this step answers; absent when the player took the port's price |
+| `final` | bool | `offer`: the port called it its final offer |
+| `experience` | int | `done`: experience points the trade earned, when the game said |
+| `text` | string | what the port said beyond the numbers, lines joined with `\n`: a complaint about the amount, the haggling banter ("My patience grows short with you."), the words it accepted or refused with |
+
+Steps:
+
+- `quantity`: the port asks how many to buy or sell. Answer with a
+  number and `\r` (`0\r` skips the product). An amount the port refuses
+  asks again: another `quantity` with the complaint in `text`.
+- `offer`: the port names its `price` for `quantity` units. Answer
+  with `\r` to take it, or with a counter-offer and `\r`. The port may
+  come back with another `offer` (`counter` holds what the player
+  offered).
+- `done`: the trade went through at `price`.
+- `failed`: the port broke off the haggling ("We're not interested.",
+  or a counter-offer it found insulting); nothing was traded.
+
 ### msg
 
 A message: `channel` (`fedcomm`, `subspace`, `hail`, `private`,
@@ -187,18 +224,26 @@ Computer", "The Federation").
 
 ### notice
 
-Something that happened to the player: `kind`, `text` (the line it came
-from) and, when known, `sector`, `who`, `count`. Kinds are open-ended;
-consumers ignore ones they do not know. Defined so far:
+Something that happened to the player: `kind`, `text` (the line or
+lines it came from) and, when known, `sector`, `who`, `count`. Kinds are
+open-ended; consumers ignore ones they do not know. Notices come from
+what the game printed live and from the lines of the player's mail (a
+`msg` event of the same turn), which is how 1.03d reports what happened
+while the player was away. Defined so far:
 
 | kind | |
 |------|-|
 | `busted` | caught stealing at a port |
 | `fighters_destroyed` | `who` destroyed `count` fighters |
 | `probe_destroyed` | your fighters in `sector` destroyed an ether probe |
+| `attacked` | fighters attacked the player's ship in `sector`: `count` of the player's fighters were destroyed; `who` owns the attackers, when shown |
+| `ship_destroyed` | the player's ship or escape pod was destroyed, by `who` when shown |
+| `destroyed_ship` | the player destroyed `who`'s ship |
+| `entered_sector` | `who` entered `sector`, the player's or one the player's fighters guard |
+| `left_sector` | `who` left the player's sector |
+| `no_turns` | the player has no turns left for what they tried (a move, docking) |
 
-Reserved for decoders to come: `attacked`, `entered_sector`,
-`left_sector`, `ship_destroyed`, `photon_hit`, `mine_hit`.
+Reserved for decoders to come: `photon_hit`, `mine_hit`.
 
 ## Input channel
 
@@ -240,8 +285,11 @@ Unknown fields are ignored. Delivery:
   pending since the last turn: never into output still printing, nor into
   a line the player is part way through typing (that line is finished
   first, or cut by the 5 second echo timeout).
-- All of a send's keys go into the game's keyboard queue at once, so
-  `m83\r` answers the move prompt too. Its turn is the next one cut after
+- All of a send's keys go into the game's keyboard queue at once. Games
+  often empty the queue before asking something, so keys meant for the
+  next prompt can be lost: 1.03d drops the `83\r` of `m83\r`, and waits
+  at "To which Sector". Send one prompt's answer at a time, and the next
+  when its prompt comes (`wait_for` helps). Its turn is the next one cut after
   typing; the turn carries `in_reply_to` and holds the send's keys (and
   any keys the player typed in the meantime). The next send waits for
   that turn.
