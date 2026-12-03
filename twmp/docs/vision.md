@@ -138,7 +138,11 @@ as the player, using only what the player has seen.
 Computer rivals with personalities (e.g. "Krell the Raider", "Madame Oro
 the Trader") fill sparse universes. They take their daily turns through
 the same input channel and events as automations, mail taunts, and play
-fair. Lower priority than the core experiences.
+fair. Lower priority than the core experiences. Research behind this
+(what makes AI rivals fun, a between-session game master, 1990s sysop
+add-ons, data file layouts): `docs/rivals-and-fun.md`. Player types,
+core loops, paths to success, the season antagonist and server-enforced
+rules: `docs/player-research.md`.
 
 ## Engine capabilities already in twvault
 
