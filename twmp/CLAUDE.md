@@ -83,7 +83,7 @@ later without a redesign:
 
 ## Web app and accounts (mandatory)
 
-Layout: `internal/config` (env), `internal/db` (pool, embedded goose
+Layout: `internal/config` (env), `internal/sitecfg` (admin settings), `internal/db` (pool, embedded goose
 migrations, `testdb`), `internal/users`, `internal/auth` (sign-in,
 sessions, CSRF, `RequireUser`/`RequireRole`), `internal/admin` (audited
 admin actions), `internal/audit`, `internal/mail`, `internal/web`
@@ -102,6 +102,10 @@ admin actions), `internal/audit`, `internal/mail`, `internal/web`
   includes `{{template "csrf" $}}`.
 * The CSP allows no inline script or style. Templates use classes from
   `static/twmp.css`, never `style=` attributes (a test checks this).
+* Server-wide settings admins can change belong in `internal/sitecfg`
+  (one definition each: label, help, range, default, env var), changed
+  through `internal/admin` and shown on Sysop → Settings. Read them on
+  each use instead of caching them at boot.
 * Dev shortcuts (`TWMP_DEV`) stay behind config's localhost check.
 * Tests use a real Postgres via `internal/db/testdb` (`make -C twmp
   test`). They make their own uniquely named users and don't truncate

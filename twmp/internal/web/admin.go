@@ -26,6 +26,10 @@ func (s *Server) adminRoutes(mux *http.ServeMux) {
 	h("POST /admin/users/{id}/enable", s.adminDisable)
 	h("POST /admin/users/{id}/sessions/revoke", s.adminRevokeSessions)
 	h("GET /admin/audit", s.adminAudit)
+	h("GET /admin/settings", s.adminSettings)
+	h("POST /admin/settings/{key}", s.adminSetSetting)
+	h("GET /admin/games", s.adminGames)
+	h("POST /admin/games/{id}/delete", s.adminDeleteGame)
 }
 
 func (s *Server) adminDashboard(w http.ResponseWriter, r *http.Request) {

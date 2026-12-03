@@ -11,6 +11,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 )
 
 // Config is everything the server needs at boot.
@@ -29,13 +31,9 @@ type Config struct {
 	GitHub     OAuthClient
 	MagicTTL   time.Duration
 	SessionTTL time.Duration
-	// GameRetention: a game nobody has touched for this long is deleted,
-	// files and all. 0 keeps games forever.
-	GameRetention time.Duration
-	// MaxGamesPerUser and MaxGames cap games per owner and on the whole
-	// server; 0 means no limit.
-	MaxGamesPerUser int
-	MaxGames        int
+	// Settings holds the admin-changeable settings (internal/sitecfg)
+	// whose environment variables are set; admins can override them.
+	Settings map[string]int
 }
 
 // SMTP configures outgoing mail. An empty Host means "log instead of
@@ -72,17 +70,11 @@ func Load(lookup func(string) string) (*Config, error) {
 		MagicTTL:    15 * time.Minute,
 		SessionTTL:  30 * 24 * time.Hour,
 	}
-	ret, err := loadRetention(lookup("TWMP_GAME_RETENTION_DAYS"))
+	st, err := sitecfg.FromEnv(lookup)
 	if err != nil {
 		errs = append(errs, err)
 	}
-	c.GameRetention = ret
-	if c.MaxGamesPerUser, err = loadCount(lookup, "TWMP_MAX_GAMES_PER_USER", DefaultMaxGamesPerUser); err != nil {
-		errs = append(errs, err)
-	}
-	if c.MaxGames, err = loadCount(lookup, "TWMP_MAX_GAMES", DefaultMaxGames); err != nil {
-		errs = append(errs, err)
-	}
+	c.Settings = st
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is not set (on Dokku: dokku postgres:link twmp-db twmp)"))
 	}
@@ -113,40 +105,6 @@ func Load(lookup func(string) string) (*Config, error) {
 		return nil, err
 	}
 	return c, nil
-}
-
-// DefaultRetentionDays is how long an untouched game is kept when
-// TWMP_GAME_RETENTION_DAYS is not set.
-const DefaultRetentionDays = 14
-
-func loadRetention(v string) (time.Duration, error) {
-	days := DefaultRetentionDays
-	if v != "" {
-		n, err := strconv.Atoi(v)
-		if err != nil || n < 0 {
-			return 0, fmt.Errorf("TWMP_GAME_RETENTION_DAYS %q must be a whole number of days (0 keeps games forever)", v)
-		}
-		days = n
-	}
-	return time.Duration(days) * 24 * time.Hour, nil
-}
-
-// Defaults for the game caps.
-const (
-	DefaultMaxGamesPerUser = 3
-	DefaultMaxGames        = 1000
-)
-
-func loadCount(lookup func(string) string, name string, def int) (int, error) {
-	v := lookup(name)
-	if v == "" {
-		return def, nil
-	}
-	n, err := strconv.Atoi(v)
-	if err != nil || n < 0 {
-		return 0, fmt.Errorf("%s %q must be a whole number (0 means no limit)", name, v)
-	}
-	return n, nil
 }
 
 func parseBase(base string) (*url.URL, error) {

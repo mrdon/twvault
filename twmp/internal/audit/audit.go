@@ -20,6 +20,8 @@ const (
 	UserDisable    = "user.disable"
 	UserEnable     = "user.enable"
 	SessionsRevoke = "sessions.revoke"
+	SettingSet     = "setting.set"
+	GameDelete     = "game.delete"
 )
 
 // Entry is one audit row, with handles resolved for display.

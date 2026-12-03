@@ -37,9 +37,7 @@ Everything is an environment variable. On Dokku, set them with
 | `TWMP_ADMIN_EMAILS` | no | Comma-separated addresses made admin when they sign in |
 | `TWMP_GOOGLE_CLIENT_ID`, `TWMP_GOOGLE_CLIENT_SECRET` | no | Shows "Continue with Google" |
 | `TWMP_GITHUB_CLIENT_ID`, `TWMP_GITHUB_CLIENT_SECRET` | no | Shows "Continue with GitHub" |
-| `TWMP_GAME_RETENTION_DAYS` | no | Delete games nobody has touched (created, banged, joined) for this many days; default 14, `0` keeps them forever. Checked hourly |
-| `TWMP_MAX_GAMES_PER_USER` | no | Games one user can own at once; default 3, `0` for no limit |
-| `TWMP_MAX_GAMES` | no | Games on the whole server; default 1000, `0` for no limit |
+| `TWMP_GAME_RETENTION_DAYS`, `TWMP_MAX_GAMES_PER_USER`, `TWMP_MAX_GAMES` | no | Starting values for the game limits (defaults 14 days, 3, 1000; `0` means none). Admins change them live under Sysop → Settings, which overrides these |
 | `TWMP_DEV` | never in prod | Dev shortcuts; refused unless the base URL is localhost |
 | `TWMP_DATA`, `PORT`, `TW_LOG` | set by the Dockerfile | Data directory, listen port, log destination |
 

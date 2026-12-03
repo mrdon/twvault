@@ -61,6 +61,7 @@ type Universe struct {
 	InitialBlob  string
 	CreatedAt    time.Time
 	BangedAt     *time.Time
+	LastActiveAt time.Time
 	Members      int
 	// Role is the asking user's role ("owner", "player"), "" if not a member.
 	Role string
@@ -132,7 +133,7 @@ func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, e
 
 const selectUniverse = `SELECT u.id, u.name, u.version, u.owner_kind, u.owner_id,
 		coalesce(o.handle, ''), u.visibility, u.settings, u.mods, u.status, u.status_detail,
-		coalesce(u.initial_blob, ''), u.created_at, u.banged_at,
+		coalesce(u.initial_blob, ''), u.created_at, u.banged_at, u.last_active_at,
 		(SELECT count(*) FROM universe_members m WHERE m.universe_id = u.id),
 		coalesce((SELECT role FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), '')
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id `
@@ -141,7 +142,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	u := &Universe{}
 	err := r.Scan(&u.ID, &u.Name, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
-		&u.Members, &u.Role)
+		&u.LastActiveAt, &u.Members, &u.Role)
 	return u, err
 }
 
@@ -174,6 +175,18 @@ func PublicList(ctx context.Context, db users.DB, viewerID string, limit int) ([
 	rows, err := db.Query(ctx, selectUniverse+`
 		WHERE u.visibility = 'public' AND u.status = 'ready'
 		ORDER BY u.created_at DESC LIMIT $2`, viewerID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, scan)
+}
+
+// Search lists every universe for the sysop console, most recently
+// active first, filtered by game name or owner handle.
+func Search(ctx context.Context, db users.DB, q string, limit, offset int) ([]*Universe, error) {
+	rows, err := db.Query(ctx, selectUniverse+`
+		WHERE $2 = '' OR u.name ILIKE '%' || $2 || '%' OR o.handle ILIKE '%' || $2 || '%'
+		ORDER BY u.last_active_at DESC LIMIT $3 OFFSET $4`, "", strings.TrimSpace(q), limit, offset)
 	if err != nil {
 		return nil, err
 	}

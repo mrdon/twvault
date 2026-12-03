@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"io"
 	"net/http"
 	"net/http/cookiejar"
@@ -19,6 +20,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/users"
 )
@@ -51,15 +53,24 @@ type site struct {
 
 func newSite(t *testing.T, providers ...*auth.Provider) *site {
 	t.Helper()
-	pool := testdb.Open(t)
+	return newSiteOn(t, testdb.Open(t), false, providers...)
+}
+
+// newSiteOn runs the site on pool. limits applies the admin settings'
+// game caps, which count every game, so only use it with testdb.Fresh.
+func newSiteOn(t *testing.T, pool *pgxpool.Pool, limits bool, providers ...*auth.Provider) *site {
+	t.Helper()
 	st := &site{svc: auth.New(pool), mail: &mailbox{}}
 	st.svc.LimitPerIP = 1 << 20 // every test request comes from 127.0.0.1
 	st.Server = httptest.NewUnstartedServer(nil)
 	base, _ := url.Parse("http://" + st.Listener.Addr().String())
-	cfg := &config.Config{BaseURL: base}
+	cfg := &config.Config{BaseURL: base, Settings: map[string]int{}}
 	data := t.TempDir()
 	st.games = &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(data, "blobs")},
 		WorkDir: filepath.Join(data, "work"), Bang: fakeBang, Mods: mods.Stub}
+	if limits {
+		st.games.Limits = universes.LimitsFrom(&sitecfg.Store{DB: pool, Env: cfg.Settings})
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	if err := st.games.Start(ctx); err != nil {
 		t.Fatal(err)

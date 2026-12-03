@@ -1,0 +1,40 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Games</h1></div></div>
+{{template "adminnav" .}}
+<form class="searchrow" method="get" action="/admin/games">
+	<input type="search" name="q" value="{{.Data.Q}}" placeholder="Game name or owner handle" aria-label="Search games">
+	<button class="btn" type="submit">Search</button>
+</form>
+<section class="panel">
+	<span class="ptitle">Universes</span>
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Game</th><th>Owner</th><th>Players</th><th>Who can find it</th><th>Status</th><th>Created</th><th>Last active</th><th></th></tr></thead>
+		<tbody>
+		{{range .Data.Games}}
+		<tr>
+			<td><b>{{.Name}}</b><br><span class="dim mono">{{.ID}}</span></td>
+			<td>{{if eq .OwnerKind "user"}}<a href="/admin/users/{{.OwnerID}}">{{or .OwnerName "(no handle)"}}</a>{{else}}{{.OwnerKind}}{{end}}</td>
+			<td>{{.Members}}</td>
+			<td>{{.Visibility}}</td>
+			<td>{{template "gamestatus" .}}</td>
+			<td>{{when .CreatedAt}}</td>
+			<td>{{when .LastActiveAt}}</td>
+			<td class="r">
+				<form class="inline" method="post" action="/admin/games/{{.ID}}/delete" data-confirm="Delete {{.Name}} and all its files? This can't be undone.">
+					{{template "csrf" $}}<button class="btn sm danger" type="submit">Delete</button>
+				</form>
+			</td>
+		</tr>
+		{{else}}
+		<tr><td colspan="8" class="dim">No games match.</td></tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+	<div class="pager">
+		<span>{{if gt .Data.Prev 0}}<a href="/admin/games?q={{.Data.Q}}&amp;page={{.Data.Prev}}">&#9668; More recent</a>{{end}}</span>
+		<span>{{if .Data.More}}<a href="/admin/games?q={{.Data.Q}}&amp;page={{.Data.Next}}">Older &#9658;</a>{{end}}</span>
+	</div>
+</section>
+{{end}}

@@ -14,6 +14,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/config"
 	"github.com/mrdon/twvault/twmp/internal/mail"
+	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -26,6 +27,7 @@ type Server struct {
 	providers []*auth.Provider
 	tmpl      map[string]*template.Template
 	games     *universes.Service
+	site      *sitecfg.Store
 }
 
 // New builds the site. Providers are the configured social logins (an
@@ -36,7 +38,8 @@ func New(cfg *config.Config, a *auth.Service, m mail.Sender, providers []*auth.P
 		return nil, err
 	}
 	return &Server{cfg: cfg, auth: a, admin: &admin.Admin{Pool: a.Pool}, mail: m,
-		providers: providers, tmpl: t, games: games}, nil
+		providers: providers, tmpl: t, games: games,
+		site: &sitecfg.Store{DB: a.Pool, Env: cfg.Settings}}, nil
 }
 
 // Providers builds the social logins configured in cfg.

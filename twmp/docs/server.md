@@ -49,14 +49,18 @@ so the result is deterministic.
 
 ## Retention
 
-`TWMP_GAME_RETENTION_DAYS` (default 14, `0` keeps games forever).
+Idle games are deleted after the retention period (default 14 days, `0`
+keeps games forever).
 Activity is creating, Big Bang, joining, and (once it exists) playing.
 An hourly sweep deletes idle games, their blobs and scratch directories,
 and orphaned blobs a failed delete left behind. Games waiting for or
 running their Big Bang are never deleted.
 
-Caps: `TWMP_MAX_GAMES_PER_USER` (default 3) and `TWMP_MAX_GAMES` (default
-1000; `0` means no limit for either). With retention they bound disk use
+Caps: games per user (default 3) and games on the server (default 1000;
+`0` means no limit for either). Retention and both caps are admin
+settings (Sysop → Settings, `internal/sitecfg`), read on each use so a
+change applies at once; their environment variables only set the
+starting values. With retention they bound disk use
 and Big Bang CPU: a full server frees up as idle games expire.
 
 ## Other costs

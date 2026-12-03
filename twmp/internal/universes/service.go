@@ -8,6 +8,7 @@ import (
 	"os"
 	"path/filepath"
 	"sync"
+	"time"
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -15,6 +16,7 @@ import (
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 )
 
 // Service creates universes and runs their Big Bangs one at a time in
@@ -28,15 +30,48 @@ type Service struct {
 	WorkDir string
 	Bang    BangFunc
 	Mods    mods.Catalog
-	// MaxPerUser caps the games one user owns and MaxTotal the games on
-	// the server; 0 means no limit. Idle games expire, so these bound
-	// disk use and Big Bang CPU without a cleanup job of their own.
-	MaxPerUser int
-	MaxTotal   int
+	// Limits returns the current caps and retention. It is called on
+	// each use, so an admin's change applies at once. nil means none.
+	Limits func(context.Context) (Limits, error)
 
 	queue chan string
 	once  sync.Once
 	wg    sync.WaitGroup
+}
+
+// Limits bound how many games exist and how long idle ones are kept, so
+// thousands of abandoned games can't pile up. 0 means no limit.
+type Limits struct {
+	MaxPerUser int
+	MaxTotal   int
+	Retention  time.Duration
+}
+
+// LimitsFrom reads the limits from the admin-changeable site settings.
+func LimitsFrom(st *sitecfg.Store) func(context.Context) (Limits, error) {
+	return func(ctx context.Context) (Limits, error) {
+		var l Limits
+		var days int
+		var err error
+		if l.MaxPerUser, err = st.Int(ctx, sitecfg.MaxGamesPerUser); err != nil {
+			return l, err
+		}
+		if l.MaxTotal, err = st.Int(ctx, sitecfg.MaxGames); err != nil {
+			return l, err
+		}
+		if days, err = st.Int(ctx, sitecfg.GameRetentionDays); err != nil {
+			return l, err
+		}
+		l.Retention = time.Duration(days) * 24 * time.Hour
+		return l, nil
+	}
+}
+
+func (s *Service) limits(ctx context.Context) (Limits, error) {
+	if s.Limits == nil {
+		return Limits{}, nil
+	}
+	return s.Limits(ctx)
 }
 
 // InitialKey is the blob key of a universe's initial files.
@@ -62,7 +97,11 @@ func (s *Service) Create(ctx context.Context, ownerID string, spec Spec) (string
 	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('twmp:universes:create'))`); err != nil {
 		return "", err
 	}
-	if err := checkLimits(ctx, tx, ownerID, s.MaxPerUser, s.MaxTotal); err != nil {
+	lim, err := s.limits(ctx)
+	if err != nil {
+		return "", err
+	}
+	if err := checkLimits(ctx, tx, ownerID, lim.MaxPerUser, lim.MaxTotal); err != nil {
 		return "", err
 	}
 	id, err := insert(ctx, tx, ownerID, spec)

@@ -2,6 +2,8 @@
 <nav class="adminnav" aria-label="Sysop">
 	<a href="/admin"{{if eq .Nav "admin"}} aria-current="page"{{end}}>Dashboard</a>
 	<a href="/admin/users"{{if eq .Nav "users"}} aria-current="page"{{end}}>Users</a>
+	<a href="/admin/games"{{if eq .Nav "agames"}} aria-current="page"{{end}}>Games</a>
+	<a href="/admin/settings"{{if eq .Nav "settings"}} aria-current="page"{{end}}>Settings</a>
 	<a href="/admin/audit"{{if eq .Nav "audit"}} aria-current="page"{{end}}>Audit log</a>
 </nav>
 {{end}}

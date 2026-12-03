@@ -92,7 +92,9 @@ func TestGameLimits(t *testing.T) {
 	ctx := context.Background()
 	// Fresh: the server-wide cap counts every game in the database.
 	s := startService(t, testdb.Fresh(t), fakeBang)
-	s.MaxPerUser, s.MaxTotal = 2, 3
+	s.Limits = func(context.Context) (universes.Limits, error) {
+		return universes.Limits{MaxPerUser: 2, MaxTotal: 3}, nil
+	}
 	a, b := newUser(t, s), newUser(t, s)
 	spec := universes.Spec{Name: "Capped", Visibility: universes.Invite}
 	for i := 0; i < 2; i++ {

@@ -103,6 +103,9 @@ var notices = map[string]string{
 	"signout":    "Sessions revoked.",
 	"visibility": "Saved. Your game is now listed as you chose.",
 	"joined":     "You're in. Your trader name comes when you first play.",
+	"setting":    "Setting saved. It applies now.",
+	"reset":      "Setting reset.",
+	"gamegone":   "Game deleted.",
 }
 
 // errorPage shows a friendly problem page.

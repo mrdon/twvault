@@ -33,6 +33,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/db"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/web"
 )
@@ -93,14 +94,15 @@ func serve(args []string) error {
 	// Universe files: write-once blobs, plus scratch game directories
 	// for Big Bangs in progress (a cache; safe to delete when stopped).
 	games := &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(*data, "blobs")},
-		WorkDir: filepath.Join(*data, "work"), Bang: universes.Bang, Mods: mods.Stub,
-		MaxPerUser: cfg.MaxGamesPerUser, MaxTotal: cfg.MaxGames}
+		WorkDir: filepath.Join(*data, "work"), Bang: universes.Bang, Mods: mods.Stub}
+	settings := &sitecfg.Store{DB: pool, Env: cfg.Settings}
+	games.Limits = universes.LimitsFrom(settings)
 	if err := games.Start(ctx); err != nil {
 		return err
 	}
-	// Untouched games are deleted after TWMP_GAME_RETENTION_DAYS, so
-	// thousands of abandoned games don't pile up on disk.
-	games.StartExpiry(ctx, cfg.GameRetention, time.Hour)
+	// Untouched games are deleted after the retention period (an admin
+	// setting), so thousands of abandoned games don't pile up on disk.
+	games.StartExpiry(ctx, time.Hour)
 	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games)
 	if err != nil {
 		return err

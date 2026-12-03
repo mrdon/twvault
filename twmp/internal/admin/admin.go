@@ -1,4 +1,5 @@
-// Package admin holds the account actions only admins may take. Each one
+// Package admin holds the actions only admins may take: on accounts,
+// server settings and games. Each one
 // writes its change and its audit_log row in the same transaction, so
 // the log can't miss an action or record one that didn't happen.
 // Callers must have checked the actor's role (RequireRole("admin") on the
@@ -14,11 +15,15 @@ import (
 
 	"github.com/mrdon/twvault/twmp/internal/audit"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/users"
 )
 
 // ErrLastAdmin stops the site being left with nobody who can run it.
 var ErrLastAdmin = errors.New("that is the last admin; grant admin to someone else first")
+
+// ErrNoGame means the game to delete is already gone.
+var ErrNoGame = errors.New("no such game")
 
 // Admin performs audited account changes.
 type Admin struct {
@@ -142,4 +147,36 @@ func (a *Admin) Stats(ctx context.Context) (Counts, error) {
 		(SELECT count(*) FROM sessions WHERE created_at > now() - interval '1 day')`).
 		Scan(&c.Users, &c.Active7d, &c.Disabled, &c.Admins, &c.LiveSessions, &c.Logins24h)
 	return c, err
+}
+
+// SetSetting changes a server-wide setting, or resets it to its
+// environment value or default when v is nil.
+func (a *Admin) SetSetting(ctx context.Context, actor *string, key string, v *int) error {
+	return pgx.BeginFunc(ctx, a.Pool, func(tx pgx.Tx) error {
+		if err := sitecfg.Set(ctx, tx, key, v, actor); err != nil {
+			return err
+		}
+		detail := map[string]any{"setting": key, "value": "default"}
+		if v != nil {
+			detail["value"] = *v
+		}
+		return audit.Record(ctx, tx, actor, audit.SettingSet, nil, detail)
+	})
+}
+
+// DeleteUniverse deletes a game and its members. The caller removes its
+// files afterwards (universes.Service.RemoveFiles); the expiry sweep
+// catches any it misses.
+func (a *Admin) DeleteUniverse(ctx context.Context, actor *string, id string) error {
+	return pgx.BeginFunc(ctx, a.Pool, func(tx pgx.Tx) error {
+		var name string
+		err := tx.QueryRow(ctx, `DELETE FROM universes WHERE id = $1 RETURNING name`, id).Scan(&name)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrNoGame
+		}
+		if err != nil {
+			return err
+		}
+		return audit.Record(ctx, tx, actor, audit.GameDelete, nil, map[string]any{"game": name, "id": id})
+	})
 }

@@ -86,23 +86,16 @@ func (s *Service) removeOrphans(ctx context.Context) error {
 func universePrefix(id string) string { return "universes/" + id + "/" }
 
 // StartExpiry deletes idle universes now and then every interval until
-// ctx ends. maxIdle 0 turns it off.
-func (s *Service) StartExpiry(ctx context.Context, maxIdle, every time.Duration) {
-	if maxIdle <= 0 {
-		log.Info("twmp: idle universes are kept forever")
-		return
-	}
+// ctx ends, reading the retention period from Limits each time (0 keeps
+// games forever).
+func (s *Service) StartExpiry(ctx context.Context, every time.Duration) {
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
 		t := time.NewTicker(every)
 		defer t.Stop()
 		for {
-			if n, err := s.Expire(ctx, maxIdle); err != nil && ctx.Err() == nil {
-				log.Error("twmp: expire universes", "err", err)
-			} else if n > 0 {
-				log.Info("twmp: expired universes", "count", n)
-			}
+			s.expireOnce(ctx)
 			select {
 			case <-ctx.Done():
 				return
@@ -111,3 +104,27 @@ func (s *Service) StartExpiry(ctx context.Context, maxIdle, every time.Duration)
 		}
 	}()
 }
+
+func (s *Service) expireOnce(ctx context.Context) {
+	lim, err := s.limits(ctx)
+	if err != nil {
+		if ctx.Err() == nil {
+			log.Error("twmp: read retention", "err", err)
+		}
+		return
+	}
+	if lim.Retention <= 0 {
+		return
+	}
+	n, err := s.Expire(ctx, lim.Retention)
+	if err != nil && ctx.Err() == nil {
+		log.Error("twmp: expire universes", "err", err)
+	} else if n > 0 {
+		log.Info("twmp: expired universes", "count", n)
+	}
+}
+
+// RemoveFiles deletes a deleted universe's blobs and scratch directory
+// (admin.DeleteUniverse removes the row). Anything it misses is picked up
+// by the next expiry sweep as an orphan.
+func (s *Service) RemoveFiles(ctx context.Context, id string) { s.removeFiles(ctx, id) }
