@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"math/bits"
 
+	"github.com/mrdon/twvault/internal/x87"
 	"golang.org/x/arch/x86/x86asm"
 )
 
@@ -28,8 +29,7 @@ type CPU struct {
 	CF, PF, AF, ZF, SF, OF, DF bool
 	IDF                        bool // EFLAGS.ID: toggleable, so CPUID is available
 	FSBase                     uint32
-	FPUCW                      uint16 // x87 control word
-	FPU                        *fpu
+	FPU                        *x87.FPU // created on first use
 
 	*mem // shared by all threads of a process
 	// Yield, if set, is called every YieldEvery instructions (thread switch).
