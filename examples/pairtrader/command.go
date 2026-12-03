@@ -23,11 +23,21 @@ func (b *Bot) haggle() error {
 	switch t.Step {
 	case events.TradeQuantity:
 		if t.Product == b.Pair.Product && t.Side == side {
-			b.say("\r", events.PromptPortHaggle) // the most the game allows
+			b.say(b.quantity(t), events.PromptPortHaggle)
 		} else {
 			b.say("0\r", events.PromptPortHaggle)
 		}
 	case events.TradeOffer:
+		if t.Side == "buy" && t.Quantity != nil && *t.Quantity > 0 {
+			b.unit = float64(*t.Price) / float64(*t.Quantity)
+		}
+		// The game's suggested amount can cost more than the player
+		// has; the port then asks again and again. Offer what there is
+		// until it breaks off, and buy fewer next time (quantity).
+		if c := b.status.Credits; t.Side == "buy" && c != nil && *t.Price > *c {
+			b.say(fmt.Sprint(*c, "\r"), events.PromptPortHaggle)
+			break
+		}
 		// Haggle once, a few percent the player's way, then take what
 		// the port comes back with.
 		if t.Counter != nil {
@@ -45,6 +55,21 @@ func (b *Bot) haggle() error {
 		return fmt.Errorf("a port_haggle prompt after a %s trade step", t.Step)
 	}
 	return nil
+}
+
+// quantity answers how many to trade: the most the game allows (Enter),
+// unless buying that many at the last price seen would cost more than
+// the player has.
+func (b *Bot) quantity(t *events.Trade) string {
+	c := b.status.Credits
+	if t.Side != "buy" || b.unit <= 0 || c == nil || t.Default == nil {
+		return "\r"
+	}
+	n := int(float64(*c) * 0.9 / b.unit) // room for the price to move
+	if n >= *t.Default {
+		return "\r"
+	}
+	return fmt.Sprint(max(n, 0), "\r")
 }
 
 // command decides what to do at the command prompt.

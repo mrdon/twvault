@@ -478,7 +478,10 @@ on a new universe and checks it bought, sold and came back to buy
 again at a profit. Two things it relies on: it answers a turn at its
 `turn_end`, once the turn's L2 events are all in, and it sends one
 prompt's answer at a time, each with `wait_for` the prompt kind it
-expects.
+expects. One trap it handles: the amount the game suggests can cost
+more than the player has, and 1.03d then repeats its offer ("You only
+have 300 credits!") for as long as the price is taken; the bot offers
+what it has until the port breaks off, and buys fewer next time.
 
 What else events cover for a bot, in 1.03d: buying holds, fighters and
 shields at Sol and equipment at the StarDock (`buy`), scanning

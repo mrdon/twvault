@@ -1,7 +1,11 @@
 package pairtrader
 
 import (
+	"encoding/json"
+	"fmt"
 	"io"
+	"strings"
+	"sync"
 	"testing"
 	"time"
 
@@ -33,7 +37,8 @@ func TestPairTrade103d(t *testing.T) {
 	// --events would, and its commands go in as --events-in lines.
 	pr, pw := io.Pipe()
 	s.Out, s.In = io.Discard, dos.NewInput()
-	s.Events = events.New(pw, events.Options{})
+	tail := &tailWriter{}
+	s.Events = events.New(io.MultiWriter(pw, tail), events.Options{})
 	bot := &Bot{Ship: "Hauler", Rounds: 2, Logf: t.Logf}
 	botDone := make(chan error, 1)
 	go func() {
@@ -48,10 +53,10 @@ func TestPairTrade103d(t *testing.T) {
 	select {
 	case err := <-botDone:
 		if err != nil {
-			t.Fatalf("bot: %v", err)
+			t.Fatalf("bot: %v; the stream ended:\n%s", err, tail)
 		}
 	case <-time.After(10 * time.Minute): // CI runs every package at once
-		t.Fatal("the bot took too long")
+		t.Fatalf("the bot took too long; the stream ended:\n%s", tail)
 	}
 	if err := <-gameDone; err != nil {
 		t.Fatalf("game: %v", err)
@@ -84,4 +89,38 @@ func TestPairTrade103d(t *testing.T) {
 	if earned <= spent {
 		t.Errorf("the trading lost money")
 	}
+}
+
+// tailWriter keeps the last lines of the stream, turns cut to their
+// keys, prompt and the end of their text, to show where a bot stopped.
+type tailWriter struct {
+	mu    sync.Mutex
+	lines []string
+}
+
+func (w *tailWriter) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	for _, l := range strings.Split(strings.TrimSpace(string(p)), "\n") {
+		var tr events.Turn
+		if json.Unmarshal([]byte(l), &tr) == nil && tr.Type == events.TypeTurn {
+			text := tr.Text
+			if len(text) > 300 {
+				text = text[len(text)-300:]
+			}
+			l = fmt.Sprintf("turn %d keys=%q in_reply_to=%q prompt=%s %q\n%s", tr.Seq, tr.Keys,
+				tr.InReplyTo, tr.Prompt.Kind, tr.Prompt.Line, text)
+		}
+		w.lines = append(w.lines, l)
+	}
+	if len(w.lines) > 40 {
+		w.lines = w.lines[len(w.lines)-40:]
+	}
+	return len(p), nil
+}
+
+func (w *tailWriter) String() string {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return strings.Join(w.lines, "\n")
 }

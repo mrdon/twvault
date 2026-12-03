@@ -15,15 +15,9 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"time"
 
 	"github.com/mrdon/twvault/internal/events"
 )
-
-// quiet is how long the stream stays still after a turn before the bot
-// answers it: the turn's L2 events follow its line, and nothing marks
-// the last of them.
-const quiet = 300 * time.Millisecond
 
 // Bot plays one session.
 type Bot struct {
@@ -49,6 +43,7 @@ type Bot struct {
 	moving int             // the sector a move was asked for, at its number prompt
 	docked bool            // a dock is under way; its trades are in progress
 	tries  int             // docks in a row at target without a trade
+	unit   float64         // the last price per unit the port selling Pair.Product asked
 	quit   bool
 }
 
@@ -68,32 +63,19 @@ func (b *Bot) Run(r io.Reader, send func(line []byte)) error {
 		}
 		close(lines)
 	}()
-	fresh := false // a turn not yet answered
-	for {
-		var timer <-chan time.Time
-		if fresh && b.reply == "" {
-			timer = time.After(quiet)
-		}
-		select {
-		case l, ok := <-lines:
-			if !ok {
-				return errors.New("the event stream ended before the game exited")
-			}
-			done, err := b.event(l, &fresh)
-			if done || err != nil {
-				return err
-			}
-		case <-timer:
-			fresh = false
-			if err := b.act(); err != nil {
-				return err
-			}
+	for l := range lines {
+		done, err := b.event(l)
+		if done || err != nil {
+			return err
 		}
 	}
+	return errors.New("the event stream ended before the game exited")
 }
 
 // event takes one line of the stream. It reports whether the game exited.
-func (b *Bot) event(line []byte, fresh *bool) (bool, error) {
+// A turn is answered at its turn_end, once all its events are in, unless
+// the bot is still waiting for the reply to what it sent.
+func (b *Bot) event(line []byte) (bool, error) {
 	var h struct {
 		Type      string `json:"type"`
 		ID        string `json:"id"`
@@ -113,7 +95,11 @@ func (b *Bot) event(line []byte, fresh *bool) (bool, error) {
 		if h.InReplyTo != "" && h.InReplyTo == b.reply {
 			b.reply = ""
 		}
-		b.prompt, b.trade, b.notices, *fresh = h.Prompt.Kind, nil, nil, true
+		b.prompt, b.trade, b.notices = h.Prompt.Kind, nil, nil
+	case events.TypeTurnEnd:
+		if b.reply == "" {
+			return false, b.act()
+		}
 	case events.TypeStatus:
 		var s events.Status
 		json.Unmarshal(line, &s)
