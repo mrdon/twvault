@@ -39,13 +39,13 @@ every night.
 
 Decided (December 2026): always catch up faithfully, however long the
 gap. If the host set "delete idle traders after 7 days" and nobody
-played for 30, the universe comes back wiped: that's the configured
+played for 10, the universe comes back wiped: that's the configured
 behaviour, as on a real BBS. Retention bounds the gap, since a game
 untouched longer than `TWMP_GAME_RETENTION_DAYS` is deleted.
 
 To measure: one EXTERN plus mods per day, so up to 14 days by default
-should take well under a minute. Bots must catch up in a fixed order so the result is
-deterministic.
+should take well under a minute. Bots must catch up in a fixed order
+so the result is deterministic.
 
 ## Retention
 
