@@ -335,6 +335,36 @@ A command was rejected, or never typed.
 Commands that are accepted get no event of their own: the reply is the
 turn. Commands after `exit` are ignored.
 
+### Playing from events alone
+
+`examples/pairtrader` is a bot that plays 1.03d from this stream and
+`send` alone, never reading `text`: the `status`, `sector`, `trade` and
+`notice` events, and each turn's `prompt.kind`. It explores until it
+knows two adjacent ports where one sells what the other buys, then
+trades between them. Its test (`go test ./examples/pairtrader`) runs it
+on a new universe and checks it bought, sold and came back to buy
+again at a profit. Two things it relies on: it answers a turn only once
+the stream has been quiet for a moment (a turn's L2 events follow its
+line, with nothing marking the last), and it sends one prompt's answer
+at a time, each with `wait_for` the prompt kind it expects.
+
+### Planned: named commands
+
+Not implemented; a design for a later version. A `do` command would
+name an action instead of its keys, and a version-specific layer (next
+to the decoders) would type it one prompt at a time and answer with a
+`done` event carrying the command's `id` and `ok` (or `error`):
+
+```json
+{"type":"do","id":"m1","action":"move","sector":83}
+{"type":"do","id":"t1","action":"trade","buy":{"organics":"max"},"sell":"all","haggle":"auto"}
+```
+
+`move` would answer warnings about avoided sectors and report
+`no_turns` or a non-adjacent sector as an error; `trade` would dock,
+answer each `trade` step, and report what was traded. Until then a
+helper does the same with `send`, as the example bot does.
+
 ## Versions
 
 | version | decoder | L2 sources |
