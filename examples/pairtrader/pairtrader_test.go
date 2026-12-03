@@ -4,6 +4,8 @@ import (
 	"encoding/json"
 	"fmt"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"sync"
 	"testing"
@@ -29,6 +31,16 @@ func TestPairTrade103d(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &game.Session{Version: v, GameDir: dirs.GameDir(v), Caller: game.Caller{Name: "Bot", Node: 1}}
+	// The browser's pre-made universe, so every run explores the same
+	// map: in some random ones no two adjacent ports are within the
+	// day's turns, and the test would fail on the map, not the events.
+	seed, err := os.ReadFile(filepath.Join("..", "..", "web", "static", "seeds", v.SeedID()+".zip"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := s.ApplySeed(seed); err != nil {
+		t.Fatal(err)
+	}
 	if err := s.Prepare(func(string) {}); err != nil {
 		t.Fatal(err)
 	}
