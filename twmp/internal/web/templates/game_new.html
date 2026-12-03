@@ -35,6 +35,13 @@
 		</section>
 	</details>
 
+	<details class="advanced mt"{{if .Data.AllowHelpers}} open{{end}}>
+		<summary>Helpers</summary>
+		<section class="panel">
+		{{template "allowhelpers" .Data.HelperSwitch}}
+		</section>
+	</details>
+
 	<details class="advanced mt"{{if .Data.Advanced}} open{{end}}>
 		<summary>Advanced: game settings (TEDIT) and ships</summary>
 		<section class="panel">

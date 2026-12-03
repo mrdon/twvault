@@ -120,8 +120,19 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 		conn.Close(websocket.StatusInternalError, msgBroken)
 		return
 	}
+	if ls, ok := sess.(play.LocalScreener); ok && ls.LocalScreen() {
+		// Before any screen bytes, so the page decodes them all right.
+		if err := conn.Write(ctx, websocket.MessageText, []byte(msgPCScreen)); err != nil {
+			sess.Hangup()
+			return
+		}
+	}
 	call(ctx, conn, sess, u.ID)
 }
+
+// msgPCScreen tells the page the screen is a helper PC's, rendered as
+// UTF-8, not the door's CP437.
+const msgPCScreen = "screen:pc"
 
 // call pumps bytes between the browser and the game until the game ends.
 // If the browser goes first, it hangs up for them and waits for the game

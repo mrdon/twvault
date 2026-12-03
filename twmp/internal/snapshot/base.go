@@ -52,30 +52,54 @@ const (
 // Ensure returns the base for version, installing it (and storing its
 // blob) the first time.
 func (b *Bases) Ensure(ctx context.Context, version string) (Base, error) {
-	ptr := filepath.Join(b.Dir, version+".base")
+	return b.ensure(ctx, version, func(dirs game.Dirs) (string, error) {
+		v, err := game.Lookup(version)
+		if err != nil {
+			return "", err
+		}
+		return dirs.GameDir(v), dirs.Install(v, func(string) {})
+	})
+}
+
+// HelperBase names a helper's base, apart from game versions.
+func HelperBase(helperID string) string { return "helper-" + helperID }
+
+// EnsureHelper returns the base for twvault's helper helperID: its
+// files as installed and set up, which a player's helper files are
+// snapshots of. The first time, it runs the helper's setup.
+func (b *Bases) EnsureHelper(ctx context.Context, helperID string) (Base, error) {
+	return b.ensure(ctx, HelperBase(helperID), func(dirs game.Dirs) (string, error) {
+		h, err := game.LookupHelper(helperID)
+		if err != nil {
+			return "", err
+		}
+		return dirs.HelperDir(h), dirs.InstallHelper(h, func(string) {}, nil)
+	})
+}
+
+// ensure returns the base named name, installing it into a scratch data
+// directory with install the first time.
+func (b *Bases) ensure(ctx context.Context, name string, install func(game.Dirs) (string, error)) (Base, error) {
+	ptr := filepath.Join(b.Dir, name+".base")
 	if d, err := os.ReadFile(ptr); err == nil {
 		digest := strings.TrimSpace(string(d))
 		if dirExists(b.dir(digest)) {
-			return Base{Version: version, Digest: digest, Dir: b.dir(digest)}, nil
+			return Base{Version: name, Digest: digest, Dir: b.dir(digest)}, nil
 		}
-	}
-	v, err := game.Lookup(version)
-	if err != nil {
-		return Base{}, err
 	}
 	tmp, err := b.tempDir()
 	if err != nil {
 		return Base{}, err
 	}
 	defer os.RemoveAll(tmp)
-	dirs := game.Dirs{Data: tmp}
-	if err := dirs.Install(v, func(string) {}); err != nil {
+	dir, err := install(game.Dirs{Data: tmp})
+	if err != nil {
 		return Base{}, err
 	}
-	if err := os.WriteFile(filepath.Join(dirs.GameDir(v), installedMarker), []byte(fixedInstalled), 0o644); err != nil {
+	if err := os.WriteFile(filepath.Join(dir, installedMarker), []byte(fixedInstalled), 0o644); err != nil {
 		return Base{}, err
 	}
-	base, err := b.FromDir(ctx, version, dirs.GameDir(v))
+	base, err := b.FromDir(ctx, name, dir)
 	if err != nil {
 		return Base{}, err
 	}

@@ -108,6 +108,13 @@ as the player, using only what the player has seen.
 * Creating a universe takes a name, the visibility, a few TEDIT
   settings and optional period sysop add-ons; the server runs BIGBANG
   and stores the result as the universe's initial blob.
+* The creator also decides whether players may play through a period
+  helper (off by default; changeable any time). If allowed, each player
+  picks theirs per game, off by default: the turn then shows the
+  helper's PC, wired to the game by null modem (twvault's
+  `game.Helper`), and its files (the player's own map of the universe)
+  are saved per player and game between turns. Only the latest Trade
+  Wars Helper (8.8) is offered; `internal/helpers` registers more.
 * Nightly maintenance (EXTERN: aliens, Ferrengi, port regeneration) runs
   between sessions on the server's schedule.
 * While waiting, players can read What happened and watch replays.

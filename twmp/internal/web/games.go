@@ -11,6 +11,7 @@ import (
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/internal/tw103d/ships"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/presets"
 	"github.com/mrdon/twvault/twmp/internal/universes"
@@ -29,6 +30,8 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /games/{id}/invite/revoke", user(s.ownerOnly(s.revokeInvite)))
 	mux.Handle("POST /games/{id}/visibility", user(s.ownerOnly(s.setVisibility)))
 	mux.Handle("POST /games/{id}/retry", user(s.ownerOnly(s.retryBang)))
+	mux.Handle("POST /games/{id}/helpers", user(s.ownerOnly(s.setAllowHelpers)))
+	mux.Handle("POST /games/{id}/helper", user(s.chooseHelper))
 	mux.Handle("GET /join", user(s.joinInvitePage))
 	mux.Handle("POST /join", user(s.joinInvite))
 }
@@ -94,6 +97,10 @@ type newGameData struct {
 	Ships       []shipRow
 	StatHeads   []statHead
 	MaxShipName int
+	// AllowHelpers lets players play through a helper; Helpers are the
+	// ones on offer.
+	AllowHelpers bool
+	Helpers      []helpers.Helper
 }
 
 // shipRow is one ship class on the form: its stock name, the name
@@ -112,7 +119,7 @@ type shipRow struct {
 func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.Renames) newGameData {
 	d := newGameData{Name: spec.Name, Visibility: spec.Visibility, Presets: presets.List(),
 		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName,
-		StatHeads: shipStatHeads()}
+		StatHeads: shipStatHeads(), AllowHelpers: spec.AllowHelpers, Helpers: helpers.List()}
 	if d.PricePercent == 0 {
 		d.PricePercent = 100
 	}
@@ -159,7 +166,8 @@ func has(list []string, s string) bool {
 // the link, so picking a preset doesn't lose it.
 func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	spec := universes.Spec{Name: q.Get("name"), Visibility: universes.Invite, Settings: settings.Defaults(), Mods: q["mod"]}
+	spec := universes.Spec{Name: q.Get("name"), Visibility: universes.Invite, Settings: settings.Defaults(), Mods: q["mod"],
+		AllowHelpers: q.Get("allow_helpers") != ""}
 	if q.Get("visibility") == universes.Public {
 		spec.Visibility = universes.Public
 	}
@@ -181,7 +189,7 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	p := auth.From(r.Context())
 	spec := universes.Spec{Name: r.PostFormValue("name"), Visibility: r.PostFormValue("visibility"),
-		Settings: settings.Values{}}
+		Settings: settings.Values{}, AllowHelpers: r.PostFormValue("allow_helpers") != ""}
 	var problem string
 	for _, f := range settings.Fields {
 		if f.Bool {
@@ -267,6 +275,7 @@ type gameData struct {
 	Players   []universes.Player
 	InviteURL string // the owner's: the current invite link, if any
 	CanPlay   bool   // the Play page is on
+	Helpers   []helpers.Helper
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -314,7 +323,8 @@ func (s *Server) gamePage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
-	d := gameData{U: u, Owner: u.OwnedBy(auth.From(r.Context()).User.ID), CanPlay: s.play != nil}
+	d := gameData{U: u, Owner: u.OwnedBy(auth.From(r.Context()).User.ID), CanPlay: s.play != nil,
+		Helpers: helpers.List()}
 	if d.Owner {
 		d.InviteURL = s.inviteURL(r, u.ID)
 	}
