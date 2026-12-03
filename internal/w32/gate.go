@@ -29,8 +29,8 @@ type Gate struct {
 	Callbacks map[string][2]uint32 // name -> (code, self)
 	// Out, if set, collects all output (a transcript for tools like
 	// w32run); left nil in a session, where it would grow without bound.
-	Out       *strings.Builder
-	userID    uint32
+	Out    *strings.Builder
+	userID uint32
 	// Keys are input chunks; each is delivered once the game is idle.
 	Keys []string
 	// KeyDelay is how long output must have been quiet before the next of

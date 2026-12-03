@@ -234,7 +234,7 @@ func (c *CPU) exec(in *x86asm.Inst) {
 		if c.ZF {
 			c.store(in, a0, sz, c.load(in, a1, sz))
 		} else {
-			c.store(in, x86asm.Reg(map[int]x86asm.Reg{1: x86asm.AL, 2: x86asm.AX, 4: x86asm.EAX}[sz]), sz, d)
+			c.store(in, accumulator[sz], sz, d)
 		}
 
 	case x86asm.JMP:
@@ -528,7 +528,7 @@ func (c *CPU) str(in *x86asm.Inst) {
 			wr(c.R[EDI], c.R[EAX]&mask(int(sz)))
 			c.R[EDI] += step
 		case x86asm.LODSB, x86asm.LODSW, x86asm.LODSD:
-			c.store(in, map[uint32]x86asm.Reg{1: x86asm.AL, 2: x86asm.AX, 4: x86asm.EAX}[sz], int(sz), rd(c.R[ESI]))
+			c.store(in, accumulator[sz], int(sz), rd(c.R[ESI]))
 			c.R[ESI] += step
 		case x86asm.SCASB, x86asm.SCASW, x86asm.SCASD:
 			c.sub(c.R[EAX]&mask(int(sz)), rd(c.R[EDI]), 0, int(sz))
@@ -549,3 +549,6 @@ func (c *CPU) str(in *x86asm.Inst) {
 		}
 	}
 }
+
+// accumulator is AL, AX or EAX by operand size in bytes.
+var accumulator = [5]x86asm.Reg{1: x86asm.AL, 2: x86asm.AX, 4: x86asm.EAX}
