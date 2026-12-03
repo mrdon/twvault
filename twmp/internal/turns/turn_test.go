@@ -177,6 +177,9 @@ func TestPlayTurn(t *testing.T) {
 	if m, _ := filepath.Glob(filepath.Join(svc.WorkDir, id, "turn-*")); len(m) != 0 {
 		t.Errorf("working directory left behind: %q", m)
 	}
+	if _, err := os.Stat(filepath.Join(svc.WorkDir, id)); !os.IsNotExist(err) {
+		t.Errorf("the universe's empty turn folder was left behind: %v", err)
+	}
 
 	// The turn is free again, and the next one starts from the save:
 	// no new-player questions this time.

@@ -7,6 +7,7 @@ import (
 	"fmt"
 	"io"
 	"os"
+	"path/filepath"
 	"sync"
 	"time"
 
@@ -147,6 +148,10 @@ func (t *Turn) run() {
 	if rerr := os.RemoveAll(t.gs.GameDir); rerr != nil {
 		log.Error("twmp: remove turn dir", "dir", t.gs.GameDir, "err", rerr)
 	}
+	// The universe's folder holds only turn directories: drop it once
+	// empty, so thousands of universes don't leave thousands of folders.
+	// os.Remove fails harmlessly if another turn's directory is there.
+	_ = os.Remove(filepath.Dir(t.gs.GameDir))
 	t.err = err
 	t.out.close()
 	close(t.done)
