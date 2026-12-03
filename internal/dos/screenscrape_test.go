@@ -86,3 +86,51 @@ func TestExecShellType(t *testing.T) {
 		t.Fatalf("output = %q", out.String())
 	}
 }
+
+// runShell runs "COMMAND.COM /C cmd" through INT 21h 4Bh.
+func runShell(t *testing.T, m *Machine, cmd string) {
+	t.Helper()
+	c := m.CPU
+	const seg = 0x2000
+	m.writeBytes(seg, 0, []byte("C:\\COMMAND.COM\x00"))
+	tail := " /C " + cmd + "\r"
+	m.writeBytes(seg, 0x100, append([]byte{byte(len(tail) - 1)}, tail...))
+	c.Write16(seg, 0x200+2, 0x100)
+	c.Write16(seg, 0x200+4, seg)
+	c.S[cpu.DS], c.R[cpu.DX] = seg, 0
+	c.S[cpu.ES], c.R[cpu.BX] = seg, 0x200
+	c.R[cpu.AX] = 0x4B00
+	m.int21()
+	if c.Flags&cpu.FlagCF != 0 {
+		t.Fatalf("%s: exec failed, AX=%04X", cmd, c.R[cpu.AX])
+	}
+}
+
+// BIGBANG erases AVOIDS.DAT this way.
+func TestExecShellErase(t *testing.T) {
+	m, out := newConsoleMachine(t)
+	root := m.FS.Root
+	for _, n := range []string{"AVOIDS.DAT", "A.TMP", "B.TMP", "KEEP.DAT"} {
+		if err := os.WriteFile(filepath.Join(root, n), []byte("x"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	runShell(t, m, "erase avoids.dat")
+	runShell(t, m, "del *.tmp")
+	for n, want := range map[string]bool{"AVOIDS.DAT": false, "A.TMP": false, "B.TMP": false, "KEEP.DAT": true} {
+		if _, err := os.Stat(filepath.Join(root, n)); (err == nil) != want {
+			t.Errorf("%s exists = %v, want %v", n, err == nil, want)
+		}
+	}
+	if out.Len() != 0 {
+		t.Errorf("unexpected output %q", out.String())
+	}
+	runShell(t, m, "erase nothere.dat")
+	if !strings.Contains(out.String(), "File not found") {
+		t.Errorf("missing file: output %q", out.String())
+	}
+	runShell(t, m, "del ..\\escape.txt")
+	if _, err := os.Stat(filepath.Join(filepath.Dir(root), "escape.txt")); err == nil {
+		t.Error("deleted outside the drive")
+	}
+}

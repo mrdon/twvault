@@ -2,6 +2,8 @@ package dos
 
 import (
 	"os"
+	"path"
+	"path/filepath"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/cpu"
@@ -42,6 +44,10 @@ func (m *Machine) execShell() bool {
 		m.shellType(arg)
 	case "CLS":
 		m.consoleWrite([]byte("\x1b[2J"))
+	case "ERASE", "DEL":
+		// BIGBANG runs "erase avoids.dat"; without it a new universe keeps
+		// the previous one's avoided sectors.
+		m.shellErase(arg)
 	default:
 		log.Warn("shell command not supported", "cmd", cmd)
 		return false
@@ -70,4 +76,35 @@ func (m *Machine) shellType(name string) {
 		data = data[:i]
 	}
 	m.consoleWrite(data)
+}
+
+// shellErase is ERASE/DEL: delete the named file, or every file in its
+// directory matching a DOS wildcard (* and ?). Like DOS, a name that
+// matches nothing prints "File not found".
+func (m *Machine) shellErase(name string) {
+	host := m.FS.Resolve(name)
+	pattern := strings.ToUpper(filepath.Base(host))
+	if !strings.ContainsAny(pattern, "*?") {
+		if fi, err := os.Stat(host); err == nil && fi.Mode().IsRegular() && os.Remove(host) == nil {
+			return
+		}
+		m.consoleWrite([]byte("File not found\r\n"))
+		return
+	}
+	dir := filepath.Dir(host)
+	entries, err := os.ReadDir(dir)
+	found := false
+	if err == nil {
+		for _, e := range entries {
+			if !e.Type().IsRegular() {
+				continue
+			}
+			if ok, _ := path.Match(pattern, strings.ToUpper(e.Name())); ok {
+				found = os.Remove(filepath.Join(dir, e.Name())) == nil || found
+			}
+		}
+	}
+	if !found {
+		m.consoleWrite([]byte("File not found\r\n"))
+	}
 }
