@@ -1,0 +1,12 @@
+{"seq":31,"type":"turn","v":1}
+{"cluster":"Alba Longa","fighters":{"count":100,"mode":"toll","owner":"Bob"},"port":{"class":1,"name":"Zaibon","trade":"BBS"},"sector":501,"seq":31,"source":"text","type":"sector","v":1,"warps":[95,436,781]}
+{"seq":32,"type":"turn","v":1}
+{"seq":33,"type":"turn","v":1}
+{"action":"attack_port","answer":"yes_no","cancel":"n","sector":501,"seq":33,"source":"text","text":"Are you sure you want to really destroy this port?","type":"confirm","v":1,"who":"Zaibon"}
+{"seq":34,"type":"turn","v":1}
+{"action":"attack_port","answer":"number","cancel":"0\r","max":2260,"sector":501,"seq":34,"source":"text","text":"How many fighters do you wish to use?","type":"confirm","v":1,"who":"Zaibon"}
+{"seq":35,"type":"turn","v":1}
+{"kind":"port_destroyed","sector":501,"seq":35,"source":"text","text":"You destroyed the Star Port!","type":"notice","v":1,"who":"Zaibon"}
+{"lost":723,"port":"Zaibon","sector":501,"sent":2000,"seq":35,"source":"text","text":"You lost 723 fighter(s)","type":"combat","v":1}
+{"seq":36,"type":"turn","v":1}
+{"cluster":"Alba Longa","fighters":{"count":100,"mode":"toll","owner":"Bob"},"port_destroyed":true,"sector":501,"seq":36,"source":"text","type":"sector","v":1,"warps":[95,436,781]}

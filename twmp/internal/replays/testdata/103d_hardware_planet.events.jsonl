@@ -1,0 +1,130 @@
+{"seq":6,"type":"turn","v":1}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","planets":[{"class":"M","name":"Terra"}],"port":{"class":0,"name":"Sol"},"sector":1,"seq":6,"source":"text","type":"sector","v":1,"warps":[2,3,4,5,6,7]}
+{"seq":6,"source":"text","turns":5000,"type":"status","v":1}
+{"count":90000,"kind":"taxed","seq":6,"source":"text","text":"Tax time! You are being taxed 90,000 credits (10%)","type":"notice","v":1}
+{"seq":7,"type":"turn","v":1}
+{"seq":8,"type":"turn","v":1}
+{"seq":8,"source":"text","turns":4999,"type":"status","v":1}
+{"seq":9,"type":"turn","v":1}
+{"seq":10,"type":"turn","v":1}
+{"seq":11,"type":"turn","v":1}
+{"count":5,"credits":802555,"item":"holds","price":7445,"seq":11,"source":"text","type":"buy","v":1}
+{"seq":12,"type":"turn","v":1}
+{"seq":13,"type":"turn","v":1}
+{"count":100,"credits":784739,"item":"shields","price":17816,"seq":13,"source":"text","type":"buy","v":1}
+{"seq":14,"type":"turn","v":1}
+{"seq":15,"type":"turn","v":1}
+{"seq":16,"type":"turn","v":1}
+{"seq":17,"type":"turn","v":1}
+{"seq":18,"type":"turn","v":1}
+{"seq":19,"type":"turn","v":1}
+{"seq":20,"type":"turn","v":1}
+{"from":1,"path":[1,6,253,656,1000,94],"seq":20,"source":"text","to":94,"type":"course","v":1}
+{"seq":21,"type":"turn","v":1}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","port":{"class":1,"name":"Garoo","trade":"BBS"},"sector":6,"seq":21,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[7,1,5,253,890,125]}
+{"cluster":"Cymbeline","sector":253,"seq":21,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[656,6,276,551,425,961]}
+{"cluster":"Barlaam","port":{"class":7,"name":"Navarre","trade":"SSS"},"sector":656,"seq":21,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[253,688,1000,668]}
+{"cluster":"uncharted space","sector":1000,"seq":21,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[94,463,656,377]}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","port":{"class":9,"name":"Stargate Alpha I"},"sector":94,"seq":21,"source":"text","traders":[{"fighters":75000,"kind":"federal","name":"Captain Zyrain","ship":"The U.S.S. Intrepid","ship_type":"Martin Ind Federation StarShip"},{"fighters":50000,"kind":"federal","name":"Fleet Admiral Clausewitz","ship":"The U.S.S. Valiant","ship_type":"Martin Ind Federation StarShip"},{"fighters":65000,"kind":"federal","name":"Admiral Nelson","ship":"The U.S.S. Lexington","ship_type":"Martin Ind Federation StarShip"}],"type":"sector","unexplored":true,"v":1,"warps":[1000,830,178,344,817,359]}
+{"seq":22,"type":"turn","v":1}
+{"seq":23,"type":"turn","v":1}
+{"seq":24,"type":"turn","v":1}
+{"seq":24,"source":"text","turns":4993,"type":"status","v":1}
+{"seq":25,"type":"turn","v":1}
+{"seq":26,"type":"turn","v":1}
+{"seq":27,"type":"turn","v":1}
+{"seq":28,"type":"turn","v":1}
+{"seq":29,"type":"turn","v":1}
+{"count":1,"credits":782739,"item":"density_scanner","price":2000,"seq":29,"source":"text","type":"buy","v":1}
+{"seq":30,"type":"turn","v":1}
+{"seq":31,"type":"turn","v":1}
+{"count":3,"credits":707739,"item":"genesis_torpedoes","price":75000,"seq":31,"source":"text","type":"buy","v":1}
+{"seq":32,"type":"turn","v":1}
+{"seq":33,"type":"turn","v":1}
+{"count":5,"credits":692739,"item":"ether_probes","price":15000,"seq":33,"source":"text","type":"buy","v":1}
+{"seq":34,"type":"turn","v":1}
+{"seq":35,"type":"turn","v":1}
+{"count":20,"credits":672739,"item":"mines","price":20000,"seq":35,"source":"text","type":"buy","v":1}
+{"seq":36,"type":"turn","v":1}
+{"seq":37,"type":"turn","v":1}
+{"count":2,"credits":672539,"item":"beacons","price":200,"seq":37,"source":"text","type":"buy","v":1}
+{"seq":38,"type":"turn","v":1}
+{"seq":39,"type":"turn","v":1}
+{"seq":40,"type":"turn","v":1}
+{"seq":41,"type":"turn","v":1}
+{"seq":42,"type":"turn","v":1}
+{"seq":43,"type":"turn","v":1}
+{"seq":44,"type":"turn","v":1}
+{"seq":45,"type":"turn","v":1}
+{"seq":46,"type":"turn","v":1}
+{"seq":47,"type":"turn","v":1}
+{"kind":"left_sector","seq":47,"source":"text","text":"Captain Zyrain warps out of the sector.","type":"notice","v":1,"who":"Captain Zyrain"}
+{"seq":48,"type":"turn","v":1}
+{"kind":"density","sectors":[{"density":0,"sector":1000,"warp_count":4},{"density":489,"sector":830,"warp_count":6},{"density":0,"sector":178,"warp_count":4},{"density":100,"sector":344,"warp_count":2},{"density":0,"sector":817,"warp_count":2},{"density":0,"sector":359,"warp_count":2}],"seq":48,"source":"text","type":"scan","v":1}
+{"seq":49,"type":"turn","v":1}
+{"seq":50,"type":"turn","v":1}
+{"cluster":"uncharted space","sector":1000,"seq":50,"source":"text","type":"sector","v":1,"warps":[94,463,656,377]}
+{"seq":51,"type":"turn","v":1}
+{"action":"genesis","answer":"yes_no","cancel":"n","sector":1000,"seq":51,"source":"text","text":"Do you wish to launch one (Y/N) [N]?","type":"confirm","v":1}
+{"seq":52,"type":"turn","v":1}
+{"seq":53,"type":"turn","v":1}
+{"kind":"planet_created","planet":"Home","sector":1000,"seq":53,"source":"text","text":"For building this planet you receive 25 experience point(s).","type":"notice","v":1}
+{"seq":54,"type":"turn","v":1}
+{"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":0,"daily":0,"on_board":2500},"name":"Home","number":3,"owner":"Alice","products":[{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":54,"source":"text","type":"planet","v":1}
+{"seq":55,"type":"turn","v":1}
+{"seq":56,"type":"turn","v":1}
+{"seq":57,"type":"turn","v":1}
+{"seq":58,"type":"turn","v":1}
+{"seq":59,"type":"turn","v":1}
+{"seq":60,"type":"turn","v":1}
+{"seq":61,"type":"turn","v":1}
+{"count":500,"kind":"planet_leave","planet":"Home","product":"fighters","sector":1000,"seq":61,"source":"text","text":"Done!","type":"notice","v":1}
+{"seq":62,"type":"turn","v":1}
+{"seq":63,"type":"turn","v":1}
+{"action":"kill_colonists","answer":"yes_no","cancel":"n","planet":"Home","sector":1000,"seq":63,"source":"text","text":"Do you wish to kill off some Colonists?","type":"confirm","v":1,"who":"Alice"}
+{"seq":64,"type":"turn","v":1}
+{"seq":65,"type":"turn","v":1}
+{"action":"detonate_planet","answer":"yes_no","cancel":"n","planet":"Home","sector":1000,"seq":65,"source":"text","text":"\u003cDANGER\u003e Are you sure you want to do this?","type":"confirm","v":1,"who":"Alice"}
+{"seq":66,"type":"turn","v":1}
+{"seq":67,"type":"turn","v":1}
+{"seq":68,"type":"turn","v":1}
+{"seq":69,"type":"turn","v":1}
+{"action":"deploy_fighters","answer":"number","cancel":"0\r","max":2000,"sector":1000,"seq":69,"source":"text","text":"How many fighters do you want defending this sector?","type":"confirm","v":1}
+{"seq":70,"type":"turn","v":1}
+{"seq":71,"type":"turn","v":1}
+{"count":300,"item":"fighters","mode":"offensive","on_board":1700,"sector":1000,"seq":71,"source":"text","type":"deploy","v":1}
+{"seq":72,"type":"turn","v":1}
+{"action":"deploy_mines","answer":"number","cancel":"0\r","max":20,"sector":1000,"seq":72,"source":"text","text":"How many mines do you want defending this sector?","type":"confirm","v":1}
+{"seq":73,"type":"turn","v":1}
+{"count":10,"item":"mines","on_board":10,"sector":1000,"seq":73,"source":"text","type":"deploy","v":1}
+{"seq":74,"type":"turn","v":1}
+{"cluster":"uncharted space","fighters":{"count":300,"mode":"offensive","owner":"yours"},"mines":{"count":10,"owner":"yours"},"planets":[{"class":"M","name":"Home"}],"sector":1000,"seq":74,"source":"text","type":"sector","v":1,"warps":[94,463,656,377]}
+{"seq":75,"type":"turn","v":1}
+{"seq":76,"type":"turn","v":1}
+{"seq":77,"type":"turn","v":1}
+{"seq":78,"type":"turn","v":1}
+{"kind":"probe","sectors":[{"cluster":"uncharted space","sector":463,"unexplored":true},{"cluster":"uncharted space","sector":500,"unexplored":true}],"seq":78,"source":"text","type":"scan","v":1}
+{"seq":79,"type":"turn","v":1}
+{"seq":80,"type":"turn","v":1}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","port":{"class":9,"name":"Stargate Alpha I"},"sector":94,"seq":80,"source":"text","traders":[{"fighters":50000,"kind":"federal","name":"Fleet Admiral Clausewitz","ship":"The U.S.S. Valiant","ship_type":"Martin Ind Federation StarShip"}],"type":"sector","v":1,"warps":[1000,830,178,344,817,359]}
+{"seq":81,"type":"turn","v":1}
+{"seq":82,"type":"turn","v":1}
+{"seq":83,"type":"turn","v":1}
+{"seq":83,"source":"text","turns":4990,"type":"status","v":1}
+{"seq":84,"type":"turn","v":1}
+{"seq":85,"type":"turn","v":1}
+{"seq":86,"type":"turn","v":1}
+{"seq":87,"type":"turn","v":1}
+{"count":1,"credits":647539,"item":"holo_scanner","price":25000,"seq":87,"source":"text","type":"buy","v":1}
+{"seq":88,"type":"turn","v":1}
+{"seq":89,"type":"turn","v":1}
+{"seq":90,"type":"turn","v":1}
+{"seq":91,"type":"turn","v":1}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","port":{"class":9,"name":"Stargate Alpha I"},"sector":94,"seq":91,"source":"text","traders":[{"fighters":50000,"kind":"federal","name":"Fleet Admiral Clausewitz","ship":"The U.S.S. Valiant","ship_type":"Martin Ind Federation StarShip"}],"type":"sector","v":1,"warps":[1000,830,178,344,817,359]}
+{"kind":"holo","sectors":[{"cluster":"uncharted space","fighters":{"count":300,"mode":"offensive","owner":"yours"},"mines":{"count":10,"owner":"yours"},"planets":[{"class":"M","name":"Home"}],"sector":1000},{"cluster":"Titus","sector":830,"traders":[{"fighters":75000,"kind":"federal","name":"Captain Zyrain","ship":"The U.S.S. Intrepid","ship_type":"Martin Ind Federation StarShip"}],"unexplored":true},{"cluster":"uncharted space","sector":178,"traders":[{"fighters":65000,"kind":"federal","name":"Admiral Nelson","ship":"The U.S.S. Lexington","ship_type":"Martin Ind Federation StarShip"}],"unexplored":true},{"cluster":"uncharted space","port":{"class":4,"name":"Kegena","trade":"SSB"},"sector":344,"unexplored":true},{"cluster":"uncharted space","sector":817,"unexplored":true},{"cluster":"uncharted space","sector":359,"unexplored":true}],"seq":91,"source":"text","type":"scan","v":1}
+{"seq":91,"source":"text","turns":4989,"type":"status","v":1}
+{"seq":92,"type":"turn","v":1}
+{"seq":93,"type":"turn","v":1}
+{"cluster":"uncharted space","fighters":{"count":300,"mode":"offensive","owner":"yours"},"mines":{"count":10,"owner":"yours"},"planets":[{"class":"M","name":"Home"}],"sector":1000,"seq":93,"source":"text","type":"sector","v":1,"warps":[94,463,656,377]}
+{"seq":94,"type":"turn","v":1}
+{"seq":95,"type":"turn","v":1}

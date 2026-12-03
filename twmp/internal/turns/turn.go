@@ -23,6 +23,7 @@ import (
 type Turn struct {
 	svc        *Service
 	lease      *lease
+	userID     string
 	gs         *game.Session
 	in         *dos.Input
 	out        *outBuf
@@ -128,6 +129,7 @@ func (t *Turn) isEnded() bool {
 }
 
 func (t *Turn) run() {
+	started := time.Now()
 	ctx, cancel := context.WithCancel(context.Background())
 	go t.watch(ctx)
 	caughtUp, err := t.play()
@@ -148,6 +150,7 @@ func (t *Turn) run() {
 	if rerr := os.RemoveAll(t.gs.GameDir); rerr != nil {
 		log.Error("twmp: remove turn dir", "dir", t.gs.GameDir, "err", rerr)
 	}
+	t.keepRecording(started)
 	// The universe's folder holds only turn directories: drop it once
 	// empty, so thousands of universes don't leave thousands of folders.
 	// os.Remove fails harmlessly if another turn's directory is there.
@@ -186,6 +189,7 @@ func (t *Turn) play() (caughtUp bool, err error) {
 		t.game = m
 		t.mu.Unlock()
 	}
+	gs.Record = t.recordPath()
 	err = gs.Run()
 	if errors.Is(err, dos.ErrStopped) {
 		err = nil // stopped by the hang-up's grace or the watchdog: save what's there

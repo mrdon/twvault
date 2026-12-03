@@ -1,0 +1,76 @@
+{"seq":5,"type":"turn","v":1}
+{"cluster":"uncharted space","mines":{"count":3,"owner":"NOT yours!"},"planets":[{"class":"M","name":"Home"}],"sector":1000,"seq":5,"source":"text","traders":[{"fighters":534,"name":"Alice","rank":"Gunnery Sergeant","ship":"Ship","ship_type":"AldenShrike Merchant Cruiser"}],"type":"sector","v":1,"warps":[94,463,656,377]}
+{"seq":5,"source":"text","turns":4995,"type":"status","v":1}
+{"count":2,"kind":"mine_hit","sector":1000,"seq":5,"source":"text","text":"████ 2 space mine(s) detonate near you!\nThe console reports damages of 25 battle points!\n25 K3-A Fighters destroyed by the blast!","type":"notice","v":1}
+{"seq":6,"type":"turn","v":1}
+{"action":"attack_ship","answer":"yes_no","cancel":"n","sector":1000,"seq":6,"ship":"Merchant Cruiser","source":"text","text":"Attack Alice's Merchant Cruiser (2,475-534) (Y/N) [N]?","type":"confirm","v":1,"who":"Alice"}
+{"seq":7,"type":"turn","v":1}
+{"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":1000,"seq":7,"ship":"Merchant Cruiser","source":"text","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","v":1,"who":"Alice"}
+{"seq":8,"type":"turn","v":1}
+{"left":1881,"lost":594,"sector":1000,"sent":1000,"seq":8,"source":"text","text":"You lost 594 fighter(s), 1881 remain.","type":"combat","v":1,"who":"Alice"}
+{"seq":9,"type":"turn","v":1}
+{"kind":"destroyed_ship","seq":9,"source":"text","text":"└┌┐┘└TARGET DESTROYED\nFor eliminating this do-gooder you receive 13 experience point(s).\nYou find Alice's credits worth 647,539!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","v":1,"who":"Alice"}
+{"kind":"left_sector","seq":9,"source":"text","text":"An Escape Pod warps out of this sector!","type":"notice","v":1,"who":"An Escape Pod"}
+{"seq":10,"type":"turn","v":1}
+{"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":500,"daily":0,"on_board":1881},"name":"Home","number":3,"owner":"Alice","products":[{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":10,"source":"text","type":"planet","v":1}
+{"seq":11,"type":"turn","v":1}
+{"kind":"planet_claimed","planet":"Home","sector":1000,"seq":11,"source":"text","text":"\u003cClaim Ownership of this Planet\u003e","type":"notice","v":1}
+{"seq":12,"type":"turn","v":1}
+{"seq":13,"type":"turn","v":1}
+{"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":500,"daily":0,"on_board":1881},"name":"Home","number":3,"owner":"Bob","products":[{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":13,"source":"text","type":"planet","v":1}
+{"seq":14,"type":"turn","v":1}
+{"seq":15,"type":"turn","v":1}
+{"seq":16,"type":"turn","v":1}
+{"count":20,"kind":"planet_leave","planet":"Home","product":"colonists","sector":1000,"seq":16,"source":"text","text":"The Colonists disembark to begin their new life.","type":"notice","v":1}
+{"seq":17,"type":"turn","v":1}
+{"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":500,"daily":0,"on_board":1881},"name":"Home","number":3,"owner":"Bob","products":[{"amount":0,"colonists":20,"daily":6,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":17,"source":"text","type":"planet","v":1}
+{"seq":18,"type":"turn","v":1}
+{"seq":19,"type":"turn","v":1}
+{"seq":20,"type":"turn","v":1}
+{"seq":21,"type":"turn","v":1}
+{"seq":22,"type":"turn","v":1}
+{"seq":23,"type":"turn","v":1}
+{"seq":24,"type":"turn","v":1}
+{"seq":25,"type":"turn","v":1}
+{"cluster":"Barlaam","port":{"class":7,"name":"Navarre","trade":"SSS"},"sector":656,"seq":25,"source":"text","type":"sector","v":1,"warps":[253,688,1000,668]}
+{"seq":26,"type":"turn","v":1}
+{"seq":27,"type":"turn","v":1}
+{"seq":27,"source":"text","turns":4993,"type":"status","v":1}
+{"seq":28,"type":"turn","v":1}
+{"seq":29,"type":"turn","v":1}
+{"seq":30,"type":"turn","v":1}
+{"seq":31,"type":"turn","v":1}
+{"count":10,"kind":"stole","product":"equipment","sector":656,"seq":31,"source":"text","text":"You start your droids loading the cargo and Success!","type":"notice","v":1}
+{"seq":41,"type":"turn","v":1}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","port":{"class":9,"name":"Stargate Alpha I"},"sector":94,"seq":41,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[1000,830,178,344,817,359]}
+{"cluster":"uncharted space","port":{"class":4,"name":"Kegena","trade":"SSB"},"sector":344,"seq":41,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[94,233]}
+{"seq":42,"type":"turn","v":1}
+{"seq":43,"type":"turn","v":1}
+{"class":4,"name":"Kegena","products":[{"amount":2470,"on_board":0,"percent":100,"product":"fuel_ore","status":"selling"},{"amount":1630,"on_board":0,"percent":100,"product":"organics","status":"selling"},{"amount":2370,"on_board":10,"percent":100,"product":"equipment","status":"buying"}],"sector":344,"seq":43,"source":"text","type":"port","v":1}
+{"available":2370,"default":10,"on_board":10,"port":"Kegena","product":"equipment","sector":344,"seq":43,"side":"sell","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":1097539,"holds_empty":32,"seq":43,"source":"text","turns":4988,"type":"status","v":1}
+{"seq":44,"type":"turn","v":1}
+{"port":"Kegena","price":1130,"product":"equipment","quantity":10,"sector":344,"seq":44,"side":"sell","source":"text","step":"offer","type":"trade","v":1}
+{"seq":45,"type":"turn","v":1}
+{"port":"Kegena","price":1130,"product":"equipment","quantity":10,"sector":344,"seq":45,"side":"sell","source":"text","step":"done","text":"FINE, we'll take them, just leave!","type":"trade","v":1}
+{"available":2470,"default":42,"on_board":0,"port":"Kegena","product":"fuel_ore","sector":344,"seq":45,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":1098669,"holds_empty":42,"seq":45,"source":"text","type":"status","v":1}
+{"seq":46,"type":"turn","v":1}
+{"available":1630,"default":42,"on_board":0,"port":"Kegena","product":"organics","sector":344,"seq":46,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":1098669,"holds_empty":42,"seq":46,"source":"text","type":"status","v":1}
+{"seq":47,"type":"turn","v":1}
+{"credits":1098669,"holds_empty":42,"seq":47,"source":"text","type":"status","v":1}
+{"seq":48,"type":"turn","v":1}
+{"seq":49,"type":"turn","v":1}
+{"seq":49,"source":"text","turns":4987,"type":"status","v":1}
+{"seq":50,"type":"turn","v":1}
+{"seq":51,"type":"turn","v":1}
+{"seq":52,"type":"turn","v":1}
+{"seq":53,"type":"turn","v":1}
+{"seq":54,"type":"turn","v":1}
+{"seq":54,"source":"text","turns":4986,"type":"status","v":1}
+{"seq":55,"type":"turn","v":1}
+{"seq":56,"type":"turn","v":1}
+{"seq":57,"type":"turn","v":1}
+{"seq":58,"type":"turn","v":1}
+{"kind":"busted","seq":58,"source":"text","text":"You start your droids loading the cargo and Suddenly you're Busted!","type":"notice","v":1}

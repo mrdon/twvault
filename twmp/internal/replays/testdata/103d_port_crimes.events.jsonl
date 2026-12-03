@@ -1,0 +1,42 @@
+{"seq":5,"type":"turn","v":1}
+{"cluster":"uncharted space","port":{"class":4,"name":"Asgard","trade":"SSB"},"sector":442,"seq":5,"source":"text","type":"sector","v":1,"warps":[91,285]}
+{"seq":5,"source":"text","turns":5000,"type":"status","v":1}
+{"seq":6,"type":"turn","v":1}
+{"seq":7,"type":"turn","v":1}
+{"class":4,"name":"Asgard","products":[{"amount":1850,"on_board":0,"percent":100,"product":"fuel_ore","status":"selling"},{"amount":2610,"on_board":0,"percent":100,"product":"organics","status":"selling"},{"amount":1860,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":442,"seq":7,"source":"text","type":"port","v":1}
+{"available":1850,"default":20,"on_board":0,"port":"Asgard","product":"fuel_ore","sector":442,"seq":7,"side":"buy","source":"text","step":"quantity","type":"trade","v":1}
+{"credits":1000000,"holds_empty":20,"seq":7,"source":"text","turns":4999,"type":"status","v":1}
+{"seq":8,"type":"turn","v":1}
+{"port":"Asgard","price":291,"product":"fuel_ore","quantity":20,"sector":442,"seq":8,"side":"buy","source":"text","step":"offer","type":"trade","v":1}
+{"seq":9,"type":"turn","v":1}
+{"port":"Asgard","price":291,"product":"fuel_ore","quantity":20,"sector":442,"seq":9,"side":"buy","source":"text","step":"done","text":"I PAID more than that!  But we'll sell them to you anyway.","type":"trade","v":1}
+{"credits":999709,"holds_empty":0,"seq":9,"source":"text","type":"status","v":1}
+{"seq":10,"type":"turn","v":1}
+{"seq":11,"type":"turn","v":1}
+{"seq":11,"source":"text","turns":4998,"type":"status","v":1}
+{"seq":12,"type":"turn","v":1}
+{"seq":13,"type":"turn","v":1}
+{"seq":14,"type":"turn","v":1}
+{"count":200,"kind":"robbed","sector":442,"seq":14,"source":"text","text":"You connect to their control computer to siphon the funds and Success!","type":"notice","v":1}
+{"seq":15,"type":"turn","v":1}
+{"seq":16,"type":"turn","v":1}
+{"seq":16,"source":"text","turns":4997,"type":"status","v":1}
+{"seq":17,"type":"turn","v":1}
+{"seq":18,"type":"turn","v":1}
+{"seq":19,"type":"turn","v":1}
+{"kind":"rob_failed","seq":19,"source":"text","text":"There aren't that many credits in their account!","type":"notice","v":1}
+{"seq":20,"type":"turn","v":1}
+{"seq":21,"type":"turn","v":1}
+{"action":"attack_port","answer":"yes_no","cancel":"n","sector":442,"seq":21,"source":"text","text":"Are you sure you want to really destroy this port?","type":"confirm","v":1,"who":"Asgard"}
+{"seq":22,"type":"turn","v":1}
+{"action":"attack_port","answer":"number","cancel":"0\r","max":2000,"sector":442,"seq":22,"source":"text","text":"How many fighters do you wish to use?","type":"confirm","v":1,"who":"Asgard"}
+{"seq":23,"type":"turn","v":1}
+{"count":898,"kind":"attacked","sector":442,"seq":23,"source":"text","text":"Incoming laser barrage from Asgard\nThe laser blasts rock your ship!\nThe console reports damages of 898 battle points!\n898 K3-A Fighters destroyed by the blast!","type":"notice","v":1,"who":"Asgard"}
+{"lost":20,"port":"Asgard","sector":442,"sent":20,"seq":23,"source":"text","text":"You lost 20 fighter(s)","type":"combat","v":1}
+{"action":"attack_port","answer":"number","cancel":"0\r","max":1082,"sector":442,"seq":23,"source":"text","text":"How many fighters do you wish to use?","type":"confirm","v":1,"who":"Asgard"}
+{"seq":24,"type":"turn","v":1}
+{"action":"attack_port","answer":"number","cancel":"0\r","max":1082,"sector":442,"seq":24,"source":"text","text":"How many fighters do you wish to use?","type":"confirm","v":1,"who":"Asgard"}
+{"seq":25,"type":"turn","v":1}
+{"kind":"attacked","sector":442,"seq":25,"source":"text","text":"Incoming laser barrage from Asgard\nThe laser blasts rock your ship!\nThe console reports damages of 109 battle points!","type":"notice","v":1,"who":"Asgard"}
+{"kind":"ship_destroyed","seq":25,"source":"text","text":"You rush to your escape pod and abandon ship.","type":"notice","v":1,"who":"Asgard"}
+{"lost":1082,"port":"Asgard","sector":442,"sent":1082,"seq":25,"source":"text","text":"You lost 1082 fighter(s)","type":"combat","v":1}

@@ -1,0 +1,29 @@
+{"seq":9,"type":"turn","v":1}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","port":{"class":1,"name":"Garoo","trade":"BBS"},"sector":6,"seq":9,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[7,1,5,253,890,125]}
+{"cluster":"Cymbeline","sector":253,"seq":9,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[656,6,276,551,425,961]}
+{"cluster":"Barlaam","port":{"class":7,"name":"Navarre","trade":"SSS"},"sector":656,"seq":9,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[253,688,1000,668]}
+{"seq":10,"type":"turn","v":1}
+{"seq":11,"type":"turn","v":1}
+{"class":7,"name":"Navarre","products":[{"amount":1770,"on_board":0,"percent":100,"product":"fuel_ore","status":"selling"},{"amount":1040,"on_board":0,"percent":100,"product":"organics","status":"selling"},{"amount":1460,"on_board":0,"percent":100,"product":"equipment","status":"selling"}],"sector":656,"seq":11,"source":"text","type":"port","v":1}
+{"credits":450000,"holds_empty":0,"seq":11,"source":"text","turns":4996,"type":"status","v":1}
+{"seq":12,"type":"turn","v":1}
+{"seq":13,"type":"turn","v":1}
+{"cluster":"uncharted space","fighters":{"count":300,"mode":"offensive","owner":"Alice"},"mines":{"count":5,"owner":"NOT yours!"},"planets":[{"class":"M","name":"Home"}],"sector":1000,"seq":13,"source":"text","traders":[{"fighters":1700,"name":"Alice","rank":"Gunnery Sergeant","ship":"Ship","ship_type":"AldenShrike Merchant Cruiser"}],"type":"sector","unexplored":true,"v":1,"warps":[94,463,656,377]}
+{"count":5,"kind":"mine_hit","sector":1000,"seq":13,"source":"text","text":"████ 5 space mine(s) detonate near you!\nThe console reports damages of 66 battle points!\n66 K3-A Fighters destroyed by the blast!","type":"notice","v":1}
+{"seq":14,"type":"turn","v":1}
+{"cluster":"uncharted space","mines":{"count":5,"owner":"NOT yours!"},"planets":[{"class":"M","name":"Home"}],"sector":1000,"seq":14,"source":"text","traders":[{"fighters":1700,"name":"Alice","rank":"Gunnery Sergeant","ship":"Ship","ship_type":"AldenShrike Merchant Cruiser"}],"type":"sector","v":1,"warps":[94,463,656,377]}
+{"count":328,"kind":"attacked","sector":1000,"seq":14,"source":"text","text":"Fighter Attack!\nCombat computer reports damages of 328 battle points!\n328 K3-A Fighters destroyed by the attack!","type":"notice","v":1,"who":"Alice"}
+{"seq":15,"type":"turn","v":1}
+{"seq":16,"type":"turn","v":1}
+{"action":"attack_ship","answer":"yes_no","cancel":"n","sector":1000,"seq":16,"ship":"Merchant Cruiser","source":"text","text":"Attack Alice's Merchant Cruiser (1,606-1,700) (Y/N) [N]?","type":"confirm","v":1,"who":"Alice"}
+{"seq":17,"type":"turn","v":1}
+{"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":1000,"seq":17,"ship":"Merchant Cruiser","source":"text","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","v":1,"who":"Alice"}
+{"seq":18,"type":"turn","v":1}
+{"enemy_left":1583,"killed":117,"left":1406,"lost":200,"sector":1000,"sent":200,"seq":18,"source":"text","text":"You lost 200 fighter(s), 1406 remain.\nYou destroyed 117 enemy fighters, 1583 remain.","type":"combat","v":1,"who":"Alice"}
+{"seq":19,"type":"turn","v":1}
+{"seq":20,"type":"turn","v":1}
+{"action":"attack_ship","answer":"yes_no","cancel":"n","sector":1000,"seq":20,"ship":"Merchant Cruiser","source":"text","text":"Attack Alice's Merchant Cruiser (1,406-1,583) (Y/N) [N]?","type":"confirm","v":1,"who":"Alice"}
+{"seq":21,"type":"turn","v":1}
+{"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":1000,"seq":21,"ship":"Merchant Cruiser","source":"text","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","v":1,"who":"Alice"}
+{"seq":22,"type":"turn","v":1}
+{"enemy_left":534,"killed":1049,"left":406,"lost":1000,"sector":1000,"sent":1000,"seq":22,"source":"text","text":"You lost 1000 fighter(s), 406 remain.\nYou destroyed 1049 enemy fighters, 534 remain.","type":"combat","v":1,"who":"Alice"}

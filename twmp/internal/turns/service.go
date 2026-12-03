@@ -62,6 +62,8 @@ type Service struct {
 	// (<WorkDir>/<universe>/turn-<token>). A cache: the blobs are the
 	// durable copy. It may be the universes service's WorkDir.
 	WorkDir string
+	// Recorder, if set, keeps every turn's recording (see record.go).
+	Recorder Recorder
 	// Limits gives the retention period, which bounds how many missed
 	// nights are run on waking. nil: DefaultMaxCatchUp.
 	Limits func(context.Context) (universes.Limits, error)
@@ -175,6 +177,7 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 		GameDir: dir,
 		Caller:  game.Caller{Name: u.handle, Node: 1, Minutes: int(s.MaxTurn / time.Minute)},
 	}, s.maxCatchUp(ctx))
+	sess.userID = userID
 	s.mu.Lock()
 	if s.closing {
 		s.mu.Unlock()

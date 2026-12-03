@@ -1,0 +1,14 @@
+{"seq":2,"type":"turn","v":1}
+{"seq":3,"type":"turn","v":1}
+{"seq":4,"type":"turn","v":1}
+{"body":"Report Sector 174: Tester2's Merchant Cruiser entered sector.\nYour fighters in sector 174 lost 26 attacking Tester2","channel":"system","from":"Deployed Fighters","seq":4,"source":"text","type":"msg","v":1}
+{"body":"Tester2 destroyed 6 fighters.\nFor getting blown up, you lost 0 experience points.\nTester2 destroyed your *** Escape Pod ***!!!\nYou fled in your Escape Pod to sector 450","channel":"system","from":"Shipboard Computers","seq":4,"source":"text","type":"msg","v":1}
+{"kind":"no_turns","seq":4,"source":"text","text":"You don't have any turns left today. You will be not be allowed to move.","type":"notice","v":1}
+{"kind":"entered_sector","sector":174,"seq":4,"source":"text","text":"Report Sector 174: Tester2's Merchant Cruiser entered sector.","type":"notice","v":1,"who":"Tester2"}
+{"count":26,"kind":"fighters_lost","sector":174,"seq":4,"source":"text","text":"Your fighters in sector 174 lost 26 attacking Tester2","type":"notice","v":1,"who":"Tester2"}
+{"count":6,"kind":"fighters_destroyed","seq":4,"source":"text","text":"Tester2 destroyed 6 fighters.","type":"notice","v":1,"who":"Tester2"}
+{"kind":"ship_destroyed","seq":4,"source":"text","text":"Tester2 destroyed your *** Escape Pod ***!!!","type":"notice","v":1,"who":"Tester2"}
+{"kind":"escape_pod","sector":450,"seq":4,"source":"text","text":"You fled in your Escape Pod to sector 450","type":"notice","v":1}
+{"seq":5,"type":"turn","v":1}
+{"cluster":"uncharted space","port":{"class":6,"name":"Nemes","trade":"BSS"},"sector":450,"seq":5,"source":"text","type":"sector","unexplored":true,"v":1,"warps":[879]}
+{"seq":5,"source":"text","turns":0,"type":"status","v":1}

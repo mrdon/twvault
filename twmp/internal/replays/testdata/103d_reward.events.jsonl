@@ -1,0 +1,25 @@
+{"seq":9,"type":"turn","v":1}
+{"seq":10,"type":"turn","v":1}
+{"cluster":"Alba Longa","fighters":{"count":100,"mode":"toll","owner":"Bob"},"port":{"class":1,"name":"Zaibon","trade":"BBS"},"sector":501,"seq":10,"source":"text","traders":[{"fighters":20,"name":"Bob","rank":"Pirate","ship":"Galileo","ship_type":"Talos *** Escape Pod ***"}],"type":"sector","v":1,"warps":[95,436,781]}
+{"seq":11,"type":"turn","v":1}
+{"action":"attack_ship","answer":"yes_no","cancel":"n","sector":501,"seq":11,"ship":"*** Escape Pod ***","source":"text","text":"Attack Bob's *** Escape Pod *** (2,294-20) (Y/N) [N]?","type":"confirm","v":1,"who":"Bob"}
+{"seq":12,"type":"turn","v":1}
+{"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":501,"seq":12,"ship":"*** Escape Pod ***","source":"text","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","v":1,"who":"Bob"}
+{"seq":13,"type":"turn","v":1}
+{"left":2260,"lost":34,"sector":501,"sent":500,"seq":13,"source":"text","text":"You lost 34 fighter(s), 2260 remain.","type":"combat","v":1,"who":"Bob"}
+{"seq":14,"type":"turn","v":1}
+{"kind":"destroyed_ship","seq":14,"source":"text","text":"└┌┐┘└TARGET DESTROYED\nYou find Bob's credits worth 25!","type":"notice","v":1,"who":"Bob"}
+{"seq":15,"type":"turn","v":1}
+{"seq":16,"type":"turn","v":1}
+{"seq":17,"type":"turn","v":1}
+{"beacon":"FedSpace, FedLaw Enforced","cluster":"The Federation","port":{"class":9,"name":"Stargate Alpha I"},"sector":95,"seq":17,"source":"text","type":"sector","v":1,"warps":[501,65,591,359,770,338]}
+{"kind":"left_sector","seq":17,"source":"text","text":"Captain Zyrain warps out of the sector.","type":"notice","v":1,"who":"Captain Zyrain"}
+{"seq":18,"type":"turn","v":1}
+{"seq":19,"type":"turn","v":1}
+{"seq":20,"type":"turn","v":1}
+{"seq":20,"source":"text","turns":4990,"type":"status","v":1}
+{"seq":21,"type":"turn","v":1}
+{"seq":22,"type":"turn","v":1}
+{"seq":23,"type":"turn","v":1}
+{"seq":24,"type":"turn","v":1}
+{"count":23500,"kind":"reward_claimed","seq":24,"source":"text","text":"Well, I guess you're right!  Here's your reward of 23,500 credits!","type":"notice","v":1,"who":"BOB"}
