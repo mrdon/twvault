@@ -65,10 +65,10 @@
 			<span class="ptitle">Ships</span>
 			<label class="field"><span>Ship prices (percent of normal)</span>
 				<input type="number" name="price_percent" value="{{.Data.PricePercent}}" min="10" max="100" required>
-				<small class="hint">Scales the costs below. Cheaper ships make for a shorter game: upgrades come within days instead of weeks.</small></label>
+				<small class="hint">Scales the prices below. Cheaper ships make for a shorter game: upgrades come within days instead of weeks.</small></label>
 			<label class="toggle"><input type="checkbox" name="rename_ships" value="1"{{if .Data.RenameShips}} checked{{end}}><span class="sw"></span>
 				<span><b>Rename the ship classes</b><small>1.03d keeps ship names inside the game program, so this game gets its own patched copy of TW2002.EXE. The ships play the same; only their names change.{{with .Data.Preset}}{{if .ShipNames}} The names below are {{.Name}}'s.{{end}}{{end}}</small></span></label>
-			<p class="hint">Stats go in the game's ship data file, as sysops edited it.{{with .Data.Preset}}{{if .ShipStats}} These are {{.Name}}'s.{{end}}{{end}}</p>
+			{{with .Data.Preset}}{{if .ShipStats}}<p class="hint">These are {{.Name}}'s ships.</p>{{end}}{{end}}
 			<div class="tablewrap">
 			<table class="t shipstats">
 				<thead><tr><th>Class</th><th>Name</th>{{range .Data.StatHeads}}<th class="r" title="{{.Name}}">{{.Short}}</th>{{end}}</tr></thead>

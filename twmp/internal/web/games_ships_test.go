@@ -17,8 +17,10 @@ import (
 // and the fitments only when on.
 func addShipStats(f url.Values, all [ships.Classes]ships.ClassStats) {
 	for c := range all {
+		f.Set(priceField(c), strconv.Itoa(all[c].Price()))
 		for _, fd := range ships.StatFields {
 			switch {
+			case fd.IsCost():
 			case fd.Bool && *fd.Flag(&all[c]):
 				f.Set(statField(c, fd), "1")
 			case fd.Tenths:
@@ -97,7 +99,7 @@ func TestShipStatsForm(t *testing.T) {
 	}
 
 	for field, bad := range map[string]string{"ship_4_max_fighters": "40000", "ship_1_init_holds": "80",
-		"ship_3_hull_cost": "lots", "ship_0_offense_odds": "0"} {
+		"ship_3_price": "lots", "ship_9_price": "131069", "ship_0_offense_odds": "0"} {
 		g := newGameForm("Bad " + uniqueHandle())
 		addShipStats(g, ships.StockClasses())
 		g.Set(field, bad)

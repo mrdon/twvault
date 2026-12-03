@@ -132,22 +132,6 @@ func TestMapEditedShips(t *testing.T) {
 	}
 }
 
-// A cost over 16 bits spills into the others, so the price survives.
-func TestFitCosts(t *testing.T) {
-	got, price, ok := fitCosts([4]int{6000, 1000, 82800, 11000})
-	if !ok || price != 100800 || got[0]+got[1]+got[2]+got[3] != 100800 {
-		t.Fatalf("fitCosts = %v %d %v", got, price, ok)
-	}
-	for _, c := range got {
-		if c > ships.MaxStat {
-			t.Errorf("cost %d over 16 bits", c)
-		}
-	}
-	if got, _, ok := fitCosts([4]int{23000, 10000, 231000, 65000}); ok || got != [4]int{32767, 32767, 32767, 32767} {
-		t.Errorf("Imperial StarShip costs = %v %v", got, ok)
-	}
-}
-
 // Classes an edit left unused keep 1.03d's stats.
 func TestUnusedClassesKeepStock(t *testing.T) {
 	types := []ShipType{{Name: "n/a", MaxHolds: 9}, {Name: "Alien Derelict 1", MaxHolds: 1}}

@@ -54,7 +54,7 @@ func shipStats(types []ShipType, names ships.Renames) shipStatsResult {
 		edit, was := tw3Class(t), tw3Class(stock)
 		for _, f := range ships.StatFields {
 			switch {
-			case strings.HasSuffix(f.Key, "_cost"):
+			case f.IsCost():
 			case f.Bool:
 				if *f.Flag(&edit) != *f.Flag(&was) {
 					*f.Flag(cs) = *f.Flag(&edit)
@@ -107,42 +107,9 @@ func clampStat(f ships.StatField, n int, label string, notes *[]string) int {
 // by a tenth raises 1.03d's by a tenth rather than by TW3's whole gap.
 // It returns the price wanted and whether it fit.
 func scalePrice(cs *ships.ClassStats, p, sp int) (int, bool) {
-	base := cs.Price()
-	want := int((int64(base)*int64(p) + int64(sp)/2) / int64(sp))
-	costs := [4]int{cs.HoldCost, cs.DriveCost, cs.ComputerCost, cs.HullCost}
-	sum := 0
-	for i := range costs {
-		costs[i] = int(int64(costs[i]) * int64(want) / int64(base))
-		sum += costs[i]
-	}
-	costs[3] += want - sum // rounding
-	costs, _, ok := fitCosts(costs)
-	cs.HoldCost, cs.DriveCost, cs.ComputerCost, cs.HullCost = costs[0], costs[1], costs[2], costs[3]
-	return want, ok
-}
-
-// fitCosts fits four costs into 1.03d's 16-bit ones. 1.03d prices a ship
-// at the four added up, so a cost over the limit spills into the others
-// (hull first) and the price stays; only a price over four times the
-// limit is cut.
-func fitCosts(c [4]int) ([4]int, int, bool) {
-	price := c[0] + c[1] + c[2] + c[3]
-	if price > 4*ships.MaxStat {
-		return [4]int{ships.MaxStat, ships.MaxStat, ships.MaxStat, ships.MaxStat}, price, false
-	}
-	spill := 0
-	for i := range c {
-		if c[i] > ships.MaxStat {
-			spill += c[i] - ships.MaxStat
-			c[i] = ships.MaxStat
-		}
-	}
-	for _, i := range []int{3, 2, 1, 0} {
-		room := min(ships.MaxStat-c[i], spill)
-		c[i] += room
-		spill -= room
-	}
-	return c, price, true
+	want := int((int64(cs.Price())*int64(p) + int64(sp)/2) / int64(sp))
+	_ = cs.SetPrice(min(want, ships.MaxPrice), *cs)
+	return want, want <= ships.MaxPrice
 }
 
 // statText shows a stat as the game does: odds with one decimal.

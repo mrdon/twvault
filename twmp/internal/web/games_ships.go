@@ -14,7 +14,6 @@ import (
 // statHeads are the ship table's column headings, short enough for one
 // row per class; the full names are in each heading's title.
 var statHeads = map[string]string{
-	"hold_cost": "Hold $", "drive_cost": "Drive $", "computer_cost": "Comp $", "hull_cost": "Hull $",
 	"max_holds": "Holds", "init_holds": "Start", "max_fighters": "Fighters", "max_shields": "Shields",
 	"offense_odds": "Odds", "max_attack": "Wave", "max_mines": "Mines", "max_beacons": "Beacons",
 	"max_genesis": "Genesis", "max_photons": "Photons", "long_range": "LR", "transwarp": "TW", "planet_scan": "PS",
@@ -23,9 +22,11 @@ var statHeads = map[string]string{
 type statHead struct{ Short, Name string }
 
 func shipStatHeads() []statHead {
-	var out []statHead
+	out := []statHead{{"Price", "price in the shipyard"}}
 	for _, f := range ships.StatFields {
-		out = append(out, statHead{statHeads[f.Key], f.Name})
+		if !f.IsCost() {
+			out = append(out, statHead{statHeads[f.Key], f.Name})
+		}
 	}
 	return out
 }
@@ -42,9 +43,14 @@ type statCell struct {
 	Step    string
 }
 
+// The four costs show as one price: the game only uses their sum.
 func statCells(c int, cs ships.ClassStats) []statCell {
-	var out []statCell
+	out := []statCell{{Field: priceField(c), Label: ships.StockNames[c] + " price",
+		Value: strconv.Itoa(cs.Price()), Min: "0", Max: strconv.Itoa(ships.MaxPrice), Step: "1"}}
 	for _, f := range ships.StatFields {
+		if f.IsCost() {
+			continue
+		}
 		cell := statCell{Field: statField(c, f), Label: ships.StockNames[c] + " " + f.Name, Bool: f.Bool}
 		switch {
 		case f.Bool:
@@ -63,6 +69,8 @@ func statField(c int, f ships.StatField) string {
 	return "ship_" + strconv.Itoa(c) + "_" + f.Key
 }
 
+func priceField(c int) string { return "ship_" + strconv.Itoa(c) + "_price" }
+
 func tenths(n int) string { return fmt.Sprintf("%d.%d", n/10, n%10) }
 
 // shipStatsFromForm reads the ship table. A class whose row wasn't
@@ -71,12 +79,23 @@ func tenths(n int) string { return fmt.Sprintf("%d.%d", n/10, n%10) }
 // first value that isn't a number.
 func shipStatsFromForm(form url.Values) (stats *[ships.Classes]ships.ClassStats, problem string) {
 	all := ships.StockClasses()
+	stock := all
 	for c := range all {
 		cs := &all[c]
-		if _, ok := form[statField(c, ships.StatFields[0])]; !ok {
+		if _, ok := form[priceField(c)]; !ok {
 			continue
 		}
+		// A price splits into the costs as the class's stock costs do.
+		p, err := strconv.Atoi(strings.TrimSpace(form.Get(priceField(c))))
+		if err != nil && problem == "" {
+			problem = fmt.Sprintf("%s price needs a number.", ships.StockNames[c])
+		} else if err := cs.SetPrice(p, stock[c]); err != nil && problem == "" {
+			problem = fmt.Sprintf("%s: %s.", ships.StockNames[c], strings.Replace(err.Error(), strconv.Itoa(ships.MaxPrice), comma(ships.MaxPrice), 1))
+		}
 		for _, f := range ships.StatFields {
+			if f.IsCost() {
+				continue
+			}
 			v := strings.TrimSpace(form.Get(statField(c, f)))
 			if f.Bool {
 				*f.Flag(cs) = v != ""
@@ -119,9 +138,13 @@ func changedStats(s universes.Ships) []changedStat {
 		if n, ok := s.Names[c]; ok {
 			row.Name = n
 		}
+		got := s.Stats[c]
+		if p, sp := got.Price(), stock[c].Price(); p != sp {
+			row.Changes = append(row.Changes, fmt.Sprintf("price %s (stock %s)", comma(p), comma(sp)))
+		}
 		for _, f := range ch[c] {
-			got := s.Stats[c]
 			switch {
+			case f.IsCost():
 			case f.Bool && *f.Flag(&got):
 				row.Changes = append(row.Changes, f.Name)
 			case f.Bool:
