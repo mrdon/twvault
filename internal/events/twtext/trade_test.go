@@ -87,6 +87,12 @@ func typeName(e events.Semantic) string {
 		return events.TypeScan
 	case *events.Combat:
 		return events.TypeCombat
+	case *events.Course:
+		return events.TypeCourse
+	case *events.Encounter:
+		return events.TypeEncounter
+	case *events.Bank:
+		return events.TypeBank
 	}
 	return events.TypeStatus
 }

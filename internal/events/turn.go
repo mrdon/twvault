@@ -185,6 +185,12 @@ func typeOf(e Semantic) string {
 		return TypeScan
 	case *Combat:
 		return TypeCombat
+	case *Course:
+		return TypeCourse
+	case *Encounter:
+		return TypeEncounter
+	case *Bank:
+		return TypeBank
 	}
 	panic("events: unknown semantic event")
 }

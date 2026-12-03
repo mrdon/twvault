@@ -51,6 +51,22 @@ var noticeRules = []struct {
 	// seen, destroying Ferrengi fighters.
 	{kind: "bounty_received", re: regexp.MustCompile(`^You just received (?P<count>[\d,]+) Bounty Credits`)},
 	{kind: "escape_pod", re: regexp.MustCompile(`^You fled in your Escape Pod to sector (?P<sector>\d+)`)},
+	// seen: robbing more than a port has; nothing happens.
+	{kind: "rob_failed", re: regexp.MustCompile(`^There aren't that many credits in their account!`)},
+	// seen, at login: "Tax time! You are being taxed 100,000 credits (10%)".
+	{kind: "taxed", re: regexp.MustCompile(`^Tax time! You are being taxed (?P<count>[\d,]+) credits`)},
+	// seen: the port's name and sector come from the sector display.
+	{kind: "port_destroyed", re: regexp.MustCompile(`^You destroyed the Star Port!`)},
+	// seen: a port firing back at its attacker, "Incoming laser barrage
+	// from Natoko", "The laser blasts rock your ship!", the damage, "196
+	// K3-A Fighters destroyed by the blast!"
+	{kind: "attacked", re: regexp.MustCompile(`^Incoming laser barrage from (?P<who>.+)$`),
+		more: regexp.MustCompile(`^The laser blasts rock your ship|^The console reports damages|^(?P<count>[\d,]+) K3-A Fighters destroyed by the blast!`)},
+	// seen: "<Retreat>", this, "You have 999 fighter(s) left."
+	{kind: "retreated", re: regexp.MustCompile(`^Your fighters make a valiant attempt to stall the oncoming horde`),
+		more: regexp.MustCompile(`^You have (?P<count>[\d,]+) fighter\(s\) left`)},
+	// seen, in mail, for the owner of toll fighters.
+	{kind: "toll_received", re: regexp.MustCompile(`^(?P<who>.+?) paid the toll of (?P<count>[\d,]+) credits to your fighters in sector (?P<sector>\d+)`)},
 }
 
 // moreLines is how far after a notice's first line its other lines are

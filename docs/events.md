@@ -33,9 +33,9 @@ Schema version: **1**.
 |-------|--------|---------|
 | L0 raw | `open` `close` `read` `write` `lock` `unlock`; a turn's `keys`/`out` | file events only with `--events-raw` |
 | L1 turns | `turn`, `turn_end` | on |
-| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` | on |
+| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` | on |
 | session | `start` `exit` | on |
-| input channel | `error` | with `--events-in` |
+| input channel | `error`, `done` | with `--events-in` |
 
 L0 file events show everything the game reads, the whole universe
 included, so they are opt-in: `--events-raw` (or `TW_EVENTS_RAW=1`).
@@ -166,6 +166,7 @@ A sector display the player was shown.
 | `unexplored` | bool | the display said it was unexplored |
 | `beacon` | string | |
 | `port` | object | `name`, `class` (0-9), `trade` ("BBS": buys or sells fuel ore, organics, equipment; absent for special classes) |
+| `port_destroyed` | bool | the display warned of the debris of a destroyed port |
 | `planets` | list | `{name, class}` |
 | `traders` | list | `{name, rank, kind, corp, fighters, ship, ship_type}`; `kind` absent for players, else "ferrengi", "alien", "federal" |
 | `ships` | list | unmanned ships, same shape |
@@ -254,6 +255,7 @@ Actions (1.03d, seen in captured sessions):
 | `genesis` | "Do you wish to launch one (Y/N)": a Genesis torpedo makes a planet here |
 | `kill_colonists` | "Do you wish to kill off some Colonists?" (landed on a planet) |
 | `detonate_planet` | "<DANGER> Are you sure you want to do this?" (atomic detonators) |
+| `attack_port` | "Are you sure you want to really destroy this port?", then "How many fighters do you wish to use?" (asked again each round until the port falls or the player answers 0); `who` is the port's name |
 
 Not every hostile action asks: claiming a planet (`O` on it) and
 moving into a sector with mines or offensive fighters happen at once.
@@ -323,6 +325,7 @@ remain.").
 | field | type | |
 |-------|------|-|
 | `who` | string | the target's owner, from the `confirm` that started the attack |
+| `port` | string | attacking a port: the port's name (`who` is then absent) |
 | `sector` | int | when known |
 | `sent` | int | fighters the player sent |
 | `lost` | int | the player's fighters lost |
@@ -331,7 +334,48 @@ remain.").
 | `enemy_left` | int | the target's fighters left, when the report says (0 when it destroyed them all) |
 | `text` | string | the report's lines |
 
-A destroyed ship is also a `destroyed_ship` notice.
+A destroyed ship is also a `destroyed_ship` notice, a destroyed port a
+`port_destroyed` notice. A port fires back after each round; that is an
+`attacked` notice with the port's name as `who`.
+
+### course
+
+A route the game plotted: the computer's course plotter, or the
+autopilot's route when the player moves to a sector that is not next
+door.
+
+| field | type | |
+|-------|------|-|
+| `from`, `to` | int | |
+| `path` | list of int | every sector on the way, `from` and `to` included |
+
+### encounter
+
+Fighters that are not the player's stop the ship as it enters a sector
+("You have to destroy the fighters or pay their toll to remain in this
+sector."), and the game waits for the player to attack, retreat or pay
+(1.03d: "Option? (A,D,I,R,P,?)", a `menu` prompt). Named commands
+`retreat` and `pay_toll` answer it; attacking is `A`, then a `confirm`
+(`attack_fighters`).
+
+| field | type | |
+|-------|------|-|
+| `sector` | int | |
+| `who` | string | the fighters' owner, as the sector display gave it |
+| `fighters` | int | how many there are |
+| `mode` | string | `defensive`, `offensive`, `toll` |
+| `own` | int | the player's fighters |
+| `toll` | int | credits asked, once the player asked to pay (a second `encounter` event, at the Y/N question) |
+
+### bank
+
+The player's account at the StarDock's Galactic Bank.
+
+| field | type | |
+|-------|------|-|
+| `action` | string | `deposit`, `withdraw` or `balance` (the balance shown) |
+| `amount` | int | `deposit`, `withdraw`: credits moved |
+| `balance` | int | credits in the account, when the game said |
 
 ### msg
 
@@ -373,9 +417,17 @@ while the player was away. Defined so far:
 | `stole` | the player stole `count` holds of `product` from a port |
 | `bounty_posted` | the player posted a Federal reward of `count` credits on `who` |
 | `bounty_received` | the player was paid `count` bounty credits (for destroying Ferrengi fighters) |
+| `robbed` | the player robbed `count` credits from the port in `sector` |
+| `rob_failed` | the port had fewer credits than the player tried to rob; nothing happened |
+| `taxed` | the Federation took `count` credits in tax (at login) |
+| `port_destroyed` | the player destroyed the port `who` in `sector` |
+| `retreated` | the player retreated from fighters in `sector`; `count` is the player's fighters left |
+| `toll_paid` | the player paid `who`'s fighters in `sector` a toll of `count` credits |
+| `toll_received` | `who` paid the player's fighters in `sector` a toll of `count` credits (mail) |
+| `reward_claimed` | the FedPolice paid the player a reward of `count` credits for destroying `who` (as the FedPolice printed the name: 1.03d upper-cases it) |
 
 Reserved for decoders to come: `photon_hit` (photon missiles are
-disabled in unregistered 1.03d), `robbed` (credits robbed from a port).
+disabled in unregistered 1.03d).
 
 ## Input channel
 
@@ -495,22 +547,78 @@ fighters (retreat, pay a toll), the StarDock's other shops (Shipyards,
 bank, tavern),
 and the registered version's citadels and photon missiles.
 
-### Planned: named commands
+### do: named commands
 
-Not implemented; a design for a later version. A `do` command would
-name an action instead of its keys, and a version-specific layer (next
-to the decoders) would type it one prompt at a time and answer with a
-`done` event carrying the command's `id` and `ok` (or `error`):
+A `do` command names an action instead of its keys. A version-specific
+layer (next to the decoders, `internal/events/<version>`) types it one
+prompt's answer at a time, reads the turns and L2 events it gets back,
+and ends with a `done` event. The names and fields are the same for
+every version; which actions a version has is listed below.
 
 ```json
 {"type":"do","id":"m1","action":"move","sector":83}
-{"type":"do","id":"t1","action":"trade","buy":{"organics":"max"},"sell":"all","haggle":"auto"}
+{"type":"do","id":"t1","action":"trade","buy":{"organics":"max"},"sell":{"fuel_ore":"all"}}
 ```
 
-`move` would answer warnings about avoided sectors and report
-`no_turns` or a non-adjacent sector as an error; `trade` would dock,
-answer each `trade` step, and report what was traded. Until then a
-helper does the same with `send`, as the example bot does.
+| field | |
+|-------|-|
+| `action` | the action's name (below) |
+| `id` | optional; echoed in the `done` event and as `in_reply_to` of each turn the action's keys led to |
+| `timeout_ms` | optional: the whole action, from when it was accepted; default 120000. A queued action that times out never starts; a running one stops where it is (`done`, reason `timeout`) |
+| others | the action's arguments |
+
+Delivery follows `send`'s rules. Actions and sends share one queue and
+run in order. An action starts once the game waits with nothing
+pending at a prompt it can start from (its "starts at" below; at any
+other prompt it waits, as `wait_for` does). While it runs, sends and
+actions queued behind it wait. The player can still type; the action
+sees the turns that come of it, and may stop with an `unexpected`
+prompt. `abort` stops a running action too (`done`, reason
+`aborted`): the game is left at whatever prompt it was at.
+
+A command the version cannot run (no named commands, an unknown
+action, a missing or bad argument) is rejected with an `error` event
+when read, as a bad `send` is.
+
+### done
+
+The end of an action: written after the L2 events of the turn it ended
+on, before that turn's `turn_end` (or at a wait, if it ended without
+typing anything).
+
+| field | type | |
+|-------|------|-|
+| `id` | string | the `do`'s id, when it had one |
+| `action` | string | |
+| `ok` | bool | it did what was asked |
+| `seq` | int | the last turn it saw |
+| `reason` | string | when not ok, one of the reasons below |
+| `error` | string | when not ok, what went wrong, for people |
+| `sector` | int | `move`: where the ship is |
+| `path` | list of int | `plot`, `move` by autopilot: the course |
+| `planet` | int | `land`: the planet's number |
+| `trades` | list | `trade`: `{product, side, quantity, price}` for each trade that went through |
+
+Reasons: `no_turns`, `blocked` (enemy fighters stopped the ship: the
+game waits at the `encounter` prompt), `no_port`, `no_planet`,
+`no_route`, `refused` (the port broke off, or a product asked for was
+not traded), `credits` (not enough credits), `stopped` (back at the
+command prompt short of the goal), `unexpected` (a prompt the action
+does not know; the game waits there), `timeout`, `aborted`, `exited`
+(the game exited).
+
+Actions (1.03d):
+
+| action | starts at | arguments | does |
+|--------|-----------|-----------|------|
+| `move` | `command` | `sector` | warps there: next door with `M`, farther by the autopilot in express mode. Answers "Do you really want to warp there?" (a sector marked to avoid) and pauses with yes. Ends at the command prompt in `sector`. Stops with `blocked` at enemy fighters, `no_turns` |
+| `plot` | `command`, `computer` | `to`, optional `from` (default: here) | the computer's course plotter; `path` in `done` and a `course` event. Ends at the prompt it started from |
+| `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices paid per port and product are remembered for the session, so `"max"` buys no more than the credits cover |
+| `land` | `command` | optional `planet`: the number to pick when the sector has several | lands; ends at the planet prompt |
+| `liftoff` | `planet` | | leaves the planet; ends at the command prompt |
+| `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event |
+| `retreat` | `menu` (the `encounter` prompt) | | flees back to the sector the ship came from |
+| `pay_toll` | `menu` (the `encounter` prompt) | | pays the toll; ends at the command prompt in the sector. `credits` if the player cannot pay |
 
 ## Versions
 

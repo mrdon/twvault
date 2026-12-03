@@ -21,13 +21,13 @@ var promptRules = []struct {
 	{PromptCorp, regexp.MustCompile(`(?i)^Corporate command`)},
 	// The StarDock's shops: "<Hardware Emporium> So what are you
 	// looking for (?) ?", "<FedPolice> ..." (1.03d).
-	{PromptStardock, regexp.MustCompile(`(?i)<stardock>|stardock.*\(\?|^<(Hardware Emporium|FedPolice)>`)},
+	{PromptStardock, regexp.MustCompile(`(?i)<stardock>|stardock.*\(\?|^<(Hardware Emporium|FedPolice|Galactic Bank|Tavern|Shipyards)>`)},
 	{PromptPortHaggle, regexp.MustCompile(`^Your offer \[|^How many holds of .* do you want to (buy|sell)`)},
 	// "(Y/N/Single step/Express)" is the autopilot's: Y or N will do.
 	{PromptYesNo, regexp.MustCompile(`(?i)\(y/n[/)]|\(yes/no\)|^Display (Menu|Planet)\?|are you sure .*\?$`)},
 	// "(A,B,C,Q,?)", "(H/D/Quit)": a choice of keys.
 	{PromptMenu, regexp.MustCompile(`(?i)^Enter your choice|\([A-Z0-9]\)\w.*(\[[A-Z0-9]\]|\([A-Z0-9]\)\w)|\((?:[A-Z?],)+[A-Z?]\)|\([A-Z](?:/[A-Z]\w*)+\)|^Planetary Attack Command`)},
-	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)`)},
+	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)|^What is the destination sector`)},
 	// "[-----]" is the field a planet's name is typed into.
 	{PromptText, regexp.MustCompile(`(?i)\(\d+ (letters|characters|chars)\)|\[\d+ chars\]|^Enter .*(name|message)|alias|full or partial name|^\[-+\]$`)},
 	// Last resort: a question the game takes Y or N for.

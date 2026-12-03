@@ -40,15 +40,20 @@ const (
 	TypeNotice = "notice"
 	TypeError  = "error"
 	// Written after a turn's L2 events: the turn is complete.
-	TypeTurnEnd = "turn_end"
-	TypeConfirm = "confirm"
-	TypePlanet  = "planet"
-	TypeDeploy  = "deploy"
-	TypeBuy     = "buy"
-	TypeScan    = "scan"
-	TypeCombat  = "combat"
-	TypeSend    = "send"  // input channel command, see docs/events.md
-	TypeAbort   = "abort" // input channel command: drop queued sends
+	TypeTurnEnd   = "turn_end"
+	TypeConfirm   = "confirm"
+	TypePlanet    = "planet"
+	TypeDeploy    = "deploy"
+	TypeBuy       = "buy"
+	TypeScan      = "scan"
+	TypeCombat    = "combat"
+	TypeCourse    = "course"
+	TypeEncounter = "encounter"
+	TypeBank      = "bank"
+	TypeSend      = "send"  // input channel command, see docs/events.md
+	TypeAbort     = "abort" // input channel command: drop queued sends
+	TypeDo        = "do"    // input channel command: a named action
+	TypeDone      = "done"  // the end of a named action
 )
 
 // Start is the first event: which game and who is playing.
@@ -195,12 +200,14 @@ type SectorView struct {
 	Unexplored bool         `json:"unexplored,omitempty"`
 	Beacon     string       `json:"beacon,omitempty"`
 	Port       *PortSummary `json:"port,omitempty"`
-	Planets    []Planet     `json:"planets,omitempty"`
-	Traders    []Trader     `json:"traders,omitempty"`
-	Ships      []Trader     `json:"ships,omitempty"` // unmanned
-	Fighters   *Deployed    `json:"fighters,omitempty"`
-	Mines      *Deployed    `json:"mines,omitempty"`
-	NavHaz     *int         `json:"nav_haz,omitempty"` // percent
+	// PortDestroyed: the display warned of a destroyed port's debris.
+	PortDestroyed bool      `json:"port_destroyed,omitempty"`
+	Planets       []Planet  `json:"planets,omitempty"`
+	Traders       []Trader  `json:"traders,omitempty"`
+	Ships         []Trader  `json:"ships,omitempty"` // unmanned
+	Fighters      *Deployed `json:"fighters,omitempty"`
+	Mines         *Deployed `json:"mines,omitempty"`
+	NavHaz        *int      `json:"nav_haz,omitempty"` // percent
 }
 
 // PortSummary is a port as listed in a sector display.
@@ -375,6 +382,7 @@ type ScanSector struct {
 type Combat struct {
 	L2
 	Who       string `json:"who,omitempty"`
+	Port      string `json:"port,omitempty"` // a port attacked
 	Sector    *int   `json:"sector,omitempty"`
 	Sent      *int   `json:"sent,omitempty"`
 	Lost      int    `json:"lost"`
@@ -382,6 +390,33 @@ type Combat struct {
 	Killed    *int   `json:"killed,omitempty"`
 	EnemyLeft *int   `json:"enemy_left,omitempty"`
 	Text      string `json:"text"`
+}
+
+// Course is a route the game plotted.
+type Course struct {
+	L2
+	From int   `json:"from"`
+	To   int   `json:"to"`
+	Path []int `json:"path"` // from and to included
+}
+
+// Encounter is enemy fighters stopping the player's ship.
+type Encounter struct {
+	L2
+	Sector   *int   `json:"sector,omitempty"`
+	Who      string `json:"who,omitempty"`
+	Fighters *int   `json:"fighters,omitempty"`
+	Mode     string `json:"mode,omitempty"`
+	Own      *int   `json:"own,omitempty"`
+	Toll     *int   `json:"toll,omitempty"`
+}
+
+// Bank is a Galactic Bank transaction or balance.
+type Bank struct {
+	L2
+	Action  string `json:"action"` // deposit, withdraw, balance
+	Amount  *int64 `json:"amount,omitempty"`
+	Balance *int64 `json:"balance,omitempty"`
 }
 
 // Send is an input channel command: keys to type for the player. It is

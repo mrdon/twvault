@@ -21,10 +21,15 @@ var confirmRules = []struct {
 	{"genesis", events.PromptYesNo, regexp.MustCompile(`^Do you wish to launch one \(Y/N\)`)},
 	{"kill_colonists", events.PromptYesNo, regexp.MustCompile(`^Do you wish to kill off some Colonists\?`)},
 	{"detonate_planet", events.PromptYesNo, regexp.MustCompile(`^<DANGER> Are you sure you want to do this\?`)},
+	{"attack_port", events.PromptYesNo, regexp.MustCompile(`^Are you sure you want to really destroy this port\?`)},
+	// Asked each round of the battle, after "You have 2000 fighters and
+	// 0 shields left."
+	{"attack_port", events.PromptNumber, regexp.MustCompile(`^How many fighters do you wish to use\?$`)},
 }
 
 // "You have 2,000 fighters available." before a deploy prompt.
-var availableRe = regexp.MustCompile(`^You have ([\d,]+) (?:fighters|mines) available`)
+// "You have 2000 fighters and 0 shields left." in a port battle.
+var availableRe = regexp.MustCompile(`^You have ([\d,]+) (?:fighters|mines) (?:available|and [\d,]+ shields left)`)
 
 // confirm returns the confirm event for t's prompt, if it asks one.
 func (d *Decoder) confirm(t *events.Turn) *events.Confirm {
@@ -69,6 +74,11 @@ func (d *Decoder) confirm(t *events.Turn) *events.Confirm {
 				if s := d.sector; s != nil && s.Fighters != nil && s.Fighters.Owner != "yours" {
 					c.Who = s.Fighters.Owner
 				}
+			}
+			d.attack = c
+		case "attack_port":
+			if s := d.sector; s != nil && s.Port != nil {
+				c.Who = s.Port.Name
 			}
 			d.attack = c
 		case "kill_colonists", "detonate_planet":
@@ -122,7 +132,9 @@ func (d *Decoder) combat(t *events.Turn, prev *events.Turn) *events.Combat {
 			c.Sent = &n
 		}
 	}
-	if a := d.attack; a != nil {
+	if a := d.attack; a != nil && a.Action == "attack_port" {
+		c.Port = a.Who
+	} else if a != nil {
 		c.Who = a.Who
 	}
 	return c

@@ -28,6 +28,8 @@ type Decoder struct {
 	holds     int                // holds a class 0 port priced
 	deploying *events.Deploy     // a deploy asked for, not yet done
 	wanted    string             // the trader a reward is being posted on
+	standoff  *events.Encounter  // the fighters stopping the ship
+	claim     string             // the trader a reward is being claimed for
 }
 
 // File ignores file I/O.
@@ -42,6 +44,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	for _, s := range sectors {
 		d.sector = s
 		out = append(out, s)
+	}
+	if c := ParseCourse(t.Text); c != nil {
+		out = append(out, c)
 	}
 	if s := d.scan(t, prev); s != nil {
 		out = append(out, s)
@@ -67,14 +72,30 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	for _, m := range ParseMessages(t.Text) {
 		out = append(out, m)
 	}
+	shooter := "" // who attacked the ship this turn
 	for _, n := range ParseNotices(t.Text) {
 		switch n.Kind {
 		case "attacked":
 			attacker(n, sectors, before)
+			if n.Sector == nil {
+				n.Sector = sectorOf(before)
+			}
+			shooter = n.Who
+		case "ship_destroyed":
+			if n.Who == "" {
+				n.Who = shooter // a port that fired back
+			}
 		case "mine_hit":
 			if n.Sector == nil && len(sectors) > 0 {
 				n.Sector = events.Ptr(sectors[0].Sector)
 			}
+		case "port_destroyed":
+			if s := before; s != nil && s.Port != nil {
+				n.Who, n.Sector = s.Port.Name, events.Ptr(s.Sector)
+			}
+		case "retreated":
+			// From the sector the fighters held, shown before.
+			n.Sector = sectorOf(before)
 		}
 		out = append(out, n)
 	}
@@ -96,12 +117,25 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	if c := d.confirm(t); c != nil {
 		out = append(out, c)
 	}
+	e, paid := d.encounter(t, prev)
+	if paid != nil {
+		out = append(out, paid)
+	}
+	if e != nil {
+		out = append(out, e)
+	}
+	if n := d.reward(t); n != nil {
+		out = append(out, n)
+	}
+	for _, b := range ParseBank(t.Text) {
+		out = append(out, b)
+	}
 	if c := lastCredits(t.Text); c != nil {
 		d.credits = c
 	}
 	if t.Prompt.Kind == events.PromptCommand {
 		// Back in space: off any planet, the attack over.
-		d.planet, d.landed, d.attack = nil, "", nil
+		d.planet, d.landed, d.attack, d.standoff = nil, "", nil, nil
 	}
 	return out
 }

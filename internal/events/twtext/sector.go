@@ -144,6 +144,16 @@ func sectorField(s *events.Sector, label, v string) {
 			s.Port = &events.PortSummary{Name: m[1], Class: class, Trade: PortTrade[class]}
 			return
 		}
+		// 1.03d's warning where a port was destroyed, over four lines:
+		// "<=-DANGER-=> Scanners indicate massive debris and heavy",
+		// "radiation due to recent destruction of the", ...
+		if strings.HasPrefix(v, "<=-DANGER-=>") {
+			s.PortDestroyed = true
+			return
+		}
+		if s.PortDestroyed {
+			return
+		}
 		s.Unparsed = append(s.Unparsed, "Ports   : "+v)
 	case "Planets":
 		if m := planetRe.FindStringSubmatch(v); m != nil {
