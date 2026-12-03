@@ -89,3 +89,31 @@ func TestModel186IgnoresPrefixes386(t *testing.T) {
 		t.Fatal("0x66 should not be a prefix on the 80186 model")
 	}
 }
+
+// Turbo Pascal's Test8086 takes a CPU that pushes SP as it was for a 286
+// or later; the 80186 model must push it decremented, or TP programs
+// take it for a 386 and run 32-bit code.
+func TestPushSPByModel(t *testing.T) {
+	code := []byte{0x54, 0x5B} // push sp; pop bx
+	for _, is386 := range []bool{false, true} {
+		c := New(nullBus{})
+		if is386 {
+			c.Enable386(false)
+		}
+		c.S[CS], c.S[SS] = 0x1000, 0x4000
+		c.IP, c.R[SP] = 0x100, 0xFFFE
+		copy(c.Mem[Linear(0x1000, 0x100):], code)
+		for range 2 {
+			if err := c.Step(); err != nil {
+				t.Fatal(err)
+			}
+		}
+		want := uint16(0xFFFC)
+		if is386 {
+			want = 0xFFFE
+		}
+		if c.R[BX] != want {
+			t.Errorf("386=%v: push sp pushed %04X, want %04X", is386, c.R[BX], want)
+		}
+	}
+}

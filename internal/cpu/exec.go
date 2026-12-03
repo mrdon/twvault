@@ -60,6 +60,14 @@ func (c *CPU) exec(op byte) error {
 		return nil
 	case op >= 0x50 && op <= 0x57:
 		sz := c.opSize(true)
+		if op == 0x54 && c.Model < Model386 {
+			// The 8086 and 80186 push SP as decremented; the 286 and
+			// later push it as it was. Turbo Pascal's CPU test (Test8086)
+			// tells them apart this way, and without it takes a 186
+			// for a 386 and runs 32-bit code.
+			c.Push(c.R[SP] - 2)
+			return nil
+		}
 		c.pushv(sz, c.gr(op&7, sz))
 		return nil
 	case op >= 0x58 && op <= 0x5F:
