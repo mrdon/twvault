@@ -42,11 +42,13 @@ type Result struct {
 	Renames ships.Renames
 	// NameNotes say which of the edit's names didn't fit.
 	NameNotes []string
-	// Stats are the 16 classes' stats: the edit's where it has them
-	// (StatsCarried), else 1.03d's. StatNotes say which had to change.
+	// Stats are the 16 classes' stats: 1.03d's, with what the edit
+	// changed from TW3's stock ships on top (StatsCarried if anything).
+	// StatNotes say what had to change to fit.
 	Stats        [ships.Classes]ships.ClassStats
 	StatsCarried bool
 	StatNotes    []string
+	TurnsChanged bool // the edit changed turns per warp, which isn't carried
 	// Extra are the edit's ship types past the 16 classes, which 1.03d
 	// can't have.
 	Extra   []string
@@ -161,7 +163,8 @@ func Map(a *Archive, fit map[string]string) Result {
 		names[i] = t.Name
 	}
 	r.Renames, r.NameNotes = renames(names, fit)
-	r.Stats, r.StatsCarried, r.StatNotes = shipStats(a.Ships, r.Renames)
+	ss := shipStats(a.Ships, r.Renames)
+	r.Stats, r.StatsCarried, r.StatNotes, r.TurnsChanged = ss.Stats, ss.Carried, ss.Notes, ss.TurnsChanged
 	for i, s := range names {
 		if s != "" && !strings.HasPrefix(s, "Alien Derelict") {
 			r.Ships = append(r.Ships, s)
@@ -312,11 +315,8 @@ func (r Result) DroppedSummary() []string {
 	if r.Sectors != 0 && r.Sectors != 1000 {
 		out = append(out, fmt.Sprintf("%s sectors (1.03d always has 1,000)", comma(r.Sectors)))
 	}
-	switch {
-	case r.StatsCarried:
-		out = append(out, "Ships' turns per warp, defensive odds and other TradeWars 3 ship stats 1.03d lacks")
-	case len(r.Ships) > 0:
-		out = append(out, "Its ship stats: 1.03d's 16 ship classes keep their own")
+	if r.TurnsChanged {
+		out = append(out, "Its ships' turns per warp (1.03d counts moves its own way)")
 	}
 	if len(r.Extra) > 0 {
 		eg := r.Extra[:min(len(r.Extra), 4)]

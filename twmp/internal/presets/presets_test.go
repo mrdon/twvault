@@ -101,8 +101,8 @@ func TestReadAndMap(t *testing.T) {
 		}
 	}
 	// The made-up records have no holds or odds: raised to 1.03d's least.
-	if notes := r.Notes(); len(notes) != 9 || !strings.Contains(notes[0], "unlimited became 9,999") ||
-		notes[3] != "*** Pod *** maximum holds: 0 became 1, the least 1.03d allows" {
+	if notes := r.Notes(); len(notes) != 10 || !strings.Contains(notes[0], "unlimited became 9,999") ||
+		notes[4] != "*** Pod *** maximum holds: 0 became 1, the least 1.03d allows" {
 		t.Errorf("notes = %q", notes)
 	}
 }
@@ -198,9 +198,10 @@ func TestShippedPresets(t *testing.T) {
 		if err := p.ShipNames.Check(); err != nil {
 			t.Errorf("%s: %v", p.Key, err)
 		}
-		if p.ShipStats == nil {
+		// Funsville left TW3's ships alone, so it has none.
+		if p.ShipStats == nil && p.Key != "funsville" {
 			t.Errorf("%s: no ship stats", p.Key)
-		} else {
+		} else if p.ShipStats != nil {
 			for c, cs := range p.ShipStats {
 				if err := cs.Check(); err != nil {
 					t.Errorf("%s class %d: %v", p.Key, c, err)

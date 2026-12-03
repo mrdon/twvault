@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
+	"strings"
 	"testing"
 
 	"github.com/mrdon/twvault/internal/tw103d/ships"
@@ -58,32 +59,67 @@ func TestDecodeStockShips(t *testing.T) {
 	}
 }
 
-// The WWII edit (attachment 99, 346-byte records) reworked its ships;
-// 1.03d gets them, cut to fit, with a note for each cut.
+// tw3Stock is Funsville's ships, field for field.
+func TestTW3Stock(t *testing.T) {
+	a := readShips(t, "funsville-shipd.dat")
+	for c, want := range tw3Stock {
+		got := a.Ships[c]
+		got.Name = ""
+		if got != want {
+			t.Errorf("class %d: %+v\nwant %+v", c, got, want)
+		}
+	}
+}
+
+// Funsville left TW3's ships alone, so 1.03d keeps its own.
+func TestStockEditCarriesNoStats(t *testing.T) {
+	r := Map(readShips(t, "funsville-shipd.dat"), nil)
+	if r.StatsCarried || len(r.StatNotes) != 0 || r.TurnsChanged || r.Stats != ships.StockClasses() {
+		t.Errorf("carried %v, notes %q", r.StatsCarried, r.StatNotes)
+	}
+	for _, d := range r.DroppedSummary() {
+		if strings.Contains(d, "ship") && !strings.Contains(d, "ship types") {
+			t.Errorf("dropped %q", d)
+		}
+	}
+}
+
+// The WWII edit (attachment 99, 346-byte records) reworked its ships:
+// what it changed from TW3's stock reaches 1.03d, cut to fit, with a
+// note for each cut; what it left alone stays 1.03d's.
 func TestMapEditedShips(t *testing.T) {
 	a := readShips(t, "ww2-shipd.dat")
 	r := Map(a, nil)
-	if !r.StatsCarried {
-		t.Fatal("stats not carried")
+	if !r.StatsCarried || !r.TurnsChanged {
+		t.Fatalf("carried %v, turns changed %v", r.StatsCarried, r.TurnsChanged)
 	}
-	texan := r.Stats[1] // the Merchant Cruiser's slot
-	want := ships.ClassStats{HoldCost: 10000, DriveCost: 1000, ComputerCost: 20300, HullCost: 10000,
-		MaxHolds: 75, InitHolds: 30, MaxFighters: 2500, MaxShields: 400, OffenseOdds: 10, MaxAttack: 1250,
-		MaxMines: 50, MaxBeacons: 50, MaxGenesis: 5, LongRange: true, TransWarp: false, PlanetScan: true}
-	if texan != want {
-		t.Errorf("AT-6 Texan = %+v\nwant %+v", texan, want)
+	stock := ships.StockClasses()
+	// The AT-6 Texan (Merchant Cruiser's slot) changed only its starting
+	// holds (20 to 30) and fighters per attack (750 to 1,250); the rest,
+	// price included, is 1.03d's Merchant Cruiser.
+	want := stock[1]
+	want.InitHolds, want.MaxAttack = 30, 1250
+	if r.Stats[1] != want {
+		t.Errorf("AT-6 Texan = %+v\nwant %+v", r.Stats[1], want)
 	}
-	// The Bf 109 (Missile Frigate's slot) costs 140,000 in TW3, more than
-	// 1.03d's four 16-bit costs hold; 40,000 fighters on the P-51 too.
-	if p := r.Stats[3].Price(); p != 4*ships.MaxStat {
+	// The Bf 109 (Missile Frigate's slot) costs 140,000 against TW3's
+	// 100,800: the same share of 1.03d's 28,800 is 40,000.
+	if p := r.Stats[3].Price(); p != 40000 {
 		t.Errorf("Bf 109 price %d", p)
 	}
 	if r.Stats[5].MaxFighters != ships.MaxStat {
 		t.Errorf("P-51 fighters %d", r.Stats[5].MaxFighters)
 	}
+	// Classes it left alone (the Colonial Transport, CargoTran, ...).
+	for _, c := range []int{6, 7, 8, 11, 13, 14, 15} {
+		if r.Stats[c] != stock[c] {
+			t.Errorf("untouched %s = %+v", ships.StockNames[c], r.Stats[c])
+		}
+	}
 	for _, n := range []string{
-		"Bf 109 price: 140,000 became 131,068, the most 1.03d allows",
+		"Ship prices: scaled from TradeWars 3's stock prices to 1.03d's",
 		"P-51 Mustang maximum fighters: 40,000 became 32,767, the most 1.03d allows",
+		"P-38 Lightning price: 145,017 at 1.03d's prices became 131,068, the most 1.03d allows",
 	} {
 		if !slices.Contains(r.StatNotes, n) {
 			t.Errorf("no note %q in %q", n, r.StatNotes)
@@ -115,8 +151,8 @@ func TestFitCosts(t *testing.T) {
 // Classes an edit left unused keep 1.03d's stats.
 func TestUnusedClassesKeepStock(t *testing.T) {
 	types := []ShipType{{Name: "n/a", MaxHolds: 9}, {Name: "Alien Derelict 1", MaxHolds: 1}}
-	got, carried, notes := shipStats(types, nil)
-	if carried || len(notes) != 0 || got != ships.StockClasses() {
-		t.Errorf("carried %v, notes %q", carried, notes)
+	r := shipStats(types, nil)
+	if r.Carried || len(r.Notes) != 0 || r.Stats != ships.StockClasses() {
+		t.Errorf("carried %v, notes %q", r.Carried, r.Notes)
 	}
 }
