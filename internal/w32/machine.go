@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"io"
 	"strings"
+	"sync/atomic"
 	"time"
 )
 
@@ -50,8 +51,10 @@ type Machine struct {
 	cwd        string
 	gthreads   []*gthread
 	cur        *gthread
-	fatalErr   error
+	fatalErr   atomic.Pointer[error] // set from other goroutines (Stop, Deadline)
+	quit       chan struct{}         // closed when Start returns; ends parked threads
 	resSizes   map[uint32]uint32
+	fakeMods   map[uint32]string // handles of system DLLs with no image
 }
 
 const (
@@ -69,6 +72,7 @@ func NewMachine(log io.Writer) *Machine {
 		Log:       log,
 		emulated:  map[string]bool{"twgsgate.dll": true},
 		thunkAddr: map[string]uint32{},
+		quit:      make(chan struct{}),
 		heapNext:  heapBase,
 		strs:      map[string]uint32{},
 	}
@@ -176,11 +180,21 @@ func (m *Machine) dispatch(c *CPU, addr uint32) {
 }
 
 // Stop ends the run at the next thread switch (safe from any goroutine).
-func (m *Machine) Stop(reason string) { m.fatalErr = fmt.Errorf("%s", reason) }
+func (m *Machine) Stop(reason string) { m.setFatal(fmt.Errorf("%s", reason)) }
 
 // Deadline stops the run (at the next thread switch) after d.
 func (m *Machine) Deadline(d time.Duration) {
-	time.AfterFunc(d, func() { m.fatalErr = fmt.Errorf("time limit %v reached", d) })
+	time.AfterFunc(d, func() { m.setFatal(fmt.Errorf("time limit %v reached", d)) })
+}
+
+// setFatal records why the run must stop; the first reason wins.
+func (m *Machine) setFatal(err error) { m.fatalErr.CompareAndSwap(nil, &err) }
+
+func (m *Machine) fatal() error {
+	if p := m.fatalErr.Load(); p != nil {
+		return *p
+	}
+	return nil
 }
 
 // CallGuest runs fn(args...) (stdcall) in the guest and returns EAX.
@@ -218,6 +232,7 @@ func (m *Machine) CallGuest(fn uint32, maxSteps uint64, args ...uint32) (ret uin
 
 // Start loads the program, initialises its DLLs and runs it.
 func (m *Machine) Start(path string, maxSteps uint64) error {
+	defer close(m.quit)
 	// TWGS creates this semaphore; the game refuses to run without it.
 	m.newHandle(&kobj{kind: "semaphore", name: "101868052171", signal: true, count: 1})
 	exe, err := m.LoadPE(path)

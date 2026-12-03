@@ -60,22 +60,33 @@ func (m *Machine) winAbs(p string) string {
 func (m *Machine) hostPath(p string) (string, bool) {
 	abs := m.winAbs(p)
 	up := strings.ToUpper(abs)
-	if !strings.HasPrefix(up, strings.ToUpper(winRoot)) {
+	root := strings.ToUpper(winRoot)
+	// C:\TWGS\GAMEX is not inside C:\TWGS\GAME.
+	if !strings.HasPrefix(up, root) || (len(up) > len(root) && up[len(root)] != '\\') {
 		return "", false
 	}
-	rest := strings.Trim(abs[len(winRoot):], `\`)
-	host := m.Root
-	if rest == "" {
-		return host, true
+	// Resolve "." and ".." on the guest path first, so ".." can never
+	// climb above the game directory into the host.
+	var parts []string
+	for _, part := range strings.Split(abs[len(winRoot):], `\`) {
+		switch part {
+		case "", ".":
+		case "..":
+			if len(parts) == 0 {
+				return "", false
+			}
+			parts = parts[:len(parts)-1]
+		default:
+			// "/" is a host separator: filepath.Join would clean "a/../.."
+			// into a climb out of the game directory.
+			if strings.ContainsRune(part, '/') {
+				return "", false
+			}
+			parts = append(parts, part)
+		}
 	}
-	for _, part := range strings.Split(rest, `\`) {
-		if part == "" || part == "." {
-			continue
-		}
-		if part == ".." {
-			host = filepath.Dir(host)
-			continue
-		}
+	host := m.Root
+	for _, part := range parts {
 		host = filepath.Join(host, matchCase(host, part))
 	}
 	return host, true
