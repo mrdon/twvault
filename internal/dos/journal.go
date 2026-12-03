@@ -269,6 +269,7 @@ func (m *Machine) replayTick() (time.Time, bool) {
 		due := j.paceWall.Add(time.Duration(float64(now.Sub(j.paceFrom)) / m.ReplaySpeed))
 		if d := time.Until(due); d > 0 {
 			time.Sleep(d)
+			m.idle.asleep += d
 		}
 	}
 	return now, true

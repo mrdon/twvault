@@ -88,6 +88,10 @@ type Machine struct {
 	// HangupExit ends the program once Console.In is closed and drained
 	// (see checkHangup); for doors whose remote link is DOS console I/O.
 	HangupExit bool
+	// MaxBusy, if between 0 and 1, holds the program to that share of
+	// one core (see throttle.go).
+	MaxBusy float64
+	thr     throttleState
 	// Events, if set, gets the program's file I/O and is told when the
 	// program waits for input (see package events).
 	Events *events.Log
@@ -179,6 +183,7 @@ func (m *Machine) run() error {
 				m.Events.Waiting()
 			}
 		}
+		m.throttle()
 		m.yieldTick()
 	}
 	m.scrapeDone() // the program's last screen

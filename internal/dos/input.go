@@ -351,6 +351,9 @@ type idleTracker struct {
 	// replay: a journal stands in for the keyboard and the clock, so
 	// there is nothing to wait for (journal.go).
 	replay bool
+	// asleep is the total time the host slept for the program, which
+	// the throttle doesn't count as busy.
+	asleep time.Duration
 }
 
 // active records that the program did real work.
@@ -385,7 +388,7 @@ func (t *idleTracker) poll(in *Input) {
 	if t.typeScripted(in) || t.batch || t.replay {
 		return
 	}
-	in.wait(5 * time.Millisecond)
+	t.sleep(in, 5*time.Millisecond)
 	t.slept = true
 }
 
@@ -398,9 +401,17 @@ func (t *idleTracker) wait(in *Input, d time.Duration) {
 		return
 	}
 	t.slept = true
+	t.sleep(in, d)
+}
+
+// sleep waits up to d for input (or just d, with no input), counting the
+// time in asleep.
+func (t *idleTracker) sleep(in *Input, d time.Duration) {
+	start := time.Now()
 	if in == nil {
 		time.Sleep(d)
-		return
+	} else {
+		in.wait(d)
 	}
-	in.wait(d)
+	t.asleep += time.Since(start)
 }
