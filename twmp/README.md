@@ -31,7 +31,7 @@ Everything is an environment variable. On Dokku, set them with
 | Variable | Needed | Meaning |
 |---|---|---|
 | `DATABASE_URL` | yes | Postgres; set by `dokku postgres:link twmp-db twmp` |
-| `TWMP_BASE_URL` | yes (prod) | Public origin, e.g. `https://twmp.apps.twdata.org`; used for links, OAuth callbacks and `Secure` cookies |
+| `TWMP_BASE_URL` | yes (prod) | Public origin, e.g. `https://twkelvin.twdata.org`; used for links, OAuth callbacks and `Secure` cookies |
 | `TWMP_SMTP_HOST`, `TWMP_SMTP_PORT` (587), `TWMP_SMTP_USERNAME`, `TWMP_SMTP_PASSWORD` | yes (prod) | Outgoing mail relay |
 | `TWMP_SMTP_SECURITY` | no | `tls` (implicit, default on 465), `starttls` (default otherwise) or `none` |
 | `TWMP_MAIL_FROM` | with SMTP | e.g. `TW Kelvin <noreply@twdata.org>` |

@@ -84,6 +84,41 @@ jobs:
       - name: Test
         run: go test -short ./internal/dos ./internal/game
 
+  # twmp (TW Kelvin) against a real Postgres; elsewhere its database
+  # tests skip themselves.
+  twmp:
+    name: Test twmp
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18
+        env:
+          POSTGRES_USER: twmp
+          POSTGRES_PASSWORD: twmp
+          POSTGRES_DB: twmp
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U twmp"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        env:
+          TWMP_TEST_DATABASE_URL: postgres://twmp:twmp@localhost:5432/twmp?sslmode=disable
+          TWMP_TEST_REQUIRE_DB: "1"
+        run: go test -timeout 30m ./twmp/...
+
   # Deploys main to Dokku once the tests pass. The SSH key lives in the
   # "production" environment, which only main may use, so a workflow on a
   # PR branch can't read it. Dokku's /health startup check (app.json) keeps
@@ -118,3 +153,35 @@ jobs:
           printf '%s\n' "$DOKKU_KNOWN_HOSTS" > ~/.ssh/known_hosts
           export GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
           git push dokku@apps.twdata.org:twvault "$GITHUB_SHA:refs/heads/main"
+
+  # TW Kelvin (twmp) is its own Dokku app, built from this repository with
+  # twmp/Dockerfile. It deploys on its own so a failure here never holds
+  # up twvault's deploy.
+  deploy-twmp:
+    name: Deploy TW Kelvin
+    needs: [test, twmp]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    environment: production
+    timeout-minutes: 30
+    concurrency:
+      group: deploy-twmp
+      cancel-in-progress: false
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - name: Push to Dokku
+        env:
+          DOKKU_SSH_KEY: ${{ secrets.DOKKU_SSH_KEY }}
+          DOKKU_KNOWN_HOSTS: ${{ vars.DOKKU_KNOWN_HOSTS }}
+        run: |
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$DOKKU_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$DOKKU_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          export GIT_SSH_COMMAND="ssh -i ~/.ssh/deploy_key -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes"
+          git push dokku@apps.twdata.org:twmp "$GITHUB_SHA:refs/heads/main"

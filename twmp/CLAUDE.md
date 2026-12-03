@@ -47,9 +47,10 @@ multiplayer model, what's parked, and the build order.
 ## Deployment
 
 twmp deploys to Dokku on apps.twdata.org as its own app, like twvault's
-twweb and ../kit. It builds from the repository root using
-`twmp/Dockerfile` and `twmp/app.json` (health check `GET /health`;
-listens on `$PORT`). One-time setup, done by Don:
+twweb and ../kit, at https://twkelvin.twdata.org. CI's `deploy-twmp` job
+pushes main to it after twmp's tests pass against Postgres. It builds
+from the repository root using `twmp/Dockerfile` and `twmp/app.json`
+(health check `GET /health`; listens on `$PORT`). One-time setup (done):
 
     dokku apps:create twmp
     dokku builder-dockerfile:set twmp dockerfile-path twmp/Dockerfile
@@ -58,6 +59,9 @@ listens on `$PORT`). One-time setup, done by Don:
     dokku storage:mount twmp /var/lib/dokku/data/storage/twmp:/data
     dokku postgres:create twmp-db
     dokku postgres:link twmp-db twmp      # sets DATABASE_URL
+    dokku domains:set twmp twkelvin.twdata.org
+    dokku config:set twmp TWMP_BASE_URL=https://twkelvin.twdata.org ...
+    dokku letsencrypt:enable twmp         # once DNS points at the host
 
 Keep it a separate app from twweb and kit, so a flood or crash in twmp
 can't take them down.

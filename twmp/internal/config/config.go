@@ -109,7 +109,7 @@ func Load(lookup func(string) string) (*Config, error) {
 
 func parseBase(base string) (*url.URL, error) {
 	if base == "" {
-		return nil, errors.New("TWMP_BASE_URL is not set (e.g. https://twmp.apps.twdata.org)")
+		return nil, errors.New("TWMP_BASE_URL is not set (e.g. https://twkelvin.twdata.org)")
 	}
 	u, err := url.Parse(strings.TrimRight(base, "/"))
 	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
