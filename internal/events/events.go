@@ -63,6 +63,10 @@ type Log struct {
 	exited   bool
 	done     chan struct{} // closed by Close, stops Follow
 
+	// Named actions (action.go).
+	acts   Actions  // the version's, or nil
+	active *running // the action under way
+
 	onTurn func(seq int64) // see OnTurn
 }
 
@@ -111,6 +115,7 @@ func (l *Log) Start(version, player string, node int) {
 	l.mu.Lock()
 	defer l.mu.Unlock()
 	l.dec = decoderFor(Session{Version: version, Player: player})
+	l.acts = actionsFor(Session{Version: version, Player: player})
 	l.emit(TypeStart, &Start{Game: "tw2002", Version: version, Player: player,
 		Node: node, Raw: l.opts.Raw})
 }
@@ -127,7 +132,12 @@ func (l *Log) Exit() {
 		return
 	}
 	l.flushTurn()
+	l.stopActive(ReasonExited, "the game exited")
 	for _, q := range l.sends {
+		if q.act != nil {
+			l.endQueued(q, ReasonExited, "the game exited before the action started")
+			continue
+		}
 		l.emit(TypeError, &CmdError{ID: q.id, Error: "the game exited before the keys were typed"})
 	}
 	l.sends = nil

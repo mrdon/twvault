@@ -1,0 +1,184 @@
+package tw103d
+
+import (
+	"encoding/json"
+	"errors"
+	"fmt"
+	"strings"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// Named actions (do commands) for 1.03d: the keys each takes and the
+// prompts that answer them, from captured sessions. Actors read prompt
+// kinds and L2 events; a prompt line is matched only where the kind
+// alone is ambiguous (two different Y/N questions while moving).
+
+func init() {
+	events.RegisterActions(func(events.Session) events.Actions { return newActions() }, Versions...)
+}
+
+// state is what the session's turns have shown, shared by its actors.
+type state struct {
+	sector  int            // where the ship is, 0 before it is known
+	view    *events.Sector // the last sector display
+	credits *int64
+	prompt  events.Prompt // the prompt the game waits at
+	// prices are the last price per unit paid for a product at a port,
+	// so a later "max" buy there fits the credits.
+	prices map[priceKey]float64
+}
+
+type priceKey struct {
+	sector  int
+	product string
+}
+
+// Actions is 1.03d's events.Actions.
+type Actions struct{ st *state }
+
+func newActions() *Actions {
+	return &Actions{st: &state{prices: map[priceKey]float64{}}}
+}
+
+// Turn keeps the state up to date.
+func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
+	st := a.st
+	st.prompt = t.Prompt
+	for _, e := range evs {
+		switch e := e.(type) {
+		case *events.Status:
+			if e.Sector != nil {
+				st.sector = *e.Sector
+			}
+			if e.Credits != nil {
+				st.credits = e.Credits
+			}
+		case *events.Sector:
+			st.view, st.sector = e, e.Sector
+		case *events.Trade:
+			if e.Step == events.TradeDone && e.Side == "buy" && e.Sector != nil &&
+				e.Quantity != nil && *e.Quantity > 0 && e.Price != nil {
+				st.prices[priceKey{*e.Sector, e.Product}] = float64(*e.Price) / float64(*e.Quantity)
+			}
+		}
+	}
+}
+
+// New makes the actor for a do command.
+func (a *Actions) New(action string, line []byte) (events.Actor, error) {
+	var args struct {
+		Sector *int            `json:"sector"`
+		To     *int            `json:"to"`
+		From   *int            `json:"from"`
+		Planet *int            `json:"planet"`
+		Item   string          `json:"item"`
+		Count  *int            `json:"count"`
+		Mode   string          `json:"mode"`
+		Buy    json.RawMessage `json:"buy"`
+		Sell   json.RawMessage `json:"sell"`
+		Haggle string          `json:"haggle"`
+	}
+	if err := json.Unmarshal(line, &args); err != nil {
+		return nil, fmt.Errorf("bad arguments: %v", err)
+	}
+	st := a.st
+	switch action {
+	case "move":
+		if args.Sector == nil || *args.Sector <= 0 {
+			return nil, errors.New("move needs a sector")
+		}
+		return &move{st: st, to: *args.Sector}, nil
+	case "plot":
+		if args.To == nil || *args.To <= 0 {
+			return nil, errors.New("plot needs to")
+		}
+		return &plot{st: st, to: *args.To, from: args.From}, nil
+	case "trade":
+		return newTrade(st, args.Buy, args.Sell, args.Haggle)
+	case "land":
+		return &land{st: st, planet: args.Planet}, nil
+	case "liftoff":
+		return &keyed{st: st, start: []string{events.PromptPlanet, events.PromptMenu}, keys: "q"}, nil
+	case "deploy":
+		return newDeploy(st, args.Item, args.Count, args.Mode)
+	case "retreat":
+		return &keyed{st: st, start: []string{events.PromptMenu}, keys: "r", standoff: true}, nil
+	case "pay_toll":
+		return &payToll{st: st}, nil
+	}
+	return nil, fmt.Errorf("unknown action %q", action)
+}
+
+// Results.
+
+func ok() events.Step { return events.Step{Done: &events.Done{OK: true}} }
+
+func fail(reason, msg string) events.Step {
+	return events.Step{Done: &events.Done{Reason: reason, Error: msg}}
+}
+
+// unexpected stops at a prompt the actor does not know; the game waits
+// there.
+func unexpected(t *events.Turn) events.Step {
+	return fail(events.ReasonUnexpected, fmt.Sprintf("unexpected %s prompt %q", t.Prompt.Kind, t.Prompt.Line))
+}
+
+func keys(k string) events.Step { return events.Step{Keys: k} }
+
+// noticeOf returns the turn's first notice of kind, or nil.
+func noticeOf(evs []events.Semantic, kind string) *events.Notice {
+	for _, e := range evs {
+		if n, ok := e.(*events.Notice); ok && n.Kind == kind {
+			return n
+		}
+	}
+	return nil
+}
+
+// said returns the last line the game printed before its prompt, to
+// tell a person why an action stopped.
+func said(t *events.Turn) string {
+	ls := strings.Split(strings.TrimRight(t.Text, " \r\n"), "\n")
+	for i := len(ls) - 2; i >= 0; i-- {
+		if l := strings.TrimSpace(ls[i]); l != "" {
+			return l
+		}
+	}
+	return ""
+}
+
+// atStandoff reports whether the game waits at the encounter prompt.
+func atStandoff(st *state) bool {
+	return strings.HasPrefix(strings.TrimSpace(st.prompt.Line), "Option? (A,D,I,R")
+}
+
+// keyed is an action of one key that ends at the command prompt:
+// liftoff (Q on a planet, or Terra's colonists menu) and retreat (R at
+// the encounter prompt).
+type keyed struct {
+	st       *state
+	start    []string
+	keys     string
+	standoff bool // only at the encounter prompt
+	typed    bool
+}
+
+func (k *keyed) Start() []string { return k.start }
+
+func (k *keyed) Step(t *events.Turn, evs []events.Semantic) events.Step {
+	switch {
+	case t == nil && k.standoff && !atStandoff(k.st):
+		return fail(events.ReasonUnexpected, "not stopped by fighters")
+	case t == nil:
+		k.typed = true
+		return keys(k.keys)
+	case t.Prompt.Kind == events.PromptCommand:
+		s := ok()
+		s.Done.Sector = events.Ptr(k.st.sector)
+		return s
+	case t.Prompt.Kind == events.PromptPause:
+		return keys("\r")
+	}
+	return unexpected(t)
+}

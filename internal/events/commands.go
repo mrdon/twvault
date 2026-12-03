@@ -26,6 +26,8 @@ type queued struct {
 	keys     []byte    // CP437
 	waitFor  []string  // prompt kinds to type at; empty: any
 	deadline time.Time // zero: no timeout
+	act      Actor     // a named action instead of keys
+	action   string    // its name
 }
 
 // SetInput has the log type keys into the game with f (the session's
@@ -73,6 +75,8 @@ func (l *Log) Command(line []byte) {
 			return
 		}
 		l.Send(Send{Type: TypeSend, ID: c.ID, Keys: *c.Keys, WaitFor: kinds, TimeoutMS: c.TimeoutMS})
+	case TypeDo:
+		l.readDo(line)
 	case TypeAbort:
 		l.Abort()
 	case "":
@@ -152,9 +156,14 @@ func (l *Log) Abort() {
 		return
 	}
 	for _, q := range l.sends {
+		if q.act != nil {
+			l.endQueued(q, ReasonAborted, "aborted")
+			continue
+		}
 		l.emit(TypeError, &CmdError{ID: q.id, Error: "aborted"})
 	}
 	l.sends = nil
+	l.stopActive(ReasonAborted, "aborted")
 }
 
 // expire fails queued sends whose timeout has passed. Called with the
@@ -170,6 +179,10 @@ func (l *Log) expire() {
 		msg := "timed out before the keys were typed"
 		if len(q.waitFor) > 0 {
 			msg = "timed out waiting for a " + strings.Join(q.waitFor, " or ") + " prompt"
+		}
+		if q.act != nil {
+			l.endQueued(q, ReasonTimeout, msg)
+			continue
 		}
 		l.emit(TypeError, &CmdError{ID: q.id, Error: msg})
 	}
@@ -200,8 +213,21 @@ func (l *Log) nextSend() ([]byte, func([]byte)) {
 	if len(l.sends) > 0 {
 		l.expire()
 	}
-	if l.input == nil || l.inFlight || len(l.sends) == 0 || l.exited ||
-		l.out.Len() > 0 || l.keys.Len() > 0 {
+	if a := l.active; a != nil && !l.now().Before(a.deadline) {
+		l.stopActive(ReasonTimeout, "timed out")
+	}
+	if l.input == nil || l.inFlight || l.exited || l.out.Len() > 0 || l.keys.Len() > 0 {
+		return nil, nil
+	}
+	// A running action types its own keys; nothing else is typed until
+	// it ends.
+	if l.active != nil {
+		if keys := l.activeKeys(); keys != nil {
+			return keys, l.input
+		}
+		return nil, nil
+	}
+	if len(l.sends) == 0 {
 		return nil, nil
 	}
 	q := l.sends[0]
@@ -211,6 +237,13 @@ func (l *Log) nextSend() ([]byte, func([]byte)) {
 		return nil, nil
 	}
 	l.sends = l.sends[1:]
+	if q.act != nil {
+		l.begin(q)
+		if keys := l.activeKeys(); keys != nil {
+			return keys, l.input
+		}
+		return nil, nil
+	}
 	l.inFlight, l.replyTo = true, q.id
 	return q.keys, l.input
 }

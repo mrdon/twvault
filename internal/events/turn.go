@@ -146,11 +146,19 @@ func (l *Log) flushTurn() {
 	l.out.Reset()
 	l.keys.Reset()
 	l.emit(TypeTurn, t)
+	var evs []Semantic
 	if l.dec != nil {
-		for _, e := range l.dec.Turn(t) {
+		evs = l.dec.Turn(t)
+		for _, e := range evs {
 			e.l2().Seq = l.seq
 			l.write(typeOf(e), e)
 		}
+	}
+	if l.acts != nil {
+		l.acts.Turn(t, evs)
+	}
+	if l.active != nil {
+		l.step(t, evs)
 	}
 	l.write(TypeTurnEnd, &TurnEnd{Seq: l.seq})
 	if l.onTurn != nil {

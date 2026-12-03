@@ -1,0 +1,161 @@
+package tw103d
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// land lands on the sector's planet: L. On Terra the game asks about
+// colonists at once (a menu), which counts as landed.
+type land struct {
+	st     *state
+	planet *int
+	picked bool
+}
+
+func (l *land) Start() []string { return []string{events.PromptCommand} }
+
+func (l *land) Step(t *events.Turn, evs []events.Semantic) events.Step {
+	if t == nil {
+		if v := l.st.view; v != nil && v.Sector == l.st.sector && len(v.Planets) == 0 {
+			return fail(events.ReasonNoPlanet, "no planet in this sector")
+		}
+		return keys("l")
+	}
+	line := strings.TrimSpace(t.Prompt.Line)
+	switch t.Prompt.Kind {
+	case events.PromptPlanet:
+		s := ok()
+		for _, e := range evs {
+			if p, isPlanet := e.(*events.PlanetInfo); isPlanet {
+				s.Done.Planet = events.Ptr(p.Number)
+			}
+		}
+		return s
+	case events.PromptMenu:
+		if strings.Contains(line, "Colonists") {
+			return ok() // Terra
+		}
+	case events.PromptNumber:
+		// Several planets: the game asks which.
+		if l.planet != nil && !l.picked {
+			l.picked = true
+			return keys(fmt.Sprint(*l.planet, "\r"))
+		}
+		return fail(events.ReasonUnexpected, "several planets here: give planet")
+	case events.PromptPause:
+		return keys("\r")
+	case events.PromptCommand:
+		return fail(events.ReasonNoPlanet, said(t))
+	}
+	return unexpected(t)
+}
+
+// deploy leaves fighters (F) or mines (H) in the sector.
+type deploy struct {
+	st    *state
+	item  string
+	count int
+	mode  string
+}
+
+var modeKeys = map[string]string{"defensive": "d", "offensive": "o", "toll": "t"}
+
+func newDeploy(st *state, item string, count *int, mode string) (events.Actor, error) {
+	if item != "fighters" && item != "mines" {
+		return nil, fmt.Errorf("deploy item %q is not fighters or mines", item)
+	}
+	if count == nil || *count < 0 {
+		return nil, fmt.Errorf("deploy needs a count")
+	}
+	if mode == "" {
+		mode = "defensive"
+	}
+	if _, ok := modeKeys[mode]; !ok || (item == "mines" && mode != "defensive") {
+		return nil, fmt.Errorf("deploy mode %q does not fit %s", mode, item)
+	}
+	return &deploy{st: st, item: item, count: *count, mode: mode}, nil
+}
+
+func (d *deploy) Start() []string { return []string{events.PromptCommand} }
+
+func (d *deploy) Step(t *events.Turn, evs []events.Semantic) events.Step {
+	if t == nil {
+		if d.item == "mines" {
+			return keys("h")
+		}
+		return keys("f")
+	}
+	line := strings.TrimSpace(t.Prompt.Line)
+	switch t.Prompt.Kind {
+	case events.PromptNumber:
+		if strings.Contains(line, "defending this sector") {
+			n := d.count
+			// More than the ship has would be asked again.
+			for _, e := range evs {
+				if c, ok := e.(*events.Confirm); ok && c.Max != nil {
+					n = min(n, *c.Max)
+				}
+			}
+			return keys(fmt.Sprint(n, "\r"))
+		}
+	case events.PromptMenu:
+		if strings.HasPrefix(line, "Should they be (D)efensive") {
+			return keys(modeKeys[d.mode])
+		}
+	case events.PromptPause:
+		return keys("\r")
+	case events.PromptCommand:
+		for _, e := range evs {
+			if _, isDeploy := e.(*events.Deploy); isDeploy {
+				return ok()
+			}
+		}
+		return fail(events.ReasonRefused, said(t))
+	}
+	return unexpected(t)
+}
+
+// payToll pays the toll fighters ask at the encounter prompt: P, then
+// Y.
+type payToll struct {
+	st    *state
+	asked bool
+}
+
+func (p *payToll) Start() []string { return []string{events.PromptMenu} }
+
+func (p *payToll) Step(t *events.Turn, evs []events.Semantic) events.Step {
+	if t == nil {
+		if !atStandoff(p.st) {
+			return fail(events.ReasonUnexpected, "not stopped by fighters")
+		}
+		return keys("p")
+	}
+	switch t.Prompt.Kind {
+	case events.PromptYesNo:
+		if strings.HasPrefix(strings.TrimSpace(t.Prompt.Line), "Do you want to pay it") && !p.asked {
+			p.asked = true
+			return keys("y")
+		}
+	case events.PromptMenu:
+		if atStandoff(p.st) {
+			if p.asked {
+				return fail(events.ReasonCredits, said(t))
+			}
+			return fail(events.ReasonRefused, "these fighters take no toll")
+		}
+	case events.PromptPause:
+		return keys("\r")
+	case events.PromptCommand:
+		if noticeOf(evs, "toll_paid") != nil {
+			s := ok()
+			s.Done.Sector = events.Ptr(p.st.sector)
+			return s
+		}
+		return fail(events.ReasonCredits, said(t))
+	}
+	return unexpected(t)
+}

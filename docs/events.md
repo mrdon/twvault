@@ -578,7 +578,9 @@ prompt. `abort` stops a running action too (`done`, reason
 
 A command the version cannot run (no named commands, an unknown
 action, a missing or bad argument) is rejected with an `error` event
-when read, as a bad `send` is.
+when read, as a bad `send` is. An accepted action always ends with a
+`done` event, also when it never started (timed out, aborted, or the
+game exited while it was queued).
 
 ### done
 
@@ -613,9 +615,9 @@ Actions (1.03d):
 |--------|-----------|-----------|------|
 | `move` | `command` | `sector` | warps there: next door with `M`, farther by the autopilot in express mode. Answers "Do you really want to warp there?" (a sector marked to avoid) and pauses with yes. Ends at the command prompt in `sector`. Stops with `blocked` at enemy fighters, `no_turns` |
 | `plot` | `command`, `computer` | `to`, optional `from` (default: here) | the computer's course plotter; `path` in `done` and a `course` event. Ends at the prompt it started from |
-| `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices paid per port and product are remembered for the session, so `"max"` buys no more than the credits cover |
-| `land` | `command` | optional `planet`: the number to pick when the sector has several | lands; ends at the planet prompt |
-| `liftoff` | `planet` | | leaves the planet; ends at the command prompt |
+| `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices per port and product are remembered for the session, so `"max"` buys no more than the credits cover; when the first price for a buy is more than the player has (1.03d would ask it again forever), it offers the credits so the port breaks off, then docks once more for what the credits buy (`credits` if that fails too) |
+| `land` | `command` | optional `planet`: the number to pick when the sector has several | lands; ends at the planet prompt, or on Terra at its colonists `menu`. `planet` in `done` is the planet's number, from its display |
+| `liftoff` | `planet`, `menu` (Terra's) | | leaves the planet; ends at the command prompt |
 | `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event |
 | `retreat` | `menu` (the `encounter` prompt) | | flees back to the sector the ship came from |
 | `pay_toll` | `menu` (the `encounter` prompt) | | pays the toll; ends at the command prompt in the sector. `credits` if the player cannot pay |

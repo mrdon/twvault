@@ -1,0 +1,54 @@
+package events
+
+// The types of named actions (do commands); see "do: named commands"
+// in docs/events.md.
+
+// Do is an input channel command naming an action. Its arguments are
+// the command's other fields, read by the version's action.
+type Do struct {
+	Type   string `json:"type"` // "do"
+	ID     string `json:"id,omitempty"`
+	Action string `json:"action"`
+	// TimeoutMS bounds the whole action, from when it was accepted;
+	// 0 means DefaultDoTimeout.
+	TimeoutMS int `json:"timeout_ms,omitempty"`
+}
+
+// Done ends a named action.
+type Done struct {
+	Header
+	ID     string        `json:"id,omitempty"`
+	Action string        `json:"action"`
+	OK     bool          `json:"ok"`
+	Seq    int64         `json:"seq"`
+	Reason string        `json:"reason,omitempty"`
+	Error  string        `json:"error,omitempty"`
+	Sector *int          `json:"sector,omitempty"`
+	Path   []int         `json:"path,omitempty"`
+	Planet *int          `json:"planet,omitempty"`
+	Trades []TradeResult `json:"trades,omitempty"`
+}
+
+// TradeResult is a trade a named action made.
+type TradeResult struct {
+	Product  string `json:"product"`
+	Side     string `json:"side"` // the player's: buy, sell
+	Quantity int    `json:"quantity"`
+	Price    int64  `json:"price"`
+}
+
+// Reasons a named action was not ok.
+const (
+	ReasonNoTurns    = "no_turns"
+	ReasonBlocked    = "blocked"
+	ReasonNoPort     = "no_port"
+	ReasonNoPlanet   = "no_planet"
+	ReasonNoRoute    = "no_route"
+	ReasonRefused    = "refused"
+	ReasonCredits    = "credits"
+	ReasonStopped    = "stopped"
+	ReasonUnexpected = "unexpected"
+	ReasonTimeout    = "timeout"
+	ReasonAborted    = "aborted"
+	ReasonExited     = "exited"
+)

@@ -1,0 +1,101 @@
+package tw103d
+
+import (
+	"slices"
+	"testing"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// num reads a JSON number field.
+func num(m map[string]any, k string) int {
+	f, _ := m[k].(float64)
+	return int(f)
+}
+
+func path(m map[string]any) []int {
+	var out []int
+	for _, v := range m["path"].([]any) {
+		out = append(out, int(v.(float64)))
+	}
+	return out
+}
+
+func wantOK(t *testing.T, what string, d map[string]any) {
+	t.Helper()
+	if d["ok"] != true {
+		t.Fatalf("%s: %v", what, d)
+	}
+}
+
+// Named actions played on a new trader in a new 1.03d universe: plot,
+// move next door and by autopilot, buy at a port, deploy fighters,
+// land on Terra and lift off, and the failures a helper must expect.
+func TestActions103d(t *testing.T) {
+	p := newPlay(t, "Tester")
+
+	d := p.do("plot", map[string]any{"to": 500})
+	wantOK(t, "plot", d)
+	course := path(d)
+	if len(course) < 3 || course[0] != 1 || course[len(course)-1] != 500 {
+		t.Fatalf("plot path = %v", course)
+	}
+	if p.prompt.Kind != events.PromptCommand {
+		t.Errorf("plot ended at a %s prompt", p.prompt.Kind)
+	}
+
+	d = p.do("move", map[string]any{"sector": course[1]})
+	wantOK(t, "move next door", d)
+	if num(d, "sector") != course[1] {
+		t.Errorf("moved to %v, want %d", d["sector"], course[1])
+	}
+
+	d = p.do("move", map[string]any{"sector": 500})
+	wantOK(t, "move by autopilot", d)
+	if num(d, "sector") != 500 || !slices.Equal(path(d), course[1:]) {
+		t.Errorf("autopilot = %v, want path %v", d, course[1:])
+	}
+
+	d = p.do("land", nil)
+	if d["ok"] != false || (d["reason"] != events.ReasonNoPlanet && len(p.sectors[500].Planets) == 0) {
+		t.Errorf("land with no planet: %v", d)
+	}
+
+	// The nearest port on the way back that sells something.
+	port, product := 0, ""
+	for _, s := range slices.Backward(course) {
+		sec := p.sectors[s]
+		if sec == nil || sec.Port == nil || len(sec.Port.Trade) != 3 {
+			continue
+		}
+		if i := slices.Index([]byte(sec.Port.Trade), 'S'); i >= 0 {
+			port, product = s, products[i]
+			break
+		}
+	}
+	if port == 0 {
+		t.Logf("no port selling on the course %v; trade untested", course)
+	} else {
+		wantOK(t, "move to port", p.do("move", map[string]any{"sector": port}))
+		d = p.do("trade", map[string]any{"buy": map[string]any{product: "max"}})
+		wantOK(t, "trade", d)
+		tr, _ := d["trades"].([]any)
+		if len(tr) != 1 || tr[0].(map[string]any)["product"] != product || tr[0].(map[string]any)["side"] != "buy" {
+			t.Errorf("trades = %v, want a buy of %s", d["trades"], product)
+		}
+	}
+
+	d = p.do("deploy", map[string]any{"item": "fighters", "count": 5, "mode": "toll"})
+	wantOK(t, "deploy", d)
+
+	wantOK(t, "move home", p.do("move", map[string]any{"sector": 1}))
+	// Sol is class 0: no trading.
+	if d = p.do("trade", map[string]any{"sell": map[string]any{"fuel_ore": "all"}}); d["reason"] != events.ReasonNoPort {
+		t.Errorf("trade at Sol: %v", d)
+	}
+	wantOK(t, "land on Terra", p.do("land", nil))
+	wantOK(t, "liftoff", p.do("liftoff", nil))
+	if p.prompt.Kind != events.PromptCommand {
+		t.Errorf("liftoff ended at a %s prompt", p.prompt.Kind)
+	}
+}

@@ -1,0 +1,245 @@
+package tw103d
+
+import (
+	"encoding/json"
+	"fmt"
+	"slices"
+	"strings"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// maxOffers is how many offers one product's haggling may take before
+// the actor takes the port's price.
+const maxOffers = 4
+
+var products = []string{"fuel_ore", "organics", "equipment"}
+
+// amount is how many of a product to trade: a number, or -1 for "max"
+// and "all" (as many as the game allows).
+type amount int
+
+const most amount = -1
+
+// trade docks (P, T) and answers every trade step.
+type trade struct {
+	st     *state
+	buy    map[string]amount
+	sell   map[string]amount
+	haggle string // auto, none
+
+	docked  bool
+	retried bool              // docked again for a buy the credits did not cover
+	offers  int               // offers made for the product being traded
+	asked   map[string]bool   // products a quantity was given for
+	failed  map[string]string // products the port broke off, and why
+	done    []events.TradeResult
+}
+
+func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor, error) {
+	t := &trade{st: st, haggle: haggle, asked: map[string]bool{}, failed: map[string]string{}}
+	var err error
+	if t.buy, err = amounts(buy, "max"); err != nil {
+		return nil, fmt.Errorf("buy: %v", err)
+	}
+	if t.sell, err = amounts(sell, "all"); err != nil {
+		return nil, fmt.Errorf("sell: %v", err)
+	}
+	switch haggle {
+	case "":
+		t.haggle = "auto"
+	case "auto", "none":
+	default:
+		return nil, fmt.Errorf("haggle %q is not auto or none", haggle)
+	}
+	if len(t.buy) == 0 && len(t.sell) == 0 {
+		return nil, fmt.Errorf("trade needs buy or sell")
+	}
+	return t, nil
+}
+
+// amounts reads {"organics": 20, "fuel_ore": "max"}. word is the
+// keyword for "as many as the game allows" ("max" or "all"; either is
+// taken).
+func amounts(raw json.RawMessage, word string) (map[string]amount, error) {
+	out := map[string]amount{}
+	if len(raw) == 0 || string(raw) == "null" {
+		return out, nil
+	}
+	var m map[string]json.RawMessage
+	if err := json.Unmarshal(raw, &m); err != nil {
+		return nil, fmt.Errorf("not an object of products")
+	}
+	for p, v := range m {
+		if !slices.Contains(products, p) {
+			return nil, fmt.Errorf("unknown product %q", p)
+		}
+		var n int
+		var s string
+		switch {
+		case json.Unmarshal(v, &n) == nil && n >= 0:
+			out[p] = amount(n)
+		case json.Unmarshal(v, &s) == nil && (s == "max" || s == "all"):
+			out[p] = most
+		default:
+			return nil, fmt.Errorf("%s: want a number or %q", p, word)
+		}
+	}
+	return out, nil
+}
+
+func (t *trade) Start() []string { return []string{events.PromptCommand} }
+
+func (t *trade) Step(tu *events.Turn, evs []events.Semantic) events.Step {
+	if tu == nil {
+		v := t.st.view
+		if v == nil || v.Sector != t.st.sector || v.Port == nil || v.Port.Class < 1 || v.Port.Class > 8 {
+			return fail(events.ReasonNoPort, "no trading port in this sector")
+		}
+		return keys("p")
+	}
+	if noticeOf(evs, "no_turns") != nil {
+		return fail(events.ReasonNoTurns, "no turns left")
+	}
+	var last *events.Trade
+	for _, e := range evs {
+		tr, ok := e.(*events.Trade)
+		if !ok {
+			continue
+		}
+		last = tr
+		switch tr.Step {
+		case events.TradeDone:
+			if tr.Quantity != nil && tr.Price != nil {
+				t.done = append(t.done, events.TradeResult{Product: tr.Product, Side: tr.Side,
+					Quantity: *tr.Quantity, Price: *tr.Price})
+			}
+		case events.TradeFailed:
+			if _, ok := t.failed[tr.Product]; !ok {
+				t.failed[tr.Product] = events.ReasonRefused
+			}
+		}
+	}
+	switch tu.Prompt.Kind {
+	case events.PromptMenu:
+		if !t.docked && strings.HasPrefix(strings.TrimSpace(tu.Prompt.Line), "Enter your choice") {
+			t.docked = true
+			return keys("t")
+		}
+	case events.PromptPause:
+		return keys("\r")
+	case events.PromptPortHaggle:
+		if last == nil {
+			break
+		}
+		switch last.Step {
+		case events.TradeQuantity:
+			t.offers = 0
+			return keys(t.quantity(last))
+		case events.TradeOffer:
+			return keys(t.offer(last))
+		}
+	case events.PromptCommand:
+		if t.docked {
+			return t.end()
+		}
+	}
+	return unexpected(tu)
+}
+
+// quantity answers how many to trade.
+func (t *trade) quantity(q *events.Trade) string {
+	want, ok := t.sell[q.Product]
+	if q.Side == "buy" {
+		want, ok = t.buy[q.Product]
+	}
+	if !ok || q.Default == nil {
+		return "0\r"
+	}
+	n := *q.Default
+	if want != most {
+		n = min(n, int(want))
+	}
+	// The amount the game suggests can cost more than the player has,
+	// and 1.03d then asks the same price over and over. With a price
+	// paid here before, buy what the credits cover, with room for the
+	// price to move.
+	if q.Side == "buy" && q.Sector != nil && t.st.credits != nil {
+		if p := t.st.prices[priceKey{*q.Sector, q.Product}]; p > 0 {
+			n = min(n, int(float64(*t.st.credits)*0.9/p))
+		}
+	}
+	if n <= 0 {
+		return "0\r"
+	}
+	t.asked[q.Product] = true
+	return fmt.Sprint(n, "\r")
+}
+
+// offer answers the port's price.
+func (t *trade) offer(o *events.Trade) string {
+	t.offers++
+	if o.Price == nil {
+		return "\r"
+	}
+	p := *o.Price
+	if o.Side == "buy" && o.Quantity != nil && *o.Quantity > 0 && o.Sector != nil {
+		t.st.prices[priceKey{*o.Sector, o.Product}] = float64(p) / float64(*o.Quantity)
+	}
+	// More than the player has: taking it would be asked again
+	// forever. Offer what there is, so the port breaks off.
+	if c := t.st.credits; o.Side == "buy" && c != nil && p > *c {
+		t.failed[o.Product] = events.ReasonCredits
+		return fmt.Sprint(*c, "\r")
+	}
+	if t.haggle == "none" || o.Counter != nil || o.Final || t.offers > maxOffers {
+		return "\r"
+	}
+	// Once, a few percent the player's way.
+	if o.Side == "buy" {
+		p = p * 95 / 100
+	} else {
+		p = p * 104 / 100
+	}
+	return fmt.Sprint(p, "\r")
+}
+
+// end reports the dock, back at the command prompt.
+func (t *trade) end() events.Step {
+	// A buy the credits did not cover: the price is known now, so dock
+	// once more for what the credits buy.
+	if !t.retried {
+		again := map[string]amount{}
+		for p, why := range t.failed {
+			if why == events.ReasonCredits && t.buy[p] != 0 &&
+				!slices.ContainsFunc(t.done, func(r events.TradeResult) bool { return r.Product == p }) {
+				again[p] = t.buy[p]
+			}
+		}
+		if len(again) > 0 {
+			t.retried, t.docked = true, false
+			t.buy, t.sell, t.asked, t.failed = again, map[string]amount{}, map[string]bool{}, map[string]string{}
+			return keys("p")
+		}
+	}
+	var missed []string
+	reason := events.ReasonRefused
+	for _, p := range products {
+		if !t.asked[p] {
+			continue
+		}
+		traded := slices.ContainsFunc(t.done, func(r events.TradeResult) bool { return r.Product == p })
+		if !traded {
+			missed = append(missed, p)
+			if t.failed[p] == events.ReasonCredits {
+				reason = events.ReasonCredits
+			}
+		}
+	}
+	s := ok()
+	if len(missed) > 0 {
+		s = fail(reason, "not traded: "+strings.Join(missed, ", "))
+	}
+	s.Done.Trades = t.done
+	return s
+}
