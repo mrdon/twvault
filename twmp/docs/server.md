@@ -43,13 +43,13 @@ played for 30, the universe comes back wiped: that's the configured
 behaviour, as on a real BBS. Retention bounds the gap, since a game
 untouched longer than `TWMP_GAME_RETENTION_DAYS` is deleted.
 
-To measure: one EXTERN plus mods per day, so up to 90 days by default
-could take minutes. Bots must catch up in a fixed order so the result is
+To measure: one EXTERN plus mods per day, so up to 14 days by default
+should take well under a minute. Bots must catch up in a fixed order so the result is
 deterministic.
 
 ## Retention
 
-`TWMP_GAME_RETENTION_DAYS` (default 90, `0` keeps games forever).
+`TWMP_GAME_RETENTION_DAYS` (default 14, `0` keeps games forever).
 Activity is creating, Big Bang, joining, and (once it exists) playing.
 An hourly sweep deletes idle games, their blobs and scratch directories,
 and orphaned blobs a failed delete left behind. Games waiting for or

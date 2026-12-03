@@ -107,7 +107,7 @@ func Load(lookup func(string) string) (*Config, error) {
 
 // DefaultRetentionDays is how long an untouched game is kept when
 // TWMP_GAME_RETENTION_DAYS is not set.
-const DefaultRetentionDays = 90
+const DefaultRetentionDays = 14
 
 func loadRetention(v string) (time.Duration, error) {
 	days := DefaultRetentionDays
