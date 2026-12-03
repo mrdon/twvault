@@ -5,7 +5,7 @@
     "author": "Promethius",
     "year": 2009,
     "topic": 24556,
-    "blurb": "A 3,000-turn edit flown in WWII aircraft, with no aliens.",
+    "blurb": "3,000 turns a day, 200 fighters and 30 holds to start, and WWII aircraft names for the ships if you rename them.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -60,7 +60,7 @@
     "author": "Promethius",
     "year": 2009,
     "topic": 24598,
-    "blurb": "A low-turn edit with small ships and planets, in a smaller universe.",
+    "blurb": "1,250 turns a day, 500 fighters and 40 holds to start, and WWI aircraft names for the ships if you rename them.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -115,7 +115,7 @@
     "author": "Big D and Singularity",
     "year": 2010,
     "topic": 24701,
-    "blurb": "The 2010 ICE draft tournament: 1,200 turns, an enhanced stock edit.",
+    "blurb": "The 2010 ICE tournament's numbers: 1,200 turns a day, 1.03d's richest start (32,767 credits) and corps of up to 15.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -161,7 +161,7 @@
     "author": "Micro",
     "year": 2021,
     "topic": 35834,
-    "blurb": "The Halloween tournament in memory of Space Ghost: 1,666 turns, small corps.",
+    "blurb": "The Halloween tournament in memory of Space Ghost: 1,666 turns a day, 6,666 credits, 66 holds and corps of 4.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -221,7 +221,7 @@
     "author": "LoneStar",
     "year": 2009,
     "topic": 21537,
-    "blurb": "The Mel Brooks edit, started by Big D and finished by LoneStar.",
+    "blurb": "The Mel Brooks edit by Big D and LoneStar: 2,000 turns a day, 2,500 fighters to start, and Spaceballs ship names if you rename them.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -279,7 +279,7 @@
     "author": "Promethius",
     "year": 2010,
     "topic": 28624,
-    "blurb": "An unlimited-turn edit with a rich start: 2,000 fighters and 50 holds.",
+    "blurb": "A rich start: 9,999 turns a day (1.03d's most), 2,000 fighters, 50 holds and 32,767 credits.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -344,7 +344,7 @@
     "author": "Lionmane",
     "year": 2020,
     "topic": 35777,
-    "blurb": "A casual-friendly edit: new traders can defend a home sector on day one.",
+    "blurb": "A casual edit: 9,999 turns a day, 75 holds to start, and idle traders kept for 255 days.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
