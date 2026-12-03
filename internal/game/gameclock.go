@@ -57,10 +57,6 @@ func (s *Session) now() time.Time {
 	return GameNow(s.GameDir)
 }
 
-// CanNextDay reports whether NextDay works on v. The Win32 emulator
-// reads the host's clock, not the game's.
-func (v Version) CanNextDay() bool { return !v.Win32 }
-
 // NextDay moves the game's calendar on a day and runs that day's
 // maintenance (the game's own, then the sysop's add-ons), as the BBS's
 // nightly event would have: the player comes back to a new day. In
@@ -69,9 +65,6 @@ func (v Version) CanNextDay() bool { return !v.Win32 }
 // not the maintenance. Call it holding the game's lock (Lock), with the
 // player out of the game; status receives progress messages.
 func (s *Session) NextDay(status func(string)) error {
-	if !s.Version.CanNextDay() {
-		return fmt.Errorf("%s can't move on to the next day yet", s.Version.Title())
-	}
 	if s.othersOn() {
 		return errors.New("other players are on this game; the day can't change under them")
 	}

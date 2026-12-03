@@ -82,6 +82,7 @@ func (s *Session) runWin32(exe string, mode win32Mode, keys []string) (int, erro
 	}
 	m := w32.NewMachine(nil)
 	m.Root = s.GameDir
+	m.SetClock(s.now()) // the game's calendar (see NextDay)
 	// TWGS starts its editors and maintenance as SYSOP; the game always
 	// gets a player (even when a job types its keys).
 	sysop := !strings.EqualFold(exe, s.Version.Exe)

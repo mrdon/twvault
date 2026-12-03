@@ -54,6 +54,9 @@ type Machine struct {
 	quit       chan struct{}         // closed when Start returns; ends parked threads
 	resSizes   map[uint32]uint32
 	fakeMods   map[uint32]string // handles of system DLLs with no image
+	// The program's calendar (Now): the host's time plus clockOff, in loc.
+	clockOff time.Duration
+	loc      *time.Location
 }
 
 const (
@@ -175,6 +178,24 @@ func (m *Machine) dispatch(c *CPU, addr uint32) {
 	if m.Log != nil {
 		fmt.Fprintf(m.Log, "  -> %08x\n", r)
 	}
+}
+
+// SetClock makes the program's date and time read t now and run on with
+// the host's from there, in t's time zone: a game whose days were moved
+// on (as internal/dos's SetClock). Only the calendar moves; tick counts
+// and timers measure real elapsed time. Call it before Start.
+func (m *Machine) SetClock(t time.Time) {
+	m.loc = t.Location()
+	m.clockOff = time.Until(t)
+}
+
+// Now is the date and time the program sees.
+func (m *Machine) Now() time.Time {
+	t := time.Now().Add(m.clockOff)
+	if m.loc != nil {
+		t = t.In(m.loc)
+	}
+	return t
 }
 
 // Stop ends the run at the next thread switch (safe from any goroutine).

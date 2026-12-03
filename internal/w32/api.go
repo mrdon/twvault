@@ -167,8 +167,8 @@ func registerKernel32(m *Machine) {
 		m.CPU.WriteBytes(a[0], append([]byte(m.CPU.CString(a[1])), 0))
 		return a[0]
 	})
-	m.def(k, "GetSystemTime", 1, func(m *Machine, a []uint32) uint32 { m.putSystemTime(a[0], time.Now().UTC()); return 0 })
-	m.def(k, "GetLocalTime", 1, func(m *Machine, a []uint32) uint32 { m.putSystemTime(a[0], time.Now()); return 0 })
+	m.def(k, "GetSystemTime", 1, func(m *Machine, a []uint32) uint32 { m.putSystemTime(a[0], m.Now().UTC()); return 0 })
+	m.def(k, "GetLocalTime", 1, func(m *Machine, a []uint32) uint32 { m.putSystemTime(a[0], m.Now()); return 0 })
 	m.def(k, "GetTickCount", 0, func(m *Machine, a []uint32) uint32 { return uint32(time.Now().UnixMilli()) })
 	m.def(k, "QueryPerformanceFrequency", 1, func(m *Machine, a []uint32) uint32 {
 		m.CPU.W32(a[0], 10000000) // 10 MHz, as Wine and NT report

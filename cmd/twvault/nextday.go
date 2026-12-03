@@ -15,9 +15,6 @@ const nextDayKey = "nextday"
 // nextDay moves the version's game on to the next day and runs that
 // day's maintenance, so the next game starts with fresh turns.
 func nextDay(v game.Version, player string) (int, error) {
-	if !v.CanNextDay() {
-		return 1, fmt.Errorf("%s can't move on to the next day yet", v.Title())
-	}
 	dirs, err := game.DefaultDirs()
 	if err != nil {
 		return 1, err

@@ -95,13 +95,7 @@ func runTool(args []string) (int, error) {
 }
 
 func listTools(v game.Version) {
-	if len(v.Tools) == 0 && !v.CanNextDay() {
-		fmt.Printf("%s has no sysop tools\n", v.Title())
-		return
-	}
-	if v.CanNextDay() {
-		fmt.Printf("%-8s %s\n", nextDayKey, "Move the game on a day and run its maintenance (fresh turns)")
-	}
+	fmt.Printf("%-8s %s\n", nextDayKey, "Move the game on a day and run its maintenance (fresh turns)")
 	for _, t := range v.Tools {
 		note := ""
 		switch {

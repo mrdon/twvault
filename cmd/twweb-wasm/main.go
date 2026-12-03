@@ -86,7 +86,7 @@ func versionList() any {
 		}
 		out = append(out, map[string]any{
 			"id": v.ID, "title": v.Title(), "game": v.Game(), "year": v.Year, "author": v.Author,
-			"helpers": hs, "mods": ms, "nextDay": v.CanNextDay(),
+			"helpers": hs, "mods": ms,
 		})
 	}
 	return out

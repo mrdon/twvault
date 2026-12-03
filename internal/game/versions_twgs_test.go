@@ -145,3 +145,29 @@ func (w *watchWriter) text() string {
 	defer w.mu.Unlock()
 	return w.buf.String()
 }
+
+// TestTWGS334NextDay moves a Win32 game on a day: the night's EXTERN runs
+// on the game's calendar.
+func TestTWGS334NextDay(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs BIGBANG and EXTERN twice in the Windows emulator")
+	}
+	v, err := Lookup("3.34b")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirs := Dirs{Data: t.TempDir()}
+	if err := dirs.Install(v, func(string) {}); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	s := &Session{Version: v, GameDir: dirs.GameDir(v), Caller: Caller{Name: "Test Player"}}
+	if err := s.Prepare(func(string) {}); err != nil {
+		t.Fatalf("prepare: %v", err)
+	}
+	if err := s.NextDay(func(string) {}); err != nil {
+		t.Fatalf("next day: %v", err)
+	}
+	if DayOffset(s.GameDir) != 1 || !MaintainedToday(s.GameDir) {
+		t.Fatalf("day offset %d, maintained %v", DayOffset(s.GameDir), MaintainedToday(s.GameDir))
+	}
+}

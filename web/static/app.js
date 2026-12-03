@@ -83,7 +83,7 @@
 	}
 
 	function setNextDay() {
-		els.nextday.disabled = !selected || !(byId[selected] && byId[selected].nextDay) || dayWanted || dayRunning;
+		els.nextday.disabled = !selected || dayWanted || dayRunning;
 	}
 
 	function select(id, helper) {
@@ -184,7 +184,7 @@
 	// date, and call back to fresh turns. The game itself is the one to
 	// hand out turns, when it sees the date has changed.
 	function nextDay() {
-		if (!selected || !byId[selected].nextDay || dayWanted || dayRunning) return;
+		if (!selected || dayWanted || dayRunning) return;
 		if (!playing) {
 			play(false, true);
 			return;
