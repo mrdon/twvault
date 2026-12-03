@@ -46,14 +46,16 @@ func (f *FS) normalize(dosPath string) []string {
 		parts = strings.Split(f.cwd, `\`)
 	}
 	for _, s := range strings.Split(p, `\`) {
-		switch s {
+		// Trim before matching "..": ".. " is ".." to DOS too, and
+		// kept as a name it would climb out of the root on the host.
+		switch s = trimName(s); s {
 		case "", ".":
 		case "..":
 			if len(parts) > 0 {
 				parts = parts[:len(parts)-1]
 			}
 		default:
-			parts = append(parts, strings.ToUpper(trimName(s)))
+			parts = append(parts, strings.ToUpper(s))
 		}
 	}
 	return parts
