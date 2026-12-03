@@ -9,6 +9,7 @@ import (
 
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 )
 
@@ -119,5 +120,17 @@ func TestOpenRefused(t *testing.T) {
 		t.Errorf("failed Open kept the turn: %v", err)
 	} else {
 		l.release(ctx, pool)
+	}
+}
+
+// The web app sees play's errors, not this package's.
+func TestPlayErrors(t *testing.T) {
+	pool := testdb.Open(t)
+	s := &Service{Pool: pool, WorkDir: t.TempDir()}
+	owner, _ := newPlayer(t, pool)
+	outsider, _ := newPlayer(t, pool)
+	id := newUniverse(t, pool, "universes/x/initial.zip", owner)
+	if _, err := s.Play().Open(context.Background(), id, outsider); !errors.Is(err, play.ErrNotMember) {
+		t.Fatalf("non-member: %v", err)
 	}
 }

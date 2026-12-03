@@ -35,6 +35,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
+	"github.com/mrdon/twvault/twmp/internal/turns"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/web"
 )
@@ -107,16 +108,28 @@ func serve(args []string) error {
 	// Untouched games are deleted after the retention period (an admin
 	// setting), so thousands of abandoned games don't pile up on disk.
 	games.StartExpiry(ctx, time.Hour)
-	// No game sessions yet (nil): the Play page stays off.
-	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games, nil)
+	// Turns: one player at a time per universe, run in this process on
+	// the emulator. Their working directories are a cache of the blobs,
+	// kept apart from Big Bang scratch space.
+	plays := &turns.Service{Pool: pool, Blobs: blobs, Bases: games.Bases,
+		WorkDir: filepath.Join(*data, "turns"), Limits: games.Limits}
+	if err := plays.CleanWorkDir(); err != nil {
+		return err
+	}
+	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games, plays.Play())
 	if err != nil {
 		return err
 	}
 	srv := &http.Server{Addr: *addr, Handler: site.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()
-		shut, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		shut, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
+		// Hang up live turns first so each game saves; the HTTP server
+		// doesn't track the hijacked WebSocket connections.
+		if err := plays.Shutdown(shut); err != nil {
+			log.Error("twmp: hanging up turns", "err", err)
+		}
 		_ = srv.Shutdown(shut)
 	}()
 	log.Info("twmp listening", "addr", *addr, "data", *data, "base", cfg.BaseURL.String(), "dev", cfg.Dev)

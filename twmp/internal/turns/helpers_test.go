@@ -12,16 +12,12 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/users"
 )
 
-// play mirrors the interface twmp/internal/play defines, so the tests
-// check Service satisfies it without depending on that package yet.
-type play interface {
-	Open(ctx context.Context, universeID, userID string) (Session, error)
-}
-
-var _ play = (*Service)(nil)
+// The web app's Play page talks to turns through play.Sessions.
+var _ play.Sessions = (*Service)(nil).Play()
 
 // newPlayer makes a user with a unique handle.
 func newPlayer(t *testing.T, pool *pgxpool.Pool) (id, handle string) {
