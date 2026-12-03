@@ -1,0 +1,25 @@
+id: power-macros
+name: POWER MACROS
+section: dos
+order: 3
+years: "1993"
+platform: DOS, needs {COMMO} 5.5
+status: script pack
+summary: |
+  Frederick Polli's macro set for playing TradeWars 2002 from the {COMMO} terminal program. It puts its macros on the function keys: paired-port hagglers, a triple trader, a single-port haggler, a port credit drainer, equipment stealing and a 5 XP steal loop, planet colonizing and material moving, an ether probe launcher, a turn counter, and menus that run TWVIEW and make a TWASSIST capture file.
+
+  The shareware version came with PMDLPROT.ZIP, which sets {COMMO} up as an external protocol so the macros can be used from Telix, QModem and other terminal programs.
+history: |
+  The 3.0 release history runs from July 17 to July 24, 1993. Registration went to Polli, who supported the macros on his BBS, The SPIRIT of 76! in Charlottesville, Virginia.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pwrmc30s.zip"
+    note: Shareware POWER MACROS 3.0, July 1993.
+license: shareware, $15 (plus $5 for a disk); the registered version adds more macros and options
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pwrmc30s.zip!FILE_ID.DIZ", lines: "1-9"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pwrmc30s.zip!READMAC.1ST", lines: "1-62"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pwrmc30s.zip!POWERMAC.DOC", lines: "1-88"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pwrmc30s.zip!HISTORY.PM", lines: "1-45"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pwrmc30s.zip!WHATYOU.GET", lines: "1-118"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pwrmc30s.zip!REGISTER.FRM", lines: "1-29"}

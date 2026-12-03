@@ -1,0 +1,29 @@
+id: twassist
+name: Trade Wars 2002 Assistant (TWASSIST)
+section: dos
+order: 2
+years: "1992–1995"
+platform: DOS, text mode; EGA/VGA for the graphic displays
+status: offline analyser
+summary: |
+  Albin Gersich's offline database for TradeWars 2002. You capture the game's output in your terminal program, then have TWASSIST extract the sectors, ports and warps from the capture file into a database for that game. From there it prints sector, port and route reports, finds dead ends and paired ports, and has EGA/VGA graphic displays.
+
+  It also has a no-turn universe mapper, merges a playing partner's database while keeping their data apart from yours, and has an automode so your terminal's macros can run it while you are online. Version 2.3 supports TW2002 1.03(d) and v2 and the Major BBS v2 game, with universes up to 5000 sectors.
+history: |
+  By its own account, version 1.0 took nine months of work and was released on October 12th, 1992. Version 2.1 followed on July 8th, 1994, 2.2 on September 18th, 1994 and 2.3 on December 2nd, 1995, all from Sasquatch Software in Kent, Washington.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/43355/archives_thebbs_org.zip/Door%20Games/doors_s-t/twast23.zip"
+    note: TWASSIST 2.3, December 1995, shareware, with the macros for communications programs in TWASTMAC.ZIP.
+then: Run `TWASSIST` and give a game name (it creates `game.DAT`), or `TWASSIST game`. Then use **(M)odify database → (E)xtract** to read a capture file.
+license: shareware, US$15 one-time registration; menu items marked "Registered only" are locked until then
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/43355/archives_thebbs_org.zip/Door%20Games/doors_s-t/twast23.zip!FILE_ID.DIZ", lines: "1-12"}
+  - {file: "https://discmaster.textfiles.com/browse/43355/archives_thebbs_org.zip/Door%20Games/doors_s-t/twast23.zip!TWASSIST.DOC", lines: "13-19"}
+  - {file: "https://discmaster.textfiles.com/browse/43355/archives_thebbs_org.zip/Door%20Games/doors_s-t/twast23.zip!TWASSIST.DOC", lines: "94-96"}
+  - {file: "https://discmaster.textfiles.com/browse/43355/archives_thebbs_org.zip/Door%20Games/doors_s-t/twast23.zip!TWASSIST.DOC", lines: "246-297"}
+  - {file: "https://discmaster.textfiles.com/browse/43355/archives_thebbs_org.zip/Door%20Games/doors_s-t/twast23.zip!TWASSIST.DOC", lines: "362-412"}
+  - {file: "https://discmaster.textfiles.com/browse/43355/archives_thebbs_org.zip/Door%20Games/doors_s-t/twast23.zip!TWASSIST.DOC", lines: "542-576"}
+  - {file: "https://discmaster.textfiles.com/browse/43355/archives_thebbs_org.zip/Door%20Games/doors_s-t/twast23.zip!TWASSIST.DOC", lines: "603-676"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twast22.zip!TWASSIST.DOC", lines: "246-256"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twast22.zip!TWASSIST.DOC", lines: "492-535"}

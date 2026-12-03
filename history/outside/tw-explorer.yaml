@@ -1,0 +1,26 @@
+id: tw-explorer
+name: TW Explorer
+section: dos
+order: 9
+years: "1993–1994"
+platform: DOS 3.3+, text mode
+status: offline analyser
+summary: |
+  Paul W. Gibbons's analyser for the ship computer's interrogation-mode (CIM) download from TradeWars 2002 1.03 and 1.03D. Its Federation Mainframe section searches the data for multi-sector tunnels, toll-fighter trap stations, trading pairs, unexplored and unattached sectors (ether probe targets), likely Federation port locations and shortest paths, and estimates how much cash ports hold.
+
+  The Captain's Yacht section lets you move through your known universe offline, as if you were in the game. It comes with capture scripts for Telix, ProComm Plus and QModem, and is small enough to run from a terminal program's DOS shell.
+history: |
+  Written in Borland Turbo C. Version 1.10 was released on 7 January 1994 and does not read CIM files from TW2002 2.x, which was then in wide-area beta.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twexp110.zip"
+    note: TW Explorer 1.10, January 1994, shareware, with a sample data file to try.
+then: Capture a CIM download into a file, then run `explorer name`; `.TWX` is assumed if you give no extension. `explorer demo` loads the included sample, with the registered-only functions unlocked.
+license: shareware, $10; the unregistered version can be used indefinitely, with some searches registered-only
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twexp110.zip!EXPLORER.DOC", lines: "12-104"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twexp110.zip!EXPLORER.DOC", lines: "230-298"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twexp110.zip!EXPLORER.DOC", lines: "334-431"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twexp110.zip!EXPLORER.DOC", lines: "444-493"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twexp110.zip!EXPLORER.DOC", lines: "623-649"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twexp110.zip!EXPLORER.DOC", lines: "664-730"}

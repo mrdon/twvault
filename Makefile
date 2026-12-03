@@ -1,4 +1,4 @@
-.PHONY: build build-all release-check test test-short test-cpu vet run web-build web-serve seeds
+.PHONY: build build-all release-check test test-short test-cpu vet run web-site web-build web-serve seeds
 
 build:
 	@mkdir -p bin
@@ -30,13 +30,18 @@ run: build
 	set -a; [ ! -f .env ] || . ./.env; set +a; ./bin/twvault --mode 1.03d
 
 # Browser version: the engine as WebAssembly (cmd/twweb-wasm), embedded in
-# the static file server (cmd/twweb) with the front end in web/static.
+# the static file server (cmd/twweb) with the front end in web/static. The
+# version and helper pages and the field guide's data are written from
+# history/ by cmd/twsite (not committed; web-site alone rebuilds them).
 WEB_STATIC = web/static
 WEB_ADDR ?= :8080
 
-web-build:
+web-site:
+	go run ./cmd/twsite -history history -out $(WEB_STATIC)
+
+web-build: web-site
 	rm -f $(WEB_STATIC)/tw.wasm.gz $(WEB_STATIC)/tw.wasm.br
-	cp "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WEB_STATIC)/wasm_exec.js
+	cp -f "$$(go env GOROOT)/lib/wasm/wasm_exec.js" $(WEB_STATIC)/wasm_exec.js
 	GOOS=js GOARCH=wasm go build -trimpath -ldflags="-s -w" -o $(WEB_STATIC)/tw.wasm ./cmd/twweb-wasm
 	gzip -9 -k -f $(WEB_STATIC)/tw.wasm
 	if command -v brotli >/dev/null; then brotli -q 11 -k -f $(WEB_STATIC)/tw.wasm; fi

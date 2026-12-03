@@ -1,0 +1,14 @@
+game: Star Trader 1000
+summary: |
+  No published history of this game was found, and its documentation does not name a person as author, only "EasySoft". Star Trader is a multi-player trading door game with a map of 1,000 sectors. Players trade goods between ports and create planets to build fighters. It was written for Wildcat 3.x bulletin boards but runs on any BBS that supports the DOOR.SYS drop file.
+
+  Version 0.9b, the release here, was a beta shareware release dated 26 December 1994 and tested on Wildcat 3.9M. Its documentation lists features planned for a registered version 1.0, including sector bombs, in-game e-mail and more sysop control. It also promises free upgrades for registered users from an EasySoft support BBS.
+sources:
+  - file: "star-trader-1000/ST09B.ZIP!README.DOC"
+    lines: "1-21"
+  - file: "star-trader-1000/ST09B.ZIP!ST.HLP"
+    lines: "4-9"
+  - file: "star-trader-1000/ST09B.ZIP!README.DOC"
+    lines: "212-232"
+  - file: "star-trader-1000/ST09B.ZIP!README.DOC"
+    lines: "329-335"

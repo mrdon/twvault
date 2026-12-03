@@ -1,0 +1,23 @@
+{{define "tool"}}{{template "top" .}}
+<div class="crumb"><a href="/helpers/">Helpers</a> &rsaquo; {{.O.Name}}</div>
+<div class="head"><div>
+  <h1>{{.O.Name}}</h1>
+  <p class="lede">{{with .O.Years}}{{.}} · {{end}}{{.O.Platform}}</p>
+</div>
+{{with .O.Download}}<div class="acts"><a class="btn play" href="{{.}}">Download</a></div>{{end}}
+</div>
+
+<div class="tool">
+  {{with .O.Image}}<img class="shot" src="{{.Src}}" alt="{{.Alt}}"{{if .Width}} width="{{.Width}}" height="{{.Height}}"{{end}} loading="lazy">{{end}}
+  {{range paras .O.Summary}}<p>{{.}}</p>{{end}}
+  {{with .O.History}}{{template "title" "History"}}{{range paras .}}<p>{{.}}</p>{{end}}{{end}}
+  {{with .O.Get}}{{template "title" "Get it"}}
+  <ul class="get">{{range .}}<li>{{with .Label}}<b>{{.}}:</b> {{end}}<a href="{{.URL}}">{{.URL}}</a>{{with .Note}}<br><span class="dim">{{inline .}}</span>{{end}}</li>{{end}}</ul>{{end}}
+  {{with .O.Run}}{{template "title" "Download and run"}}
+  <ul>{{range .}}<li>{{inline .}}</li>{{end}}</ul>{{end}}
+  {{with .O.Then}}<p>{{inline .}}</p>{{end}}
+  {{with .O.Extra}}<p class="dim">{{inline .}}</p>{{end}}
+  <p class="sm dim">{{with .O.Latest}}Latest: <a href="{{.URL}}">{{.Name}}</a>{{with .Date}}, {{.}}{{end}}. {{end}}{{with .O.License}}License: {{sentence .}}{{end}}</p>
+  {{with .Web}}<p class="sm dim">Written from {{range $i, $s := .}}{{if $i}}, {{end}}<a href="{{$s.URL}}">{{or $s.Title $s.URL}}</a>{{end}}.</p>{{end}}
+</div>
+{{template "bottom" .}}{{end}}

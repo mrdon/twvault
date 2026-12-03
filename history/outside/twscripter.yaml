@@ -1,0 +1,32 @@
+id: twscripter
+name: TWScripter
+section: windows
+order: 4
+years: "2003–2009"
+platform: Mac OS X (PowerMac)
+status: original only
+summary: |
+  A native Mac-only TradeWars helper by Micah Koch that connects to games over telnet. It shows a live status display, has separate windows for sending and reading messages while scripts run, and is automated with AppleScript. Its feature list includes an ANSI terminal with up to 64k lines of scrollback, a script library, course plotter, fighter finder, bubble finder, ZTM, auto-haggle, macros and hotkeys, and protection against blind warps and fake busts.
+
+  Version 3.0.0b11, dated February 2003, was still a beta with known bugs; its readme says it needs a PowerMac with 10 MB of free RAM, preferably a G3 or better. Koch allowed it to be passed on freely as long as the readme went with it.
+history: |
+  An earlier version, TWS2, came before TWScripter 3. By 2009 the app had long been inactive, so a player known as AcidArgyle, with Koch's permission, put together the TWScripter Player Package: the app, a bot and scripts that Cbs228 (Colin Stagner) wrote in 2004, other players' scripts and a new icon. It went up on Google Code with the scripts in Subversion, along with a small site, twscripter.com. Players asking for a Mac helper on the ClassicTW forums were still pointed to it in 2016.
+get:
+  - label: Archived site
+    url: https://code.google.com/archive/p/twscripter
+    note: The Google Code archive of the Player Package, with both package downloads.
+  - label: Archived site
+    url: "https://web.archive.org/web/20131208024529/http://twscripter.com/about-twscripter"
+    note: twscripter.com, archived in 2013, with the full feature list.
+latest: {name: TWScripter Player Package v0.1.1 (TWScripter 3.0.0b11), url: "https://code.google.com/archive/p/twscripter", date: "2009-09-01"}
+license: The app is Micah Koch's and may be shared freely with its readme. The Player Package project is listed as MIT.
+download: "https://storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/twscripter/TWScripter%20Player%20Package%20v0.1.1.zip"
+sources:
+  - {url: "https://web.archive.org/web/20131208024529/http://twscripter.com/about-twscripter", title: "TWScripter - About TWScripter (archived December 2013)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20131208022925/http://twscripter.com/home", title: "TWScripter - Home (archived December 2013)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20131208022226/http://twscripter.com/downloads", title: "TWScripter - Downloads (archived December 2013)", read: "2026-12-02"}
+  - {url: "https://code.google.com/archive/p/twscripter", title: "twscripter - Google Code Archive (project description, MIT, downloads v0.1 and v0.1.1)", read: "2026-12-02"}
+  - {file: "https://storage.googleapis.com/google-code-archive-downloads/v2/code.google.com/twscripter/TWScripter%20Player%20Package%20v0.1.1.zip!TWScripter Player Package v0.1.1/Docs/Readme 3.0.0b11.txt", lines: "1-97"}
+  - {url: "https://github.com/aaronsalmon/twscripter", title: "aaronsalmon/twscripter README (Player Package v0.1.1)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=22999", title: "TWScripter / The Mac Helper (\"Player Package\" now available) (ClassicTW forums, September 2009)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=34942", title: "Helpers for Macs (ClassicTW forums, September 2016)", read: "2026-12-02"}

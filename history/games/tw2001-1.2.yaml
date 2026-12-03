@@ -1,0 +1,456 @@
+id: tw2001-1.2
+blurbs:
+- text: TradeWars is a vast universe where you compete in economic and political circles.  You control a fleet, trade commodities and generate profit with which you enlarge your fleet.  You can enter into alliances, plunder your enemies and build and administrate planets.  TradeWars is an easy-to-learn in-depth simulation with infinite possibilities.  There is even a public enemy, the Ferrengi Empire, which is a menace to most, but a challenge to some.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 48-54}
+commands:
+- group: The Main Menu
+  keys: D
+  text: This will print information about the sector that you are currently in.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 120-122}
+- group: The Main Menu
+  keys: P
+  text: When there is a port in the same sector with you, you can dock with it and buy/sell your wares.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 125-127}
+- group: The Main Menu
+  keys: M
+  text: This command simply moves you from your current sector to an adjacent one.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 132-134}
+- group: The Main Menu
+  keys: L
+  text: If there is a planet in your sector, this command will let you land.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 136-138}
+- group: Land on a Planet
+  keys: '1'
+  text: Take or leave Ore.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '143'}
+- group: Land on a Planet
+  keys: '2'
+  text: Take or leave Organics.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '146'}
+- group: Land on a Planet
+  keys: '3'
+  text: Take or leave Equipment.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '147'}
+- group: Land on a Planet
+  keys: A
+  text: Take All.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '148'}
+- group: Land on a Planet
+  keys: D
+  text: Destroy the planet.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '151'}
+- group: Land on a Planet
+  keys: I
+  text: Increase productivity.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '153'}
+- group: Land on a Planet
+  keys: L
+  text: Leave the planet and return to space.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '156'}
+- group: Land on a Planet
+  keys: R
+  text: Planetary report.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '157'}
+- group: The Main Menu
+  keys: S
+  text: This command activates your autopilot.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 160-161}
+- group: The Main Menu
+  keys: C
+  text: This is a vital navigational tool with its own menu.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 171-172}
+- group: Ship's Computer
+  keys: '1'
+  text: Quit to Main Menu
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '173'}
+- group: Ship's Computer
+  keys: '2'
+  text: This will print an up-to-date market report of any port.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 174-175}
+- group: Ship's Computer
+  keys: '3'
+  text: This makes a list of the sectors (shortest path) inbetween your location and any destination.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 177-179}
+- group: Ship's Computer
+  keys: '4'
+  text: Lists (in order of wealth) all of the players.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 181-182}
+- group: Ship's Computer
+  keys: '5'
+  text: Send a short note to any other player.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 183-184}
+- group: Ship's Computer
+  keys: '6'
+  text: This displays a map of a small part of the universe.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 185-186}
+- group: Ship's Computer
+  keys: '7'
+  text: Displays the time, should you lack a watch.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 187-188}
+- group: The Main Menu
+  keys: I
+  text: This prints a report on your fleet's status.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 189-190}
+- group: The Main Menu
+  keys: T
+  text: This is your control center for universal politics.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 193-194}
+- group: Team Menu
+  keys: D
+  text: This lists the teams and their members.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 195-196}
+- group: Team Menu
+  keys: J
+  text: To join a team you must obtain a password from the team captain of the team you wish join.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 197-199}
+- group: Team Menu
+  keys: Q
+  text: Quit a Team
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '203'}
+- group: Team Menu
+  keys: M
+  text: You can create a new team and become its captain.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 204-205}
+- group: Team Menu
+  keys: C
+  text: Transfer Credits to/from a team mate
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '206'}
+- group: Team Menu
+  keys: F
+  text: Transfer Fighters to/from a team mate
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '207'}
+- group: Team Menu
+  keys: S
+  text: Transfer Shield Points to/from a team mate
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '208'}
+- group: Team Menu
+  keys: H
+  text: Transfer Holds to/from a team mate
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '209'}
+- group: Team Menu
+  keys: P
+  text: Change the Team Password (Captain Only!)
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '210'}
+- group: Team Menu
+  keys: A
+  text: Lists your team members, their wealth and locations.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 211-212}
+- group: Team Menu
+  keys: T
+  text: Sends a message to all of your team mates.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 213-214}
+- group: Team Menu
+  keys: X
+  text: Exit team menu.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '215'}
+- group: The Main Menu
+  keys: Z
+  text: Help (this text file)
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '216'}
+- group: The Main Menu
+  keys: A
+  text: This allows you to attack someone in your sector.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 217-218}
+- group: The Main Menu
+  keys: F
+  text: This allows you to leave/pick up fighters in a sector.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 219-220}
+- group: The Main Menu
+  keys: B
+  text: This capability carries its cost...
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 228-229}
+- group: The Main Menu
+  keys: E
+  text: When all else fails, this is a final option.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 235-236}
+- group: The Main Menu
+  keys: G
+  text: Locates all of your fighters for you once you have deployed them.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 237-239}
+- group: The Main Menu
+  keys: Q
+  text: Quit to BBS.
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: '240'}
+- group: Navigation
+  keys: D
+  text: Re-Display Sector
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '4'}
+- group: Computer
+  keys: C
+  text: Engage Crai XXV OnBoard Computer
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: 4-5}
+- group: Tactical
+  keys: A
+  text: Attack Enemy SpaceCraft
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '4'}
+- group: Navigation
+  keys: P
+  text: Port and Trade
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '5'}
+- group: Tactical
+  keys: F
+  text: Take or Leave Fighters
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '5'}
+- group: Navigation
+  keys: M
+  text: Move to a Sector
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '6'}
+- group: Computer
+  keys: I
+  text: Ship Information
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '6'}
+- group: Tactical
+  keys: B
+  text: Build a Space Mine
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '6'}
+- group: Navigation
+  keys: L
+  text: Land on a Planet
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '7'}
+- group: Computer
+  keys: T
+  text: Enter into peace negotiations
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: 7-8}
+- group: Tactical
+  keys: E
+  text: Engage Corbomite Device
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '7'}
+- group: Navigation
+  keys: S
+  text: Set AutoPilot
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '8'}
+- group: Tactical
+  keys: G
+  text: Show Deployed Fighters
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '8'}
+- group: Computer
+  keys: Z
+  text: TradeWars Help
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '9'}
+- group: Tactical
+  keys: Q
+  text: Quit and Exit TradeWars
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWMENU.MSG, lines: '9'}
+- keys: 1 or Q
+  text: Exit Computer
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWCMENU.MSG, lines: '2'}
+- keys: 2 or P
+  text: Port Report
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWCMENU.MSG, lines: '3'}
+- keys: 3 or F
+  text: Sector Finder
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWCMENU.MSG, lines: '4'}
+- keys: 4 or R
+  text: Rank Traders
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWCMENU.MSG, lines: '5'}
+- keys: 5 or S
+  text: Send Message
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWCMENU.MSG, lines: '6'}
+- keys: 6 or V
+  text: View StarChart
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWCMENU.MSG, lines: '7'}
+- keys: 7 or T
+  text: System Time
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWCMENU.MSG, lines: '8'}
+- keys: D
+  text: Display Current Teams
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '2'}
+- keys: P
+  text: Change Password
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '2'}
+- keys: J
+  text: Join a Team
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '3'}
+- keys: Q
+  text: Quit your Team
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '4'}
+- keys: M
+  text: Make a New Team
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '5'}
+- keys: A
+  text: Show Team Assets & Member Locations
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: 5-6}
+- keys: C
+  text: Credit Transfer
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '7'}
+- keys: T
+  text: Send Team Message
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '7'}
+- keys: F
+  text: Fighter Transfer
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '8'}
+- keys: X
+  text: Exit Team Menu
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '8'}
+- keys: H
+  text: Cargo Hold Transfer
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '9'}
+- keys: S
+  text: Shields Transfer
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TEAMMENU.MSG, lines: '10'}
+- keys: '1'
+  text: Take or Leave Ore
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!PLANHELP.MSG, lines: '3'}
+- keys: '2'
+  text: Take or Leave Organics
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!PLANHELP.MSG, lines: '4'}
+- keys: '3'
+  text: Take or Leave Equipment
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!PLANHELP.MSG, lines: '5'}
+- keys: A
+  text: Take all Products
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!PLANHELP.MSG, lines: '6'}
+- keys: D
+  text: Destroy this Planet
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!PLANHELP.MSG, lines: '7'}
+- keys: I
+  text: Increase Production
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!PLANHELP.MSG, lines: '8'}
+- keys: L
+  text: Leave this Planet
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!PLANHELP.MSG, lines: '9'}
+- keys: R
+  text: Planetary Report
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!PLANHELP.MSG, lines: '10'}
+- keys: A
+  text: Attack Deployed Fighters
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWRETHLP.MSG, lines: '2'}
+- keys: D
+  text: Re-Display this Sector
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWRETHLP.MSG, lines: '3'}
+- keys: I
+  text: Information on your ship
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWRETHLP.MSG, lines: '4'}
+- keys: R
+  text: RETREAT!!!!!!!!!!!!!!!!
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWRETHLP.MSG, lines: '5'}
+notes:
+- topic: credits
+  text: |2-
+                Original Concept by Chris Sherrick
+             TURBO Pascal conversion by Lord Darkseid
+    Trade Wars version 200QP modifications by Quixotic Software
+
+                      TradeWars 2001 by Ravensoft
+                   Programming by The DungeonMaster
+          Thanks to Gym the Axe, Highlander, Lush LaRue, Slog,
+    and all the other users of Ravenloft. (913)842-0300 2400/1200bd
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC, lines: 9-16}
+- topic: release notes
+  text: For those of you that have been patiently waiting for this release, thanks for hanging in there.  This release contains the Auto-maintenance program that takes care of all of the daily maintenance for the game.
+  source: {file: tw2001/TW2001.ZIP!-README-, lines: 7-9}
+- topic: compatibility
+  text: TW2001 ver 1.2 is compatible with data files from ver 1.1
+  source: {file: tw2001/TW2001.ZIP!-README-, lines: '44'}
+- topic: history
+  text: |-
+    ...This program was originally written by Chris Sherrick (PTL, whether that's his handle, or short for Praise You-Know-Who, I dunno...) in an obscure little language called Beginner's All-Purose Instructional Code (BASIC for short...). The program was intended for use by RBBS users (my apologies to those who have just eaten their lunches...) as part of the DOORS utility.
+
+    ...The original version of TradeWars was, for it's time, one of the more advanced DOOR games availiable, and was soon upgraded to versions II and III. Again, both versions were in BASIC, and oddly enough, Sherrick released the source code with his game. But once you took a glance at that code, you then realized WHY he bothered not to withhold it...
+
+    ...The BASIC code for TW2 & 3 was SO completely unintelligible, that it simply could not even be flowcharted without DAYS of research!! Hell, it even managed to confuse Tracing on occasion!! And to top it all off, Sherrick had the gall to ask any who managed to convert the program to other languages to get in touch with him! (The guy probably works for the CIA, and is recruiting code decryptors...).
+
+    ...Well, this is all fine and dandy, so long as you run RBBS and can run compiled BASIC programs on your system...
+
+    ...BUT...
+
+    ...What if you CAN'T run BASIC in any form due to some system incompatibility? Say, if your BBS is run on a system that is also attatched to that dinosaur of networks, the IBM PC Network (which IRREVOCABLY requires a certain area of memory that BASIC also requires...), what do you do?
+
+    ...ALSO...
+
+    ...What do you do if the only other WWIV board in the entire Central Texas Region is run by a snooty little 10-year-old blind brat who is constantly harassing you about your running WWIV ("I'm blind, and it's not fair that you should be running MY BBS program!"), trying to crash the BBS, AND running a bunch of rather...STUPID on line games (Darts, Dice, Coin Toss, Rope Jump, Etc...all based on the SAME dice game!)?
+
+    ...Yeah, you guessed it.  We took Sherricks' TW2 and converted it to Pascal.
+
+    ...As to who 'we' is, the first of those was Lord Darkseid, the sysop of the most infamous BBS in Central Texas, Apokolips BBS.  LD, as he was usually called, acquired the code from Lloyd Blauen, the Sysop of Fun World (sorry, don't have the number right now...) after weeks of badgering.  Then, LD spent almost a month taking Sherricks' code apart and attempting to flowchart it. The latter was given up only a fifth of the way through the decyphering...
+
+    ...Then, LD took the code and in one unbelievable 34-hour marathon session, he singlehandedly converted the TW2 program itself into Pascal!  Now, keeping in mind the condition of the original BASIC code, you'll understand why certain routines and variables were not given clear and revealing names.  To this day, I still don't fully understand what certain routines exactly do!
+
+    ...Once that was working, he started working on the editor, and got only as far as the portions that manipulate player statistics. Then, on the fourth thru sixth days, he rested, and on the seventh he declared war on the local sysop's group that the little blind brat was alligned with. Thus, he never finished the editor.  HOWEVER, Quixotic Software came to the sysop's rescue, and has provided a quick-and-dirty sector map editor to allow sysops to configure the universe to their own satisfaction.
+
+    ...Next, along came both myself(Omega Man) and Alex & Droogs (down here, we call him Sorcerer for some odd reason...). A&D did most of the initial playtesting, as well as assisting LD in converting the BASIC record files to a Turdo (SIC and SICK) Record File, while I, on the other hand, debugged the rest of the code and eliminated most of the errors that A&D found.  Finally, in September 1986, our version of TW2 went on line.  Oddly enough, we never finished the editor...That had to wait until Quixotic Software got hold of the code in July '87.  [Dungeonmaster's note...  The editor STILL isn't finished, due to a lack of time or whatever, there still isn't a complete on-line editor.  Note that I said "on-line"...  There is an EXCELLENT local only editor that I found the source to on Wayne's board and have modified it to handle everything except the teams.  This pgm is included and is called TEDIT.PAS  Compile it as a .COM file and put it in your \TRADEWAR subdirectory.  It is a far superior editor. I'll put out a team editor in the future, but it seems to not be needed at this time. DM 8-88]
+
+    ...Needless to say, it was an instant success. This was due to (A) our additions to the code that improved game play, and (B) the fact that all of the BBS's that ran either TW2 or 3 were either pay boards or one of that dying breed, the no-handles board. Since Apokolips was a bit of a renegade board, users flocked to it like junkies on crack! It became next to impossible to get on the board due to the mass numbers of TW2 players!
+
+    ...A side note: The reason we called it TW2 was because this was the second version of our conversion efforts. In actuality, we converted TW3!
+
+    ...Things went fine from there until December of that year, when Apokolips finally bit the dust (a LONG story...). But from it's ashes rose The Klingon Empire! BBS (512-471-5850...THAT one I know!), and as you have probably guessed, it ran TW2. But, there were two problems with this move...
+
+    ...The first of these was discovered when the Apokolips version's data files were erased in order to restart the game. I discovered that if the stars were in the wrong position, and God was in a bad mood, the purge would produce a record file that would contain several EOF's in the wrong places! Several weeks of debugging failed to turn up the source of the problem, so solving it was relegated to one of the most useful items in the IBM world today: the Norton Editor (if you don't have it, buy it! If you can't afford it, PIRATE it, then pay the guy when you can!). This is tricky, so I don't reccommend it to anyone unless you've had a lot of Norton experience (remind me to show you my HAL 9000 DOS sometimes...heh,heh,heh...).
+
+    ...The second problem occurred when the general theme of the game did not exactly fit the motif of the board. That was easily changed at first, but subsequent additions stretched the code to it's memory limits. Thus, all of the menues and messages of any size were moved to .MSG files and called by the printfile function. Also, I modified the game to allow you to drop your fighters in sectors 2-7, but left in the restrictions for sector 1 (the only place you can buy fighters), and had the program slap you silly if you tried to do so. Finally, just before LD left town, we installed an option that allowed you to create and destroy planets. Needless to say, this was indeed a very popular feature...
+
+    ...Since TW2 went online, I've gotten numerous requests for the code, but up till now I've resisted because the damn thing had a tendency to crash the board from time to time. Now, for the most part, these bugs have been taken care of. The one sole bug remaining occurs when the game itself has been restarted and teh player roster has been purged. There is a routine that moves the Romulans around the Galaxy, and one part of it sends an attack squadron against the top ranking player. Now, this works, provided there IS at least one player, and he's not in sectors 1-7 (Roms can't go there...). If this glitch occurs (happens around midnight...sorry folx), the only thing to do is ALT-CTRL-DEL and reset the board. Then, you go into the game yourself and start a player and move it out of sectors 1-7. Usually, this will clear up the problem, but there are some cases where it may take a couple of tries to reset the randomizer on the Rom subroutines.
+
+    ...So, what you have here is essentially a working version of TW2 for WWIV, and a partially finished editor for the game. With a little tender loving care, this code could be reworked into beiing much more efficient, but at the present neither I nor LD have the time to do so. If you think you can handle the task, be my guest! I do recommend you borrow the BASIC code from some poor sod who runs an RBBS board to use that for some sort of referrence, but even that might not help you...
+
+    ...Anyway, that's pretty much the history behind the game and it's conversion. I would like to mention a word or two of thanks to the following people for their assistance in getting the game running: Joe DiMaggio (His REAL name!) for supplying the Pretty/Pformat programs that made the code a bit more readable; Supreme Dalek (NOT his real name!), who offered his wit and wisdom in most of the KE! mods; Mr. Roboto, Forte, THE Red Baron, SSlik!, Avatar, Saint Vincent, and Martini for their comments, sugestions, gripes, bitches, snivels, whines, and cryings abou the game and it's multifacets; and finally, to Chris Sherrick, for coding the game itself, and despite the fact that via the usual pirate grapevines it has come to my attention that he is aware of my version, and is not pleased at all. To him, I can only say this:
+
+    THTHTHTHTHTHTHTHTHTPPPPPPPPPPPPPP!!!!
+
+    ...If he hadn't made the code so full of gibberish that we practically needed the Rosetta Stone to decrypt, I'd probably listen to his complaints. However, I have no room or time for whiners without a cause...
+
+    ...Before I leave you to searching for that back door I installed...
+
+    ...Sucker! Couldn't find it, eh? heh,heh,heh...Anyway, let me state here and now that neither LD, nor I, nor anybody mentioned here take any responsibility for any system crashes this program causes. It's buggy, true...but so was the original code! But you wanted it, and here it is! If you CAN improve it, at least send me a copy! That's the only payment I ask...
+
+    ...OME MORE THING: This is related to the previous statement, but don't let anyone else have this code without checking with me first. The less people have the code the less the problems. This is especially true in the case of the Grey Mouser, who refuses to send the Mousetrap code to Texas for various asinine reasons. I doubt seriously he'll get this code in the future...
+
+    Omega Man Sysop Klingon Empire! BBS 512-471-5850
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TW2001.DOC, lines: 21-195}
+- topic: credits
+  text: |-
+    Hello, my name is Preston Stroud, sysop of File 13 (919) 527-9227 (2400 baud). I received this fantastic pascal ver of Tradewars from a fellow sysop needing help to get it running...  It seems that the Ver he got came from a sysop who had modified his ver of WWIV and also went on to use his mods in Tradewars. Therefore, it wouldn't work with the original WWIV boards.  Well I spend all night and part of the next morning fixing that little problem and a few others I ran across while fixing that one.  It should now work on unmodified versions of WWIV.  If you have any trouble getting it working on your WWIV, please call my board and leave me E-mail explaining.  I will help if I can.
+
+    Preston Stroud        call for other
+    sysop of            great on-line
+    File 13 BBS       programs for
+    919-527-9227    World War IV
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TW2001.DOC, lines: 197-210}
+- topic: credits
+  text: |-
+    We here at Quixotic Software, CA, recently received a copy of this fantasic chain file from The Original WWIV BBS, run by the author of WWIV, Laison 'Al Gaib.  Like every other programmer who's gotten hold of the code, I'd like to state that it was a mess, and I've done my share to clean it up.  Some of our modifications have been to flesh out the editor, and get a fully functional sector and port editor so that every individual game of TradeWars would be configured differently by the sysops out there.  A few other of our mods were the addition of Ship Armor, space Mines, ship-to-ship radio, Rogue mercenaries, and the removal of 'door points'.  The main complaint I've heard is that every individual fights against the game, not other players, so we've tried to encourage tactical additions to the game.  As other authors in this chain said, I'd like to hear about YOUR mods, at
+
+    The Military Industrial Complex  Site II
+            (213) 201-3375  300/1200
+
+    Filthy Lucre R.R. ------------>Quixotic Software!
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TW2001.DOC, lines: 219-237}
+- topic: history
+  text: |-
+    Greetings!
+                From all of us at Castle Ravenloft, I send you welcome!
+
+    When I first played TradeWars on an RBBS, I thought that the game had a load of potential, if it was just programmed a bit better and enlarged greatly.  Well, needless to say, (but I'm gonna anyway) when I started up my WWIV BBS, I was excited to find TWs out there for it.  The original version I started with was the very first conversion done by Darkseid.  He put out a lot of work in converting it and I'm grateful that he did.  It gave me a good place to start and I began programming like mad.  Now there were dozens of bugs that have been eradicated from the program, but I'm sure there will be more found after I release this.  The Date conventions from the original program were thrown out and I used Wayne's DAYNUM routine in its place.  This has worked well and should keep the game from crashing when Jan 1st rolls around.  Gambling was also removed as it didn't seem to be worthwhile and took up loads of code space.  There's always Milliways Casino for your users that want to gamble.
+
+    The next task was to enlarge the galaxy.  It went from 200 to 1000 sectors rather quickly.  I used the warp lanes from the original RBBS tw500 sector version and then created my own for 501-1000.  All the ports in the upper sectors and the class 4,5,6,7 and 8 ports were also created from scratch.  The nebulae naming conventions were added so that users would have both an aid to finding where they're at and to throw some more 'color' into the game.
+
+    About this time, Sherrick (ug!) released his Team version of RBBS TWs...  Well, that sounded like a good idea, so I did the same.  Teams on my version can have any number of players, but only 50 teams can exist. The maintenance program will remove and re-init a team if all of its team members have been deleted (not just dead).  I didn't follow Sherrick's silly method of handling deployed team fighters.  I think he must have a real paranoia of others, as he wouldn't allow fellow team members to pick up fighters.  They still belonged to the person that dropped them.  Well, I think that for the game to be more interesting, the users MUST have the option of stabbing their fellow teammates in the back.  If thats the way they want to play...  Teammates CAN pick up any team fighters, it doesn't matter who drops them, but a team member can still deploy personal fighters as well.  If you don't want a teammate to enter a private niche of yours, deploy personal fighters around it and he'd have to destroy them to do so. I felt that this approach would allow all manner of team play, from complete trust to very wary alliances.  Deployed team fighters will go away if the captain disbands the team also.  Team members can exchange fighters, credits, shields and holds (must keep at least 20 holds on each ship) with their teammates.  Please note that a teammember can transfer to or FROM a teammate, once again you have to *trust* your teammates.  Also, the Team Display function ranks the teams for tournament scoring.  I guess I should mention something about the rankings in there...  Deploying a team fighter in a sector gives you credit for controlling that sector (1000 points)  If there is a planet in that sector, you get credit for controlling it as well (10000 points)  Deployed team fighters also count for this score and the individual ranks are added in as well.  Lastly, a team combat medal is awarded for valor in combat.  If you enter a sector and meet an enemy there, destroying him will net you a Team Combat Medal for every hundred fighters expended in the effort.  You must finish him off without leaving the sector or you won't get any credit for it at all.  I also changed the credits over to reals so that there wouldn't be anymore Max-Int rollover.
+
+    To add on top of what Sherrick had done, I added the Deployed Fighter Scan and the Self Destruct.  I also implemented the Auto-Pilot routines 2 months before Sherrick released his version of it! (Hmmm, a mite bit strange, wouldn't you say?)  Mines were carried over from the Quixiotic version, but I did change them around a bit.  The Planetary increase function is now a linear scale.  There is no upper limit on how much your planet can produce, but you will quickly reach a point of diminishing return where you'll never make back the amount of credits you have just pumped into the planets production.  For the idiots that play the game, this will keep them harmless as they will spend all their money on trying to make a planet that produces rediculous amounts of junk and they'll never have money for fighters.  PLEASE DO NOT CHANGE ANY OF THE RATES OR VALUES IN THE SOURCE AS THIS GAME HAS BEEN CAREFULLY PLAYTESTED AND IS DECENTLY BALANCED AT THIS TIME.  If you start altering the ratios and the balance of the game, players will lose interest quickly.  I've seen Trade Wars that let you increase a planet for peanuts and trade at rediculous markups and that sell fighters for 1 credit each.  The end result is that users lose interest because the game has no challenge.  They spend all their time just throwing "5000 fighters at Death on Tattered Wings" and no real scenarios develop.  If thats what you want on your BBS, then please, go use someone else's version of Trade Wars as I'd rather not be associated with it.
+
+    Also, the Trade Wars Daily Log on this version does not reset itself. The filename is TWOPENG.DAT and you should go in and cut it down to size every day or two.  This will all be automated in release 1.1 and I'm sorry that I didn't get it out in this version.
+
+    All menus have been built into display files that use ansi color on the BBS.  You will find dozens of little touch-ups in there all over the place.
+
+    Using Turbo Pascal 3, there has always been a problem with End-of-File markers (Control Z) showing up in the wrong places in the data file.  This is a royal pain as the game starts crashing for no apparent reason and users start wondering if you are sitting there, logging them off.  After pulling my hair out for awhile, I put together two little routines to help clean this problem up.  They're called DAT2TXT.PAS and TXT2DAT.PAS and their function is relatively simple.  The ONLY way to clean up the data base is to write the whole thing out to a formatted ASCII file, stripping the garbage as you go and then read it back into a brand new structure. This routine needs about 500K free disk space to run, so don't try it unless you've got the room.  Run both programs and then you'll have a file called NEWDATA.DAT that is a cleaned up version of your current database. Also, there is a short program called PLANLIST that gives you a report on the location of all planets.  This is needed to reset the game as you can't tell where planets are without it.  Its output is in a file called Planlist.  Please note also that there are three (3) class zero (0) ports now. (like Sol)...  This was needed due to the enlarged universe.  They are in sectors 1,689 and 754.  Also, users cannot destroy Earth.  Trying will get them locked out of the game for a week.  Users also can only attack someone orbiting Earth every other day.  To destroy a planet, a user must have at least 50 fighters and will lose 30 of them in the process.  Self- destructing will cost a user an extra day of play time as they will be locked out for 2 days after doing so.  These mods may not make sense to you, but have been added for a few reasons:
+
+    To give a new player a chance to survive for a day or two... And to prevent assholes from just terrorizing other users constantly.
+
+    I found that some jerks just like to come into the game with nothing but fighters (125) and attack someone, self destruct and do the same the next day.  I felt that this was an unfair advantage, so they aren't allowed this option on a daily basis.  Oh, yeah, the InitShip setup is all new and lets a player configure his ship the way that HE wants it to be.  If they want to enter the game without any fighters and more holds than normal, they can.
+
+    As to the future, I have recieved my version of WWIV 4.01 "C" from Wayne and am busily working on releasing this Trade Wars for that system. As many of you know, working with TP 3 is a pain in the a**, because of memory restrictions.  Some of you may have problems compiling this program if you have added ANYTHING to your common.pas   Thankfully, the "C" version gets rid of this nuisance and I am free to add to the program instead of worrying about memory limits. ******* PLEASE NOTE!  The Maintenance routine is no longer located in the main program itself.  Due to memory (lack of,) I had to relegate the routines to the TWEDIT program.  Its no longer automatically run, so a Sys, or Co-Sys will need to hit it whenever you want the Ferrengi to move...  The main reason for moving it is that I intend to make it an Event-Driven program on my "C" version...
+
+    Keep in touch with Wayne's system or my own (Castle Ravenloft 913-842-
+    0300) for further releases of DOORS software for the wonderful World War IV system.  We have a load of projects in the works, and I think you will enjoy them!!  Trade Wars will probably not exist as you now no it.  I am considering just creating my own system from scratch and leaving Sherrick completely in the dust.  The ideas on the drawing board are things like various tech-levels on the various planets.  There would be hundreds of different products to trade and you would have to actively seek out the right place to sell your wares.  Any old port wouldn't do as they might not want the techological level of what you're selling (either too high or too low).   More to follow and keep watching for further Ravensoft!!!!!!!!!
+
+    The Dungeonmaster of Castle Ravenloft,   a.k.a.  Gary A. Martin
+  source: {file: tw2001/TW2001.ZIP!TW2001.EXE!TW2001.DOC, lines: 246-398}
+- topic: donation
+  text: |-
+    If you enjoy this software enough to want to send me a donation, heres the address:
+
+    Gary A. Martin 134 Indian Ave. Lawrence, Kansas 66046
+
+    The Dungeonmaster, a.k.a. Gary A. Martin
+  source: {file: tw2001/TW2001.ZIP!-README-, lines: 72-81}

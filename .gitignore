@@ -8,3 +8,7 @@ dist/
 .env
 *.swp
 /twmp-data
+# Written by cmd/twsite from history/ during make web-build.
+web/static/versions/
+web/static/helpers/
+web/static/guide/

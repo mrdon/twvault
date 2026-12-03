@@ -1,0 +1,22 @@
+game: Galactic Empire
+summary: |
+  No published history of this game was found. This account comes from its own documentation. Galactic Empire is a planet-conquest door game for up to 100 players: each starts with one planet, scouts nearby systems and sends fleets to take them. Its author, "Weird Al" Allen Walker of Victoria, British Columbia, describes it as almost pure strategy.
+
+  Walker wrote it between 1992 and 1997. Gerald T. "Tommy" Albion of Tommy's Holiday Camp ][ BBS heavily modified it in 1997, and Walker then reworked it again. Because so much time and work separated the 2.x releases from the new one, the version numbers jump from 2.51 to 5.0. Version 6.0 introduced GEMs (Galactic Empire Modules), add-on mini-doors that anyone could write for the game. Version 6.2, the release here, is a bug-fix update. It was shareware with a $15 registration.
+sources:
+  - file: "galactic-empire/GALEMP62.ZIP!FILE_ID.DIZ"
+    lines: "1-10"
+  - file: "galactic-empire/GALEMP62.ZIP!GALACTIC.DOC"
+    lines: "18-24"
+  - file: "galactic-empire/GALEMP62.ZIP!READ.ME"
+    lines: "9-40"
+  - file: "galactic-empire/GALEMP62.ZIP!INSTR.GE"
+    lines: "108-109"
+  - file: "galactic-empire/GALEMP62.ZIP!UPDATE.TXT"
+    lines: "96-97"
+  - file: "galactic-empire/GALEMP62.ZIP!UPDATE.TXT"
+    lines: "7-21"
+  - file: "galactic-empire/GALEMP62.ZIP!UPDATE.TXT"
+    lines: "150-171"
+  - file: "galactic-empire/GALEMP62.ZIP!UPDATE.TXT"
+    lines: "213-214"

@@ -1,5 +1,6 @@
-// Page side of tw in the browser: the version picker, the xterm.js
-// screen and the controls. The emulator itself runs in worker.js.
+// Page side of tw in the browser: the version and helper pickers, the
+// xterm.js screen and the controls. The emulator itself runs in worker.js;
+// the field guide beside the screen is guide.js.
 "use strict";
 
 (() => {
@@ -8,15 +9,16 @@
 		try { return JSON.parse(document.querySelector('meta[name="tw-assets"]').content); } catch { return {}; }
 	})();
 	const url = (p) => assets[p] || "/" + p;
-	const debug = new URLSearchParams(location.search).has("debug");
+	const params = new URLSearchParams(location.search);
+	const debug = params.has("debug");
 	// TW registration codes from twweb's environment, by variable name.
 	const regKeys = () => {
 		try { return JSON.parse(document.querySelector('meta[name="tw-reg-keys"]').content); } catch { return {}; }
 	};
 
 	const $ = (id) => document.getElementById(id);
-	const els = { versions: $("versions"), name: $("name"), play: $("play"), hangup: $("hangup"), reset: $("reset"), status: $("status"),
-		helper: $("helper"), helperBox: $("helper-box") };
+	const els = { version: $("version"), name: $("name"), play: $("play"), hangup: $("hangup"), reset: $("reset"), status: $("status"),
+		helper: $("helper"), helperBox: $("helper-box"), screen: $("screen"), keybar: $("keybar") };
 
 	// Per-viewer conveniences only; the page works without storage.
 	const store = {
@@ -35,7 +37,7 @@
 	};
 
 	let term, worker, selected = null, playing = false;
-	const helpersFor = {}; // version id -> the helpers that work with it
+	const byId = {}; // version id -> {id, title, game, year, author, helpers}
 
 	function setStatus(text, err) {
 		els.status.textContent = text || "";
@@ -49,63 +51,46 @@
 		els.hangup.disabled = !on;
 		els.name.disabled = on;
 		els.helper.disabled = on;
-		for (const b of els.versions.querySelectorAll(".ver")) b.disabled = on;
+		els.version.disabled = on;
 	}
 
 	// The picker: versions grouped under their game, as cmd/tw's menu.
+	// ?v= and ?h= (links from the version and helper pages) win over the
+	// last choice.
 	function renderVersions(versions) {
-		els.versions.textContent = "";
-		const last = store.get("version");
-		let lastGame = null;
+		els.version.textContent = "";
+		let group = null;
 		for (const v of versions) {
-			helpersFor[v.id] = v.helpers || [];
-			if (v.game !== lastGame) {
-				const h = document.createElement("div");
-				h.className = "game";
-				h.textContent = v.game;
-				els.versions.append(h);
-				lastGame = v.game;
+			byId[v.id] = v;
+			if (!group || group.label !== v.game) {
+				group = document.createElement("optgroup");
+				group.label = v.game;
+				els.version.append(group);
 			}
-			const b = document.createElement("button");
-			b.className = "ver";
-			b.setAttribute("role", "option");
-			b.dataset.id = v.id;
-			const label = document.createElement("span");
-			label.className = "label";
-			label.textContent = v.title.startsWith(v.game + " ") ? v.title.slice(v.game.length + 1) : v.title;
-			b.append(label);
-			const meta = [v.year || "", v.author || ""].filter(Boolean).join(" · ");
-			if (meta) {
-				const m = document.createElement("span");
-				m.className = "meta";
-				m.textContent = meta;
-				b.append(m);
-			}
-			b.addEventListener("click", () => select(v.id));
-			b.addEventListener("dblclick", () => { select(v.id); play(); });
-			els.versions.append(b);
+			const o = document.createElement("option");
+			o.value = v.id;
+			o.textContent = v.year ? `${v.title} (${v.year})` : v.title;
+			group.append(o);
 		}
-		const ids = versions.map((v) => v.id);
-		select(ids.includes(last) ? last : ids.includes("1.03d") ? "1.03d" : ids[0]);
+		els.version.disabled = false;
+		const want = [params.get("v"), store.get("version"), "1.03d"].find((id) => id && byId[id]);
+		select(want || versions[0].id, params.get("h"));
 	}
 
-	function select(id) {
+	function select(id, helper) {
 		selected = id;
-		for (const b of els.versions.querySelectorAll(".ver")) {
-			const on = b.dataset.id === id;
-			b.setAttribute("aria-selected", on);
-			if (on) b.scrollIntoView({ block: "nearest" });
-		}
+		els.version.value = id;
 		els.play.disabled = playing || !id;
 		els.reset.disabled = playing || !id;
-		renderHelpers(id);
+		renderHelpers(id, helper);
+		changed();
 	}
 
 	// Helpers: period terminal programs a player ran between them and
 	// the modem (TWHELP...), offered for the versions they work with.
-	function renderHelpers(id) {
-		const hs = helpersFor[id] || [];
-		const want = store.get("helper") || "";
+	function renderHelpers(id, want) {
+		const hs = (byId[id] && byId[id].helpers) || [];
+		if (want == null) want = els.helper.value || store.get("helper") || "";
 		els.helper.textContent = "";
 		const none = document.createElement("option");
 		none.value = "";
@@ -121,6 +106,18 @@
 		els.helperBox.hidden = hs.length === 0;
 	}
 
+	const currentHelper = () => els.helperBox.hidden ? "" : els.helper.value;
+
+	// changed keeps the URL (shareable, and what a reload restores) and
+	// the field guide in step with the pickers.
+	function changed() {
+		const q = new URLSearchParams(location.search);
+		q.set("v", selected);
+		if (currentHelper()) q.set("h", currentHelper()); else q.delete("h");
+		history.replaceState(null, "", "?" + q.toString().replace(/%2F/g, "/"));
+		window.twGuide.update(byId[selected], currentHelper());
+	}
+
 	// play starts the selected game. A version's first game normally
 	// starts from a pre-made universe (made by its setup program when the
 	// site was built); newUniverse runs that setup here instead, showing
@@ -130,7 +127,7 @@
 		const name = els.name.value.trim() || "Player";
 		store.set("version", selected);
 		store.set("name", name);
-		const helper = els.helperBox.hidden ? "" : els.helper.value;
+		const helper = currentHelper();
 		store.set("helper", helper);
 		term.reset();
 		setPlaying(true);
@@ -167,12 +164,15 @@
 		if (bytes.length) worker.postMessage({ type: "input", data: new Uint8Array(bytes) });
 	}
 
-	// With an input method active (IBus/Fcitx on Linux, notably in Firefox)
-	// every keydown arrives as key "Process" (keyCode 229) and the character
-	// only in a later "input" event. xterm.js treats those as IME composition
-	// and diffs its hidden textarea afterwards, which drops keys typed in
-	// quick succession. Outside a real composition, take the character from
-	// the input event ourselves and have xterm.js ignore the keydown.
+	// With an input method active (IBus/Fcitx on Linux, notably in Firefox,
+	// and the on-screen keyboards of Android phones) every keydown arrives
+	// as key "Process"/"Unidentified" (keyCode 229) and the character only
+	// in a later "input" event. xterm.js treats those as IME composition and
+	// diffs its hidden textarea afterwards, which drops keys typed in quick
+	// succession. Outside a real composition, take the character from the
+	// input event ourselves and have xterm.js ignore the keydown. Phone
+	// keyboards report Enter and Backspace the same way, as line-break and
+	// delete input events.
 	function fixProcessKeys(term) {
 		let composing = false, pending = false;
 		const ta = term.textarea;
@@ -191,8 +191,21 @@
 			pending = false;
 			// term.input raises onData like a typed key, so it reaches sendKeys.
 			if (e.inputType === "insertText" && e.data) term.input(e.data, true);
+			else if (e.inputType === "insertLineBreak" || e.inputType === "insertParagraph") term.input("\r", true);
+			else if (e.inputType === "deleteContentBackward") term.input("\x7f", true);
 			ta.value = "";
 		});
+	}
+
+	// fit scales the terminal's font so its 80 columns fit the screen's
+	// width (a phone), never above the VGA font's native 16px.
+	function fit() {
+		const box = els.screen.parentElement.clientWidth;
+		const pad = els.screen.offsetWidth - els.screen.clientWidth + 2 * parseFloat(getComputedStyle(els.screen).paddingLeft);
+		const cell = term.element.querySelector(".xterm-screen").offsetWidth / term.cols / term.options.fontSize;
+		if (!cell) return;
+		const size = Math.max(4, Math.min(16, Math.floor(((box - pad) / term.cols / cell) * 4) / 4));
+		if (size !== term.options.fontSize) term.options.fontSize = size;
 	}
 
 	function onWorker(e) {
@@ -239,12 +252,29 @@
 		term.open($("term"));
 		term.onData(sendKeys);
 		fixProcessKeys(term);
-		window.twTerm = term; // for debugging and tests
+		window.twTerm = term; // for debugging, tests and the field guide
+		fit();
+		addEventListener("resize", fit);
 
+		// A tap anywhere on the screen's frame focuses xterm.js's hidden
+		// textarea, which is what opens a phone's on-screen keyboard.
+		els.screen.addEventListener("click", () => term.focus());
+		// Keys a phone keyboard lacks; mousedown is cancelled so the
+		// terminal keeps focus (and the keyboard stays up).
+		els.keybar.addEventListener("mousedown", (e) => e.preventDefault());
+		els.keybar.addEventListener("click", (e) => {
+			const b = e.target.closest("button[data-key]");
+			if (b) { term.input(b.dataset.key, true); term.focus(); }
+		});
+
+		els.version.addEventListener("change", () => select(els.version.value));
+		els.helper.addEventListener("change", changed);
 		els.play.addEventListener("click", () => play());
 		els.reset.addEventListener("click", newUniverse);
 		els.hangup.addEventListener("click", hangUp);
 		els.name.addEventListener("keydown", (e) => { if (e.key === "Enter") play(); });
+		// Leaving mid-game drops the game without its own clean exit.
+		addEventListener("beforeunload", (e) => { if (playing) e.preventDefault(); });
 
 		worker = new Worker(url("worker.js"));
 		worker.onmessage = onWorker;

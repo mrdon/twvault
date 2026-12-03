@@ -1,0 +1,382 @@
+id: galwar-6.1
+blurbs:
+- text: |-
+    Galactic Warzone is yet another clone of the popular door game, trade wars by Chris Sherrick, but this one is different - I have written the game entirely in Turbo Pascal version 5.5 which has given me the abiliuty to add MANY options and enhancements. Here are just a few:
+
+    - Exceptionally fast - All data in ram!
+    - 2000 sectors
+    - Planets, outpost, and Starbases!
+    - Built in online editor and built in auto-initialization
+    - programmable mines and fighter defense groups
+    - fast autopilot (thanks to Greg Smith)
+    - cloaking and anti-cloaking devices
+    - stock market and credit accounts (5% interest)
+    - Federation, Cabal, and Renegade fighters
+    - up to 2 billion credits or fighters per user (no limits here!)
+    - up to 64,000 cargo holds, mines, etc.
+    - 4 line messages
+    - planets produce fighters and mines
+    - Special Gambling port
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 3-21}
+releases:
+- version: '4.0'
+  items:
+  - Added Team rankings
+  - Added ALPHA CENTAURI, gambling port at sector 3
+  - Fixed bug in message system
+  - Renegades now move
+  - Option to change editor password added
+  - Player Stocks now available at interstel
+  - Report-Cabal and Missions finished
+  - Support for WWIV, WILDCAT, and PHOENIX bbs added
+  - Stocks now have a max price change of +-300%
+  - Minor user-doccumentation update
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 93-102}
+- version: '4.1'
+  items:
+  - Set house limit of 10,000 credits in Alpha Centauri
+  - Added macro command (V from main menu)
+  - Fixed change-editor-password command
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 104-106}
+- version: '4.2'
+  items:
+  - Added "toggle remote editor" command
+  - fixed change-team-password bug
+  - Added team stuff to log file
+  - Dealers/Users hand now displayed in blackjack after win
+  - Slot machine now correctly deducts 10 credits
+  - Sample trivia now included - rename sample.trv to trivia.gw
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 108-113}
+- version: 4.2a
+  items:
+  - Fixed minor bug in log file with the teams
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: '115'}
+- version: '4.3'
+  items:
+  - Added Planet editor
+  - Added Cabal editor
+  - Galwar now displays "returning to bbs" on exit
+  - Create-Dead-End-Secotr command added
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 117-120}
+- version: 4.3a
+  items:
+  - Added the following note on trivia
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: '122'}
+- version: '4.4'
+  items:
+  - Added port editor
+  - Finished port-info command (computer "D")
+  - Added eXclude autopilot sector command
+  - fixed starbase "M" move command
+  - Added the ability for CABAL to attack starbases
+  - Added Find-closest-port command
+  - Added eXclude sectors command
+  - Fixed attack-planet command (if players died when hit by mines, they would not lose defense forces, etc)
+  - Players who take over the wanderer can now control which sector it moves to.
+  - Recompiled with turbo pascal 5.5
+  - IMPORTANT----> - Overlay file (TWARS.OVR) no longer needed
+  - Added Auto-linker (can be toggled off from editor menu)
+  - IMPORTANT----> - Ports now have a % difference of the base price of all of the products. If a % of 100 is used, then the price will be equal to the base set up in the general- config.
+  - VERY IMPORTANT-> - You must use the "O" set price change command from the editor menu to set the price changes! I suggest using 15.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 124-144}
+- version: 4.4a
+  items:
+  - Added editor command to register your copy. If you have registered your copy previously, then please give me a call and I will give you your personal 8-digit code to register the copy.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 146-149}
+- version: '4.5'
+  items:
+  - Battles are now carried out much faster
+  - New player docs thanks to Spectre General of the SARCASM bbs
+  - Statistical information now displayed on exit (can be toggled from editor menu)
+  - Removed direct-video (for people using multitaskers)
+  - Added ability to output player rankings to text file (file can be set from GENERAL-INFO section of the editor)
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 151-158}
+- version: '4.6'
+  items:
+  - Fixed many bugs in starbase command
+  - Added Pulsar Bombs
+  - Added Gambling Port Editor
+  - Added Fed/Cabal status report in maint
+  - Fixed logoff statistics
+  - Fixed starbase production increase
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 160-165}
+- version: '4.7'
+  items:
+  - Fixed sector display so that no "0"'s are displayed
+  - Fixed trivia so the correct amount is subtracted
+  - Fixed up the news file a bit
+  - Spelling Corrections
+  - Added Trivia Cost/Payoff to gambling editor
+  - Mines are now destroyed by Battle Groups (And likewise, battle groups are now destroyed by mines!)
+  - The Player-news is more comprehensive
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 167-174}
+- version: '4.8'
+  items:
+  - Battle groups now deduct 1 turn like they were supposed to.
+  - Mines now explode when a player is killed by another
+  - Emergency warp devices now warp you out of the sector whenever you get down to 0 fighters.
+  - The bug that removed people from their teams when they attacked other players has been fixed.
+  - Revised player-stock prices
+  - Fixed plasma devices
+  - Ports now display buy/sell prices
+  - Holds are now limitted to 32768. (May be changed at general-info editor)
+  - 'Added "Spies" at port #4 in sector #5. (May be in different sector, I suggest you move it)'
+  - Fixed bug which allowed players who docked at outposts to buy unlimited amounts of cargo.
+  - Fixed bug with credit-account at interstel.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 176-192}
+- version: '4.81'
+  items:
+  - 'Added TRANSPORT BASE (port #5). Allows players to teleport to any sector by using transport passes.'
+  - 'Players can no longer re-link sectors #1-7'
+  - speeded up autolinker
+  - autolinker can now handle sectors with all 8 links filled.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 194-199}
+- version: '5.0'
+  items:
+  - Fixed bug with EMWARP devices energizing while attacking starbases.
+  - Added Device-store port (#6)
+  - Added B (USE DEVICE) command
+  - Added several devices (see new player docs)
+  - Players cannot remane Earth, Cabal, or The Wanderer
+  - A congradulations message is displayed when a player takes over the Earth, Cabal, or The Wanderer
+  - Fixed upper/lower case in name-string
+  - Made the get-editor-password routine look a bit more cosmetic
+  - Trivia questions are now less repetitive
+  - Ports 1-6 are now placed in sectors 1-6
+  - Doccumentation updated to show new devices
+  - Stocks are now calculated correctly at interstel's "your-financial-status" option
+  - SOL/Amazing_Devices taxes are now limited to +-35%
+  - Prices for device-store port (#6) may be set from editor menu
+  - Messages may now be sent to team-only
+  - Warning is now displayed when user goes below 30 turns left
+  - Mines can damage devices, including the em-warp device
+  - Planetary production can now be damaged during a large attack
+  - Added outpost editor
+  - Added starbase editor
+  - Fixed lock-up bug in complete port report
+  - IMPORTANT - 50CNV.EXE must be run to convert user file if you are converting from a version previous to 5.0. (If you are starting from scratch, you may ignore 50CNV)
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 201-231}
+- version: '5.1'
+  items:
+  - Made it easier for renegade ships to join players
+  - fixed small formatting error in log file
+  - Fixed bug that occasionally caused users to loose cargo when transferring to a planet.
+  - Added [T]eam menu option to the main menu
+  - 'Fixed the cabal so they will attempt to avoid going through sector #1 if possible'
+  - GW now calculates the player rankings on exit so they can be written to the rankings data file.
+  - Fixed bug with entering messages
+  - Fixed player/team rankings so that players with values over 2 billion credits will not go off scale.
+  - Re-adjusted sol Sale/Taxes - max sale is now 45% and max tax is 200%.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 235-249}
+- version: '5.2'
+  items:
+  - Lowered starting stock amounts to 250 shares to prevent users from cheating with the stock market
+  - Players now start out with less starting equipment/credits when they die (33% less the second, 43% the third, 49% the fourth, etc)
+  - Fixed major cloaking device bug
+  - Altered title screen
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 251-257}
+- version: '5.3'
+  items:
+  - Raised stock prices and lowered stock price variation
+  - Set a limit of 125 shares/stock per person at interstel
+  - Fixed computer PLANET-LISTING and TEAM-PLANET-LISTING so display would work correctly when there are more than 65,000 of something on the planet.
+  - Fixed a bug in the playernews file that related to the stocks.
+  - Altered the Player-Info command so it looks a bit nicer.
+  - Added "team-number" and "rank %" to the rankings display.
+  - Fixed plasma devices so that a player cannot relink warps that lead to sectors 1-7.
+  - Spies now retain information from night-to-night.
+  - Fixed bug with credits not being subtracted from players at spy port.
+  - Added Ability for aplyer to "pay off" the spies to forget certain information.
+  - Added command to spy port to allow players to get information on a team.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 259-278}
+- version: '5.4'
+  items:
+  - The amazing devices stock now goes up when people buy devices.
+  - Fixed bug where renegades would join the wrong person
+  - Fixed bug where turns were incorrectly deducted when players docked at starbases/outposts.
+  - Lowered the price of starbase phasers to 125/unit and the price of starbase shields to 75/unit.
+  - Fixed spys so that they no longer attack federation fighters. (Previously, they were all getting killed off in any fed sector)
+  - Players are now informed if a spy was detected in one of their sectors.
+  - Added more data to the log file and playernews file.
+  - Fixed bug that had ORE and ORG mixed up in the INFO command.
+  - Fixed bug that would cause the wrong player to be removed from a team when somebody is killed.
+  - RESTART.EXE included to allow sysops to restart the game without erasing configuration/registration data.
+  - AUTO-RELINKER is now defaulted to OFF.
+  - Auto-relinker now only checks 3/4 of the sectors. (the 3/4 is selected randomly)
+  - Compiled with a new version of DOORDRIVER.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 280-302}
+- version: '6.0'
+  items:
+  - Lottery Added! User may buy up to 1000 lottery tickets at Alpha Centauri. Tickets are drawn each night during maint.
+  - Added [H] Damage Report command at main menu.
+  - Added option to pay-back traders guild at Interstel.
+  - Added "Stun Mines" which cause severe damage to a persons ship. (Similar to a krypton bomb, but does not destroy fighters/mines. Can be placed on planets)
+  - Players may now drop cloaking devices off on planets. Each cloaking device will cloak the planet 10%. 95% is the max cloaking.
+  - Altered BATTLE GROUP routines for better color/appearance
+  - Fixed ports so users may dock at them using SPEED-DOCK with zero turns left.
+  - The players engines, computer, sensors, etc may now be damaged by mine-hits.
+  - Removed some extranious code from doordriver in order to same memory. (Saved about 5k, but this version added about 5k in new features so we just about break even)
+  - Fixed cabal/renegades/federation so emergency warp devices work when they attack a player.
+  - Planetary cloaking devices cause interference on EWS and planetary scanning devices. The interference is equal to +/- (15+(cloaks*5)) percent.
+  - Players docs have been altered to reflect the changes in the game. FORMFEEDS have also been removed from the player docs.
+  - Cloaking, Stun Mines, Pulsar Bombs, and Krypton Bombs may now be placed on starbases. Starbases also produce these items.
+  - Added STARBASE DEFENSES option - allows players to set self-destruct, cloaking, and planetary protection options.
+  - Renamed main help file to GWINSTR
+  - Added Starbase help file, SBINSTR
+  - Changed the starbase menu for better appearance
+  - Made some intenral changes to the overlay files which will hopefully reduce ram requirements.
+  - 'Fixed problem with devices in port #6 that caused the incorrect prices for sale to be listed.'
+  - 'Fixed bug that caused players to be listed in sector #10001 when they logged off inside starbase.'
+  - IMPORTANT - Modified doordriver to use a .CTL file (GALWAR.CTL) all of the door-related parameters (BBS-Type, sysop name, etc) You must edit this file with a text editor to set it up for your system.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 304-349}
+- version: '6.1'
+  items:
+  - Numerous bug fixes which I forgot to write down.
+  - Fixed problem with incorrect device names being listed in the damage report.
+  - Lowered damage caused by krypton bomb.
+  - Added maximum carrying capacity for planets and starbases. Planets may now only hold up to 30 cloaks, 20 stuns, and 250 mines. Maximums can be reset in editor.
+  - Fixed bug in Battle-Group routine which caused incorrect player name to be displayed when battle group attacked a player.
+  - Lowered amount of production of Cloaks, Stuns, Kryptons, and Pulsars. (Big players were building them up to fast.)
+  - Added "COMPORT" parameter in control file for users of pcboard-12. See control file docs for info.
+  - Naming conventions for the ANSI files in Joe's Bar and Grill have been modified. Previously, files were named ANSInC. They are now names ANSIn.ANS. (N representing the file number). GALANSI.ZIP has been modified to reflect this and some new ansi art has been included.
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 351-370}
+commands:
+- group: Main Menu Commands
+  keys: A
+  text: ATTACK
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '37'}
+- group: Main Menu Commands
+  keys: C
+  text: COMPUTER
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '47'}
+- group: <C> - [COMPUTER]
+  keys: A
+  text: SECTOR FINDER
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '55'}
+- group: <C> - [COMPUTER]
+  keys: C
+  text: COMPLETE PORT REPORT
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '70'}
+- group: <C> - [COMPUTER]
+  keys: D
+  text: PORT INFORMATION
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '78'}
+- group: <C> - [COMPUTER]
+  keys: F
+  text: FIND CLOSEST PORT
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '89'}
+- group: <C> - [COMPUTER]
+  keys: I
+  text: SECTOR INFORMATION
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '95'}
+- group: <C> - [COMPUTER]
+  keys: L
+  text: RANK PLAYERS
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '101'}
+- group: <C> - [COMPUTER]
+  keys: N
+  text: NEWSPAPER
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '109'}
+- group: <C> - [COMPUTER]
+  keys: O
+  text: OUTPOSTS
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '115'}
+- group: <C> - [COMPUTER]
+  keys: P
+  text: PLANETARY STATUS
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '120'}
+- group: <C> - [COMPUTER]
+  keys: R
+  text: READ MAIL
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '136'}
+- group: <C> - [COMPUTER]
+  keys: S
+  text: SEND MAIL
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '143'}
+- group: <C> - [COMPUTER]
+  keys: X
+  text: SET AUTOPILOT EXCLUDES
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '152'}
+- group: <C> - [COMPUTER]
+  keys: T
+  text: SEND MAIL
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '159'}
+- group: Main Menu Commands
+  keys: D
+  text: DROP MINE
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '164'}
+- group: Main Menu Commands
+  keys: F
+  text: FIGHTER TRANSFER
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '171'}
+- group: Main Menu Commands
+  keys: G
+  text: BATTLE GROUP
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '177'}
+- group: Main Menu Commands
+  keys: I
+  text: INFORMATION
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '184'}
+- group: Main Menu Commands
+  keys: J
+  text: CREATE PLANET
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '202'}
+- group: Main Menu Commands
+  keys: L
+  text: LAND
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '210'}
+- group: Main Menu Commands
+  keys: M
+  text: MOVE
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '218'}
+- group: Main Menu Commands
+  keys: O
+  text: OUTPOST
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '222'}
+- group: Main Menu Commands
+  keys: P
+  text: PORT
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '227'}
+- group: Main Menu Commands
+  keys: S
+  text: SENSORS
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '232'}
+- group: Main Menu Commands
+  keys: Q
+  text: QUIT
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '238'}
+- group: Main Menu Commands
+  keys: T
+  text: TEAM MENU
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '242'}
+- group: Main Menu Commands
+  keys: U
+  text: STARBASE
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '268'}
+- group: Main Menu Commands
+  keys: W
+  text: PLASMA DEVICE
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '273'}
+- group: Main Menu Commands
+  keys: Y
+  text: AUTOPILOT
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: '280'}
+notes:
+- topic: compatibility
+  text: 'IMPORTANT: THIS VERSION IS INCOMPATIBLE WITH VERSION 3. All game data files will have to be erased before adding this new version, or strange things may occur!'
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 24-26}
+- topic: registration
+  text: If you use this program, then please send in a donation. I would appreciate anything you could send - I'm only 17 years old and money is hard to get! Since I am distributing the registered version of this door, sending in a donation will not gain you anything, but it would sure help me out a lot! Donations of $20 or greater will get you a personalized registration code which will allow you to register your copy of GW. Please make checks payable to "Scott Baker". My address is listed below. After you send in your registration check, please wait a few cays and then give me a voice call and I will be able to look up your personal registration code. The registration code may be entered in the "Register your software" option of the game editor. You will need to enter your NAME and the registration code that you will receive from me. Galactic Warzone will then record your registration number into the GENERAL.GW file. (Please keep another copy of your registration code handy in case you accidentally delete the GENERAL.GW file) The registration code is specifically tied to the registerer's name. (i.e. JOHN DOE would be 9A34BC5F or something like that), so the code I will give you will work only under your name (this is to prevent users from registering copies illegally).
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 70-88}
+- topic: planned additions
+  text: |-
+    Providing I make enough money to support my programming hobby, these are some of the additions I would like to add in the future:
+
+    - a full-featured fido compatible mail system
+    - Industrial Complexes (like starbases, but make holds, cloak, etc)
+    - computer controlled players
+    - remote sensor beacons
+  source: {file: galactic-warzone/GALWAR61.ZIP!SYSOP.DOC, lines: 404-410}
+- topic: credits
+  text: By the way, this documentation was originally written by Scott Baker, but was later edited by Spectre General of SARCASM BBS in Boca Raton, Florida (407) 394-5308.
+  source: {file: galactic-warzone/GALWAR61.ZIP!GWINSTR, lines: 817-819}

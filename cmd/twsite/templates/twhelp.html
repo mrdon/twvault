@@ -1,0 +1,42 @@
+{{define "twhelp"}}{{template "top" .}}
+<div class="crumb"><a href="/helpers/">Helpers</a> &rsaquo; Trade Wars Helper</div>
+<div class="head">
+  <div>
+    <h1>Trade Wars Helper</h1>
+    <p class="lede">The helper the vault can run alongside your game. It runs on its own emulated PC, wired to the game by a null-modem cable, and you play through it.</p>
+  </div>
+  {{if .DefaultV}}<div class="acts"><a class="btn play" href="{{play .DefaultV .Top.H.ID}}">&#9654; Play with {{.Top.H.Name}}</a></div>{{end}}
+</div>
+
+<div class="intro">
+  {{with .Top.E}}{{with .Blurbs}}{{with index . 0}}<figure class="diz wrapq"><pre>{{trim .Text}}</pre><figcaption></figcaption></figure>{{end}}{{end}}{{end}}
+  <div class="panel box start">
+    <h3>Start it</h3>
+    <ol>
+      <li>On <a href="/">Play</a>, pick a TradeWars 2002 version it works with (see the table below).</li>
+      <li>Choose a release in the <b>Helper</b> menu.</li>
+      <li>Press <b>Play</b> and answer the helper's prompts; the field guide beside the screen lists its commands.</li>
+    </ol>
+  </div>
+</div>
+
+<div>
+  <section>
+    {{template "title" "Releases"}}
+    <table class="vtable">
+      <thead><tr><th>Release</th><th>Released</th><th>Works with</th><th></th></tr></thead>
+      <tbody>{{range $r := .Rows}}
+        <tr><td class="vga"><a href="/helpers/{{.H.ID}}.html">{{.H.Name}}</a></td>
+          <td>{{if .E.Released}}{{.E.Released}}{{with .E.ReleasedSource}}{{end}}{{end}}</td>
+          <td class="sm">{{range $i, $v := .Games}}{{if $i}}, {{end}}<a href="{{play $v.ID $r.H.ID}}">{{$v.Label}}</a>{{end}}</td>
+          <td class="acts"><a class="btn sm" href="/helpers/{{.H.ID}}.html">Commands</a></td></tr>{{end}}
+      </tbody>
+    </table>
+  </section>
+  {{with .Intro}}<section>
+    {{template "title" (printf "%s: first commands" $.Top.H.Name)}}
+    {{template "commands" .}}
+    <p><a href="/helpers/{{$.Top.H.ID}}.html">Full {{$.Top.H.Name}} reference &rsaquo;</a></p>
+  </section>{{end}}
+</div>
+{{template "bottom" .}}{{end}}

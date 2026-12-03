@@ -1,0 +1,25 @@
+id: twterm
+name: TWTERM
+section: dos
+order: 10
+years: "1993–1997"
+platform: DOS, EGA/VGA
+status: terminal, needs EGA
+summary: |
+  Will Boyett's graphical terminal for TradeWars 2002 2.0. It draws a 3D ship's console around the game, adds pictures of explosions, planets and ships, and plays digitized sound effects on a Sound Blaster. Underneath it is a full terminal with macros and its own script language, 0-turn mapping and a dual-screen online map, ether probe routines, and tracking of your assets.
+
+  It keeps three databases per game (sectors, ports, and a `.DAT` of planets, StarDock, Class 0 ports and assets) filled by its Ctrl-C download and by scanning your session logs, and can be used offline for planning as well as online.
+history: |
+  Version 3.0 (July 1994) already billed itself as a 3D EGA term for TW 2.0. By 5.7 (copyright 1993–97, Willy Boy Software) it worked with the door version from beta 3 on and the MBBS version from 2.00m, and needed 580K to 600K of conventional memory.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/11970/192.99.104.14.tar/192.99.104.14/main/BBS/twterm57.zip"
+    note: TWTERM 5.7, 1997. Free to use; the PowerPak module was sold separately.
+then: Run `INSTALL`, then `SETUP GameName` once for each game you play, and start with `TWTERM GameName`. **Ctrl-C** fetches the sector and port databases.
+license: free to use; the $20 PowerPak unlocks most of the F4 data and F7 macro features
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/11970/192.99.104.14.tar/192.99.104.14/main/BBS/twterm57.zip!FILE_ID.DIZ", lines: "1-10"}
+  - {file: "https://discmaster.textfiles.com/browse/11970/192.99.104.14.tar/192.99.104.14/main/BBS/twterm57.zip!RESOURCE.001!!TERM.DOC", lines: "1-118"}
+  - {file: "https://discmaster.textfiles.com/browse/11970/192.99.104.14.tar/192.99.104.14/main/BBS/twterm57.zip!RESOURCE.001!!READ.1ST", lines: "27-76"}
+  - {file: "https://discmaster.textfiles.com/browse/11970/192.99.104.14.tar/192.99.104.14/main/BBS/twterm57.zip!RESOURCE.001!!ORDER.FRM", lines: "1-75"}
+  - {file: "https://discmaster.textfiles.com/browse/10794/CD_ASCQ_17_101194.iso/vrac/twterm30.zip!FILE_ID.DIZ", lines: "1-6"}

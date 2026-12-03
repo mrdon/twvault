@@ -1,0 +1,1609 @@
+id: twhelp88
+name: Trade Wars Helper release 8.8
+author: Just FUN Software
+released: '1995-05-15'
+released_source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "820-859"}
+blurbs:
+- text: |-
+    Trade Wars Helper release 8.8 is a terminal program with an optional Graphical User Interface used ONLINE with the BBS door game "Trade Wars 2002".  It maintains a database of sectors with the known port and warp to information.  Several commands are available to utilize this data in addition to commands that automate repetitive processes and map the TW universe GRAPHICALLY.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP88.ZIP!FILE_ID.DIZ", lines: "1-11"}
+- text: |-
+    Trade Wars Helper is a terminal program with an optional Graphical User Interface used ONLINE with the BBS door game "Trade Wars 2002" v1.03 and v2.00 published by Mertech Software and High Velocity Software.  This program continuously maintains a database of the explored sectors with their port, adjacent sectors, and other information.  Several commands are available to utilize this data while moving around the Trade Wars universe including the ability to graphically map a sector and its warps to any level!  In addition there are many commands that automate the repetitive processes such as negotiating trades on your behalf and automatically cross trade between two sectors.  Using this program will significantly enhance both your effectiveness and your enjoyment of Trade Wars.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "9-20"}
+- text: |-
+    Trade Wars Helper is a players TERMINAL PROGRAM with an optional GRAPHICAL USER INTERFACE that maintains an ONLINE DATABASE of sectors with their port, warp to, and other information.  Several commands are available to utilize this information in addition to automating most of the repetitive processes and a GRAPHICS MAPPING capability.  Trade Wars Helper not only makes playing more enjoyable, it makes you much more effective.
+  source: {file: "helpers/TWHELP88.ZIP!DESCRIPT.TXT", lines: "3-9"}
+- text: |-
+    Trade Wars Helper is a terminal program with an optional Graphical User Interface (TWHGUI*.ZIP) used online with the BBS door game "Trade Wars 2002" version 1.03 and version 2.00 published by Mertech Software and High Velocity Software.  This program continuously maintains a database of the explored sectors with their port, adjacent sectors, and other information.  Several commands are available to utilize this data while moving around the Trade Wars universe including the ability to graphically map a sector and its warps to any level.  In addition there are many commands that automate the repetitive processes such as negotiating trades on your behalf and automatically cross trade between two sectors.  Using this program will significantly enhance both your effectiveness and your enjoyment of Trade Wars.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP88.ZIP!README2.TXT", lines: "59-71"}
+- text: |-
+    Trade Wars Helper - The fastest, most complete and versatile, best graphics and lowest priced helper program around!  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP88.ZIP!README.1ST", lines: "38-40"}
+releases:
+- version: '1.0'
+  date: September 7, 1992
+  items:
+  - Initial release.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "464"}
+- version: '1.1'
+  date: September 11, 1992
+  items:
+  - Made the COMM port and baud rate user options.
+  - Changed some of the edit keys for the /b and /c commands.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "466-467"}
+- version: '1.2'
+  date: September 30, 1992
+  items:
+  - Eliminated the need to specify the baud rate.
+  - Added configuration option to optionally reissue the universal announcement.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "469-471"}
+- version: '2.0'
+  date: October 12, 1992
+  items:
+  - Added the /t, Negotiate Trade, command along with the automatic cross trading capability.
+  - Also added the /s, Search for notation characters, command.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "473-475"}
+- version: '2.1'
+  date: October 20, 1992
+  items:
+  - |-
+    Added the option to specify the baud rate for those instances where automatic determination does not work.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "477-478"}
+- version: '3.0'
+  date: January 5, 1993
+  items:
+  - Added the /X, /I, and /U commands to expand the search for the next six sectors.
+  - Fixed the problem that occurred when entering more than seven data file names at one time.
+  - Fixed problem associated with using the /k command at high transfer rates.
+  - Allowed for ESC to exit program at title screen.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "480-484"}
+- version: '3.1'
+  date: February 8, 1993
+  items:
+  - |-
+    Changed the /k command to use the Crai computer's interrogation mode to collect the warp to sector information.
+  - Changed the search for matching notation characters command to /m (was /s).
+  - Added the configuration option to enter the IRQ line number.
+  - Fixed bug that may have caused the auto trading feature to randomly fail.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "486-491"}
+- version: '3.2'
+  date: February 12, 1993
+  items:
+  - Fixed communications software to work with modems and I/O cards using the 16550A UART.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "493-494"}
+- version: '4.0'
+  date: March 1, 1993
+  items:
+  - |-
+    Added /r command which interrogates the Crai computer to record the product percentage for display with the /x command information.
+  - Added the /s command which initiates an automatic sell/steal cycle.
+  - Added the /> command which prints the command and information screens on the standard print device.
+  - Added the /e command which explores the closest unexplored sector.
+  - |-
+    Added the /Z (formerly /E) command which clears the explored status for each sector without clearing it's port and warp to information.
+  - Added the /o command which allows entry of the run time options (RTO).
+  - Added the bugle calls used to alert the completion of lengthy processes.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "496-505"}
+- version: '5.0'
+  date: April 5, 1993
+  items:
+  - Added the capture file feature and the scroll back buffer feature.
+  - Added the /D command which shells to DOS.
+  - Added the /F command which creates data files for the offline analysis program TWVIEW and TWASSIST.
+  - Upgraded the communications software to the newest version.
+  - |-
+    Incorporated the results of the psychic probe during trading to optimize the experience points realized for the auto /t and /s commands.
+  - Added the /l command which is used (after the /r command) to locate enemy forces.
+  - Fixed the problem with printing to a laser printer.
+  - Added the /d command to display the destination path from the current sector.
+  - |-
+    Added the ability to cross trade between nonadjacent sectors using ships equipped with a TransWarp Drive.
+  - |-
+    Expanded the Deployed Fighter Scan produced by Trade Wars to include the port type, notation characters, product percentages and optionally, the number of hops from the current sector.
+  - Added the /f command to deploy a single fighter in the toll mode.
+  - |-
+    Added the /C command which initiates automatic colonization of a planet with ability to utilize a TransWarp drive when available.
+  - Added the /B command which initiates the automatic buying and conveying of product to a planet.
+  - Allowed for cross trading between class 4 (SSB) and class 6 (BSS) ports.
+  - |-
+    Added a Run Time Option to specify whether a ship equipped with a Holographic Scanner stops at the sector preceding the unexplored sector when using the /e command.
+  - Added the /P command which displays the next six sectors with a specified port capability.
+  - Added the /E command which launches an E-probe to a randomly chosen unexplored sector.
+  - Allowed for specifying the database number on the command line.
+  - Changed the /k command to use the CIM for both sector and port information.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "507-532"}
+- version: '5.5'
+  date: May 17, 1993
+  items:
+  - Added the /& command to display the next five sectors for the /x, /u, /p, etc.  commands.
+  - |-
+    Changed the command to create the offline analysis files for TWVIEW and/or TWASSIST to /V and added the option to create only the individual .FRT, .SCT or .PRT files.
+  - Made the TWVIEW .SCT file compatible with TWMAP.
+  - |-
+    Added deployed fighters, identified by the TW G and TWH /F (formerly /f) commands, to the /d display.
+  - |-
+    Added the /f command to display the paths to a destination sector from the nearest five sectors containing fighters preceded by the numbers of hops to the fighters from the current sector.
+  - Added a check to the /F command to insure fighters are not deployed in FedSpace.
+  - Added the /0E command to mark a sector as inaccessible for the /E routines.
+  - Added the /1E command to launch an E-probe to a randomly chosen isolated sector.
+  - |-
+    Added the /2E command to launch an E-probe so as to pass thru the most sectors not visited during the current session.
+  - |-
+    Added a configuration option so advanced commands are only displayed or printed if desired for new users.
+  - Added the /m command to display a menu of all the commands on a single screen.
+  - Added the /< command to output the online documentation to the text file TWHELP.DOC.
+  - Moved the option to sound the bugle calls to the configuration options screen.
+  - Added the /M command to merge another traders database.
+  - |-
+    Made the automated process restore the default ANSI color which is useful when the TW ANSI mode is off.
+  - |-
+    Added the analysis of the TW Computer X command display to keep track of avoided sectors which now are not shown on the various displays or moved to via the /e command.
+  - Allowed for cross trading between a class 8 (BBB) port and any other class of port.
+  - Allowed for cross trading between a class 7 (SSS) port and any other port buying equipment.
+  - Allowed for cross trading between two nonadjacent sectors without using the Transwarp Drive.
+  - |-
+    Allowed for triple trading which involves all three products at each port to maximize experience points.
+  - |-
+    Added the /X command which displays the five closest sectors for nonadjacent cross trading pairs, transwarp trading pairs, triple trading pairs, and other specialized combinations.
+  - Added the product quantities from the /r command to the /x, /p and other command displays.
+  - Added a Run Time Option to turn off the haggling over price when trading.
+  - |-
+    Added the /P command which automates the process of buying planetary shields with or without using a TransWarp Drive.
+  - Added the /Q command which automates the quashing of mines using mine disruptors.
+  - |-
+    Added the /g command which goes to a specified sector while optionally deploying fighters (RTO), trading (RTO) and density scanning (RTO) along the way.
+  - |-
+    Added an RTO to optionally deploy/trade/scan when using the /e command and added the /2e command which initiates automatic exploration of the TW universe.
+  - |-
+    Added the automatic determination of which sectors are Major Space Lanes which are noted as MSL on some displays.
+  - Significantly modified the /w display.
+  - Added the /I command to display deeply isolated sectors.
+  - |-
+    Added a configuration option to optionally save the fighter, product percentage, and product quantity data in the disk file.
+  - Added prompts to the /k command to ask for the class 0 and 9 sectors.
+  - Changed the way the destination sector is specified for the /d command.
+  - |-
+    Based on hearsay regarding the new release of Trade Wars made the commands that use the CIM allow for missing sectors and added a prompt to allow for upto 3000 sectors.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "534-584"}
+- version: '5.6'
+  date: May 19, 1993
+  items:
+  - Fixed problem of locking up when entering number of sectors in universe.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "586-587"}
+- version: '6.0'
+  date: June 5, 1993
+  items:
+  - Added the /G command to graphically display a sector and its warps to any level.
+  - Separated the configuration options portion of TWHELP.EXE to a separate file TWHSETUP.EXE.
+  - Added a configuration option to specify the size of the communications buffer.
+  - |-
+    Changed the /b and /c edit routine so the enter key can insert a line and the del key can remove a line.
+  - |-
+    Added the /R command to initiate the robing credits cycle which included a new RTO to set the rob percentage.
+  - Fixed a bug in the /I routine.
+  - |-
+    Fixed a bug in displaying the scroll back buffer that did damage to the database and configuration files.
+  - Added communicating at 38,400 and 57,600 bps capability.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "589-598"}
+- version: '7.0'
+  date: September 23, 1993
+  items:
+  - Fixed problem related to accepting the first offer while trading instead of haggling.
+  - Fixed problem with the /P command hanging up when the TW ANSI was turned off.
+  - Added the /L command to lower population levels to maximize fighters produced.
+  - Changed the /B command to optionally use the TransWarp Drive.
+  - |-
+    Added the /h command to haul colonists, products, or shields from one planet to another optionally using the TransWarp Drive.
+  - Fixed problem with extra CR in capture file and TWHELP.DOC causing extra LF for some editors.
+  - Changed /g command to ignore density for FedSpace sectors so they are always entered.
+  - |-
+    Changed the /R command to rob down to 1000 credits and to rob 10 percent more than the credits reported.
+  - |-
+    Fixed problem with /r command not clearing percentages first which caused the /l command to not works properly.
+  - Made the commands like /d that display a path to sectors work faster.
+  - Changed the /B command to buy product for a planet and/or sell product from a planet.
+  - Added the /H command to heist product for a planet with or without using the TransWarp Drive.
+  - Fixed problem with /t trying to transwarp when no fighter is present in sectors.
+  - |-
+    Removed the online command documentation from the program to save memory and created the command.txt file as a reference document instead.
+  - Tested against the new TW version 2 beta release and made the changes necessary for compatibility.
+  - |-
+    This included allowing the /s command to move between sectors, added subcommands for the /X command, expanding the number of pages for the /b command, and various other changes to account for differences between versions 1.03 and 2.00.
+  - Created the extra charge Universe Mapping module and the corresponding /6E and 7E command.
+  - Changed the Ether Probe routines to automatically launch the probes.
+  - Added saving the database to disk when the /D command is issued.
+  - |-
+    Added the /3E command to launch E-probes to isolated sectors sequentially and keeping track of the last sector probed.
+  - |-
+    Added an RTO to specify the number of fighters to automatically attack enemy fighters encountered when using the /g and /e commands.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "600-630"}
+- version: '7.1'
+  date: November 1, 1993
+  items:
+  - Fixed problem with /U command printing to a Destjet printer.
+  - |-
+    Added RTO to specify the NavHaz threshold when density scanning for the /g commands (for TW2002 ver 2).
+  - Added discussion of a local mode technique to this README file.
+  - |-
+    Fixed problem with system crashes when using a BBS file number on the command line while starting TW Helper.
+  - Fixed problem of having modem reset after using Universe Mapping feature on some systems.
+  - Allowed for IRQ numbers upto 9.
+  - Made additional changes necessary for compatiblity with TW2002 ver 2 R .91.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "632-640"}
+- version: '7.2'
+  date: November 19, 1993
+  items:
+  - A reissue of release 7.1 because a hacked copy of release 7.1 REGISTER.TXT file was discovered.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "642-643"}
+- version: '7.5'
+  date: December 30, 1993
+  items:
+  - |-
+    The Universe Mapping feature was made faster by using the CIM of the Crai computer to gather the warp path information.
+  - Destroyed port were removed from the database based on the information in the opening log.
+  - The /O command to display the paths to the five closest oneway outgoing warps was added.
+  - |-
+    Added an RTO to specify the number, type and mode of fighters deployed when using the /F, /g or /e commands.
+  - Made some additional changes necessary for compatibility with TW2002 version 2 wide beta release 2.
+  - Made available the Large Universe version for games of 3000-5000 sectors as part of the release.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "645-654"}
+- version: '8.0'
+  date: March 28, 1994
+  items:
+  - Fixed problem that prevented trading when the RTO was set to not haggle.
+  - |-
+    Fixed problem with /G command of not being able to click back down to current sector when using the +sector-button.
+  - |-
+    Fixed problem with /U command on The Major BBS version and made some changes to account for the differences in the MBBS version of TW.
+  - |-
+    These included: pressing the SPACE BAR key (instead of the ESC key) to halt repetitive processes at the next TW Command prompt; pressing the SPACE BAR key for aborting the port and sectors reports requested by TWH after E-probes or Holoscans; adding a new command, /z, to zip out of the current sector or zip to a specified sector; a configuration option to change the beginning of TWHelper commands from the / to a user specified character; and an RTO to control the automatic issuing of TW commands.
+  - |-
+    Added code to automatically issue TW I command after using the transporter so TWH knows the current ships' equipment and location.
+  - |-
+    Changed the /M command to merge in the warp to sectors from unexplored sectors usually determined by the /U command.
+  - |-
+    Fixed the /h command to stop hauling colonists or product when there are not enough to fill the holds.
+  - |-
+    Changed the /C and /P commands to not check for a fighter so commissioned players can transwarp to FedSpace.
+  - |-
+    Added the /0B command to change the busted status of a sector or set all sectors to a not busted status.
+  - Made major enhancment to the /U command to do Ether Probe Mapping.
+  - |-
+    Added/expanded RTOs and expanded the /g and /e commands to allowed for stealing and robbing along the way including robbing after buying equipment.
+  - Allowed for using the Transporter to alternate ship/sectors when using the /s or /R commands.
+  - Expanded the /R commmand to allow for moving between sectors with or without the TransWarp Drive.
+  - |-
+    Added the R subcommand to the /X command to locate robbing pairs that sell equipment and changed the q subcommand to S for stealing pairs.
+  - |-
+    Expanded RTO 1 to prompt for the maximum percentage also and incorporated the min and max percentages into the /p command.
+  - Improved the trading algorithm both when using and not using the physic probe.
+  - Removed the /+ and /- commands.
+  - Fixed problem with the large experience and alignment values in version 2.00 games.
+  - |-
+    Made the standard program module handle up to 5000 sectors and created a Small Universe version which handle up to 3000 sectors but runs faster.
+  - There is no longer a Large Universe version.
+  - |-
+    Cleared any old class 9 sectors to empty when a new class nine sector is encountered for games where the Stardock is moved around.
+  - |-
+    Fixed the system hang up problem that occured after entering q to quit when using some comm programs (Terminate and possibly Qmodem Pro).
+  - Added the /1L command to lower population levels to zero.
+  - Removed the /Z command.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "656-696"}
+- version: '8.1'
+  date: April 2, 1994
+  items:
+  - Discountinued gathering the port and sector data for subsequently explored sectors.
+  - Allowed the bugle calls to be terminated with the SPACE BAR key.
+  - Fixed bug associated with having to press the ENTER key after sector numbers.
+  - This also corrected problem with /U command hanging.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "698-702"}
+- version: '8.3'
+  date: June 21, 1994
+  items:
+  - Fixed problem of having to press ESC when leaving Terra with colonists.
+  - |-
+    Added the automatic use of the planet's TransPorter when it is available for the /h, /B, /C, /H and /P commands.
+  - Added the /j command to buy then jettison products to increase experience.
+  - |-
+    Fixed problems of not stealing from BBB ports and not correctly maintaining last steal and last rob sectors under certain conditions.
+  - Made the last steal and rob sectors be retained between sessions.
+  - Added the /0S command to mark a sector as safe for the /e, /g or /z commands to move into.
+  - Changed the /U RTO to allow printing entities to a disk file.
+  - Allowed for a universe of less than 1000 sectors.
+  - Changed the // command to send a single / to the BBS for the MBBS global / character.
+  - Added the /A command to attack ships.
+  - Made END key display the end of scrollback buffer without having to PgUp first.
+  - |-
+    Changed the Run Time Options so they are all saved in the BBS data file and are thus retained between session and now can be different for each game.
+  - Fixed problem with /e commands moving only one sector.
+  - Added an RTO to specify the sector number of Terra for the /C command.
+  - |-
+    Added the ability to cross trade a single product and expanded the /X command to display single product trading pairs.
+  - Removed the psychic probe optimizing number RTO as it was no longer affecting the trade.
+  - Added an RTO to attempt trading at all port to gain experience points for finding neglected ports.
+  - Fixed possible problem in /M command.
+  - Added automatic software flow control (XON/XOFF) of the communication buffer.
+  - Expanded the rob factor RTO to ask for the minimum rob amount.
+  - Tuned the trading algorithm to be less demanding for ships with a large number of holds.
+  - Fixed problem with /B command not using psychic probe to optimize trades.
+  - |-
+    Changed the /k and /r routines to handle the different format of the CIM data for the Major BBS 2.00k+ compiled May '94 edition and also accounted for other changes related to that version.
+  - Added the ability to specify a starting sector number for the /3E routine.
+  - Fixed problems in MBBS game with /P, /L and /Q commands.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "704-734"}
+- version: '8.4'
+  date: July 15, 1994
+  items:
+  - |-
+    Fixed problem with /B command of not haggling when both selling and buying and hanging up under certain conditions.
+  - Fixed problem with /e command of trying to move beyond the unexplored sector when RTO 10 not set on.
+  - Tuned up the trading algorithm for ship with over 150 holds.
+  - Added test for /g and /e commands to not move into sectors with zero outgoing warps.
+  - Expanded RTO 16 to allow for paying tolls instead of attacking fighters.
+  - Cleared the last rob date when over 60 days have elapsed.
+  - |-
+    Made sending Enter with sector number compatible with latest MBBS version and expanded RTO 19 to specify the sector number at which Enter no longer sent (for future MBBS versions - they keep changing it!).
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "736-746"}
+- version: '8.5'
+  date: August 21, 1994
+  items:
+  - Fixed problem with /k commands clearing warps for version 1.03.
+  - Expanded RTO 14 to specify the percentage of the onhand amount to rob.
+  - Made the /A command capable of attacking fighters.
+  - Changed the /2e command to holo scan single warp sectors rather than moving into them.
+  - |-
+    Added Function Key 7 to toggle off/on the helper mode and Function Key 1 to display the list of function keys.
+  - Expanded RTO 1 to allow for including/excluding the /p command from the min and max percentages.
+  - Added RTO 20 to allow the option of not determining the Major Space Lanes for non standard games.
+  - Fixed problem with the /h command when hauling shields.
+  - Developed the GUI real and protected mode versions which are in a separate zip file.
+  - Added a BBS dialing capability.
+  - Added the ability to specify a comm port of 0 so TWH will skip opening the port.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "748-760"}
+- version: '8.6'
+  date: September 20, 1994
+  items:
+  - |-
+    Added the /S command (sell/steal/rob) to sell/steal at a port buying equipment then move to and rob from a port selling equipment.
+  - Added an RTO to specify the percentage of the SPACE BAR delay time to wait.
+  - |-
+    Fixed problem related to marking the last steal sector when using the transporter with the /s command.
+  - Fixed problem of hanging up when trying to destroy a planet.
+  - |-
+    Fixed problem of not pausing when displaying the /I screens and at other times when a mouse drive not installed.
+  - |-
+    Fixed minor problems related to more than 32,000 fighter, clobbered screen when TW I command needs issued, etc.
+  - Changed the area above the digits display in the GUI to hold specific numbers for the display.
+  - Fixed problem of large numbers from TW crashing TWH.
+  - Fixed "mouse trails" when using certain mouse drivers.
+  - Expanded RTO 17 to allow the redeployment of fighters in order to collect tolls.
+  - Fixed problem with /U commmand hanging at phase 4 when using Level Diagramming method.
+  - Fixed problem with /u (and others) showing sectors as adjacent when they were not.
+  - Changed /B command so Fed Beacons could be utilized.
+  - |-
+    Added notification when trading, stealing or robbing from non-adjacent sectors when not using the Transwarp drive.
+  - Expanded RTOs 2 and 3 to halt at turn or halt at cycle for several more commands.
+  - |-
+    Fixed problem with software flow control which should eliminate buffer overflow problems on those BBSs that recognize software flow control.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "762-783"}
+- version: '8.7'
+  date: March 20, 1995
+  items:
+  - |-
+    Added RTO 22 which only appears for users who have the key to deactivate the universal announcement so they can have the announcement isssued for selected BBSs.
+  - Fixed problem with /S command not stealing back equipment when other port was SSS.
+  - |-
+    Changed the software flow control to hardware flow control - this hopefully fixes all buffer overflow problems and allows the comm buffer to be lowered to 8000 bytes.
+  - Added RTOs 23 and 24 to deploy Armid and Limpet mines when using the /g and /e commands.
+  - Fixed problem of scaning sector when in citidal at start of game.
+  - |-
+    Enhanced the Universe Mapping module to be able to locate the Stardock and class 0 ports using the Level Diagramming method for version 2.00 games.
+  - Fixed problem with standard version clobbering screen when using nonstandard CON mode.
+  - Fixed problem in MBBS game of transporting to ships numbered over 99.
+  - Added the /4E command to send Eprobes to the nearest unexplored sector.
+  - Changed several commands to handle BBSes that do not allow stacked commands.
+  - Fixed problem with IRQ numbers over 7.
+  - |-
+    Expanded the /U command when using the E-probing method to mark the class 0 and 9 port and to limit the maximum number of sectors in a path.
+  - |-
+    Fixed the /R command to not mark a sector as the last steal/rob sector when the credits are below the minimum.
+  - |-
+    Added notification to /t command when trying to trade at a port that is selling the product in the holds.
+  - Fixed problem when using a monochrome monitor.
+  - Added prompt to allow adding to or erasing existing capture file.
+  - Added "am" and "lm" to graphics map to indicate presence of Armid and Limpet Mines in sector.
+  - Added RTO 25 to optionally issue TW commands to locate mines.
+  - Added RTO 26 which is used to specify the number of pages for the /b command text.
+  - Changed /f command to include FedSpace sectors when alignment above 999.
+  - Expanded the /h and /P commands to allow the hauling or purchase of fighters.
+  - Fixed problem of extra Holoscanning of single warp sector under some conditions.
+  - |-
+    Fixed problem of having to press Enter for some 3 digits sector numbers after using the Universe Mapping feature.
+  - Added F8 to save the data file to disk.
+  - Made the /h command continuing hauling when zero turns remaining.
+  - Added RTO to not automatically quit when "returning to' text seen.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "785-818"}
+- version: '8.8'
+  date: May 15, 1995
+  items:
+  - Fixed problem with /O command not finding oneway warps.
+  - Added RTO 28 to sound alarm and/or move out of current sector when anything moves in.
+  - |-
+    Added function key 9 to move out of sector fast, function key 10 to attack ship or fighters, function key 11 to capture a ship and function key 12 to pursue a ship.
+  - Changed the capture form of the /A command to use a percentage instead of an actual value.
+  - |-
+    Added RTO 29 to specify the percentage for function key 11 and the new Capture button added to the GUI screen.
+  - Also added Pursue button to GUI screen.
+  - |-
+    Removed the TW Computer and Main buttons from the GUI screen and added the Map/Chat buttons to choose between the center window displaying the map as before or the MBBS incoming and outgoing transmissions which can be performed while a script such as trading or exploring is being executed.
+  - Added RTO 30 to scramble messages sent via the subspace channel when using the GUI Chat mode.
+  - Added RTO 31 to abort Transwarping when no fighter is present in the destination sector.
+  - Added bugle call when TWH dialing BBS and it makes a connection after one or more busy signals.
+  - |-
+    Added code to prevent an erroneous express move caused by line noise or not having the TW transwarp question asked.
+  - Fixed problem with /P command when purchasing fighters.
+  - Made the /C command more efficient.
+  - Fixed problem of making too high of an offer when trading over 150 holds.
+  - Fixed problem with F9 and F10.
+  - |-
+    Stopped clearing of busted ports more than once on the same day and delayed clearing until after 5:00 am.
+  - |-
+    Added the /W command to fire a Photon Missile, optionally transport to another ship and follow the missile into the sector.
+  - Fixed problem with RTO 26 (number /b pages) when not enough memory.
+  - Added ability to page someone when in Chat mode in GUI.
+  - Changed Function keys 2 thru 6 and 8 to Alt-Fcn keys respectively.
+  - Added F2 to switch to GUI mode or toggle between Map and Chat mode if already in GUI.
+  - |-
+    Added F3, F4 and F5 to enter a message for the Subspace Radio Channel, Fed CommLink and Paging respectively.
+  - Added F6 to toggle TW Ansi color.
+  - Cleaned up /P command for MBBS games.
+  - Fixed problem with deployment of Limpet mines.
+  - Changed the /O command to display the list of oneway sectors like the /I command.
+  - Added RTO 33 to respond NO the the 'Mined sector:' message.
+  - Eliminated collecting port report information as part of the /k command (do /r after /k now).
+  - Added RTO 34 and function key F8 to automatically scan the subspace radio channels.
+  - Fixed problem with TWH hanging up when destroyed and put in Escape Pod.
+  - Fixed problem in v1.03 game when issuing Universal Announcement and holoscanning.
+  - Improved performance of Protected Mode version in some situations.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "820-859"}
+commands:
+- group: introductory commands
+  keys: /?
+  text: Displays a menu of all commands on a single screen.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "6"}
+- group: introductory commands
+  keys: /a
+  text: |-
+    Displays the Adjacent sectors to three levels with port or other status info.  A later page contains more details about the display generated by this command. *
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "8-10"}
+- group: introductory commands
+  keys: /b
+  text: |-
+    Displays the BBS file notes for review or editing.  There is one set of notes for each BBS data file.  Each is 1 to 10 pages of 20 lines each.  Run Time Option 26 specifies the number of pages.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "12-14"}
+- group: introductory commands
+  keys: /c
+  text: |-
+    Displays the Configuration file notes for review or editing.  There is one configuration file for notes common to all games.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "16-17"}
+- group: introductory commands
+  keys: /d
+  text: |-
+    Displays a single path with complete detail to a Destination sector from the current sector.  The destination sector is entered following the /, for example /23d.  Enter /330,23d to view the path from 330 to 23 when 330 is not current sector.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "19-22"}
+- group: introductory commands
+  keys: /e
+  text: |-
+    Issues the command to Explore the closest unexplored sector. After you have explored most or all of the sectors, enter /0e to clear the explored status for each sector and thus begin a subsequent exploration of the universe.  The port and warp to information is not cleared.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "24-28"}
+- group: introductory commands
+  keys: /i
+  text: |-
+    Displays the five closest Isolated sectors.  This is based on the known universe and unexplored sectors may warp to those listed.  An isolated sector has only one sector warping to it and warps only to that sector and is often referred to as a dead end sector.  Like many of the displays, this one show the path of sectors in columns. Read down, not across!  Enter /& for the next five closest isolated sectors. *
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "30-36"}
+- group: introductory commands
+  keys: /k
+  text: |-
+    Gets the sector warp to information for all Known sectors using the Computer Interrogation Mode (CIM) of the Crai computer.  Use this command first to initialize the database (just once per BBS data file).  Since the CIM does not identify class 0 and 9 ports you will be prompted for those sector numbers.  Use /K to gather the same information including the class 0 and 9 ports without using the CIM for those sectors not already in the database.  Also do the /r command to collect port report information.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "38-45"}
+- group: introductory commands
+  keys: /n
+  text: |-
+    Allows entry of up to three Notation characters for the current sector.  For example an 'M' might indicate mines or 'P' a planet in the sector.  The notation characters are displayed with the other sector information.  Enter /N to search for sectors that match specific notation characters. *
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "47-51"}
+- group: introductory commands
+  keys: /p
+  text: |-
+    Displays the five closest sectors with a specified Port capability.  Enter /& for the next five sectors with the same capability. *
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "53-55"}
+- group: introductory commands
+  keys: /q
+  text: |-
+    Quits the TW Helper program without quitting Trade Wars itself. Normally you just enter 'q' to quit both TW and TW Helper.  In either case the database is saved to the disk file.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "57-59"}
+- group: introductory commands
+  keys: /r
+  text: |-
+    This command is used to Record the product percent and quantity available according to the interrogation mode of the Crai computer. Only the most significant digit of the percentage is displayed with the /x and /p command information.  100% is shown as a colon. This information is optionally saved on the disk and because it is so volatile, this command is generally once a day.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "61-66"}
+- group: introductory commands
+  keys: /t
+  text: |-
+    This exceedingly useful command will negotiate a Trade on your behalf with the port in the current sector.  It assumes the holds are either empty or the most expensive product in them will be sold.  The command will then buy the most expensive product when a port is selling multiple products or by entering /T (capitalized) the least expensive product will be purchased.
+
+    Entering a sector number after the /, for example /23t, initiates automatic cross trading between the sector specified and the current sector.  You must have product in your holds to sell at the specified sector before entering this command.  At the end of each trade, you will be given one second to halt the trading by pressing the SPACE BAR key.  Entering ,0 after the sector number , for example /23,0t, initiates single product cross trading where only the product in the holds is sold at the specified sector and is then bought at the current sector.  In TW2002 version 2 automatic cross trading is available to registered users only.
+
+    If you have a ship equipped with a TransWarp Drive, and you specify a nonadjacent sector containing your fighters, the TransWarp Drive will be engaged.  Only Equipment and Organics can be traded and single product trading is not allowed.  Fuel Ore will be purchased to replenish the amount used.  If Fuel Ore is available to be bought at only one port, be sure to start with enough for a complete round trip.  Be sure TWH is aware you have fighters in the sectors by using the TWH /F command or the TW G command.  TransWarp trading is available to registered users only.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "68-94"}
+- group: introductory commands
+  keys: /u
+  text: |-
+    Displays the five closest Unexplored sectors in columns with their paths.  Enter /& for the next five closest unexplored sectors. *
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "96-98"}
+- group: introductory commands
+  keys: /w
+  text: |-
+    Displays information on the current sectors outgoing and incoming Warps.  Also shows total sectors explored and other data. *
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "100-101"}
+- group: introductory commands
+  keys: /x
+  text: |-
+    Displays the five closest sectors with cross trading ports in adjacent sectors.  This means you can trade back and forth between the ports.  Enter /& for the next five closest sectors with cross trading ports.  Multiple paths cause pairs to appear multiple times. *
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "103-107"}
+- group: introductory commands
+  keys: /z
+  text: |-
+    is used mainly in the multi-player Major BBS version to quickly Zip out of the current sector.  TWHelper will first density scan and then move to one of the sectors whose density is less than the threshold set via an RTO.  The sector is chosen randomly with emphasis given to sectors with the most warps.  TWHelper will continue to zip out of sectors until the SPACE BAR is pressed.  For registered users a destination can be specified following the /, for example /23z, to zip to sector 23 while density scanning along the way. (Like /g but without trading, depolying fighters and etc.)
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "109-117"}
+- group: lower case advanced commands
+  keys: /2e
+  text: Begin autoexploring.  See Run Time Option (RTO) 10 and the AUTO EXPLORING section for details.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "128-129"}
+- group: lower case advanced commands
+  keys: /f
+  text: |-
+    Displays the paths to a destination sector from its nearest five sectors containing Fighters (or FedSpace sectors if alignment above 999).  The paths are proceeded by the number of hops from the current sector to the fighters.  The destination sector is entered following the /, for example /23f.  This command is available to registered users only.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "131-136"}
+- group: lower case advanced commands
+  keys: /g
+  text: |-
+    Goes to the sector specified following the /, for example /23g.  A ship equipped with a scanner will density scan along the way and stop when the next sectors density or navhaz is at or above a threshold value set via a Run Time Option (RTO).  You can manually enter that sector and then enter /g without the sector number to continue onward to the original destination.  Other RTOs specifies whether a fighter is deployed, if trading, stealing and/or robbing is to be done along the way and if unexplored sectors are to be holographic scanned.  This command is available to registered users.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "138-147"}
+- group: lower case advanced commands
+  keys: /j
+  text: |-
+    First buys a limited quantity of each product and then jettisons all of the products.  The cycle repeats untill you press the SPACE BAR key when prompted.  You must be at a port that sells at least one product (an SSS port is best) with empty holds.  This command is used to gain experience points.  A psychic probe is recommended. In the Major BBS game a minimum of 20 holds are required to gain experience making this transaction somewhat expensive to use.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "149-155"}
+- group: lower case advanced commands
+  keys: /h
+  text: |-
+    Used to Haul colonists, product, fighters or shields from one planet to another.  You must be on the receiving planet with empty holds or room for the fighters or shields.  Enter the planet number following the /, for example, /3h to haul from planet 3 to the planet you are on.  Enter /3,23h to haul from planet 3 in sector 23 to the planet you are on when the planets are not in the same sector.  You will be prompted for what to haul and the production area.  The planet's TransPort and/or ship's TransWarp will be engaged if available and there are fighters at both sectors.  Start with enough Fuel Ore for a round trip which will be replenished at the originating planet.  Fuel Ore can not be hauled when using the TransWarp Drive.  This command is available to registered users only.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "157-169"}
+- group: lower case advanced commands
+  keys: /l
+  text: |-
+    This command is used, after the /r command, to Locate enemy forces. Enemy fighters in a sector block the CIM from providing the product percentages.  Thus sectors with blank product percentage values are the ones displayed.  Thus there may be other enemy fighters in sectors without a port.  Enter /& to locate the next five sectors containing enemy forces.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "171-176"}
+- group: lower case advanced commands
+  keys: /o
+  text: |-
+    This command is used to change the Run Time Options.  All RTOs are saved in the BBS data file and can thus be set different for each game.  They are discussed later in this document after all the other commands.  Be sure to study the RTOs as they provide Trade Wars Helper with significant flexibility.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "179-183"}
+- group: lower case advanced commands
+  keys: /s
+  text: |-
+    This command is used to initiate the automatic Sell/Steal cycle. You must have product in your holds as this determines the number of holds and the product that is first sold and then swiped back. This cycle repeats until you are busted or you press the SPACE BAR key when prompted.  This command is available to registered users. When using the /s or /R commands TW Helper keeps track of the ports where you have been busted.  These ports are displayed in red.
+
+    Entering a sector number after the /, for example /23s, initiates automatic sell/stealing cycle between the sector specified and the current sector.  This mode of the /s command is for TW2002 version 2 and works much like automatic cross trading except product is swiped instead of being bought.  One difference is the /t command will buy as many holds of products as possible while the /s commands will only steal as many holds as have been sold.  In addition, if the product in the holds is being bought at both ports (best for both credits and experience), then only it will be sold and swiped back.
+
+    For the /s, /S and /R commands transporting between ships and then stealing or robbing is done by entering the commands like /2,9s or /2,9R where the 2 and the 9 can be any ship numbers from the Transport list of ships.  Transporting to the leading ship number is done first followed by the sell/steal or robbing sequence.  The ships can have no or different passwords which will only need to be entered for the first cycle.  When stealing both ships must have the same product in their holds, thus the ports must both be buying that product.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "185-212"}
+- group: upper case advanced command
+  keys: /0B
+  text: |-
+    This can be entered to change the Busted status of a sector or to set all sectors to a not busted status.  The busted status is cleared when the games running time reaches multiples of 14 days and you play that day.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "216-219"}
+- group: upper case advanced command
+  keys: /0S
+  text: |-
+    Used to mark or unmark a sector as Safe for the /e, /g and /z commands to move into regardless of the density, navhaz or annomaly.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "221-223"}
+- group: upper case advanced command
+  keys: /A
+  text: |-
+    Used to attack ships or fighters.  Full fighter strength will be used on the first ship found.  Pressing Function Key 10 is the same as entering /A.  When capturing a ship, entering a number greater than 0 after the /, for example, /10A or /20A, the offensive odds of your ship and the opposing ship plus its shields (when known) will be taken in account to determine an exact strength of the ship being attacked.  That strength, reduced by the percentage value you enter, is the number of fighters that will be used.  Pressing Function Key 11 is the same as entering /20A (attacking with 20% less than equal strength for example - the actual reduction percentage is set by RTO 29).
+
+    Function key 12 (or the Pursue button in the GUI screen) is used to pursue a ship that has not been destroyed or captured.  It density scans and move into a sector with a density of 40, 41, 45, 46, 140, 141, 145 or 146.  Otherwise, or if two or more sectors indicate a ship is present, the pursuit is halted and you take over (most likely holoscanning, moving into the appropiate sector, reissuing the attack or capture command and reissuing the pursue if appropiate).  A sector will also not be entered if its density, navhaz or annomily would have prevented the /g command from entering or it's a Fed Space sector.  Press SPACE BAR to halt the pursuit.
+
+    Thus after an attack or capture attempt, press/click the pursue key/button if you want to go after the opponent.  TWH will then continue the attack or capture and pursue sequence until successfull or the pursuit is halted as discussed.  RTO 32 can also be set so TWH will deploy fighter(s) before pursuing the ship.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "225-254"}
+- group: upper case advanced command
+  keys: /B
+  text: |-
+    This command is used to initiate the automatic Buying of product for a planet and/or selling of product from a planet.  Enter a sector number after the /, for example /23B, to specify the sector containing the port to use.  You must be on the planet with sufficient credits (if buying) and/or product in your holds (if selling) before entering the command.  The cycle repeats itself until you press the SPACE BAR key when prompted or the number of cycles set by an RTO has been reached.  See /P command for using the planet's TransPorter and/or the ship's TransWarp Drive.  Fuel Ore can not be sold when using the TransWarp Drive.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "256-265"}
+- group: upper case advanced command
+  keys: /C
+  text: |-
+    This command is used to initiate the automatic Colonizing cycle. You must be on the planet you wish to populate.  The colonists are retrieved from Terra and distributed in the production area prompted for.  This sequence repeats itself until you press the SPACE BAR key when prompted or the number of cycles specified by a Run Time Option has been reached.  Another RTO is used to specify the location of Terra.  This command is available to registered users only.
+
+    Entering a sector number after the /, for example /23C or /1C, initiates TransPort and/or TransWarp colonizing.  Again you must start on the planet to be populated and with sufficient Fuel Ore. The TransPort or TransWarp drive will be engaged for the sector specified and any Fuel Ore used will be replenished if available at a port in the sector.  The Autopilot then will be used to move to Terra while the TransWarp drive will be engaged to return to the originating planet.  A fighter (or Fed beacon if commissioned) must be in the sector specified and in the originating sector.  Fuel Ore will be replenished on the planet if it is not available at the sector.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "267-286"}
+- group: upper case advanced command
+  keys: /D
+  text: |-
+    Saves the database to the disk file and then shells to DOS. A mimimum of 60,000 bytes of memory must be available.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "288-289"}
+- group: upper case advanced command
+  keys: /E
+  text: |-
+    Launches an Ether Probe to a sector chosen randomly from those unexplored sectors that have no known warp path to them.  /1E launches an E-probe to a sector chosen randomly from those explored sectors considered to be isolated and not already visited during the current session.  /2E chooses a sector so the E-probe passes thru the most sectors not already visited during the current session.  Note that unexplored sectors may cause TW to select a significantly different path.  /3E launches E-probes to isolated sectors sequentially keeping track of the last sector probed so it will pick up at the same point later.  /3,1000E causes the /3E routine to start at sector 1000.  /4E sends to E=probes to the nearest unexplored sector.  /6E and /7E are both used following the /U command (Universe Mapping Feature).  They chooses a sector so the E-probe passes thru the most unexplored sectors.  The /k command must be used following /7E although it operates much faster overall.  All E-probe commands will continue to launch probes until there are none remaining, a probe is destroyed, or you press SPACE BAR when prompted.  Enter /0E to mark a sector as inaccessible for the /E commands.  Some orphan sectors have no other sectors warping to them and thus can never be accessed.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "297-316"}
+- group: upper case advanced command
+  keys: /F
+  text: 'Deploys Fighters based on RTO #17.'
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "318"}
+- group: upper case advanced command
+  keys: /G
+  text: |-
+    Displays a Graphical view of the current sector and the adjacent sectors to any level.  The mouse or keyboard can be used to select several options shown in the boxes on the screen.  The capitalized letter is the hot key for keyboard entry.  The items with + and - signs can be increased/decreased by clicking on the left or right portion of the box or entering the letter in upper case or lower case.  You can also click on a sector in the map to display its adjacent sectors.  A sector other than the current sector is specified following the /, for example /23G.  Enter /330,23G to view the graphical path from 330 to 23.  After using commands that list the five closest sectors (/x, /p, /f, etc.) you can enter /G and then click on the +Sector- box to graphically view the sectors. Isolated sectors are shown as double circles.  Major Space Lanes are shown as a thick blue line.  The number of days since last robbed are in green above the port type.  Also see page 10.  This command is for registered users only.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "320-335"}
+- group: upper case advanced command
+  keys: /H
+  text: |-
+    This command is used to initiate the automatic Heisting of product for a planet.  Enter a sector number after the /, for example /23H, to specify the sector containing the port to use.  Be on the planet to receive the product.  The cycle repeats itself until you press the SPACE BAR key when prompted or the number of cycles set by an RTO has been reached.  See /P command for using TransPort or TransWarp drive.  This command is for registered users only.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "337-343"}
+- group: upper case advanced command
+  keys: /I
+  text: |-
+    Shows a report of deeply Isolated sectors (tunnels to dead ends). Enter the depth factor following the /, for example /1I, /2I, /3I etc.  An * indicates the sector is part of a longer tunnel.  By entering /G afterward and clicking on the +Sector- box (+side) you can graphically view each tunnel.  This command is available to registered users only.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "345-350"}
+- group: upper case advanced command
+  keys: /L
+  text: |-
+    Used to Lower population Levels to 999, 988, and 994 respectively or until the holds are filled.  These are the minimum values to produce the maximum number of fighters on a planet in a version 1.03 game.  /1L lowers the population level to zero by jettisoning the colonists and repeating the cycle.  You must be on the planet before entering this command.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "356-361"}
+- group: upper case advanced command
+  keys: /M
+  text: |-
+    Used to merge another traders database into your own.  The data merged is the port type, warp to sectors, and if being saved, the product percentage and quantities.  Merged sectors are shown in brown.  Enter /0M to remove the merged data.  This command is available to registered users only and is not in the Real Mode version to saved memory.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "363-368"}
+- group: upper case advanced command
+  keys: /N
+  text: Used to search for sectors that match specific notation characters entered with the /n command.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "370-371"}
+- group: upper case advanced command
+  keys: /O
+  text: |-
+    Shows a report of one way sectors.  By entering /G afterward and clicking on the +Sector- box (+side) you can graphically view each sector.  This command is available to registered users only.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "373-375"}
+- group: upper case advanced command
+  keys: /P
+  text: |-
+    This command is used to initiate the automatic Purchase of fighters or shields from the nearest class 0 or 9 port.  You must be on the planet to receive the fighters or shields with ample credits on the ship.  The process repeats itself until you press the SPACE BAR key when prompted or the number of cycles specified by a Run Time Option has been reached.  Entering a number after the /, for example /23P, initiates TransPort and/or TransWarp purchasing. Again you must start on the planet with sufficient Fuel Ore.  The TransPort or TransWarp drive will be engaged for the sector specified, and if not already there, the Autopilot then will be used to move to the nearest class 0 or 9 port.  The sector specified must have one of your fighter (or Fed beacon if commissioned) in it and in the originating sector.  Fuel Ore will be replenished on the planet.  Available to registered users only.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "377-390"}
+- group: upper case advanced command
+  keys: /Q
+  text: |-
+    Used to Quash mines by launching a mine disruptor into a specified sector.  The sector number is specified following the /, for example /23Q.  The process repeats until you press SPACE BAR when prompted, all the mines are destroyed, or all disruptors are exhausted.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "392-396"}
+- group: upper case advanced command
+  keys: /R
+  text: |-
+    Used to initiate the automatic Rob credits cycle.  The rob factor RTO is multiplied by the experience points to determine the credits to rob.  Entering the TW I command first will insure TWH is using the most recent experience points.  In version 1.03 the cycle repeats until busted or you press the SPACE BAR key when prompted. When using this command, TWH keeps track of the last time you robbed the port, were busted at the port and when the port is drained of credits.  Entering a sector number following the / initiates automatic robbing between the sector specified and the current sector using the TransWarp Drive if appropriate.  Refer to the /s command for discussion on using the Transporter.  This command is available to registered users only.  Tip: use RTO 1 to set a low maximum percentage and then the /X or /p commands to locate sectors with ports that have sold most of their product.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "398-411"}
+- group: upper case advanced command
+  keys: /S
+  text: |-
+    Used to initiate the automatic sell/steal and rob cycle.  This very useful command for evil players will first move to the sector number specified following the / where it will sell/steal if the port is buying equipment or rob if the port is selling equipment. It then moves back to the current sector and sell/steals or robs. Normally one port is buying equipment and the other is selling equipment but they could both be buying or selling.  GUI tip: Click on the Pairs button, then E, then +Sectors- (+ side) to see if you've robbed from those pairs recently.  If so, click on /& and +Sectors- to check on the next three, etc.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "415-424"}
+- group: upper case advanced command
+  keys: /U
+  text: |-
+    Used to initiate the Universe Mapping feature.  This feature is fully discussed in the DOCMAPER.TXT file.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "426-427"}
+- group: upper case advanced command
+  keys: /V
+  text: |-
+    Creates the TWVIEW and/or TWASSIST data file(s).  The directory path(s) must be specified with the configuration options.  /1V creates only the TWVIEW .FTR file and/or the non CIM portion of the TWASSIST file.  /2V creates only the TWVIEW .SCT file and/or the CIM sector portion of the TWASSIST file.  /3V creates only the TWVIEW .PRT file and/or the CIM port portion for TWASSIST.  This command is not in the Real Mode version to save memory nor does it appear in the menu.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "429-436"}
+- group: upper case advanced command
+  keys: /W
+  text: |-
+    Used to fire a photon missile into an adjacent sector, optionally transport to another ship and then follow the missile into the sector.  Specify the sector number after the slash, for example, /23W fires a Photon Missile into sector 23 then moves to sector 23. To transport to another ship after firing enter ,shipnumber after the sector.  For example /23,6W fires a missile into sector 23, transports to ship number 6 and then move to sector 23 with the new ship.  Be sure to NOT have a password set for the beam to ship! Also if using the GUI, click on the Info button to have the readouts updated for the new ship at your first opportunity!
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "438-447"}
+- group: upper case advanced command
+  keys: /X
+  text: |-
+    Used to display the five closest specialized trading pairs which includes nonadjacent cross trading pairs, transwarp trading pairs, triple trading pairs and other combinations.  Enter /& to display the next five closest specialized trading pairs.  Be sure to enter a number (usually 1) in front of subcommand for Transwarp trading pairs (i.e.  1w or 1f) to specifyed the number of intervening sectors.  This command is available to registered users only.
+  registered_only: true
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "449-455"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 1
+  text: |-
+    The minimum and maximum product percentages at ports displayed with the /X, /x and optionally the /p command.  Use the /r command first to bring the product percentages up to date.  For example, setting the minimum to 80% will cause the /x command to finds only ports with 80% or better product availability.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "476-480"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 2
+  text: The turn at which the /B, /C, /H, /P, /R, /S, /T, /h, /s and /t commands will halt their process.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "482-483"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 3
+  text: The cycle at which the /B, /C, /H, /P, /R, /S, /T, /h, /s and /t commands will halt their process.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "485-486"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 4
+  text: Used to turn on/off the inclusion of the Hops in the Deployed Fighter Scan.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "488-489"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 5
+  text: Used to turn off/on the haggling over the price during trading.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "491"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 6
+  text: Specifies when a fighter is deployed for the /g amd /e commands. Also see RTO 17.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "493-494"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 7
+  text: Used to turn on/off trading or stealing along the way when using the /g or /e commands.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "496-497"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 8
+  text: |-
+    The value at which the /g and /z commands will stop when the next sectors density is at or above this threshold.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "499-500"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 9
+  text: |-
+    The value at which the /g and /z commands will stop when the next sectors NavHaz is at or above this threshold.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "502-503"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 10
+  text: |-
+    Used to turn on/off the deploying/trading/scanning when using the /e command.  The previous four RTOs also apply to the /e command when on.  The AUTO EXPLORING capability is discussed later in this document. Also refer to the /g command.  TURN THIS ON WHEN YOU REGISTER!
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "505-508"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 11
+  text: |-
+    Used to turn on/off the stopping of a ship equipped with a Holographic Scanner at the sector immediately preceding the unexplored sector when the /e command is used and the unexplored sector is not adjacent. Ususally left on.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "510-513"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 12
+  text: |-
+    Used to turn on/off the holographic scanning of unexplored sectors not in the destination path when using the /g command.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "515-516"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 13
+  text: |-
+    Used to turn on/off the porting and trading at all ports even when the port is not buying the product currently in the holds in order to gain the additional experience points from neglected ports.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "518-520"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 14
+  text: |-
+    The rob factor which is multiplied by the experience points to determine the credits to rob when using the /R command.  Also used to set the percentage of the onhand amount to rob (normally set to 110% for version 1.03 games and around 90% for version 2 games).  Also used to set the minimum rob amount.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "522-526"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 15
+  text: |-
+    The threshold at which the /g and /e commands will auto rob a port selling equipment when the percentage is at or below this value.  Also used to set the number of days the drained status is retained and to indicate if a port is to be robbed after buying equipment.  Based on these values, ports that are candidates for robbing will be announced.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "533-537"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 16
+  text: |-
+    The number of attack fighters to be automatically used when enemy fighters are encountered while using the /g or /e commands.  The attack is made only if there are fewer enemy fighters.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "539-541"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 17
+  text: |-
+    The number of fighters to deploy or redeploy, their type and their mode when using the /F, /g or /e commands.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "543-544"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 18
+  text: |-
+    TWHELP issues some TW commands to keep itself oriented.  The TW G, V and I commands are issued at startup while the TW I command also is issued after leaving the Stardock or Transporting.  If you set this options so TWH does not issue some or all of these commands then you MUST do so yourself at an opportune time so TWH operates correctly!  The TW I command is always issued at startup.  Generally this option is only used in the Major BBS game and should be set to 0 in all others.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "546-552"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 19
+  text: |-
+    The sector number where Terra is located for the /C command.  Also used to specify the sector number for which Enter need not be sent.  For example, in some versions of the MBBS game of 2000 sectors Enter is not sent for sector numbers of 200 and above while in other version its 300 and above.  This number is usually the number of sectors divide by 10 or that number plus 100.  Leave this at zero so it defaults to the proper value unless it appears TWH is not handling the condition correctly.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "554-560"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 20
+  text: |-
+    Used to turn off/on the determination of Major Space Lanes when approriate.  This determination is normally done, but in some non standard games where there are more than three class 0 ports or one class 9 port, determining the MSLs may cause problems.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "562-565"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 21
+  text: |-
+    Used to set the percentage of the SPACE BAR delay time to actually wait for the user to press the Space Bar.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "567-568"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 22
+  text: |-
+    For users that have been given the key to deactivate the universal announcemnt (see USINGTWH.TXT file), this option can be used to send the announcement to the BBS anyway.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "570-572"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 23
+  text: |-
+    Used to set the number and frequency of Armid Mines to deploy when using the /g or /e commands.  Mines are not deployed in FedSpace or Major Space Lanes.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "574-576"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 24
+  text: |-
+    Used to set the number and frequency of Limpet Mines to deploy when using the /g or /e commands.  Mines are not deployed in FedSpace or Major Space Lanes.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "578-580"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 25
+  text: |-
+    Used to have TWHELP issue the TW commands to locate Armid and Limpet mines at startup time.  If mines are deployed and this option is not set on, the information displayed in the graphics map may be incorrect!  You can issue the TW commands yourself and TWH will collect the information.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "582-586"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 26
+  text: |-
+    Used to specify the number of pages for the /b command text.  Each page is 20 lines and requires 1600 bytes of memory.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "592-593"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 27
+  text: |-
+    Used to turn off the automatic quiting of TWHELP when the 'returning to' text is seen.  Normally set to 'DO".
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "595-596"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 28
+  text: |-
+    Used mainly in the MBBS version to specify the action TWHELP is to take when anyone (Trader, Ferrengi or Alien) moves or transwarps into the current sector.  One of these action is to sound the alarm and end the current script upon which you can then press function key 9 to quickly move out of the sector to an adjacent sector (no scanning is done).  Another is to sound the alarm, end script and have TWHELP move you out of the sector.  Also refer to the /A command for other related function key actions.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "598-605"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 29
+  text: |-
+    Used to specify the reduction percentage for the Capture function key (F12) and the Capture button in the GUI (see /A command).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "607-608"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 30
+  text: |-
+    Used to specify an encryption seed value so as to scramble messages sent on the subspace radio channel or Fed CommLink when using using the GUI Chat capability to send a message.  Also used to specify the character you must enter at the beginning of each message to cause it to be encrypted.  And finally, an option to encrypt all subspace radio channel messages without having to enter the leading encryption character.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "610-616"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 31
+  text: |-
+    Used to specify whether or not TWHELP is to abort Transwarping attempts when no fighter is present in the destination sector.  When using the GUI Move and Transwarp buttons, transwarping is aborted if no fighter is present reguardless of this RTO's setting.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "618-621"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 32
+  text: |-
+    Used to specify whether or not TWHELP is to deploy fighters based on RTO 17 when pursuing a ship (see /A command).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "623-624"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 33
+  text: Used to specify whether or not TWHELP is to respond No to the 'Mined sector:' message issued by TW.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "626-627"}
+- group: RUN TIME OPTIONS (RTOs) (/o command)
+  keys: RTO 34
+  text: |-
+    Used to specify the seconds per channel of each subspace radio channel to automatically scan.  Also used to specify and the first and last channels to scan so different members of a corporation can scan a different range of channels (changing the first channel resets the current channel being scanned).  Function key F8 is used to toggle the actual scanning of the subspace channels and will remember and return to the previous channel.  It can be toggled at the SPACE BAR message or at the "Warping to sector ..." message issued by TW. Channel changing only occurs if there is some activity that causes the TW command prompt line to be displayed.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "629-638"}
+- group: FUNCTION KEYS
+  keys: F1
+  text: Display the function key menu.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "657"}
+- group: FUNCTION KEYS
+  keys: F2
+  text: Switch to GUI mode or toggle Map/Chat mode if alread in GUI.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "658"}
+- group: FUNCTION KEYS
+  keys: F3
+  text: Enter message for Subspace Radio Channel (GUI mode only).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "659"}
+- group: FUNCTION KEYS
+  keys: F4
+  text: Enter message for Fed CommLink (GUI mode only).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "660"}
+- group: FUNCTION KEYS
+  keys: F5
+  text: Enter message for paging. (GUI mode only)
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "661"}
+- group: FUNCTION KEYS
+  keys: F6
+  text: Toggle TW Ansi color.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "662"}
+- group: FUNCTION KEYS
+  keys: F7
+  text: Toggle helper active mode.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "663"}
+- group: FUNCTION KEYS
+  keys: F8
+  text: Toggle channel scanning (see RTO 34).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "664"}
+- group: FUNCTION KEYS
+  keys: F9
+  text: Move out of sector fast (see RTO 28).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "665"}
+- group: FUNCTION KEYS
+  keys: F10
+  text: Attack ship or fighters (see /A command).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "666"}
+- group: FUNCTION KEYS
+  keys: F11
+  text: Capture ship (see /A command and RTO 29).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "667"}
+- group: FUNCTION KEYS
+  keys: F12
+  text: Pursue ship (see /A command).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "668"}
+- group: ALT-FUNCTION KEYS
+  keys: Alt-F1
+  text: Display the Alt-Fcn key menu.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "673"}
+- group: ALT-FUNCTION KEYS
+  keys: Alt-F2
+  text: Slow down GUI CRT display.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "674"}
+- group: ALT-FUNCTION KEYS
+  keys: Alt-F3
+  text: Speed up GUI CRT display.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "675"}
+- group: ALT-FUNCTION KEYS
+  keys: Alt-F4
+  text: Toggle GUI CRT display speed.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "676"}
+- group: ALT-FUNCTION KEYS
+  keys: Alt-F5
+  text: Save scrollback buffer to SCROLL.TXT file on disk.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "677"}
+- group: ALT-FUNCTION KEYS
+  keys: Alt-F6
+  text: Restore scrollback buffer from SCROLL.TXT file on disk.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "678"}
+- group: ALT-FUNCTION KEYS
+  keys: Alt-F7
+  text: Close then reopen comm port (clears some hangups).
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "679"}
+- group: ALT-FUNCTION KEYS
+  keys: Alt-F8
+  text: Save data file to disk.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "680"}
+- group: AUTO EXPLORING
+  keys: /2e
+  text: |-
+    When RTO 10 is set on, you can use the /e command to explore the universe safe in the knowledge that unexplored sectors will not be entered when their density is at or above the threshold level set in RTO 8.  Also when RTO 10 is on, entering /2e initiates the automatic exploration of the TW universe!  Exploration continues from one unexplored sector to another until you press the SPACE BAR when prompted or a situation requiring your attention arises.  Reenter /2e to restart the process.  Bugle calls are NOT sounded when attention is required. RTO 2 can be set to stop the exploration at a turn number.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "686-694"}
+- group: AUTO EXPLORING
+  keys: /1e, /3e, /4e
+  text: |-
+    A ship equiped with a Holographic Scanner will holoscan when two or more unexplored sectors are adjacent.  Entering /1e, /3e, /4e etc. is like entering /2e except holoscanning is done when one, three, four, etc. or more unexplored sectors are adjacent.  Thus entering /7e will autoexplore without any holoscanning.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "696-700"}
+- group: GENERAL POINTS
+  keys: ESC, ENTER
+  text: |-
+    Trade Wars Helper waits for selected text sequences before proceeding. Line noise or unforeseen circumstances may get TW Helper out of sequence with Trade Wars itself and thus cause indefinite waits.  If it appears the program is not responding, press the ESC key several times or the ESC and ENTER keys until some request is displayed.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "771-775"}
+- group: GENERAL POINTS
+  keys: SPACE BAR
+  text: |-
+    Repetitive process are generally terminated by pressing the SPACE BAR key when prompted.  You can also press the SPACE BAR key prior to the message which will halt the process at the next "Command" prompt from Trade Wars.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "784-787"}
+- group: GENERAL POINTS
+  keys: Page Up, Page Down, Up Arrow, Down Arrow, Home, End, Alt-F5, Alt-F6
+  text: |-
+    Use the Page Up key to view Trade Wars text that has been scrolled off the top of the screen.  The Page Down, Up Arrow, Down Arrow, Home and End keys can also be used to view text in the scroll back buffer.  Keys {Alt-F5} and {Alt-F6} can be used to Save and Restore the current contents of the scroll back buffer.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "839-843"}
+- group: GENERAL POINTS
+  keys: F7, Alt-F8
+  text: |-
+    Function key 7 toggles the helper active mode.  This allows the program to be used as a communications program only.  Thus when the helper mode is inactive, the / is sent to the BBS, entering q will quit TW but not TWH and text sent by the BBS is not examined by TWH. The other function keys and scroll back buffer keys still functions the same but everything else in TWH is disabled until the F7 key is pressed again.  Function key {Alt-F8} saves the data file to disk.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "845-851"}
+- group: TWHELP DIALING CAPABILITY (README.TXT)
+  keys: F7
+  text: Once you've started TW press the F7 key to activate the helper functions and begin playing.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "247-253"}
+- group: TWHELP DIALING CAPABILITY (README.TXT)
+  keys: ESC
+  text: |-
+    When you quit TW or entered /q to quit TWH, Trade Wars Helper will again act like a simple comm program.  You'll need to log off the BBS and then press the ESC key to exit TWH.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "255-257"}
+- group: TELNETING AND TWHELP (README.TXT)
+  keys: //
+  text: |-
+    I continue to use the / character to identify TWH commands even though the BBSes use the / for global commands.  I simply enter a double slash, //p for example, to initiate the global page command.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "314-316"}
+- group: Universe Mapping Feature (DOCMAPER.TXT)
+  keys: /1U
+  text: |-
+    To use the universe mapping feature in a new game, you would generally enter the /1U command.  The program would then run thru it's phases using 1 as the root sector and, when done, produce a list of sectors.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "45-47"}
+- group: Universe Mapping Feature (DOCMAPER.TXT)
+  keys: /23U
+  text: |-
+    If the Stardock was not located in the first pass, or you want to find more edges before sending off E-probes (two to three passes are recommended for probing), enter the /U command again but with a different root sector following the /, for example, /23U.  If known, use the Stardock's sector as the root sector.  Otherwise use a sector with several warps (one or two-way) that is also some distance from sector one.  Those listed after the first pass would be good candidates.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "61-67"}
+- group: Universe Mapping Feature (DOCMAPER.TXT)
+  keys: /6E
+  text: |-
+    Once you've located the Stardock and have found sufficient edges, use your turns to generate credits to buy E-probes.  Then go to the stardock, buy the probes, and enter the /6E command to launch E-probes. The destination sector will be chosen so the probe will move through as many unexplored sectors as possible.  The more edges found, the more effective the /6E command will be.  If the number of new sectors TWH expects to explore frequently differs from the number actually found, then another pass using a different root sector would be advisable.  The Stardock should always be used as a root sector before sending off probes.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "69-78"}
+- group: Universe Mapping Feature (DOCMAPER.TXT)
+  keys: /7E
+  text: |-
+    Also available is the /7E command which works much like the /6E command only faster and the TW Computer's I and R commands are not issued after each probe.  If you use the /7E commands, you MUST issue the /k command when done probing to update the database with the warp to and port information for the newly probed sectors.  You can launch hundreds of probes and then issue the /k afterward.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "80-85"}
+- group: Universe Mapping Feature (DOCMAPER.TXT)
+  keys: SPACE BAR, ESC
+  text: |-
+    The universe mapping module will take roughly 10-20 minutes per pass in a 1000 sector universe depending on the speed of the BBS computer.  You can interrupt the process at anytime by pressing the SPACE BAR key or if it hangs up for some reason, the ESC key.  Just enter /U (without the root sector) to resume at the point where interrupted.  If you know where the Stardock is located, doing a single pass using the Stardock as the root sectors is fairly effective.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "95-101"}
+- group: Universe Mapping Feature (DOCMAPER.TXT)
+  keys: /U
+  text: |-
+    To initate the Ether Probing method just enter /U.  Normally you would be at the Stardock sector so as to easly replenish the supply of Ether Probes.  In any case the current sector should be one with at least five outgoing wraps.  The program will first avoid sectors that have already been explored.  If you want to quit during this process just press the SPACE BAR key.  If you have avoided sectors you want to keep track of use the /b or /n commands to note them and then re-avoid them when done using /U.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "160-167"}
+notes:
+- topic: usage
+  text: |-
+    The following are the introductory commands.  Commands are case sensitive.  That is, /k is different from /K.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "3-4"}
+- topic: usage
+  text: |-
+    * For those commands marked with an asterisk, entering a sector number after the /, for example /23a, displays the data for the specified sector instead of the current sector.  If you run the program without being online, you must enter the sector number since there is no current sector.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "120-124"}
+- topic: usage
+  text: Toggles means to change from off to on or on to off.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "651"}
+- topic: display
+  text: |-
+    The /a command shows adjacent sectors to three levels.  It is generally used by unregistered users while the /G command or GUI mode is used by registered users.  The /a command is not in the Real Mode version to save memory.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "712-715"}
+- topic: display
+  text: |-
+    The first level is the sectors adjacent to the current sector.  These are displayed across the top row.
+
+    The second level is the sectors adjacent to the top row of sectors. These are displayed in the columns below the top row of sectors.
+
+    The third level is the sectors adjacent to the column sectors.  These are displayed in the rows to the right of the column sectors.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "717-724"}
+- topic: display
+  text: |-
+    The color coding for the /a command and the graphic map, and the status
+    abbreviations are as follows:
+
+    Red - An unexplored sector (une) or a port where you've been busted.
+    Brown - A sector with info merged from another trader.
+    Magenta - An explored empty sector (emt).
+    Yellow - A sector with ports (BBS, SBS, etc).
+    Green - A sector with a class 0 port (000).
+    Blue - A sector with a class 9 port (999).
+    Gray - A sector marked as avoided.
+    Cyan - The notation characters.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "730-740"}
+- topic: display
+  text: |-
+    A sector with a status of 'pre' was previously displayed.  Enter the /a command a second time to display the data for those sectors not shown because of the limited screen width.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "743-745"}
+- topic: display
+  text: |-
+    Green number is days since last robbed.
+    ftr indicates fighters in the sector.  (Also f with green number).
+    am  indicates your Armid Mine(s) in the sector.
+    lm  indicates your Limpet Mine(s) in the sector.
+    a l indicates both Armid and Limpet mines in the sector.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "747-751"}
+- topic: tip
+  text: |-
+    An attempt is made to keep track of the last product purchased.  This info is displayed with the current sector information in the lower right corner.  Under certain conditions this information will not be accurate (i.e. when you start but don't consummate a trade.) The TW I command can be issued to correct this information.  This anomaly doesn't occur when using the /t command.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "777-782"}
+- topic: tip
+  text: |-
+    After using an E-probe or Holographic Scanner TW Helper will issue commands to gather warp to and port information.  If you interrupt this process by pressing the SPACE BAR key the next probe or scan will process the missed sectors.  Otherwise you should do the /k or /K command soon afterward so TWHelper is up-to-date.  Interrupting is generally only done in the interactive Major BBS game.  There is no message displayed to remind you of this interrupt capability.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "789-795"}
+- topic: tip
+  text: |-
+    When you issue the TW X command to transport, TWH will automatically issue the TW I command afterward so it is up-to-date on the current sector and ship you are using.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "797-799"}
+- topic: tip
+  text: |-
+    TW Helper learns of avoided sectors from the opening 'Hazardous Sector' display and when you issue the TW Computers X command.  If you add to or clear the avoided sectors, do the TW Computers X command afterward to bring TW Helper up-to-date.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "801-804"}
+- topic: tip
+  text: |-
+    TW Helper learns which sectors contain fighters from the TW G command or when you use the /F command or when it automatically deploys fighters. If you use the TW F command to deploy fighters then do the TW G command afterward to bring TW Helper up-to-date.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "806-809"}
+- topic: tip
+  text: |-
+    TW Helper learns which sectors contain mines from the TW K command or when it automatically deploys mines.  If you use the TW H command to deploy mines then do the TW K command afterward to bring TW Helper up-to-date.  To abort the TW K you will need to hit the ESC key first. This will however leave TWH with incomplete information on your mines!
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "811-815"}
+- topic: tip
+  text: |-
+    If you spend the night in a citadel, leave the citadel and planet so TW Helper can issue the commands to gather its initializing information before entering planet oriented commands like /h, /B, /C, /H, and /P.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "817-819"}
+- topic: tip
+  text: |-
+    When using the TransWarp Drive for auto trading or colonizing, you normally start with enough Fuel Ore to complete a round trip.  If you interrupt the process by pressing the SPACE BAR key (when prompted), you can restart the command without replenishing the Fuel Ore.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "821-824"}
+- topic: tip
+  text: |-
+    To initiate Triple Trading have two products in your holds to start with and be at the right combination of ports.  For example be at a SSB port with Fuel Ore and Organics and /t to a BBS port to involve all three product at each port to gain more experience points.  A Psychic Probe is recommended.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "828-832"}
+- topic: tip
+  text: |-
+    If you have purchased a Psychic Probe, the program will optimize the experience points realized during the auto trading and auto sell/steal cycles.  After the first full cycle you will generally get 2 points trading and 2 or 5 points stealing.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "834-837"}
+- topic: tip
+  text: |-
+    If you have an occasional need to create a script to handle a special situation not coverered by Trade Wars Helper, simply enter /q to quit TWHELP and use you communications programs script capability to build/run a script.  Telemate has a very good script capability.  When done, simply again shell to DOS and restart TWH. You will not need to quit and restart the TW game.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "853-858"}
+- topic: tip
+  text: |-
+    For the Standard and Real Mode version, the Graphic Map will only show a single oneway incoming warp due to limited memory.  The Protected Mode will show as many as three.  The /w command can be used to determine any additional oneway incoming warps for a sector in the Standard and Real Mode versions.
+  source: {file: "helpers/TWHELP88.ZIP!COMMANDS.TXT", lines: "860-864"}
+- topic: compatibility
+  text: |-
+    Trade Wars Helper is a terminal program with an optional Graphical User Interface used ONLINE with the BBS door game "Trade Wars 2002" v1.03 and v2.00 published by Mertech Software and High Velocity Software.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "9-11"}
+- topic: registration
+  text: |-
+    Well over 3000 hours have been invested in developing and enhancing this product.  That makes the registration fee about one half cent per hour of development time.  Please do not use, or allow other than immediate family members to use, the registered features of this program without paying the very modest registration fee.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "22-26"}
+- topic: installation
+  text: |-
+    Make a directory, \twhelp, on your hard disk using the DOS mkdir command.  Unzip the ZIP file to the \twhelp directory.  Change to the \twhelp directory.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "33-35"}
+- topic: installation
+  text: |-
+    If you just want to take a look at Trade Wars Helper then simply enter TWHELP to start the program and enter a 1 to select the EXAMPLE data file.  When done enter /q to quit the program.  Note: The Graphical User Interface versions discussed below are in a separate zip file.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "37-40"}
+- topic: installation
+  text: |-
+    If you want to install the program for use in an actual game, first erase any existing TWHELP.CFG file (erase twhelp.cfg).  The program will create a new configuration file for use with data related to your installation.  Then enter TWHSETUP to supply the initial configuration options.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "42-46"}
+- topic: installation
+  text: |-
+    Also create a batch file (TWH.BAT) in the directory of your commun-ications program like below.  It changes to the twhelp directory, executes the twhelp program, changes back to your communication program's directory and then exits the DOS shell.  To create the batch file change to your comm programs directory (cd \comm-prog-dir), start the dos editor (edit twh.bat) and type in the below lines.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "48-53"}
+- topic: installation
+  text: |-
+    cd \twhelp
+    twhelp
+    cd \comm-prog-dir
+    exit
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "55-58"}
+- topic: installation
+  text: |-
+    Print the COMMANDS.TXT file.  It contains a listing of all the commands and important points.  Use it as reference guide and read thru it from time to time.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "63-65"}
+- topic: installation
+  text: |-
+    Run your communications program, login to a BBS and start the Trade Wars game.  When Trade Wars begins building its title screen, shell to DOS from your communications program and enter TWH to start the batch program.  Resolving an insufficient memory condition is discussed below. Users with a Windows based comm program should refer to a section below.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "76-80"}
+- topic: usage
+  text: |-
+    The program will display the TWH title screen which allows you to select the number of the BBS data file for the game you want to play. Also you can just presss Enter to change the configuration options or add/delete a BBS data file.  There is one database file for each BBS game you play.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "82-86"}
+- topic: compatibility
+  text: |-
+    Some comm programs, particularly those for Windows, seem to reset the modem you quit them.  You will recognize this when, after starting TWH, it is unable to communicate with the BBS or when you quit TWH, the comm program is unable to communicate with the BBS. If this is the case, first try changing the modem initialization string to include &D0 (instead of &D1 or &D2) so the modem is not left in the command state when switching between programs.  Another possible solution is to specify in the TWH configuration options to enter the baud rate for each BBS. Procomm Plus for Windows users should also read the section below.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "89-97"}
+- topic: usage
+  text: |-
+    The commands and important points are discussed in the COMMANDS.TXT file.  That file is generally printed for use as a reference guide.  You can display a menu of commands while online by entering /?.  All TWH command begin with the / character.  Commands are case sensitive.  That is, /b is different from /B.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "99-103"}
+- topic: usage
+  text: |-
+    You can use Trade Wars Helper with an existing game or a new game.  For an existing game use the /k command to initialize the database for sectors you have previously explored.  You generally only use this command once per existing BBS game.  The /K command can be used later to ensure the database is up to date in the event of a hardware failure. It will not reissue TW commands to acquire warp to and port information for those sectors already in the database.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "105-111"}
+- topic: usage
+  text: |-
+    Also enter the /r command as collecting port report information is no longer part of the /k command.  The /r command is generally done once a day.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "113-115"}
+- topic: usage
+  text: |-
+    You can run the program directly without being connected to a BBS and the Trade Wars door.  In addition, the file EXAMPLE.TWH contains a database that can be used to experiment with the program without being online.  You will need to include the sector number after the / for most commands since the current sector remains at last entered sector when not online.  Also do not use the /e, /k, , /r, /t and most of the advanced commands when not online since they issue commands to Trade Wars itself.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "117-124"}
+- topic: usage
+  text: |-
+    For commands like /e, /k, , /r, /t and most of the advanced commands Trade Wars Helper wait for specific text sequences from Trade Wars before proceeding.  It is inevitable that from time to time something will get Trade Wars and Trade Wars Helper out of synchronization.  This will become apparent when TW Helper goes into an indefinite wait (i.e nothing is happening and you can not enter a command).  Simply press the ESC several times or the ESC and Enter keys until something, such as Trade Wars main command prompt, is displayed to get the two programs back in synch.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "126-134"}
+- topic: usage
+  text: |-
+    You can start the program and specify the database number (1-30) on the command line.  For example a batch file line might be TWHELP 21 which would start Trade Wars Helper using BBS data file 21.  The title screen is not displayed in this case.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "136-139"}
+- topic: requirements
+  text: |-
+    Trade Wars Helper requires a minimum of 350K to operate and some communication programs require around 300K which puts you up against the DOS 640K barrier.  In addition TW2002 version 2 allows for large universes which may make the memory requirment for TWHelper around 550K when everything is maxed out.  The following discuses some of the thing you can do to resolve an insufficient memory condition situation.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "145-150"}
+- topic: requirements
+  text: |-
+    First make as much conventional memory available as possible.  This means moving drivers, etc. to high memory.  DOS 6.0 MEMMAKER program does a good job of this.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "152-154"}
+- topic: requirements
+  text: |-
+    Check your comm program for an option to maximize the DOS shell memory. Telemate has this useful capability.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "156-157"}
+- topic: requirements
+  text: |-
+    Lower one or both of the configurations options that affect memory - the scroll back buffer size and the communications buffer size.  If the communications buffer is too small it will generally show up when using the /k or /r commands that accesses the CIM.  A message will be displayed informing you to increase the size of the communications buffer.  Also RTO 26 is used to specify the number of pages for the /b command text which affects memory usage.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "159-165"}
+- topic: requirements
+  text: |-
+    Some comm programs, such as Telix, simply do not free up enough memory when you shell to dos.  Others comm program, such as Comit, do not have an option to shell to dos.  The alternative is not to shell to DOS but, instead, after opening the TW door, quit your comm program (tell the comm program to not hang up) and then start TWHELP . Of course after quitting TW you will need to restart your comm program (usually with an option so the modem is not reinitalized, -o for Telix).  You could probably change the TWH.BAT file to include the command to restart your comm program.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "167-175"}
+- topic: requirements
+  text: |-
+    Still another alternative is to use another comm program.  Telemate has an option that allows a maximum DOS shell and you can also quit it without dropping carrier or having to enter a baud rate.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "177-179"}
+- topic: compatibility
+  text: |-
+    The following was offered by a Procomm Plus for Windows users as a method of freeing up the comm port before running TWHELP and then reaccquiring the port when done.  Unregistered TWHELP users must be sure the register.txt file is in the current directory.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "185-188"}
+- topic: compatibility
+  text: |-
+    ; This is a .WAS file
+    Proc main
+    savesetup
+    ; set connection port 0    ;Enable this line for Procomm 1.00
+    run "c:\twhelp\twhelp"     ;Should reference your TWHELP directory
+    restsetup
+    Endproc
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "190-196"}
+- topic: compatibility
+  text: |-
+    The following technique seems to work better for Procomm Plus for Windows 2.0.  The above discussion on .WAS files was retained for possible use for other versions.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "199-201"}
+- topic: compatibility
+  text: |-
+    First change the modem initialization string to include &D0 so the modem is not left in a command state when TWH quits.  This is done in the Setup - Modem Commands - Advanced section.  Next use the Meta Key Editor in the Tools menu to create a meta key button to start the TWH.BAT file.  The action is "Run Program", the content is "TWH.BAT" and the label is "TWH".  Now when you're ready to run TWH, click on the Setup menu and make the Meta keys visable, then click on the TWH button.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "203-209"}
+- topic: compatibility
+  text: |-
+    With this technique, you do not need to set the TWH configuration option to enter the baud rate for a BBS as previous discussed.  Also making the Meta Keys visable should also cause a DOS button to be display which you can click on to start the TWH batch file if you wish.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "211-214"}
+- topic: compatibility
+  text: |-
+    It is generally not a good idea to run TWH as a Windows icon since when you quit TWH, Windows will drop the modem carrier which disconnects you from the BBS.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "220-222"}
+- topic: compatibility
+  text: |-
+    A commom experience with running TWH under Windows is that frequent buffer overflows occurs when doing the /k command even when using a 64000 byte communications buffer.  Since the /k command is usually done only once, a solution to this problem is to quit Windows, start TWHELP under DOS and use the TWH dialing capability discussed next to log on to the BBS and do the /k command.  For future sessions, you can run Trade Wars Helper under Windows.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "224-230"}
+- topic: dialing
+  text: |-
+    If you are using a comm program that does not shell to dos or free up enough memory or for what ever reason seems incompatable with TWH, here is a capability that may be useful.  This involves TWH dialing the BBS for you and should only be used as a last resort as TWH offers only a very simple dialing capability.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "236-240"}
+- topic: dialing
+  text: |-
+    Set the TWH configuration option 17 to enter the phone number for each BBS. Then enter or reenter the BBS file names for each BBS as that is where the baud rate and phone number are entered.  Be sure to enter a baud rate if you want TWH to do the dialing.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "242-245"}
+- topic: dialing
+  text: |-
+    Use your comm program to initialize the modem then quit it (or download ATSEND19.ZIP from the Just FUN Software BBS and use it to initialize the modem).  Now start TWH at a dos prompt or as a Windows icon and select the appropriate BBS data file number.  TWH will dial the BBS phone number and you then log on to the BBS as usual (no script capability is available).  Once you've started TW press the F7 key to activate the helper functions and begin playing.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "247-253"}
+- topic: dialing
+  text: |-
+    Note: Even when you have all the options set so TWH can dial the BBS, it will not do so if, when you start it, you are already connected to the BBS. Thus you do not need to change the options if sometimes you use your comm program to log on to the BBS and other times use the TWH dialing capability.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "259-263"}
+- topic: graphical user interface
+  text: |-
+    It's possible to use this release of Trade Wars Helper in all TW2002 version 1.03 and version 2.00 games of up to 5000 with PC compatable machines with 640K of memory.  It DOES contain the Graphics Map, /G command, but DOES NOT not contain the Graphical User Interface (GUI).
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "269-272"}
+- topic: graphical user interface
+  text: |-
+    The Graphical User Interface versions of Trade Wars Helper are available in a separate file named TWHGUI88.ZIP.  See the README2.TXT file to download it.  Special registration keys are required to use the GUI versions.  Persons who initially registered a release prior to 8.3 must pay a $5.00 upgrade fee.  Those who initially register release 8.3 or later paid a higher registration fee and thus do not need to pay the upgrade charge.  Their keys will automatically work with the GUI versions.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "274-281"}
+- topic: universe mapping
+  text: |-
+    New with release 7.0, and enhanced at release 8.0, is the Universe Mapping Feature which is discussed in the DOCMAPER.TXT file.  It is an extra charge capability requiring a special registration key to activate.  As there are no provisions for trying this module before activating it, read the DOCMAPER.TXT file carefully.  There can be no refunds once the key has been given out.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "287-292"}
+- topic: telnet
+  text: |-
+    I currently Telnet to threee BBSes in three diferent states to play Trade Wars (actually checkout TWH for the most part).  I dial my Internet provider direct, enter the telnet command and open a telnet address.  I've NOT been able to use my PPP logon and the Trumpet Winsock programs to do the telneting for this purpose.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "297-301"}
+- topic: telnet
+  text: |-
+    I have telneted to some BBSes that don't seem to accept the high ascii characters required to activate the TW CIM so the /k and /r commands don't work in those games.  One user who was telneting to a BBS where I was having no problem was unable to send the high ascii characters until he entered, at the UNIX prompt, 'stty raw' prior to entering the telnet command.  He also had to enter {ctrl-k} after the telnet address since a carraige return was no longer accepted.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "303-309"}
+- topic: telnet
+  text: |-
+    Of course telneting introduces net lag so it easier to get destroyed by someone who is dialing direct in to the BBS.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "311-312"}
+- topic: telnet
+  text: |-
+    Some MBBS telnetable sites playing Trade Wars are (subject to change):
+
+    Metropolis:              198.69.223.40
+    Canada Online:           199.246.170.6
+    Garbage Dump:            199.190.74.2        dump.com
+    High Society:            198.69.101.2        hs.wisenet.com
+    Digital Concepts:        165.247.101.21      dconcepts.com
+    Elysian Fields:          204.181.47.5        castle.elysian.net
+    Infinite Space:                              ispace.com
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "318-326"}
+- topic: local mode
+  text: |-
+    Trade Wars Helper communicates with Trade Wars via the modem.  This makes it difficult for them to communicate when both programs are being run on the same machine.  The following technique was devised by a user to resolve this problem.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "331-334"}
+- topic: local mode
+  text: |-
+    TWHELP was configured to use COM2.  TW2002.EXE was run with a -WWIV switch and the chain.txt file specified the port as COM3.  A null modem cable was hooked up between COM2 and COM3.  Both TWH and TW were multitasked under Windows and were thus able to communicate with each other.  Local display was specified on in TEDIT.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "336-340"}
+- topic: upgrade
+  text: |-
+    If you are upgrading from an older release you can just unzip (or copy) all the files from the new release directly into the /twhelp directory. You will not need to do anything else.  It is not necessary to do the /k command again since any changes to the data files will be automatically handled by the program.  You should review the Configuration Options and Run Time Options as new options may have been added.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "346-351"}
+- topic: upgrade
+  text: |-
+    Once you have run the new release you can not go back to an older release.  This is because the configuration and bbs data files will frequently contain additional information that the older release will not be aware of.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "353-356"}
+- topic: upgrade
+  text: |-
+    Note: There is no longer a Large Universe version.  This zip file will handle a 5000 sector universe.  To avoid confusion erase TWHELPLU.EXE, READMELU.TXT and TWHLU.BAT now if you have them.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "358-360"}
+- topic: upgrade
+  text: |-
+    Note: There is no longer a Small Universe version.  This TWHELP.EXE module not only handles a 5000 sector universe, it runs as fast as the old TWHELPSU.EXE program did.  To avoid confusion erase TWHELPSU.EXE, READMESU.TXT and TWHSU.BAT now if you have them.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "362-365"}
+- topic: registration
+  text: |-
+    A product distributed via shareware is not "free software".  If you try a shareware program and continue using it, you are expected to register it with the author for a modest fee within 30 days of your initial usage.  You may register this product by mailing cash, check or a money order for $15.00 US (Universe Mapping feature and S&H of next release extra) to:
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "371-376"}
+- topic: registration
+  text: |-
+    Upon receipt of the registration fee, you will be mailed instructions to include your name in the program as the registered user and activate the registered features.  The return letter is generally mailed the same day the registration fee is received.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "382-385"}
+- topic: registration
+  text: |-
+    You must use the REGISTER.TXT file when registering to avoid delays due to lack of appropriate information.  If you wish to use the universe mapping feature, also include the REGMAPER.TXT form.  These files may be printed using DOS commands.  For example:
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "387-390"}
+- topic: registration
+  text: |-
+    Copyright laws apply to both shareware and commercial software, and the copyright holder retains all rights, with the following exception.  The unmodified program files, complete with the files discussed below, may be freely copied and distributed.  It is in fact encouraged.  If you like this program, please tell your fellow players, even those evil traders, about it and upload it to several BBSes.  Of course, registrations key may not be distributed.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "399-405"}
+- topic: registration
+  text: |-
+    It one thing to use an unregistered shareware product over the 30 day trial period.  Nothing will happen if you do.  It's quite another thing to provide others with a registration key or modify a program file in an attempt to circumvent the registration key.  Those activities are illegal.  As such, a reward, commensurate with the scope of the illegal activity involved, will be given to any individual providing information on any person or persons unlawfully providing registration keys for this product and/or modified version of this product to any other individual or BBS. In addition, this product has been specially coded to detect such illegal activity and will retaliate accordingly.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "407-416"}
+- topic: files
+  text: |-
+    This product is made up of the following files.
+
+    README.1ST - Text file to be read at each release.
+    README.TXT - The file you are now reading.
+    README2.TXT -  A continuation of the README file.
+    REGISTER.TXT - This file contains a printable registration form.
+    REGMAPER.TXT - Registration form for the Universe Mapping Feature.
+    DOCMAPER.TXT - The documentation for the Universe Mapping Feature.
+    COMMANDS.TXT - A printable reference guide of the commands.
+    ORDERNEW.TXT - A form to order new releases in the mail.
+    ORDERGUI.TXT - A form to order the Graphical User Interface key.
+    USINGTWH.TXT - A discussion on the universal announcement.
+    ANNOUN88.TXT - An announcement of releases 8.8
+    DESCRIPT.TXT - A full description of Trade Wars Helper.
+
+    FILE_ID.DIZ -  A description of this product for PCBoard systems.
+    TWHELP.ICO -   An icon for Window 3.1.
+
+    TWHELP.EXE -   The standard (5000 sector, no GUI) version program file.
+    TWHSETUP.EXE - The setup program file.
+    TWHMAPER.EXE - The universe mapping feature program file.
+
+    EXAMPLE.CFG -  A configuration file for the example data file.
+    EXAMPLE.TWH -  An an example database that can be used with the program.
+
+    This product may be distributed only when all the above files are
+    included in the distribution in unmodified form.
+  source: {file: "helpers/TWHELP88.ZIP!README.TXT", lines: "432-458"}
+- topic: versions
+  text: |-
+    TWHELP88.ZIP - This zip file contains the standard version of Trade Wars Helper, the setup program and most of the text files including the registration forms REGISTER.TXT and REGMAPER.TXT.
+  source: {file: "helpers/TWHELP88.ZIP!README.1ST", lines: "1-3"}
+- topic: versions
+  text: |-
+    TWHGUI88.ZIP - This zip file contains the Graphical User Interface (GUI) versions of Trade Wars Helper.  You can take a look at the GUI versions with the example files in this archive (just unzip and enter TWHGUIRM). but you must have the standard version archive to use them in a game.
+  source: {file: "helpers/TWHELP88.ZIP!README.1ST", lines: "5-8"}
+- topic: versions
+  text: |-
+    The standard version operates in text mode using only conventional memory and is thus very fast and suitable for 286 machines and even XTs. The /G command to display a graphics map is available to registered users.
+  source: {file: "helpers/TWHELP88.ZIP!README.1ST", lines: "11-14"}
+- topic: versions
+  text: |-
+    The GUI Real Mode version also uses only conventional memory and is therefore just as fast as the standard version when being run in text mode. Since you can quicky move between text and GUI mode, this is the best choice for most users but does require around 580K of conventional memory for a 5000 sector game.  EGA/VGA monitor and mouse required for GUI.
+  source: {file: "helpers/TWHELP88.ZIP!README.1ST", lines: "16-21"}
+- topic: versions
+  text: |-
+    The GUI Protected Mode version uses extended memory and is thus slower that the other two versions (even when being run in text mode) but has no conventional memory limitations.  Only users with a 486 or better machine and a 16550 UART should use this version.
+  source: {file: "helpers/TWHELP88.ZIP!README.1ST", lines: "23-26"}
+- topic: versions
+  text: |-
+    The DOCGUI.TXT file in TWHGUI88.ZIP contains a more detailed comparision and discussion of the three versions.  All three versions of Trade Wars Helper continue to support all version of Trade Wars - version 1.03, V2B5 and the MBBS version.
+  source: {file: "helpers/TWHELP88.ZIP!README.1ST", lines: "28-31"}
+- topic: versions
+  text: |-
+    Once registered, make every effort to learn and use a GUI version!  In addition to simply being more fun and enjoyable, you will find there is a distinct advantage in seeing the graphics map on the screen while exploring as well as other times.
+  source: {file: "helpers/TWHELP88.ZIP!README.1ST", lines: "33-36"}
+- topic: announcement
+  text: Announcing Release 8.8 of Trade Wars Helper
+  source: {file: "helpers/TWHELP88.ZIP!ANNOUN88.TXT", lines: "1"}
+- topic: announcement
+  text: |-
+    This release has incorporated several enhancements requested by user playing the MBBS version of Trade Wars.  They include the ability to page a user or chat on the CommLink or subspace radio channel while a script, such as trading or exploring, is being executed and to encrypt messages sent on the subspace channel or comm-link (GUI versions only). Also the ability to automatically scan the subspace radio channels in the background has been added.  Function keys (buttons in the GUI versions) to quickly move out of a sector, attack, capture or pursue a ship have been added or enhanced.
+  source: {file: "helpers/TWHELP88.ZIP!ANNOUN88.TXT", lines: "3-11"}
+- topic: announcement
+  text: |-
+    A new command to fire a Photon Missile, optionally transport to another ship and follow the missile into the sector has been added.  Other commands such as auto colonizing and buying shields have been improved. Also several useful Function Keys such as toggling ansi color have been added or enhanced.
+  source: {file: "helpers/TWHELP88.ZIP!ANNOUN88.TXT", lines: "13-17"}
+- topic: announcement
+  text: |-
+    New Run Time Options (RTOs) are: automatically halt a script and optionally move out of a sector when someone moves in, halt a transwarp attempt when no marker fighter is present, automatically deploy fighter(s) when pursing a ship and several others.
+  source: {file: "helpers/TWHELP88.ZIP!ANNOUN88.TXT", lines: "19-22"}
+- topic: announcement
+  text: |-
+    Trade Wars Helper continues to be fully compatible with all versions of Trade Wars (version 1.03, Version 2 Beta 5 and the Major BBS version). It's available in three different version ranging from the very fast standard version to the not as fast but no memory problem Protected Mode version.  Choose the one that's best for your computer hardware!
+  source: {file: "helpers/TWHELP88.ZIP!ANNOUN88.TXT", lines: "24-28"}
+- topic: announcement
+  text: |-
+    The ability to run a script and chat at the same time was not included in the standard version to maintain its very fast performance and handle a 5000 sector game in 550K of conventional memory.  You can use the Real Mode version in text mode when you want the same fast performance and in GUI mode when you want to chat and run a script at the same time to get the best of both worlds!
+  source: {file: "helpers/TWHELP88.ZIP!ANNOUN88.TXT", lines: "30-35"}
+- topic: distribution
+  text: |-
+    This latest release is named TWHELP88.ZIP and can be downloaded on the first call from the Just FUN Software BBS (801) 278-8839 and logging on as "Just Fun" with a password of "software".  The file size is 255K and 14,400 bps capability is available.  This archive contains the program module for a 5000 sector universe but not the GUI versions.
+  source: {file: "helpers/TWHELP88.ZIP!ANNOUN88.TXT", lines: "37-41"}
+- topic: distribution
+  text: |-
+    The GUI versions are in a separate zip file named TWHGUI88.ZIP.  Its file size is 410K.  There is a real mode version that can handle around 4000-5000 sectors and a protected mode version which handles 5000 sectors.  Although the GUI is normally available to registered users only, this zip file contains an example data file that allows unregistered users to check out the GUI.
+  source: {file: "helpers/TWHELP88.ZIP!ANNOUN88.TXT", lines: "43-48"}
+- topic: distribution
+  text: |-
+    The latest version is TWHELP88.ZIP.  It can be downloaded on the first call from the Just FUN Software BBS (801) 278-8839 and logging on as "Just Fun" with a password of "Software".  The file size is 250K and 14,400 bps capability is available.  Please just log on, download and log off.
+  source: {file: "helpers/TWHELP88.ZIP!DESCRIPT.TXT", lines: "11-15"}
+- topic: distribution
+  text: |-
+    The GUI versions are in a separate zip file named TWHGUI88.ZIP.  Its file size is 410K.  There is a real mode version that can handle around 4000-5000 sectors and a protected mode version which handles 5000 sectors.  Although the GUI is normally available to registered users only, this zip file contains an example data file allows unregistered users to check out the GUI.
+  source: {file: "helpers/TWHELP88.ZIP!DESCRIPT.TXT", lines: "17-22"}
+- topic: history
+  text: |-
+    A new Universe Mapping module that utilized a technique known as Level Diagramming has been added as of release 7.0.  This module uses the Crai computers CIM to determine connections between sectors without having to explore each sector.  An Ether Probe command can then be issue to automatically launch the probes so as to move through as many unexplored sectors as possible.  In addition to efficiently mapping the TW universe, this feature also can be used to quickly locate the Stardock and/or other two class 0 port in TW2002 version 1.03 and version 2.00 games.  At release 8.0 this feature was expanded to do cost effective Ether Probe Mapping for the TW2002 version 2.00 game.  Imagine exploring 1000 sectors for the price of 25 Ether Probes!
+  source: {file: "helpers/TWHELP88.ZIP!DESCRIPT.TXT", lines: "79-89"}
+- topic: history
+  text: |-
+    Added at release 8.5 was the optional Graphical User Interface (GUI) for Trade Wars Helper.  When using the GUI the graphics map is displayed in the upper center portion of the screen.  To its left are the gauges and readouts such as time and turns remaining, current sector, fighters, shields and many more.  To the right of the map are the buttons clicked on to initiate actions such as trade, explore, attack and others.  The bottom portion of the screen is an eight line CRT to display the messages from Trade Wars.  By being able to click on the function you want and seeing the gauges, readouts, map and CRT, your screen becomes the cockpit of spaceship!  You just gotta see it!
+  source: {file: "helpers/TWHELP88.ZIP!DESCRIPT.TXT", lines: "91-100"}
+- topic: history
+  text: |-
+    At release 8.8 enhancement for the MBBS version were incorporated which included the ability to chat when running a script, to halt a script and/or move out when someone warps in the current sector and to pursue a ship from sector to sector while attempting to destroy/capture it.
+  source: {file: "helpers/TWHELP88.ZIP!DESCRIPT.TXT", lines: "102-105"}
+- topic: registration
+  text: |-
+    Enclosed is $15.00 US to register Trade Wars Helper including the Graphical User Interface.  (Make check or money order payable to: Just FUN Software.  Foreign checks not accepted).
+  source: {file: "helpers/TWHELP88.ZIP!REGISTER.TXT", lines: "5-7"}
+- topic: registration
+  text: |-
+    Yes______ No______ (Check one) - I have enclosed an additional $3.00 for a total of $18.00 US to cover shipping and handling of one diskette.  I understand I will be mailed an updated release of Trade Wars Helper now, if the release I have is old, or when one becomes available if I am already up-to-date.  I further understand I will receive a functionally enhanced release or significant maintenance release, and it will be on a 3.5 inch 1.4 MB diskette unless I have indicated otherwise.
+  source: {file: "helpers/TWHELP88.ZIP!REGISTER.TXT", lines: "9-15"}
+- topic: registration
+  text: |-
+    Yes______ No______ (Check one) - I answered yes to the above and want the $3.00 used to mail the diskette at this time since I do not have the GUI versions (TWHGUI88.ZIP).
+  source: {file: "helpers/TWHELP88.ZIP!REGISTER.TXT", lines: "17-19"}
+- topic: registration
+  text: |-
+    _________ I am already a registered user of Trade Wars Helper release 7.0 or above.  Enclosed is $5.00 US to receive the key to activate the Universe Mapping Feature.  (Make check or money order payable to: Just FUN Software.  Foreign checks not accepted.)
+  source: {file: "helpers/TWHELP88.ZIP!REGMAPER.TXT", lines: "11-14"}
+- topic: graphical user interface
+  text: |-
+    I initially registered a release of Trade Wars Helper prior to 8.3 and have enclosed the $5.00 upgrade charge to receive the key to activate the Graphical User Interface discussed in the README file.
+  source: {file: "helpers/TWHELP88.ZIP!ORDERGUI.TXT", lines: "9-11"}
+- topic: registration
+  text: |-
+    I wish to receive the newest versions of Trade Wars Helper directly from Just FUN Software in the mail as soon as they become available.  I understand I will receive an enhanced version or a significant maintenance release, and the new release may contain additional cost features.  I also understand that a 3.5 inch 1.4 MB diskette will be sent unless I have indicated otherwise.
+  source: {file: "helpers/TWHELP88.ZIP!ORDERNEW.TXT", lines: "8-13"}
+- topic: universal announcement
+  text: |-
+    "Using Trade Wars Helper.  Don't leave FedSpace without it!"
+    "Using Trade Wars Helper w/GUI.  See the Graphics!  Feel the Power!"
+  source: {file: "helpers/TWHELP88.ZIP!USINGTWH.TXT", lines: "1-2"}
+- topic: universal announcement
+  text: |-
+    This is a discussion of why the above universal announcements are made and what you can do to have them deactivated.
+  source: {file: "helpers/TWHELP88.ZIP!USINGTWH.TXT", lines: "5-6"}
+- topic: universe mapping
+  text: |-
+    As of release 7.0 an additional program module was included in the ZIP file named TWHMAPER.EXE.  This module utilized the course plotter of the Crai computer's CIM and a method know as Level Diagramming to assist in creating a map of the TW universe without having to explore each sector.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "11-14"}
+- topic: universe mapping
+  text: |-
+    At release 8.0 this module was updated to perform Ether Probe Mapping for the TW2002 Version 2.00 game.  You can use either method in a version 2.00 game but only Level Diagramming in a version 1.03 game. The Ether Probe Mapping is discussed further down in the document.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "16-19"}
+- topic: universe mapping
+  text: |-
+    At release 8.7 this module was further updated to be able to find the Stardock and class 0 ports in the versions 2.00 game using the Level Diagramming method.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "21-23"}
+- topic: universe mapping
+  text: |-
+    This is an extra charge feature requiring a special registration key to activate.  It can not be activated by itself without the standard program being registered.  Registered users need only send in the REGMAPER.TXT form while unregistered users need to send in both the REGISTER.TXT and the REGMAPER.TXT forms to activate it.  As there are no provisions for trying this module before registering, read the following carefully to be sure you want to register it.  There can be no refunds once the key has been given out.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "25-32"}
+- topic: universe mapping
+  text: |-
+    The universe mapping feature using level diagramming serves two purposes.  First is to locate the Stardock in those games where it is not announced on the game status display.  Second is to find as many "edges" as possible so Ether probes can be sent to pass thru the maximum number of unexplored sectors.  An edge is simply the link between a sector and one of sector it warps to.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "38-43"}
+- topic: universe mapping
+  text: |-
+    In the version 1.03 game the list would be for those sectors with the highest number of potential one-way warps.  The Stardock and the other two class 0 ports are generally in sectors with several outgoing one-way warps.  You would then move to these sectors to see if any of them are the Stardock.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "49-53"}
+- topic: universe mapping
+  text: |-
+    In the version 2.00 game the list would be for those sectors that have the highest number of incomming warps.  The Stardock and the other two class 0 ports are generally in sectors with several incomming warps. You would then move to these sectors to see if any of them are the Stardock.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "55-59"}
+- topic: universe mapping
+  text: |-
+    After using the universe mapping module, the many unexplored sectors will appear on the graphics map in the color red.  Depending on the number of edges found, many will also appears to be isolated sectors. This can be deceiving since they have not yet been explored and it is quite possible they warp to more than just one sector.  Note also the mapping feature will automatically mark orphan sector as inaccessible to the E-probe routines.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "87-93"}
+- topic: universe mapping
+  text: |-
+    The probing phase will take at least as many probes as there are isolated sectors to map the entire universe.  A rough estimate is 350 to 400 probes to fully map a 1000 sector universe although over 50% of the universe will be mapped with the first 100 probes.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "103-106"}
+- topic: universe mapping
+  text: |-
+    The Ether Probing method is a very cost effective, allbeit somewhat time consuming, process of exploring the TW2002 version 2 universe.  The performance is greatly dependent on the universe generated and the speed of the BBS computer.  It is possible to use a single batch of 25 Ether Probes to explored over 1000 sectors in about one and a half hours on a fast BBS machine.  On the other hand, in other game setups, the same 25 probes may explore fewer that 500 sectors in four hours a slow machine.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "112-118"}
+- topic: universe mapping
+  text: |-
+    The program uses the CIM mode of the Crai computers course plotter and avoids appropriate sectors to create a path for each probe that will explores the maximum number of previously unexplored sectors as possible.  The maximum warp path per probe is actually a sysop chosen option selected when the universe is first created.  Most often this ranges from 25 to 45 sectors.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "120-125"}
+- topic: compatibility
+  text: |-
+    NOTICE: In the Major BBS version "m" and eariler, Eprobes do not recognize avoided sectors so this method of universe mapping can not be used in those games.  This was corrected in version "n' of the MBBS game.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "127-130"}
+- topic: universe mapping
+  text: |-
+    You can tell the process to stop at the end of the current probe, but be warned, it may several minutes just to complete the path for the probe. Be sure to have sufficient time available or press the space bar a second time.  The time remaining is display on the screen throughout the process and an alarm will sound each minute starting at the ten minute mark.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "132-137"}
+- topic: universe mapping
+  text: |-
+    As with any Ether Probing scheme, their effectivness can be limited by the presence of fighters belonging to the Ferrengi or other traders. Thus the cost effectivness will be best early in a game and could become hardly worth it later in a game.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "139-142"}
+- topic: universe mapping
+  text: |-
+    This method of exploring the universe becomes less cost effective after about half the universe has been explored.  After about 65 percent of the universe has been explored, using the /E or /6E commands will probably be just as effective and certainly less time consuming.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "144-147"}
+- topic: universe mapping
+  text: |-
+    Five option are available when you initiate the Ether Probing method. The first one is to use the program after all or most of the universe has been explored in what is called the "search" mode.  The second option tells the program not to send probes when fewer than the specified number of new sectors will be explored.  Third option limits the maximum sectors in a probe path to the smaller of the value entered and the Sysop specified warp path length.  The fourth option is for printing entities (Planets, Traders, Ferrengi, Aliens) found in route on the printer or to a disk file.  The last option is only meaningful in the search mode and is used to search the universe again.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "149-158"}
+- topic: universe mapping
+  text: |-
+    When the process runs out of probes or you've pressed the SPACE BAR key, most sectors will be marked as avoids.  If you are just going to replenish the E-probes and/or enter /U again then leave the avoids intact.  Otherwise if you need to move around the universe, you will have to clear all the avoids.  When you do the /U command later it will have to avoid all the explored sectors again so they do not become part of the path for the next probes sent.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "169-175"}
+- topic: universe mapping
+  text: |-
+    Of course you will have to do the /k command when done probing to bring the Trade Wars Helper database up-to-date.  This can be done immediatly after returning from the /U command whether or not you clear the avoids. Be sure to do the /k command before moving around the universe.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "177-180"}
+- topic: known problems
+  text: |-
+    Note: TW2002 V2B5 seems to kick one off every now an then during this process.  If it happens press ESC several times until the database is saved.
+  source: {file: "helpers/TWHELP88.ZIP!DOCMAPER.TXT", lines: "182-184"}
+- topic: author
+  text: |-
+    Attn: Mike Ingham
+    Just FUN Software
+  source: {file: "helpers/TWHELP88.ZIP!README2.TXT", lines: "12-13"}
+- topic: distribution
+  text: |-
+    If you wish to download the latest version of this program or other
+    products from Just FUN Software on the first call dial the Just FUN
+    Software support board (2400-14,400 bps).
+
+    BBS:           Just FUN Software
+    Phone:         801-278-8839
+    Logon as:      Just Fun                 Or set up your own account so
+    Password:      Software                 you can read/write E-mail.
+  source: {file: "helpers/TWHELP88.ZIP!README2.TXT", lines: "23-30"}
+- topic: distribution
+  text: If you're looking for name keys call me directly.  I don't give out keys thru any BBS or network.
+  source: {file: "helpers/TWHELP88.ZIP!README2.TXT", lines: "33-34"}

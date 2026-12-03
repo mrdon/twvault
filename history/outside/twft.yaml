@@ -1,0 +1,29 @@
+id: twft
+name: TW Freeware Terminal (TWFT)
+section: dos
+order: 1
+years: "1993"
+platform: DOS, text mode
+status: terminal
+summary: |
+  David Myers's free terminal program built for TradeWars 2002. It dials the BBS itself and adds hot-key macros for the game: a paired-port trader, a single-port trader, steal/sell and rob macros, and an ether probe launcher that can work through a list of unexplored sectors.
+
+  Its F5 capture records the ship computer's interrogation-mode (CIM) output with the ANSI stripped, ready for TWASSIST, or cut up for TWVIEW. Because it leaves the line up when you quit, players could drop out to TWASSIST or a file-transfer program mid-game and come back.
+history: |
+  Version 1.00 shipped with its Turbo Pascal source. The 1.03 readme credits Rick Cooney's macro package TWPLAY as the inspiration, and new versions were offered from the author's BBS, The Isolated Pawn.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twft103.zip"
+    note: TWFT 1.03, 1993, freeware, with the Pascal source in TWPAS.ZIP.
+then: Run `TWFT`, or give the port and speed on the command line, e.g. `TWFT port 2 speed 9600`. The dialing list is `TWDIAL.LST`; `TWFT.CFG` can hold a default shell, COM port and capture file.
+license: freeware
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twft103.zip!TWREAD.ME", lines: "1-21"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twft103.zip!TWREAD.ME", lines: "65-81"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twft103.zip!TWREAD.ME", lines: "252-268"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twft103.zip!TWREAD.ME", lines: "297-318"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twft103.zip!TWREAD.ME", lines: "502-558"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twft103.zip!TWREAD.ME", lines: "649-686"}
+  - {file: "https://discmaster.textfiles.com/browse/13848/Kirks_Comm_Disc_Walnut_Creek_July_1994.iso/msdos/door/6/twft100.zip!FILE_ID.DIZ", lines: "1-3"}
+  - {url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twft103.zip", title: "twft103.zip contents (files dated July–August 1993, including TWPAS.ZIP)", read: "2026-12-02"}
+  - {url: "https://discmaster.textfiles.com/browse/13848/Kirks_Comm_Disc_Walnut_Creek_July_1994.iso/msdos/door/6/twft100.zip", title: "twft100.zip contents (files dated May–July 1993)", read: "2026-12-02"}

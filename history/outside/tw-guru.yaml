@@ -1,0 +1,23 @@
+id: tw-guru
+name: The TradeWars Guru
+section: dos
+order: 5
+years: "1995"
+platform: DOS; scripts need Telix; CGA/EGA/VGA for the map
+status: database + scripts
+summary: |
+  A database program (GuruDat) and a set of Telix SALT scripts for TradeWars 1.03 and 2.0, copyright John Warfin. The database lists trading pairs, evil pairs, dead ends and nearest-anything reports (unexplored sectors, Class 0 ports, fighters, planets, busts), plots paths, builds ether probe lists and draws a graphical map. The scripts gather the data online and can launch the database from Telix with your current sector.
+
+  It was written to stay small: the docs say it needs about 270K whatever the universe size, so it can run from Telix's DOS shell while you play. The database also works without Telix; only the scripts need it.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/guruibm1.zip"
+    note: The GuruIBM package, version 1, released August 18, 1995, shareware.
+then: Copy the files into your Telix directory and run `GURU`, giving the short name of your game's data files. Inside Telix, **Alt-G** then `Guru1` or `Guru2` opens the script menus.
+license: shareware, $10 after a 30-day evaluation
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/guruibm1.zip!FILE_ID.DIZ", lines: "1-4"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/guruibm1.zip!GURU.DOC", lines: "1-300"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/guruibm1.zip!GURU.DOC", lines: "470-617"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/guruibm1.zip!SCRIPTS.DOC", lines: "6-14"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/guruibm1.zip!REGISTER.DOC", lines: "1-24"}

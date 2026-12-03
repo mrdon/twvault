@@ -1,0 +1,576 @@
+id: tw2-10.20
+released: 1990-08-26
+released_source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: '981'}
+blurbs:
+- text: |-
+    TradeWars v10.20; THE most popular door game
+    of all time!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!FILE_ID.DIZ, lines: 1-2}
+releases:
+- version: 5.x
+  date: 5.0 released on 5/01 to 5.24 rel. on 06/19/88
+  items:
+  - Several parts of the game have been completely (and I mean completely) rewritten to run more logically, and reduce the risks of bugs. Cabal maintenance was one of the areas that went through this. The Cabal are now more ruthless that ever before, and to keep things interesting all 20 Cabal groups are active at least as long as the maintenance program is running. Some groups won't survive the maintenance program, but they are active while it is running.
+  - Cabal Regeneration now means what it says, so be careful how high you set the regeneration per day. Before, there was 'sort of' a limit on how many total Cabal were wandering around in the galaxy.. This is no longer so.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 863-875}
+- version: '6.1'
+  date: 10/23/88
+  items:
+  - The Cabal are now totally configurable. you can set the amount of groups (up to 50).  The Cabal are still VERY ruthless in the game, and it really takes a good player, or good team to make it up high in the rankings.
+  - You can set the Cabal difficulty ratio, which you'll find in the [G]eneral edit area of TWEDIT.  This level can be from 1 to 10, and a good setting is 3 or 4..
+  - You can also set the sectors the Cabal can reside in!  no more 83-85 restriction! This really makes the game interesting. There are 8 Cabal sectors in all.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 877-888}
+- version: '6.2'
+  date: 01/08/89
+  items:
+  - Most important feature added in 6.2 is true record & file locking using DOS's SHARE.  If you specify Network in the TW2.DAT file, SHARE must be loaded in every partition you plan to run TW in!  Along with the file locking a couple real time mods were added.  When you are playing the game and run into another 'actively playing user' you will see a '*' in front of their name!  The game also checks to see if the user has been attacked by an active player, and will kick 'em out if they were killed!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 890-899}
+- version: '6.3'
+  date: 04/09/89
+  items:
+  - Added more ANSI graphics with the addition of a third 'graphics mode'. The first mode is plain text, second mode is ANSI colored text, and third is ANSI color/graphics.  Only the higher speed modem users will want to use this mode (unless they are suckers for punishment). Also cleared up are a few ambiguities and/or irregularities.  Added is an appendix explaining how you can interface to TW from your BBS system (if it does not already have an interface built in.)
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 902-911}
+- version: '6.31'
+  date: 05/30/89
+  items:
+  - Some minor bug fixes to 6.30.. but still, as it turns out, on the buggy side.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 913-917}
+- version: 7.x 8.x 9.x
+  date: 4/01/89 to 7/01/89
+  items:
+  - 'Internal ONLY releases of the new TW in C.. These versions led to:'
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 919-921}
+- version: '10.0'
+  date: 12/17/89
+  items:
+  - 'First release of TradeWars in the C language.  Some former ''features'' were nuked in favor of new techniques to be used in the future. For instance, graphics are gone until a suitable method (in other words: a FAST method) is completed. Added is support for more BBS types, Dynamic Cabal (they can move *while* the user is on-line), and internal support for a wide variety of future options. The game is much faster in many areas.. and about the same in others. The EXE file is currently 60K smaller than the last BASIC version (and 40K in the current EXE file is support for a wide variety of communication options including FOSSIL, Non/FOSSIL support w/ BPS rates of up to 115200). (so, I''m thinking ahead..) Also, The C version is uncrash- able when you think in terms of ''Hit any key to return to system'' seen when a BASIC program encounters something it doesn''t like. Any possible error should result in a graceful exit.'
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 923-938}
+- version: '10.01'
+  date: 01/14/90
+  items:
+  - |-
+    Maintenance Release Only!  Many bugs fixed!  I'll try to list them:
+    Fix 1: Eliminated the negative trading price bug.. (worst of the bunch!)
+    Fix 2: Fixed GTUSER.BBS interface.. (I never did find the bug, so I
+           rewrote the whole thing.
+    Fix 3: If the SysOp did not have ANSI.SYS loaded, the local screen would
+           not have ANY text printed to it!  SO I rewrote the local screen
+           routines.. They are 4 to 5 times faster now!
+  - |-
+    Fix 4: Fixed team bug. Team info was not recorded when user [M]ade a team.
+           To get  teams back  on track,  simply eliminate  all  teams in the
+           editor, and make sure everone does not belong to a team,  then let
+           them create the teams from scratch.
+    Fix 5: On systems  inited  after 01/01/90  TWMAINT would delete all users
+           even if they were on that day.. The program was insisting negative
+           numbers were greater then positive.. so I rewrote a few lines..
+    Fix 6: Removed unsightly debugging code in trading area.
+    Fix 7: Made sure when a SysOp specifies a comm port in TWEDIT that the
+           program actually uses that port number!
+    Fix 8: Made sure bulletin was completely printed out every time!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 940-963}
+- version: '10.10'
+  date: 05/01/90
+  items:
+  - 'Lots & Lots of bug fixes.. some pretty apparent, others not so apparent. Added to the program are an Opus 1.10 interface, and a way for players to chat across nodes. Also starting with release 10.10 TW will be ''Auto- Verified'' everytime you unZIP the package. This is using the authenticity verification feature of PKZip 1.10.  If you didn''t see an auto-verify message when you unZIPped the file, then I''d do a couple things. First, I wouldn''t use the files  (this is for security reasons).  Second,  I''d complain to the SysOp of the bulletin board system that modified the file. The Auto-Verify message serves one main purpose: It makes sure that the file has not been modified since I ZIPped it up.  This should make us both breathe a little easier.    My thanks  to Phil Katz for  that wonderful feature!'
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 965-979}
+- version: '10.20'
+  date: 08/26/90
+  items:
+  - 'Main change.. Two versions. Registered, and unregistered. With the registered version you get the possibility of more than 1000 sectors. Added was multi- language capability.  Fixes:   Rankings completely rewritten to be a lot faster, this is because with the possibility of many sectors, rankings could have taken FOREVER in their former incarnation.  A couple BBS interface bugs were nuked, included therein are the Spitfire minutes->seconds bug, and a rewrite of the GTUSER.BBS interface (I''m keeping my fingers crossed) Flow control problems were fixed (when NOT using a FOSSIL driver) except for the problem where the program ends before the buffers are cleared.. I''m working on that..  On multi-node systems, teams, planets, and players could get cross linked, for instance, sector 12 and sector 783 could have the same planet.  This happened when two players on separate nodes would make a team or create a planet.. TW now checks to make sure it gets a separate record. (note, TW won''t fix the problem if already done, that must be done manually). I redid the stack command routines.  Try some stack commands, and tell your users about them. Also fixed, Messages to TEAMS sometimes being seen by users not belonging to that team. Porting in a sector that has no port, after sending a probe to a sector with a port. Surrenduring actually works when turned on. Reports of fighters remaining weren''t correct in the beta releases of TW2 10.20.. fixed for the real release.'
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 981-1003}
+commands:
+- group: ONCE YOU'RE IN A SECTOR
+  keys: A
+  text: This command allows your fighters to attack another player's ship in the same sector.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 70-72}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: B
+  text: Banking credits are used to buy certain items.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 88-89}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: C
+  text: Each ship has an on-board computer.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 95-96}
+- group: COMPUTER
+  keys: A
+  text: The sector finder will tell you how to get to any sector you specify.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 99-101}
+- group: COMPUTER
+  keys: C
+  text: Re-Read your messages.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 116-117}
+- group: COMPUTER
+  keys: F
+  text: Locate all your dropped fighters.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 120-121}
+- group: COMPUTER
+  keys: G
+  text: Another command is the 'Galactic Newspaper' this fine paper keeps up-to-date tabs on ALL players, and it will let you in on the latest gossip.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 124-127}
+- group: COMPUTER
+  keys: P
+  text: The port report will give the quantity of any unprotected port so you can immediately know where there is some good trading.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 129-131}
+- group: COMPUTER
+  keys: R
+  text: The ranking routine ranks all the players playing the game.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 138-139}
+- group: COMPUTER
+  keys: S
+  text: Single Sector Scan.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 143-144}
+- group: COMPUTER
+  keys: T
+  text: The next function is the Transmit message function.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 148-149}
+- group: COMPUTER
+  keys: X
+  text: Exit the computer.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 162-163}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: D
+  text: This will give you info about the sector you are in.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 165-166}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: F
+  text: This lets you leave fighters to defend a sector or take the ones already there.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 181-183}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: G
+  text: You gamble with credits and have 50-50 odds.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 197-198}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: I
+  text: This command will give you information about your ship.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 204-205}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: K
+  text: If you own a kloaking device, and you notice its OFF, you can activate it with this command.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 212-214}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: L
+  text: Planets are similar to ports, only they produce everything, and give their merchandise away instead of bartering with them.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 220-222}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: M
+  text: This allows you to move from sector to sector.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 246-247}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: P
+  text: This command allows you to land and trade with space ports, provid- ing there is one in your sector.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 257-259}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: Q
+  text: This command allows you to quit the game and return to the BBS.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 283-284}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: R
+  text: With this command you can scout ahead of you on a certain route, or it can be used for any reason you can think of!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 290-292}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: S
+  text: If you have bought Sector Mines, you can use this command to place a mine in the sector you are currently in.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 298-300}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: T
+  text: Entering T will get you the Team menu.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 306-307}
+- group: TEAM MENU
+  keys: M
+  text: Make a Team, you will be asked for a Team password (which will be needed by other players to join your team).
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 311-313}
+- group: TEAM MENU
+  keys: J
+  text: Join a Team.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 317-318}
+- group: TEAM MENU
+  keys: X
+  text: Exit out of team commands.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 323-324}
+- group: TEAM MENU
+  keys: C
+  text: Transfer Credits.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 328-329}
+- group: TEAM MENU
+  keys: F
+  text: Transfer Fighters.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 333-334}
+- group: TEAM MENU
+  keys: S
+  text: Locate team mates.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 337-338}
+- group: TEAM MENU
+  keys: T
+  text: Defense force Transfer.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 341-342}
+- group: TEAM MENU
+  keys: Q
+  text: Quit a team.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 346-347}
+- group: TEAM MENU
+  keys: R
+  text: With this command you can remove a player from your team.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 354-355}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: '?'
+  text: This command will give you a list of the commands you can use.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 357-358}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: Z
+  text: This will reprint these instructions.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 360-361}
+- group: '[Help!]'
+  keys: A
+  text: Attack a player's ship
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '58'}
+- group: '[Help!]'
+  keys: B
+  text: Bank Deposit/Withdrawl
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '58'}
+- group: '[Help!]'
+  keys: C
+  text: Computer
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '59'}
+- group: '[Help!]'
+  keys: D
+  text: Display sector info
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '59'}
+- group: '[Help!]'
+  keys: F
+  text: Fighters drop/take
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '60'}
+- group: '[Help!]'
+  keys: G
+  text: Gamble
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '60'}
+- group: '[Help!]'
+  keys: I
+  text: Info on your ship
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '61'}
+- group: '[Help!]'
+  keys: K
+  text: Activate Kloaking Device
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '61'}
+- group: '[Help!]'
+  keys: L
+  text: Land on or create a planet
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '62'}
+- group: '[Help!]'
+  keys: M
+  text: Move to adjacent sector
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '62'}
+- group: '[Help!]'
+  keys: P
+  text: Dock at a Port (and Trade)
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '63'}
+- group: '[Help!]'
+  keys: Q
+  text: Quit for now
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '63'}
+- group: '[Help!]'
+  keys: R
+  text: Launch a probe to another sector
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '64'}
+- group: '[Help!]'
+  keys: S
+  text: Mine this Sector
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '64'}
+- group: '[Help!]'
+  keys: T
+  text: Team menu
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '65'}
+- group: '[Help!]'
+  keys: Z
+  text: Instructions
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '65'}
+- group: '[Help!]'
+  keys: E
+  text: Run [E]ditor
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '66'}
+- group: 'Computer Functions:'
+  keys: A
+  text: AutoPilot / Sector Finder
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '474'}
+- group: 'Computer Functions:'
+  keys: C
+  text: Check for Radio Messages
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '475'}
+- group: 'Computer Functions:'
+  keys: F
+  text: Find dropped fighters
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '476'}
+- group: 'Computer Functions:'
+  keys: G
+  text: Galactic NewsPaper
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '477'}
+- group: 'Computer Functions:'
+  keys: H
+  text: Help Me!! (this list)
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '478'}
+- group: 'Computer Functions:'
+  keys: P
+  text: Port Report
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '479'}
+- group: 'Computer Functions:'
+  keys: R
+  text: Rank Players
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '480'}
+- group: 'Computer Functions:'
+  keys: S
+  text: Scan an adjacent sector
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '481'}
+- group: 'Computer Functions:'
+  keys: T
+  text: Transmit a radio message
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '482'}
+- group: 'Computer Functions:'
+  keys: X
+  text: Exit the computer
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '483'}
+- group: '[Team Help]'
+  keys: M
+  text: Make a Team
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '508'}
+- group: '[Team Help]'
+  keys: J
+  text: Join a Team
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '509'}
+- group: '[Team Help]'
+  keys: Q
+  text: Quit a Team
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '510'}
+- group: '[Team Help]'
+  keys: C
+  text: Cash Transfer
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '511'}
+- group: '[Team Help]'
+  keys: F
+  text: Fighter Transfer
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '512'}
+- group: '[Team Help]'
+  keys: S
+  text: Search for Team member(s)
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '513'}
+- group: '[Team Help]'
+  keys: T
+  text: Transfer fighters to Defense force
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '514'}
+- group: '[Team Help]'
+  keys: H
+  text: Help!!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '515'}
+- group: '[Team Help]'
+  keys: X
+  text: Exit Team Menu
+  source: {file: tw2-sherrick/TW2_1020.ZIP!EDTEXT.ZIP!TW2TEXT.DAT, lines: '516'}
+notes:
+- topic: credits
+  text: |2-
+        TradeWars Release 10.0
+    by Chris Sherrick & John Morris
+
+    Copyright 1986-1987-1988-1989
+    by Chris Sherrick & John Morris
+         All Rights Reserved
+
+    The Latest versions of Tradewars are at:
+            The Reno RBBS
+          (702)746-1364 Data
+          (702)746-1365 Data
+
+    (this DOC updated on 02/04/90)
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 1-13}
+- topic: credits
+  text: |-
+    SysOp Reference for release 10.20
+
+    THE most popular door game of all time!
+
+      The Creator of TradeWars is Chris Sherrick
+    Software & Documentation updates by John Morris
+
+    Copyright 1986 - 1990    John Morris
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 28-36}
+- topic: history
+  text: |-
+    ABOUT TRADEWARS
+
+       TradeWars  was conceived out of the need for a good on-line game that
+    anyone could play. Not everyone has the need for, or can afford to call,
+    a major on-line  computer  network to play a game.   So,  Chris  created
+    TradeWars.   It  was written originally on a  TRS-80 and had a  whopping
+    60 sectors!   It didn't have planets,  Cabal,  probes, mines, teams,  or
+    any of the other new-fangled gadgets found in the newer releases. It had
+    Ports for Trading and Fighters for fighting.  A player with 100 fighters
+    was invincible!
+
+       Later Chris  started using a Nochange system in the Reno area run  by
+    Jim Leenan.  This was back in the  days of version 5  or  6 of  Nochange
+    which included source code, and ready made communication code.     Chris
+    decided this would be a great step-up from the TRS-80 days,  and  ported
+    TradeWars (1) over to the IBM basic format.  TradeWars 1 was short-lived
+    and was soon replaced by the new-and-improved   TradeWars 2    (known to
+    everyone nowadays as TW2)    This version included Planets,   99 sectors
+    and the dreaded Cabal!    About the time TradeWars 2 was really catching
+    on, Chris left the Reno area for school in southern California.   Before
+    going Chris gave me an early copy of the  software for me to modify  for
+    RBBS-PC use. (His idea was,  the more BBS types getting TW2 the better!)
+    Well, at that time I was 20 and definately -NO- programmer!   So, primed
+    with my knowledge of RBBS-PC programming, and some other little tid-bits
+    I picked up, I started creating my own communications code.   Also I had
+    the monumental task (to me at the time!) of converting the TW2 code from
+    a pretty strict Nochange program  to a more modular one which interfaced
+    with my comm routines. These were the days when doors were just starting
+    to come out, and -zero- doors code was coming out.   At the time,  doors
+    were talked about a lot, and weren't much of a reality.   In three weeks
+    time I had TW2 actually up-and-running on my RBBS 14.1B system,  getting
+    all my comm info from the dreaded  MESSAGES   file  (some of you'll know
+    what I mean by that!) Anyways, It wasn't almost till 4 or 5 months later
+    that I had something halfway decent ready to go.  I decided before I put
+    it out that I'd make my copy unique and got permission from Chris to  up
+    the total sector count to 200! Thus began the race for ever larger sizes
+    'galaxy-wise'.   Jim Leenan and I  got the 200 sector galaxy well distr-
+    ibuted and I started work on things Chris  had left provision for in the
+    data files.  The biggest among these were Teams.    By the summer of '87
+    all kinds of folks were wanting TW2,  and  different  BBS programs meant
+    different interfaces,  which  at that time meant different TW2 programs!
+    Of course, this led to all kinds of chaos   (which still exists today in
+    the form of unauthorized copies of TW)    By 1988 someone had beat me to
+    the 1000 sector punch, so to keep the official version of TW competitive
+    I went to 1000 sectors. To get things under control I had started making
+    TW less dependent on the BBS it was running under and introduced release
+    5.x with the new multi-bbs interface. The next releases featured probes,
+    mines, networking  capability  for  multi-node  systems,  and  finally a
+    semi-non-scrolling ANSI graphics mode in release 6.31.  About the time I
+    put  out  6.31  I had  started working on the next MAJOR revision of TW.
+    This major revision was to make the change from Bascom 6.0 to  Microsoft
+    C 5.1.  Once again TradeWars was my programming lesson.    I had an init
+    program  done  in about a  month,  and  an editor done in another two or
+
+    three weeks.  Then, the actual conversion of TW2.EXE took place in about
+    two weeks .  Time was taken to recode the logic to be far more straight-
+    forward.   In about 2 months I had the new programs ready for test,  and
+    gave it out to a few guys for a test.  During the next 4 months or so, I
+    had VERY few bug reports  (in fact, none for a two month period)   which
+    should have made more paranoid than it did.  Come the middle of December
+    1989 I put out 10.00. Bug reports damn near overwhelmed me!   (remember,
+    its  only a one man operation at the moment!  And that man really has no
+    idea whats going on!  hehe!)  Anyways,  after correcting the major bugs,
+    I held off on TW2 10.01 until January 14, 1990.   I decided I had to get
+    it out to calm some fears, so I did so.  I did manage to calm some fears
+    and create new ones!  Mainly networking ills.  So, for the last 2 months
+    I have been working diligently on getting ALL bugs nuked!   As  I  write
+    this, all the networking problems have been squashed, and quite possibly
+    DOZENS of other not so noticeable bugs.   I'm not afraid in the least to
+    admit 10.00 and 10.01 were really pieces of garbage.. I'll just chalk it
+    up to experience. And I'll work harder in the future to keep problems to
+    a minimum.  Well, enough -About TradeWars-!   For updates to this, check
+    the 'Version History' section.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 74-148}
+- topic: future
+  text: |-
+    FUTURE DIRECTIONS
+
+    For the near future I have a few things planned.  First of all, until the bugs are fixed, I won't be adding any goodies.  Bugs have first pri- ority! After the bugs have been effectivly nuked, I'll add new additions to the game. Since we now have more than 1000 sectors possible with  the release of 10.20, the next major item is true graphics.  I've dumped the ANSI graphics idea in favor of a way of sending graphics commands to the remote computer to do the graphics. Also in the works is a way to network the game between several BBS'.  Your ideas on rules for the network game would be very appreciated!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 150-160}
+- topic: requirements
+  text: |-
+    SYSTEM REQUIREMENTS
+
+    Starting with release 10.10 you are required to use DOS 3.0 or above. There are several reasons for this,  a big one is the  plain fact it may not work under 2.x of DOS because of some of the calls I make. DOS 3 has been out for 5 years now,  so it is a well proven product,  if you don't have it you should go get it.
+
+    Memory should not be a real problem.  Though I don't  know the  exact amount of memory TW2 uses I have run it on a computer with about 192K of memory with no problems.
+
+    In your CONFIG.SYS file, make sure you have a statement something like:
+
+    FILES=30
+
+    Tradewars usually has up to 11 or 12 files open at once ('C' opens 5 of these files, TW opens the others) So, you have to allow DOS to open more file than normal!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 162-180}
+- topic: credits
+  text: |-
+    THANKS
+
+    I would like to thank every who has helped put together TW2.
+
+    Chris Sherrick   --  The creator of the game
+
+    Jim Leenan              Andrew Hoag              Rick Hines
+    Roger Reesor            Paul Waldinger           Charlie Smith
+    Gary Funk               David Friedman           Rob Lerman
+    Eric Carr               John Zimmerman
+
+    And to everyone else who called in with bug reports.   I can't name you all, but you know who you are!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 184-196}
+- topic: history
+  text: |-
+    AUTHENTICITY VERIFICATION
+
+    TradeWars also uses the new Authenticity Verification feature of PKZip 1.10.
+
+    Make sure the Auto-Verify message (-AV) comes up for every file! Also check to see if the TRADEWARS SOFTWARE AUTO-VERIFY message appears upon completion of the unpacking.
+
+    If you don't see this message then the ZIP file has been modified after I released it.. and I wouldn't use it!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 294-304}
+- topic: compatibility
+  text: |-
+    SWITCHING TO TW 10.20
+
+    If you are switching to 10.20 from and release prior to 10.x you need to start completely from scratch.  The file formats are NOT compatible!!
+
+    If you were using 10.0x or 10.10 then you  just need to copy  the EXE files into your current TW directory. (ie:replace your current EXE files with the newer ones.) THEN, run the maintenance program, it will convert some TW data to a newer format.
+
+    If you are running TW  in network mode,and you don't remember telling TW how many nodes you are running,  then go into  the editor and  choose option A then change the Maximum Number of Nodes. TW needs that info for internode chatting.  This is -VERY- important!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 623-636}
+- topic: known problems
+  text: |-
+    Problems I am aware of:
+
+    For some reason the FOSSIL interface in TW will not work with X00!! (not always anyway..) I have no idea why, but I am working diligently on a fix. The only FOSSIL driver TW has been extensively tested with is BNUCom by David Nugent (Both 1.30 and 1.70 releases)  If you haven't tried this FOSSIL driver, you might be suprised at what you are missing!
+    Coming soon: graphics, BBS to BBS networking.. etc.
+  source: {file: tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC, lines: 1005-1014}
+- topic: registration
+  text: |-
+    REGISTRATION
+
+    TW is distributed as Shareware.  To obtain a a registered version, send $35 to the address below.  I will send a diskette with a special version of 'I' the init program to you.  You will need to re-init (Sorry!). It will be personalized with a 60 character (max) string.  You tell me the string I should use. For instance, the string used in the Beta test copies is:
+
+    Tradewars Software - BETA Test Copy
+
+    With your registration fee, leave a note with your personalized message. Example:
+
+    John Morris - The Reno RBBS (702)746-1364
+
+    Remember, 60 chars max.
+
+    Diskettes,  as of 7/1/90, I have the following two diskette formats available:  1.2M 5 1/4" floppy  &  720K 3 1/2" mini
+
+    Please specify the diskette type.
+
+    WHAT DO I GET FOR $35? ---------------------- The registered version gives you the ability of extra features, now, and in the future.  There is currently one added feature available to registered users. This feature is the capability of having up to 65000 sectors. Due to memory constraints, the sectors will be loaded 1000 at a time. So, if you can imagine a 'stack' of 1000 sector galaxies, that is how it'll be set up.
+
+    Make checks payable to: John Morris
+
+    John Morris 2620 Emily St. Reno, NV 89503
+
+    Thank YOU for making TradeWars the most used Door game in the WORLD!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!REGISTER.DOC, lines: 2-40}
+- topic: features
+  text: |-
+    Other Little Features:
+    ----------------------
+         While you move through the sectors, there is small chance you will
+    encounter a COSMIC STORM and be thrown off course.  The sector where
+    you regain control is all up to random chance.
+
+    There is a 10% chance that the Cabal will sabotage your ship while you are away.  If they do sabotage your ship, you will lose ALL cargo, and 20% of your cargo holds.
+
+    When you choose to retreat from a sector containing an enemies fighters, there is a 50% chance you will be attacked while retreating! If you are attacked, there is a possibility that you will be killed! So be careful.
+
+    When you log-on, your ship is already equipped with a Kloaking Device.  The only problem is you must buy energy for it at Class 0 ports.  This device is useful for people who are leaving town for a week, or is an expensive way to protect your ship overnight.  Kloaking device energy will stay in effect for 15 playing sessions, after this you must purchase more energy.  NOTE: Your ship is 'invisible' when a sector is displayed, but NOT when some uses the A)ttack command.  So your ship is still vulnerable if someone decides to take a shot in the dark at you!  Also, when you Attack another player, your kloaking device will be turned off.   You can't attack with the kloaking device on!
+
+    There is a 1 in 500 chance your ship's guidance computer will not be able to avoid meteors as you move through the sectors.  If you happen to be struck by a meteor, you will lose 10% of your turns because of the damage it inflicts.
+
+    If you attack and kill an entire Cabal group, they will be quite displeased with you and hunt you down WHILE YOU PLAY!  They probably won't kill you, but they'll want to get at least one attack in!
+  source: {file: tw2-sherrick/TW2_1020.ZIP!TWINSTR.DOC, lines: 363-396}

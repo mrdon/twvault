@@ -1,0 +1,26 @@
+game: TradeWars 2
+summary: |
+  Chris Sherrick wrote the first Trade Wars in BASIC on a TRS-80, a 60-sector game of trading and fighting, and then ported it to the IBM PC for the Nochange BBS software in Reno. Wikipedia dates this to 1984. He said he conceived it as a cross between the BASIC game Star Trader, the board game Risk, and Hunt the Wumpus. TradeWars 2 added planets, 99 sectors and the Cabal; its own documentation dates the first release to June 1986.
+
+  John Morris's history in the release 10.20 manual says Sherrick gave him an early copy to adapt for RBBS-PC before leaving Reno for school. Morris says he wrote his own communications code and, with Sherrick's permission, raised the galaxy to 200 sectors. Teams and 1,000-sector galaxies followed. Release 6.31 was the last in BASIC. Morris rewrote the game in Microsoft C, and release 10.00 came out in December 1989. Later manuals credit Sherrick as creator and Morris with updates. Wikipedia describes TW2 as Morris's development after he took over, while the Break Into Chat wiki says the two developed it together.
+
+  Because Sherrick released his early versions under a free license, many other versions appeared. The official manuals insisted there was only one TradeWars 2 and accused Alan Davenport by name of copyright violation. Release 11.14 also carries Morris's signed retraction of his earlier comments about TradeWars 2002 and the Martins.
+sources:
+  - url: https://en.wikipedia.org/wiki/Trade_Wars
+    title: "Trade Wars - Wikipedia"
+    read: "2026-12-02"
+  - url: https://breakintochat.com/wiki/Trade_Wars
+    title: "Trade Wars - Break Into Chat BBS wiki"
+    read: "2026-12-02"
+  - file: "tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC"
+    lines: "28-36"
+  - file: "tw2-sherrick/TW2_1020.ZIP!SYSOP.DOC"
+    lines: "74-148"
+  - file: "tw2-sherrick/TW2_1114.ZIP!TW2.DOC"
+    lines: "133-162"
+  - file: "tw2-sherrick/TW2_1114.ZIP!TW2.DOC"
+    lines: "2387"
+  - file: "tw2-sherrick/TW2_1114.ZIP!TW2.DOC"
+    lines: "64-71"
+  - file: "tw2-sherrick/TW2_100.ZIP!SYSOP.DOC"
+    lines: "675-733"

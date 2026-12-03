@@ -1,0 +1,23 @@
+game: TradeWars 2001
+summary: |
+  TradeWars 2001 was written by Gary Martin, known as The DungeonMaster of the Castle Ravenloft BBS in Lawrence, Kansas, and released under the name Ravensoft for WWIV bulletin boards. He started from Lord Darkseid's Turbo Pascal conversion of Chris Sherrick's Trade Wars, which he later called a "hot mess" that "crashed all the time". He kept its data structures and replaced most of the core code. His notes in the game describe fixing dozens of bugs, enlarging the galaxy from 200 to 1,000 sectors, and adding teams whose members could turn on each other.
+
+  Wikipedia dates the first release to late 1986 and the Break Into Chat wiki to December 1986. Martin said the dates sounded right but that his memory was hazy. The copy here mentions that he had just received WWIV 4.01, the C version, and was planning a port.
+
+  According to Martin, the game spread to hundreds of WWIV systems as shareware with a suggested $15 donation, but only 14 sysops ever registered it. That nearly ended the project, and his next game used a limited unregistered version instead. When WWIV's move to C broke the old chain programs, Martin began a rewrite in 1989 that became TradeWars 2002.
+sources:
+  - url: https://en.wikipedia.org/wiki/Trade_Wars
+    title: "Trade Wars - Wikipedia"
+    read: "2026-12-02"
+  - url: https://breakintochat.com/blog/2019/07/19/gary-martin-creator-tradewars-2002/
+    title: "Gary Martin, creator of \"TradeWars 2002\" - Break Into Chat (interview by Josh Renaud, 2019)"
+    read: "2026-12-02"
+  - url: https://breakintochat.com/wiki/TradeWars_2001
+    title: "TradeWars 2001 - Break Into Chat BBS wiki"
+    read: "2026-12-02"
+  - file: "tw2001/TW2001.ZIP!TW2001.EXE!TWINSTR.DOC"
+    lines: "9-16"
+  - file: "tw2001/TW2001.ZIP!TW2001.EXE!TW2001.DOC"
+    lines: "246-398"
+  - file: "tw2001/TW2001.ZIP!-README-"
+    lines: "72-81"

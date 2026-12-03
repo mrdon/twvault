@@ -1,0 +1,58 @@
+id: twx-proxy
+name: TWX Proxy
+section: modern
+order: 2
+years: "2000–"
+platform: Windows; modern port for Linux, macOS, Windows
+status: original + modern port
+summary: |
+  TWX Proxy, "the veteran's Trade Wars helper", is not a terminal but a proxy server that sits between your terminal program and the TradeWars 2002 game. Several terminals, or another helper such as SWATH, can share one game session through it. It stores every sector it sees in a database you can query offline, and everything else is done by external scripts, which can run the game unattended.
+
+  Remco Mulder, who went by Xide, wrote it and released it with its source under the GPL in March 2005. ElderProphet carried it on to 2.5.73, MicroBlaster (David McCartney) took it to 2.6 and 2.7, and Matt Mosley (reaper) has rewritten it in C# as TWX 3.0.
+history: |
+  Remco started it in early 1999 as a Visual Basic program that sent keys to the game, then rebuilt it in Delphi as a proxy with scripting and a sector database. Version 1.1a went out quietly to players on the Merlin's Keep board in November 2000. In 2001 it became TWX Proxy. The program and the first script pack were free, and from 1.06b script pack 2 was a paid add-on. Version 2.00, a rewrite with a script compiler, followed in April 2003, and 2.02 on 31 May 2003. Remco wrote that by 2002 it was almost impossible to compete in tournament play without programming skill or TWX Proxy. He also listed TW Awards that included Best Overall Helper (2002) and the Hall of Fame (2004).
+
+  After 2.02, Remco stepped back from development and from the game, though he came back to put out a 2.03 beta in November 2004. On 5 March 2005, signing as "Remco Mulder (aka Xide)", he announced he was leaving the TradeWars community. On 12 March he released 2.03 with its full source under the GPL, along with free binaries that unlocked the pack 2 scripts. Two forks followed. The WABBIT's TWX Proxy Group on SourceForge put out 2.03 build 13 and a 2.05 release candidate, then renamed its version TWX Proxy Pro (2.10, May 2005) so that ElderProphet's would be the "official" TWX Proxy. ElderProphet, who had tested the 2.03 builds with Remco, released 2.04, worked on 2.05 from 2009, and in November 2015 posted 2.5.73 with its source. That was his last version.
+
+  MicroBlaster put out a 2.06.03 alpha in October 2018 and 2.07 in 2022, with installers that bundle public scripts and bots. The TW2002/twxp repository says he maintained 2.7 from 2012 to 2022. Matt Mosley's TWX 3.0 is a C# rewrite with native builds for Windows, macOS and Linux. Its source was added to the same repository in August 2026.
+get:
+  - label: Original
+    url: https://github.com/TW2002/twxp
+    note: TWX Proxy 2.7 and 2.6 for Windows, with installers and script packs.
+  - label: For modern systems
+    url: https://github.com/mrdon/twxproxy-db
+    note: TWX Proxy 2.7 ported to run on Linux, macOS and current Windows. Scripts, bots, databases and settings from 2.7.00a work unchanged. In preview.
+run:
+  - "**Linux GUI:** install the `.deb` and run `twxproxy-db`, or make the single `.run` file executable and run it. Needs the system Qt6 libraries."
+  - "**Linux headless:** unpack the `.tar.gz` and run `twxpd` (static, no dependencies)."
+  - "**Windows:** unzip and run `twxp.exe`, or copy the programs into an existing TWX Proxy folder."
+then: Point your terminal program at the proxy's listening port, as with the original, and press `$` for the proxy menu.
+latest: {name: 2.7.00a-db.0.1.1, url: "https://github.com/mrdon/twxproxy-db/releases/tag/v2.7.00a-db.0.1.1", date: "2026-11-30 (preview)"}
+license: GPL v2 or later
+download: https://github.com/mrdon/twxproxy-db/releases
+image: {src: /img/twx-menu.png, alt: "TWX Proxy on Linux: the tray menu and the proxy's terminal menu", width: 980, height: 680}
+sources:
+  - {url: "https://web.archive.org/web/20010810175439/http://www.twxproxy.com:80/index.asp?page=about", title: "TWX Proxy - About (twxproxy.com, August 2001)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20010810180115/http://www.twxproxy.com:80/index.asp?page=news", title: "TWX Proxy - News (twxproxy.com, July–August 2001)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20031008100419/http://twxproxy.com/index.php", title: "TWX Proxy - News (twxproxy.com, 2003)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20051224031715/http://twxproxy.com/index.php", title: "TWX Proxy - News, including Xide's 5 March 2005 resignation post (twxproxy.com)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20060629202227/http://twxproxy.com/download.php", title: "TWX Proxy - Download, 1.06b to 2.03 (twxproxy.com)", read: "2026-12-02"}
+  - {url: "https://github.com/irtnog/twxproxy/blob/master/Notes.txt", title: "TWX Proxy v2.03 Source Release Notes, Remco Mulder, 12 March 2005", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20050410120550/http://twxproxy.sourceforge.net:80/history.htm", title: "History of TWX Proxy by the original author (TWX Proxy Group)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20050410120648/http://twxproxy.sourceforge.net:80/news.htm", title: "TWX Proxy Group news, April 2005", read: "2026-12-02"}
+  - {url: "https://twxproxy.sourceforge.net/May2005.html", title: "TWX Proxy Group news, May 2005 (TWX Proxy Pro)", read: "2026-12-02"}
+  - {url: "https://sourceforge.net/p/twxproxy/news/", title: "TWX Proxy Group releases on SourceForge, March–May 2005", read: "2026-12-02"}
+  - {url: "https://apolyton.net/forum/miscellaneous/archives/trade-wars-black-nova-traders/145606-twx-proxy-goes-gpl", title: "TWX Proxy Goes GPL (Apolyton, March 2005)", read: "2026-12-02"}
+  - {url: "https://apolyton.net/forum/miscellaneous/archives/trade-wars-black-nova-traders/140674-clients-helpers-proxies", title: "Clients, Helpers & Proxies (Apolyton, 2004–2005)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=13108", title: "The Future of TWX Proxy (ClassicTW forum, March 2005)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=13124", title: "Debute of TWX Proxy Pro (ClassicTW forum, May 2005)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=22139", title: "TWX 2.05 Beta (ClassicTW forum, May 2009)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=34737", title: "TWX Proxy 2.5.73 Available (ClassicTW forum, November 2015)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=35353", title: "TWX Proxy 2.06.03a - Alpha Release (ClassicTW forum, October 2018)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=35938", title: "TWXProxy 2.5.73 is the absolute latest stable ver in 2.5? (ClassicTW forum)", read: "2026-12-02"}
+  - {url: "https://github.com/TW2002/twxp#readme", title: "TW2002/twxp README", read: "2026-12-02"}
+  - {url: "https://github.com/TW2002/twxp/blob/master/CHANGELOG.md", title: "TW2002/twxp CHANGELOG (2.06 and 2.07) and its commit history", read: "2026-12-02"}
+  - {url: "https://github.com/TW2002/twxp/commits/master", title: "TW2002/twxp commit history (TWX 3.0 source added August 2026)", read: "2026-12-02"}
+  - {url: "https://github.com/TW2002/twxp/tree/master/Source/TWX25", title: "TWXProxy-EP 2.5.73 source and README", read: "2026-12-02"}
+  - {url: "https://github.com/mrdon/twxproxy-db#readme", title: "TWX Proxy DB README", read: "2026-12-02"}
+  - {url: "https://github.com/mrdon/twxproxy-db/releases", title: "TWX Proxy DB releases", read: "2026-12-02"}

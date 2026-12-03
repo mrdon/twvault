@@ -1,0 +1,27 @@
+id: twist
+name: Twist
+section: modern
+order: 1
+years: "2025–"
+platform: Linux, macOS, Windows (terminal)
+status: modern client
+summary: |
+  A simple TradeWars 2002 client that runs inside the terminal you already use. Play directly against a game server, or point it at TWX Proxy and let TWX handle your scripts.
+
+  It turns the game's DOS-era output (CP437 box drawing, ANSI.SYS colours, 80-column wrapping) into something a modern terminal shows the way it was meant to look, while keeping your terminal's own scrollback, selection and font.
+get:
+  - label: Get it
+    url: https://github.com/mrdon/twist
+run:
+  - "**Linux:** the single `twist_Linux_x86_64` or `twist_Linux_arm64` binary, or the Flatpak: `flatpak install --user https://mrdon.github.io/twist/twist.flatpakref`"
+  - "**macOS:** `twist_Darwin_universal.dmg` (Intel and Apple Silicon)"
+  - "**Windows:** `twist_Windows_x86_64.msi`, which adds `twist` to your `PATH`"
+then: Run `twist host[:port]` (the port defaults to 23), e.g. `twist localhost:2300` through TWX Proxy. Press **Ctrl-]** to disconnect. Use a truecolor terminal at least 80 columns wide.
+extra: It also has an experimental full-screen TUI with a built-in TWX-style proxy (`twist --tui`), which its README says is not ready for real use.
+latest: {name: v0.2.2, url: "https://github.com/mrdon/twist/releases/tag/v0.2.2", date: "2026-11-30"}
+license: Apache 2.0
+download: https://github.com/mrdon/twist/releases/latest
+image: {src: /img/twist-demo.gif, alt: "Twist connecting to a game server: the BBS menu art, then the Trade Wars 2002 logo", width: 853, height: 522}
+sources:
+  - {url: "https://github.com/mrdon/twist#readme", title: "Twist README", read: "2026-12-02"}
+  - {url: "https://github.com/mrdon/twist/releases", title: "Twist releases (first, v0.1.2, 2025-08-19; latest, v0.2.2, 2026-11-30)", read: "2026-12-02"}

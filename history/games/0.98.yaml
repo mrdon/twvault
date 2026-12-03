@@ -1,0 +1,808 @@
+id: '0.98'
+released: 1990-12-01
+released_source: {file: tw2002/2002V098.ZIP!README.098, lines: '1'}
+releases:
+- version: '0.93'
+  date: 8-29-90
+  items:
+  - Many new features have been added to release .93  The area-specific help files are in place so you can read the docs about the menu you're on without having to read all the way through the whole thing.  You should see many visual changes and additional information in the planets.  The planetary trade agreements are done.  In the computer section, one can list the current set of 'Avoids'.
+  - There are many more new things out there, so go find em and good luck trading!
+  source: {file: tw2002/2002V098.ZIP!README.098, lines: 439-448}
+- version: '0.94'
+  date: 9-16-90
+  items:
+  - Release .94 now adds a personal journey log.  This system records where a Trader has been.  The "I" option in the computer (Inter-sector warps), is now available only for sectors you have visited.  The "R" option in the computer, (Port Report) is the same.  The main displays have been altered a little and changes have been made to help speed the play of the game.  Pirates will be displayed in Red.  Evict Other Traders from a Citadel is fully functional.  (All planetary options are now done).  Major changes have been made to the Ferrengi, and very soon you will see a completely re-designed Ferregni system.  Also, when a remote user is on, Sysops will see a local-only status line above the Command line in the game.
+  - There are many more new and changed items in this release, I just can't remember them all.  Its been a long day.  Tell your users that there are many, many more ways to get Experience and Alignment changes now.
+  - P.S.  If you reach the required limit to get a Federal Commission, you can now buy the Corporate Starship.  Fully functional.
+  source: {file: tw2002/2002V098.ZIP!README.098, lines: 417-435}
+- version: '0.95'
+  date: 10-7-90
+  items:
+  - 'Game Stats:  Lines of Turbo Pascal 5.5 code TW2002 - 16,671 TEDIT  -  7,595 EXTERN -  5,073'
+  - The Trade Wars 2002 source code is now 688,128 bytes in size (uncompiled).
+  - 'Yes the game is growing quickly!  And as to release version 0.95, here''s what we have in store for your users:'
+  - ALIENS!  Ack! Ppthpthp!  Yes!  There are now NPC (Non-Player Characters, Computer Generated and Driven that is) Alien Traders roaming the Universe trading away.  They cannot yet be attacked, but soon, very soon.  The Aliens, as well as the Ferrengi Assault Traders and the Federation Ships are all now MOVING IN REALTIME!  Yep, players will notice them warping in and out of the sector they're in while playing.  Very soon, the Ferrengi will start attacking realtime as well.  (Ferrengi and Feds cannot be attacked at this time either, its only fair, they won't attack back!).  There are two important additions to the Sysop's editor for these functions.  They are the settings for the movement odds for the Aliens and the Ferrengi.  If you have an older machine or a slow harddisk, then you should set these odds up to about 1 in 40 or so. If you have hot hardware, move it down to 1 in 15 or 20 and watch the traffic move!  When you first install this release, the Alien horde (size depending on the age of your game) will emerge from the Stardock sector and move outwards from there.  Don't worry if you see dozens of them at first, they will thin out quickly.
+  - We have thrown out the old Async modem routines and replaced them with the PibAsync routines.  These new routines offer output buffering in addition to the standard input buffering.  The critical code is all in assembly language so this version does run faster.  Also, these modem routines throw out characters that are created by framing errors (line noise), so there is some Line Noise elimination in .95.
+  - Sysops can now secure the local screen while remote players are on.  See the General Section One of the Sysops Editor.
+  - If the local display is on while remote users play, Sysops now have a Chat mode available to them.  Control T enters Chat and Escape exits.  There is also a "Kick em off" option available to the Sysop.  This is Control K. PLEASE NOTE THAT THIS WILL NOT ONLY KICK THEM OUT OF THE GAME, IT WILL BOOT THEM OFF THE BBS!  Undoubtedly you will find this handy if you catch a user cheating and want to "Kick em off".
+  - 'Now on to game internals:'
+  - A fix has been added to prevent users from running up their alignment and experience by attacking with one fighter at a time.  Its now pro-rated on the number of fighters used in the attack.
+  - Hold cost have been scaled down quite a bit.  They still work on a scale that raises the price based on the number of holds you currently have.
+  - A Deployed Mine scan has been implemented. Option K from the Main menu.
+  - You can List Aliens just like List Traders, from the computer menu, option H.
+  - Pirates' names show up in red in the sector displays, good guys are still in Cyan.
+  - Scout Marauders have been upgraded to add the capability of having a Density Scan - Long Range Scanner.
+  - The processing time of the Density Scanner has been improved sufficiently to no longer need a turn to operate it!
+  - MINES!  Mines will now go off in multiple groups depending on the mass in the sector.
+  - The Corporate Planet Scan now only shows planets that are CLAIMED by your corporation.  It used to show planets that were defended by your Corp's fighters.
+  - If you get blown up or blow yourself up in an Escape Pod, you no longer lose all of your experience and alignment.  You only lose half of each now.
+  - If your ship has Corbomite devices on it and someone destroys your ship, the Corbomite devices will prevent them from salvaging anything from it.  Very soon, Pirates will be able to make big bucks salvaging junk off of destroyed ships in cooperation with the Undergrounds Salvage department.
+  - The Lost Trader's Tavern and the Hardware Emporium have expanded their hours due to popular demand.  They are now open 24 hours a day.
+  - Photon Missiles cannot be purchased anymore.  We will open them back up when they are ready to be used.  If you trade your ship in, you will get credit for any P-Missiles you have on it.
+  - The Galactic bank now has an upper limit of 50,000 credits for depositors.
+  - Speaking of the Tavern (I know, I wasn't).  ALL menu options are now done in it.  Go in and have some food and drink and join in a friendly conversation with other Traders.  While you're there, ask the Old Trader about some things (he's getting smarter all the time) and by all means, try your hand at Tri- Cron!
+  - Many, many other things have been added, changed, fixed and improved.  I just don't remember what they all are.
+  - Also, many thanks to those of you that have registered the game!  To this date we have 84 registered systems!
+  source: {file: tw2002/2002V098.ZIP!README.098, lines: 307-412}
+- version: '0.96'
+  date: 10-14-90
+  items:
+  - 'Game Stats:  Lines of Turbo Pascal 5.5 code TW2002 - 17,808 TEDIT  -  8,387 EXTERN -  5,843'
+  - The Trade Wars 2002 source code is now 727,040 bytes in size (uncompiled).
+  - This was a quick release due to an incompatibility with the PibAsync routines with some slower UART chips.  We have returned to the older communication routines which are rock solid, not as fast, but error free.
+  - Aliens can now be attacked!  Yep, go to it and knock out some of those 8-armed alien traders.
+  - More than a few players proved to me that the Trading Port prices were too predictable.  That has been taken care of! (grin)  Also, the prices have been expanded a bit so that people can make money a little faster now.  Watch for those blue light specials!
+  - Class 0 ports now run a much slower cycle on prices than before.  A user will NOT be able to just "sit there" waiting for the best price.
+  - More Pauses have been added to various displays to prevent data from scrolling off the screen.
+  - The Sysop's Status line is now a static 25th line display.
+  - CTS/RTS Hardware handshaking has been added to the General Editor One.
+  - Due to Sysop's request, I have started adding the abilities to generate external Score boards.  At this time, the individual Trader Ranks are done. If you go into the General Editor section two, you will be able to specify a drive and path to put the two files in.  TWTRADER.ANS (Ansi version) and TWTRADER.TXT (text version) will be created in whatever subdirectory you specify.  Putting them in the Gfiles section is nice.  Bear in mind that this will slow down the display of the player rankings somewhat.  Its not real noticeable.  You can disable this option by leaving the field in the General Editor blank.
+  - If a Trader ran into something that destroyed his or her ship while in Autopilot, it used to continue them on the Autopilot course unless they told it to "Stop in this sector" (the one they retreated to after getting blown up).  This made for many unhappy players, as they would not notice what they did and immediately warp back into the sector that the player had just lost a nice ship in.  Boom!  There went the Escape pod and the player was screwed. Well, now if they get a ship destroyed while in Autopilot, it will retreat to the previous sector and shut down.
+  - 3 new (old) options have been added to the Citadel menu. (S)can sector so you can see your sector before entering it. [after spending the night] (C)omputer brings up your ships computer. (I)nfo shows your personal info.
+  - ANSI fullscreen Tri-Cron has been improved so a player can stay on the screen to play multiple games if they so desire.
+  - It seems some non-motivated players were cheating the game by running down their alignment and having friends collect the bounties on them.  The bounties generated by the Feds have been changed so that experience is the primary factor in the value of the bounty.  Tell those lazy bums that were using this cheat to go out and trade and earn a decent living! (grin).
+  - Along those same lines, the Trader has been touched up to prevent Maxint rollover abuse on the prices he charges.  Players could piss him off, then get his price high enough that it would roll negative.  They would then be charged this negative amount.  Sigh, when will players stop trying to find the easy way out?  Oh well, I guess it helps to bullet proof the game anyway.
+  source: {file: tw2002/2002V098.ZIP!README.098, lines: 237-304}
+- version: '0.97'
+  date: 10-29-90
+  items:
+  - |-
+    Game Stats:  Lines of Turbo Pascal 5.5 code    Compiled Size
+                                TW2002 - 18,744    EXE=  82,496 OVR= 296,253
+                                TEDIT  -  9,134    EXE= 118,859
+                                EXTERN -  5,943    EXE=  55,808
+  - The Trade Wars 2002 source code is now 740,186 bytes in size (uncompiled).
+  - As of this date, we have 132 Registered TW2002 systems.  With version 1.00 we will be releasing a new encryption code to all registered sysops to help curb the unauthorized distribution of Registration Codes. (Thats stealing, in plain English).  If you know of any Sysops that are running TW2002 with a STOLEN registration code, please tell them for me that I think they are low lifes and I lose a lot of interest in programming games when I hear about people ripping us off like that.  I spend many evenings and most of my weekends working on this project and feel that $15 is only a token amount of money for what you get.  At the very least if they won't pay, they shouldn't play.
+  - The Autopilot dropout problem (After porting or doing a port report) has been fixed.  You should cleanly drop out of Autopilot if you get blown up.
+  - When running the game in local mode with the local screen secured, you can now see color.
+  - |-
+    Support for several new BBS systems have been added to the game:
+     -RYBS switch for RyBBS system             -PHNX switch for Phoenix BBS system
+     -GENE switch for Genesis Deluxe system    -WILD switch for Wildcat BBS system
+     -RBBS switch for RBBS system
+  - The local status line has been cleaned up some more, St means Shiptype.
+  - The Known Universe display has pauses and stops when you abort the display.
+  - A problem with being able to attack Good Aliens in fedspace has been fixed.
+  - All writes to the WWIV Sysop's Log have been removed.  Instead, the game now creates a file called TWGAME.LOG in the TRADEWAR subdirectory that contains all of the info previously written to the Sysop's Log.  I did this so that systems other than WWIV can still read the game logs.  Using the \NOLOG option disables the writes to this log.  You must put the \NOLOG option on EXTERN as well as TW2002 to completely shut down this facility.
+  - A problem with Escape Pods landing in defended territory has been fixed. Escape pods should land in a sector without fighters or mines.
+  - The CinePlex Videon Theatres in the Stardock are nearing completion.  I believe they are now showing some shorts.
+  - When playing Tri-Cron, your remaining time left is checked each game.  Players will be dropped out of the game when their time is up.
+  - Control K from the local console was locking up some systems.  It now works with all systems but it only punts the user from TWs, not off the BBS.  When we get our new Modem routines in, then you will be able to kick users all the way off the system.
+  - A few new ANSI screens were delivered from Videon and they are in place in their respective parts of the game.
+  - EXTERN.EXE is not designed to be run by a remote user.  DO NOT run it as a Begin-Day event.  It should be run as a system only task in your scheduler or timed event system.  I will change that in the future so you can use it as "something to show the users" in a NewDay or Begin-Day event.
+  - THE FERRENGI are coming along nicely!  They are starting to poke their noses into sectors with fighters, mines and Q-cannons.  If you remember, the old ferrengi were not seen by mines and Q-cannons.  Not anymore, the Ferrengi Assault Traders are vulnerable to all three hazards now.  Ferrengi will start conversing with online players they run across either in this release or the next. (Depends how much I get done tomorrow).
+  - Messages regarding Corporate assets, such as "Joe Blow destroyed 241 of your Corporation's fighters in sector 231" will now go to ALL Corporate members, not just the C.E.O. This covers messages such as Fighters, Mines and other important intrusions.  I had many requests to open this up like this, but be warned that its gonna eat up some more Harddisk space.  It shouldn't take too much, but you might want to reduce your numbers of days till an inactive player gets deleted.  When a player gets deleted their messages get deleted as well.
+  - Try sending yourself a message sometime while you're playing.  You'll get an idea of what it'll be like to get messages while you're playing.
+  - The Ferrengi will be taking Mine damage and attacking deployed fighters if the odds are in their favor.  Online users will get online messages regarding such attacks if its their assets involved.
+  - Finally, a bug with attacking a Pirate in Fedspace if they're the last trader listed has been fixed.
+  source: {file: tw2002/2002V098.ZIP!README.098, lines: 145-234}
+- version: '0.98'
+  date: 12-01-90
+  items:
+  - |-
+    Game Stats:  Lines of Turbo Pascal 5.5 code    Compiled Size
+                                TW2002 - 19,631    EXE=  85,408 OVR= 307,805
+                                TEDIT  -  9,809    EXE= 124,664
+                                EXTERN -  6,394    EXE=  45,856
+  - The Trade Wars 2002 source code is now 804,864 bytes in size (uncompiled).
+  - Well, enough users asked for it that I relented and greatly enhanced the Avoids feature.  Voids are now saved between sessions.  The disk file that stores 1000 sectors for all 150 players is under 20K in size so I didn't waste much of your harddisk space.  Voids are displayed as you enter the game, and you just play normally as usual and they take care of themselves.
+  - Before anyone asks, we did not put the Ferrengi Combat routines in this version.  We are saving that, the Photon Missiles and a few other choice bits of code for release 1.00  Not long now, you should have it early in January if we can find enough time.
+  - Some users were getting messages about another player destroying xxx shields and xxx fighters when nothing had really happened.  This was an error caused by the addition of the Aliens system.  It has been repaired.
+  - Feedback.  I like feedback.  I like to know what happened while I was out of the game.  Much more feedback has been added to the encounter routines.  You will get a considerably more detailed report from your deployed fighters about whats going on.  You will also get feedback from Quasar cannon firings and mine detonations.
+  - When you get blownup online, you no longer (should) lose your credits.
+  - Mines!  If you find someone else's mines, you will be immediately prompted if you want to avoid that sector now.  Even when doing a Long Range Scan with a Holo Scanner, you will have this option.  Also, if you encounter mines that do not go off while in Autopilot, the Autopilot will shut down in that sector so you can scan around to see if its safe to continue.
+  - SingleStep Autopilot mode has been added.  This will allow you to plot a course, move one sector and automatically stop (to scan for instance).
+  - So many displays and reports have been upgraded that I can't remember all of them.  The (V)iew Game Status from the main menu has some important new display items.
+  - Robbing ports!  (Actually Stealing Product from ports, Robbing isn't done). Now your negatively aligned players can steal product off the Starports.  They have to have a low enough alignment first, -1 won't cut it.
+  - Aww, forget it.  I was going to make the Store Hours Sysop definable, but I don't think they're worth the effort.  So I removed Store Hours from all of the shops on the Stardock.  Let your nightowls know about this!
+  - Trade Agreements between planets and ports were originally designed to only offer 1/3 of the comparable price of trading normally.  We decided to make this a bit more generous, its now 60% of comparable Ship Trading Price.
+  - When trading at ports, there is an additional display that shows the Port's Current capacity as a percentage of their maximum capacitiy.  This will help traders tell when a port has been beaten down to the ground.  (The port margins vary based on the activity level of the port.)
+  - If you knock off someone with a Bounty and then Examine Bounties in the Police HQ, it will say that the Bounty is "Yours to Claim".  This way users will know when they have a bounty they can collect.
+  - There is now a field in the General Editor Two that specifies the Security Level required for a user to have Sysop Access.  This should default to 32000 on your system.  Set this value to whatever your Security level is as a Sysop. The functions that are enabled if you're a Sysop are maintenance things such as erasing the Bathroom Wall and the Conversations in the Tavern.  There are no special benefits that give the Sysop any advantage in the actual play of the game.  I detest that approach. (Like in Brazil, Arena, etc where the Sysop gets better odds than everyone else).
+  - Class 0 ports now display the max holds you can buy.  The price per hold is a little cheaper.  If users think the prices on holds are screwy, remind them that the price increases based on the number of holds you have.
+  - Attacking Colonists on planets now decrements your fighters correctly.
+  - Default amounts have been added to take/leave product on planets and also take/leave colonists on planets.  If you're dumping whats in your holds or loading your ship to the max, you can just hit return now and take the default.
+  - Some of you just *might* notice that there is now a 10th ship! (grin) The Havoc GunStar has been added to the armada.  This is a ship approximately the size of a Missile Frigate.  The major difference is that this ship can be equipped with a Trans Warp drive.  Expect Mercenaries and pirates to want to run about in these ships.
+  - Users can now Tow other Traders as long as the other trader has no fighters on them.  Costs for towing are based on the sizes of the ships involved.  Towing will work with the Autopilot but not with TransWarp drive.
+  - There is now an option in the Computer to toggle ANSI on/off.
+  - Some general cleanup and polishing was done to the planet routines.  Traders cannot load Colonists or products if they're out of turns.  Many defaults have been added into the planet section to speed up play.
+  - A secondary [Pause] will now display (remote only) if the user waits for more than ten seconds.  The secondary says [Press Space or Enter to continue]. This should help the new players that are confused the first time they are presented with a [Pause]
+  - Fighters will now report any incursion into their sector.  Even defensive fighters will report if someone stuck their head in to "look around".
+  - Sysops can now send mail as Themselves, The Federation, The Ferrengi, The player's Shipboard computer or as a blank, unidentified source.
+  - 'If there are any errors installing the Overlays into EMS (especially if you don''t have EMS memory) you will see feedback messages as the game loads. Watch carefully, they fly by quickly.  If you have at least 1 meg of memory, consider installing an EMS driver if you don''t already run EMS.  Trade Wars 2002 will execute much faster and smoother with EMS memory available. The EMS40.SYS driver that PC Magazine puts out will use your extended memory from 640k to 1meg on ATs as Expanded memory.  We include EMS40.SYS in the TRADEWAR subdir if you''re interested in adding it to your CONFIG.SYS as a device driver.  The line in your CONFIG.SYS would be:  DEVICE=EMS40.SYS (Make sure to copy the EMS40.SYS driver to your root dir!)'
+  - That rampant 209 error that was cropping up when the game exited turned out to be a problem with QEMM's EMS driver.  That has been resolved and you should *not* see the 209 error anymore.  If you do, there is a file problem with your TW2002.OVR
+  - Density Scanners now show the number of warps leading out of each scanned sector.  And the LongRange scan has been added to the possible options when you pause on an AutoPilot course.
+  - The Corporate Planet listing has been tweaked some to include Planet types and the level of Citadel (if any) on each listed planet.
+  - Planet Types are now displayed in parenthesis () to the right of planets in the regular Sector Display routine.  You may have noticed the Planet Types starting to show up in various places.  Different Planet Types will be a feature of TW2002, release 2.00  Please DON'T ask anymore about them, you will find out in the future.
+  source: {file: tw2002/2002V098.ZIP!README.098, lines: 1-141}
+commands:
+- group: AUTOHELP
+  keys: Y
+  text: Yes, stop here
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '5'}
+- group: AUTOHELP
+  keys: N
+  text: No, continue on
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '6'}
+- group: AUTOHELP
+  keys: E
+  text: Express Non-Stop
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '7'}
+- group: AUTOHELP
+  keys: I
+  text: Ship information
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '8'}
+- group: AUTOHELP
+  keys: R
+  text: Port Report
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '9'}
+- group: AUTOHELP
+  keys: S
+  text: Long Range Scan
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '10'}
+- group: AUTOHELP
+  keys: D
+  text: Re-Display Sector
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '11'}
+- group: AUTOHELP
+  keys: P
+  text: Port and Trade
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '12'}
+- group: AUTOHELP
+  keys: '!'
+  text: AutoPilot Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '13'}
+- group: TWMENU
+  keys: D
+  text: Re-Display Sector
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '20'}
+- group: TWMENU
+  keys: C
+  text: Engage Crai XXV OnBoard Computer
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: 20-21}
+- group: TWMENU
+  keys: A
+  text: Attack Enemy SpaceCraft
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '20'}
+- group: TWMENU
+  keys: P
+  text: Port and Trade
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '21'}
+- group: TWMENU
+  keys: E
+  text: Use SubSpace EtherProbe
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '21'}
+- group: TWMENU
+  keys: M
+  text: Move to a Sector
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '22'}
+- group: TWMENU
+  keys: I
+  text: Ship Information
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '22'}
+- group: TWMENU
+  keys: F
+  text: Take or Leave Fighters
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '22'}
+- group: TWMENU
+  keys: L
+  text: Land on a Planet
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '23'}
+- group: TWMENU
+  keys: T
+  text: Corporate Menu
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '23'}
+- group: TWMENU
+  keys: G
+  text: Show Deployed Fighters
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '23'}
+- group: TWMENU
+  keys: S
+  text: Long Range Scan
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '24'}
+- group: TWMENU
+  keys: U
+  text: Use Genesis Torp
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '24'}
+- group: TWMENU
+  keys: H
+  text: Handle Space Mines
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '24'}
+- group: TWMENU
+  keys: R
+  text: Release Beacon
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '25'}
+- group: TWMENU
+  keys: J
+  text: Jettison Cargo
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '25'}
+- group: TWMENU
+  keys: K
+  text: Show Deployed Mines
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '25'}
+- group: TWMENU
+  keys: W
+  text: Tow SpaceCraft
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '26'}
+- group: TWMENU
+  keys: '!'
+  text: Main Menu Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '26'}
+- group: TWMENU
+  keys: O
+  text: Starport Construction
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '26'}
+- group: TWMENU
+  keys: Q
+  text: Quit and Exit
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '27'}
+- group: TWMENU
+  keys: Z
+  text: TradeWars DOCS
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '27'}
+- group: TWMENU
+  keys: V
+  text: View Game Status
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '27'}
+- group: TWCMENU
+  keys: F
+  text: Course Plotter
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '33'}
+- group: TWCMENU
+  keys: A
+  text: Make Announcement
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '33'}
+- group: TWCMENU
+  keys: I
+  text: Inter Sector Warps
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '34'}
+- group: TWCMENU
+  keys: C
+  text: View Ship Catalog
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '34'}
+- group: TWCMENU
+  keys: K
+  text: Your Known Universe
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '35'}
+- group: TWCMENU
+  keys: D
+  text: Read Daily Log
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '35'}
+- group: TWCMENU
+  keys: R
+  text: Port Report
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '36'}
+- group: TWCMENU
+  keys: E
+  text: Display Evil Ranks
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '36'}
+- group: TWCMENU
+  keys: V
+  text: Avoid Sectors
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '37'}
+- group: TWCMENU
+  keys: G
+  text: Display Good Ranks
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '37'}
+- group: TWCMENU
+  keys: W
+  text: Use Mine Disruptor
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '38'}
+- group: TWCMENU
+  keys: H
+  text: List Aliens
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '38'}
+- group: TWCMENU
+  keys: X
+  text: List Current Avoids
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '39'}
+- group: TWCMENU
+  keys: L
+  text: List Traders
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '39'}
+- group: TWCMENU
+  keys: B
+  text: Begin Self Destruct
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '40'}
+- group: TWCMENU
+  keys: M
+  text: Re-Read Your Mail
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '40'}
+- group: TWCMENU
+  keys: '!'
+  text: Computer Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '41'}
+- group: TWCMENU
+  keys: N
+  text: Toggle ANSI On/Off
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '41'}
+- group: TWCMENU
+  keys: S
+  text: Send Mail
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '42'}
+- group: TWCMENU
+  keys: Q
+  text: Exit Computer
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '43'}
+- group: TWCMENU
+  keys: T
+  text: Current Ship Time
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '43'}
+- group: CORPMENU
+  keys: D
+  text: Display Corporations
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '87'}
+- group: CORPMENU
+  keys: X
+  text: Leave Your Corporation
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '87'}
+- group: CORPMENU
+  keys: J
+  text: Join a Corporation
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '88'}
+- group: CORPMENU
+  keys: L
+  text: List Corporate Planets
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '88'}
+- group: CORPMENU
+  keys: M
+  text: Make a New Corporation
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '89'}
+- group: CORPMENU
+  keys: '!'
+  text: Corporation Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '89'}
+- group: CORPMENU
+  keys: Q
+  text: QUIT Corp Menu
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '90'}
+- group: CORPMENU
+  keys: A
+  text: Show Corporate Assets & Member Locations
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: 90-91}
+- group: CORPMENU
+  keys: C
+  text: Credit Transfer
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '92'}
+- group: CORPMENU
+  keys: F
+  text: Fighter Transfer
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '93'}
+- group: CORPMENU
+  keys: T
+  text: Send Corporate Memo
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '93'}
+- group: CORPMENU
+  keys: H
+  text: Mine Transfer
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '94'}
+- group: CORPMENU
+  keys: P
+  text: Corporate Security
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '94'}
+- group: CORPMENU
+  keys: S
+  text: Shields Transfer
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '95'}
+- group: CORPMENU
+  keys: R
+  text: Drop Corporate Member
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '95'}
+- group: HARDWARE
+  keys: A
+  text: Atomic Detonators
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '136'}
+- group: HARDWARE
+  keys: B
+  text: Marker Beacons
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '137'}
+- group: HARDWARE
+  keys: C
+  text: Corbomite Devices
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '138'}
+- group: HARDWARE
+  keys: D
+  text: Cloaking Devices
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '139'}
+- group: HARDWARE
+  keys: E
+  text: SubSpace Ether Probes
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '140'}
+- group: HARDWARE
+  keys: F
+  text: Planet Scanners
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '141'}
+- group: HARDWARE
+  keys: M
+  text: Space Mines
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '142'}
+- group: HARDWARE
+  keys: P
+  text: Photon Missiles
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '143'}
+- group: HARDWARE
+  keys: R
+  text: Long Range Scanners
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '144'}
+- group: HARDWARE
+  keys: S
+  text: Mine Disruptors
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '145'}
+- group: HARDWARE
+  keys: T
+  text: Genesis Torpedoes
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '146'}
+- group: HARDWARE
+  keys: W
+  text: TransWarp Drives
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '147'}
+- group: HARDWARE
+  keys: Y
+  text: Psychic Probes
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '148'}
+- group: HARDWARE
+  keys: '!'
+  text: Hardware Emporium Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '150'}
+- group: HARDWARE
+  keys: L
+  text: Leave the Emporium
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '151'}
+- group: CORPDISP
+  keys: L
+  text: List Active Corporations
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '158'}
+- group: CORPDISP
+  keys: R
+  text: Rank Corporations
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '159'}
+- group: PLANHELP
+  keys: A
+  text: Take All Products
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '223'}
+- group: PLANHELP
+  keys: C
+  text: Enter Citadel
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '224'}
+- group: PLANHELP
+  keys: D
+  text: Try to Destroy Planet
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '225'}
+- group: PLANHELP
+  keys: M
+  text: Change Military Levels
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '226'}
+- group: PLANHELP
+  keys: O
+  text: Claim Ownership of this planet
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: 227-228}
+- group: PLANHELP
+  keys: P
+  text: Change Population Lvls
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '229'}
+- group: PLANHELP
+  keys: R
+  text: Planetary Report
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '230'}
+- group: PLANHELP
+  keys: S
+  text: Load/Unload Colonists
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '231'}
+- group: PLANHELP
+  keys: T
+  text: Take or Leave Product
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '232'}
+- group: PLANHELP
+  keys: '!'
+  text: Planetary Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '234'}
+- group: PLANHELP
+  keys: L
+  text: Leave this Planet
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '235'}
+- group: CITADEL
+  keys: C
+  text: Engage Ship's Computer
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '246'}
+- group: CITADEL
+  keys: D
+  text: Display Traders Here
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '247'}
+- group: CITADEL
+  keys: E
+  text: Exchange Trader Ships
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '248'}
+- group: CITADEL
+  keys: I
+  text: Personal Info
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '249'}
+- group: CITADEL
+  keys: M
+  text: Military Reaction Level
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '250'}
+- group: CITADEL
+  keys: P
+  text: Planetary TransWarp
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '251'}
+- group: CITADEL
+  keys: Q
+  text: Quasar Cannon R-Level
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '252'}
+- group: CITADEL
+  keys: R
+  text: Remain here overnight
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '253'}
+- group: CITADEL
+  keys: S
+  text: Scan this sector
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '254'}
+- group: CITADEL
+  keys: T
+  text: Treasury Fund Transfers
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '255'}
+- group: CITADEL
+  keys: U
+  text: Upgrade Citadel
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '256'}
+- group: CITADEL
+  keys: V
+  text: Evict the other Traders
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '257'}
+- group: CITADEL
+  keys: '!'
+  text: Citadel Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '259'}
+- group: CITADEL
+  keys: L
+  text: Leave the Citadel
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '260'}
+- group: SHIPYARD
+  keys: B
+  text: Buy a New Ship
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '380'}
+- group: SHIPYARD
+  keys: E
+  text: Examine Ship Specs
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '381'}
+- group: SHIPYARD
+  keys: R
+  text: Change Ship Registration
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '382'}
+- group: SHIPYARD
+  keys: '!'
+  text: Shipyards Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '384'}
+- group: SHIPYARD
+  keys: L
+  text: Leave the Shipyards
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '385'}
+- group: GALABANK
+  keys: D
+  text: Make a Deposit
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '392'}
+- group: GALABANK
+  keys: E
+  text: Examine Balance
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '393'}
+- group: GALABANK
+  keys: T
+  text: Transfer Funds
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '394'}
+- group: GALABANK
+  keys: W
+  text: Withdraw Funds
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '395'}
+- group: GALABANK
+  keys: L
+  text: Leave the Bank
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '397'}
+- group: POLICE
+  keys: A
+  text: Apply for a Federal Commission
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '443'}
+- group: POLICE
+  keys: C
+  text: Claim a Federation Reward
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '444'}
+- group: POLICE
+  keys: E
+  text: Examine the Ten Most Wanted List
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '445'}
+- group: POLICE
+  keys: P
+  text: Post a Reward on someone
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '446'}
+- group: POLICE
+  keys: '!'
+  text: FedPolice Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '448'}
+- group: POLICE
+  keys: L
+  text: Leave the Police Station
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '449'}
+- group: STARMENU
+  keys: C
+  text: The CinePlex Videon Theatres
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '457'}
+- group: STARMENU
+  keys: G
+  text: The 2nd National Galactic Bank
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '458'}
+- group: STARMENU
+  keys: H
+  text: The Stellar Hardware Emporium
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '459'}
+- group: STARMENU
+  keys: P
+  text: The Federal Space Police HQ
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '460'}
+- group: STARMENU
+  keys: S
+  text: The Federation Shipyards
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '461'}
+- group: STARMENU
+  keys: T
+  text: The Lost Trader's Tavern
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '462'}
+- group: STARMENU
+  keys: '!'
+  text: Stardock Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '464'}
+- group: STARMENU
+  keys: L
+  text: Return to your ship and leave
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '465'}
+- group: TAVERN
+  keys: A
+  text: Make an Announcement
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '478'}
+- group: TAVERN
+  keys: B
+  text: Buy something from the bar
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '479'}
+- group: TAVERN
+  keys: C
+  text: Eavesdrop on conversations
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '480'}
+- group: TAVERN
+  keys: E
+  text: Order some food
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '481'}
+- group: TAVERN
+  keys: G
+  text: Try your hand at Tri-Cron
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '482'}
+- group: TAVERN
+  keys: T
+  text: Talk to the grimy Trader in back
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '483'}
+- group: TAVERN
+  keys: U
+  text: Use the facilities
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '484'}
+- group: TAVERN
+  keys: '!'
+  text: Tavern Help
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '486'}
+- group: TAVERN
+  keys: L
+  text: Leave the Tavern
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '487'}
+- group: TWRETHLP
+  keys: A
+  text: Attack Deployed Fighters
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '566'}
+- group: TWRETHLP
+  keys: D
+  text: Re-Display this Sector
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '567'}
+- group: TWRETHLP
+  keys: I
+  text: Information on your ship
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '568'}
+- group: TWRETHLP
+  keys: P
+  text: Pay Toll (if applicable)
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '569'}
+- group: TWRETHLP
+  keys: R
+  text: RETREAT!!!!!!!!!!!!!!!!
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '570'}
+- group: ROBHELP
+  keys: R
+  text: Rob Money from this Port (Chancy but Profitable)
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: 580-581}
+- group: ROBHELP
+  keys: S
+  text: Steal Product from dock (Easiest for Novices)
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: 582-583}
+- group: ROBHELP
+  keys: Q
+  text: Quit, nevermind
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '584'}
+- group: TWPAHLP
+  keys: A
+  text: Attack Planet's Fighters
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '590'}
+- group: TWPAHLP
+  keys: I
+  text: Information on your ship
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '591'}
+- group: TWPAHLP
+  keys: R
+  text: RETREAT!!!!!!!!!!!!!!!!
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '592'}
+- group: DESPLAN
+  keys: D
+  text: Use Atomic Detonators
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '624'}
+- group: DESPLAN
+  keys: A
+  text: Attack Colonists
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '625'}
+- group: DESPLAN
+  keys: Z
+  text: Help! (What do I do?)
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '626'}
+- group: DESPLAN
+  keys: Q
+  text: Never Mind
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '627'}
+- group: UNDERGND
+  keys: C
+  text: Collect on Contract
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '632'}
+- group: UNDERGND
+  keys: H
+  text: View Hit Contracts
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '633'}
+- group: UNDERGND
+  keys: N
+  text: Get your Name Changed
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '634'}
+- group: UNDERGND
+  keys: P
+  text: Place a Contract
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '635'}
+- group: UNDERGND
+  keys: L
+  text: Leave this place
+  source: {file: tw2002/2002V098.ZIP!TWSUPP.EXE!MENUFILE.TXT, lines: '636'}
+notes:
+- topic: credits
+  text: |-
+    by Gary A. Martin and Mary Ann Martin, #1 & #2 at
+     Many thanks also to Drew Markham, a.k.a. Videon
+         Castle RavenLoft @9354, (913)842-0300
+  source: {file: tw2002/2002V098.ZIP!TWSYSOP.DOC, lines: 15-17}
+- topic: registration
+  text: |-
+    Trade Wars 2002 is the result of over 4 years of game testing and development.  The version you have in your hands is 0.98, though not fully completed, it is still one of the most complex games in the BBS world at this time.  You probably can guess about the amount of development time that went into this game.  Install and run this game for a few weeks and if you agree that it is decent and want to keep it, you will need to register with us.  The registration fee is very small, just $15.  Being registered will keep you in touch with further development of the game and all subsequent releases will be free of charge to you.  This un-registered version is almost fully functional. There are three options that do not work:
+
+    You cannot edit any values in the Trade Wars Sysop's editor, Players cannot buy any of the other shiptypes in the game, and Players cannot build or enter Citadels on planets.
+
+    The rest of the game works 100%  Try it, I think you'll agree that our registration fee is cheap for what you get!
+  source: {file: tw2002/2002V098.ZIP!TWSYSOP.DOC, lines: 37-53}
+- topic: requirements
+  text: Please note!!!  TW2002 is designed to run in a small amount of memory.  This system will work in 180K of RAM!   WWIV Sysops do NOT need to shrink the BBS to run this system (if enough memory is available).
+  source: {file: tw2002/2002V098.ZIP!TWSYSOP.DOC, lines: 223-225}

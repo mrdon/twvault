@@ -1,0 +1,26 @@
+game: Yankee Trader
+summary: |
+  Yankee Trader is a space trading and war game for BBSes by Alan Davenport. According to the Break Into Chat wiki, it began in 1987 as Trade Wars 1000. Scott Baker, author of Galactic Warzone, also remembers a "Trade Wars 1000 by Chris Sherrick and Alan Davenport". Davenport's own documentation says he adapted it from an old, publicly available TW500 source and reworked it until it was no longer Trade Wars. Version 1.0 was its first public release, on 18 February 1990.
+
+  Its origins were disputed at the time. The TradeWars 2 release 6.10 manual (1988) lists Davenport among people thanked for mods or testing. In a note dated July 1989, the release 10.0 manual accused him of putting out his own version of the game against Sherrick's copyright.
+
+  Davenport kept developing the game through version 3.6 (March 1994), which defaulted to 3,000 sectors. He ran a Fidonet echo, YTRADER, for sysops and players. The book netgames (1994) described its setting as a future where trade barons and mercenaries rule. Davenport has said he no longer has the source code.
+sources:
+  - url: https://breakintochat.com/wiki/Yankee_Trader
+    title: "Yankee Trader - Break Into Chat BBS wiki"
+    read: "2026-12-02"
+  - url: https://www.smbaker.com/?p=394
+    title: "Galactic Warzone - Scott M. Baker"
+    read: "2026-12-02"
+  - file: "yankee-trader/YT10.ZIP!YTSYSOP.DOC"
+    lines: "42-49"
+  - file: "yankee-trader/YT10.ZIP!HISTORY.DOC"
+    lines: "1"
+  - file: "tw2-sherrick/TW2V601A.ZIP!README.DOC"
+    lines: "634-644"
+  - file: "tw2-sherrick/TW2_100.ZIP!SYSOP.DOC"
+    lines: "675-733"
+  - file: "yankee-trader/YT36.ZIP!FILE_ID.DIZ"
+    lines: "1-2"
+  - file: "yankee-trader/YT36.ZIP!YTECHO.TXT"
+    lines: "1-10"

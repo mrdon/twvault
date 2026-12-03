@@ -1,0 +1,26 @@
+id: bargain-hunter
+name: The Bargain Hunter
+section: dos
+order: 7
+years: "1991"
+platform: DOS, run from your terminal's DOS shell
+status: trade-route finder
+summary: |
+  Dave Noel's trade-route finder for TradeWars 2002 1.00 and later. While you are in the game's ship computer, you shell to DOS and run it; it talks to the computer through your modem, downloads the ports and sectors you have seen, and writes a report of adjacent port pairs that each sell what the other buys.
+
+  Registered copies added a full port report, a list of Class 8 ports sorted by how few warps lead out (for siting a planet), and Space Walker 2002, which lets you move around your known universe offline.
+history: |
+  Noel wrote it to replace the paper list of port pairs he kept while playing on several BBSes. Version 1.0 came out on 7/30/91 and 2.0 on 8/15/91.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tbhv2_0.arj"
+    note: The Bargain Hunter 2.0, August 1991, shareware.
+then: At the game's computer prompt, shell to DOS and run `TBH.BAT`, not `TBH2002.EXE` directly, which can lock up the terminal program. It asks for the COM port (1 or 2), speed and a report file name.
+license: shareware, free to share; a $3 key ($5 for two) unlocks the registered options
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tbhv2_0.arj!TBH2002.TXT", lines: "7-59"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tbhv2_0.arj!TBH2002.TXT", lines: "76-107"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tbhv2_0.arj!TBH2002.TXT", lines: "119-182"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tbhv2_0.arj!UPDATE.TXT", lines: "7-52"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tbhv2_0.arj!ORDER.FRM", lines: "1-30"}
+  - {url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tbhv2_0.arj", title: "tbhv2_0.arj contents (files dated 1991)", read: "2026-12-02"}

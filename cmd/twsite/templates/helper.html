@@ -1,0 +1,42 @@
+{{define "helper"}}{{template "top" .}}
+<div class="crumb"><a href="/helpers/">Helpers</a> &rsaquo; <a href="/helpers/twhelp.html">Trade Wars Helper</a> &rsaquo; {{.H.Name}}</div>
+<div class="head">
+  <div>
+    <h1>{{.E.Name}}</h1>
+    <div class="meta">{{if .E.Released}}Released {{.E.Released}}{{with .E.ReleasedSource}}{{end}} &middot; {{end}}{{.E.Author}}</div>
+  </div>
+  <div class="acts">{{with .Games}}<a class="btn play" href="{{play (index . 0).ID $.H.ID}}">&#9654; Play with {{(index . 0).Label}}</a>{{end}}</div>
+</div>
+
+<div class="cols">
+  <nav class="vlist" aria-label="Trade Wars Helper releases">
+    <div class="g">Trade Wars Helper</div>
+    {{range .All}}<a href="/helpers/{{.H.ID}}.html"{{if eq .H.ID $.H.ID}} class="on" aria-current="page"{{end}}>{{.H.Name}} <span>{{.H.Year}}</span></a>{{end}}
+  </nav>
+
+  <article>
+    {{range .E.Blurbs}}<figure class="diz wrapq"><pre>{{trim .Text}}</pre><figcaption></figcaption></figure>{{end}}
+
+    {{if .Groups}}{{template "title" "Commands"}}
+    <p class="lede sm">As the helper's documents describe them, in their order. <span class="tag reg">reg</span> marks commands the documents reserve for registered copies.</p>
+    {{template "commands" .Groups}}{{end}}
+
+    {{if .Releases}}{{template "title" "Release history"}}
+    {{template "releases" .Releases}}{{end}}
+
+    {{if .Topics}}{{template "title" "From the documents"}}
+    {{template "notes" .Topics}}{{end}}
+  </article>
+
+  <aside>
+    <div class="panel box">
+      <h3>Play with it</h3>
+      <ul>{{range .Games}}<li><a href="{{play .ID $.H.ID}}">{{.Title}}</a></li>{{end}}</ul>
+    </div>
+    {{with .Archives}}<div class="panel box">
+      <h3>Original files</h3>
+      <ul>{{range .}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}</ul>
+    </div>{{end}}
+  </aside>
+</div>
+{{template "bottom" .}}{{end}}

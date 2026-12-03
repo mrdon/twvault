@@ -1,0 +1,23 @@
+game: TradeWars 2002
+summary: |
+  TradeWars 2002 was created by Gary Martin, a WWIV sysop in Lawrence, Kansas, and his wife Mary Ann Martin, who handled registrations and helped with design. It grew out of his earlier TradeWars 2001. When WWIV moved from Turbo Pascal to C in 1988, old chain programs stopped working, and around March 1989 Martin began a rewrite that became a standalone game able to run under almost any BBS software. He added the StarDock and a Star Trek-style theme with the Ferrengi as antagonists. Version 1.00 came out in June 1991.
+
+  Computer Gaming World rated Trade Wars two out of three in 1993, and the book netgames (1994) called TW2002 "perhaps the granddaddy of all BBS games". John Pritchett estimates about 70,000 active TradeWars players at the 1994 peak. Version 2 followed as "wide betas" from 1993 to 1996, and High Velocity Software made a multi-user version for the Major BBS.
+
+  Version 3 (April 1997) brought real-time multiplayer to the DOS game. Accounts differ on Pritchett's part in it: Wikipedia says he wrote it, while Martin says the design was his and Pritchett did bug fixes, optimisation and networking. Martin later sold the rights to Pritchett, in 1998 according to Wikipedia and in 2000 according to Break Into Chat. Pritchett's company EIS built the TradeWars Game Server, which kept the game going after the BBS era. In 2009 PC World named it the 10th best PC game of all time.
+sources:
+  - url: https://en.wikipedia.org/wiki/Trade_Wars
+    title: "Trade Wars - Wikipedia"
+    read: "2026-12-02"
+  - url: https://breakintochat.com/blog/2019/07/19/gary-martin-creator-tradewars-2002/
+    title: "Gary Martin, creator of \"TradeWars 2002\" - Break Into Chat (interview by Josh Renaud, 2019)"
+    read: "2026-12-02"
+  - url: https://breakintochat.com/wiki/TradeWars_2002
+    title: "TradeWars 2002 - Break Into Chat BBS wiki"
+    read: "2026-12-02"
+  - file: "tw2002/2002V098.ZIP!TWSYSOP.DOC"
+    lines: "15-17"
+  - file: "tw2002/2002V301.ZIP!README.1ST"
+    lines: "6-15"
+  - file: "tw2002/2002V301.ZIP!FILE_ID.DIZ"
+    lines: "1-11"

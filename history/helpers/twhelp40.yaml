@@ -1,0 +1,178 @@
+id: twhelp40
+name: Trade Wars Helper v4.0
+author: Just FUN Software
+released: '1993-03-01'
+released_source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "175-184"}
+blurbs:
+- text: |-
+    Trade Wars Helper v4.0 is a terminal program used ONLINE with the BBS door game "Trade Wars 2002".  It maintains a database of sectors with the known port and warp to information.  Several commands are available to utilize this data in addition to an automatic trading capability.  This program will significantly enhance both your effectiveness and your enjoyment of Trade Wars.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP40.ZIP!FILE_ID.DIZ", lines: "1-10"}
+- text: |-
+    Trade Wars Helper is a terminal program used ONLINE with the BBS door game "Trade Wars 2002" v1.03 published by Mertech Software.  This program continuously maintains a database of the explored sectors with their port and adjacent sector information.  Several commands are available to utilize this information while moving around in the Trade Wars universe.  In addition, TWH can negotiate trades on your behalf and automatically cross trade between two sectors.  Using this program will significantly enhance both your effectiveness and your enjoyment of Trade Wars.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "9-17"}
+- text: |-
+    Trade Wars Helper is a terminal program used online with the BBS door game "Trade Wars 2002" v1.03 published by Mertech Software.  This program continuously maintains a database of the explored sectors with their port and adjacent sector information.  Several commands are available to utilize this information while moving around in the Trade Wars universe.  In addition, TWH can negotiate trades on your behalf and automatically cross trade between two sectors.  Using this program will significantly enhance both your effectiveness and your enjoyment of Trade Wars.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP40.ZIP!README2.TXT", lines: "64-72"}
+releases:
+- version: '1.0'
+  date: September 7, 1992
+  items:
+  - Initial release.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "144"}
+- version: '1.1'
+  date: September 11, 1992
+  items:
+  - Made the COM port and baud rate user options.
+  - Changed some of the edit keys for the /b and /c commands.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "146-147"}
+- version: '1.2'
+  date: September 30, 1992
+  items:
+  - Eliminated the need to specify the baud rate.
+  - Added configuration option to optionally reissue the universal announcement.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "149-151"}
+- version: '2.0'
+  date: October 12, 1992
+  items:
+  - Added the /t, Negotiate Trade, command along with the automatic cross trading capability.
+  - Also added the /s, Search for notation characters, command.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "153-155"}
+- version: '2.1'
+  date: October 20, 1992
+  items:
+  - |-
+    Added the option to specify the baud rate for those instances where automatic determination does not work.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "157-158"}
+- version: '3.0'
+  date: January 5, 1993
+  items:
+  - Added the /X, /I, and /U commands to expand the search for the next six sectors.
+  - Fixed the problem that occurred when entering more than seven data file names at one time.
+  - Fixed problem associated with using the /k command at high transfer rates.
+  - Allowed for ESC to exit program at title screen.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "160-164"}
+- version: '3.1'
+  date: February 8, 1993
+  items:
+  - |-
+    Changed the /k command to use the Crai computer's interrogation mode to collect the warp to sector information.
+  - Changed the search for matching notation characters command to /m (was /s).
+  - Added the configuation option to enter the IRQ line number.
+  - Fixed bug that may have caused the auto trading feature to randomly fail.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "166-170"}
+- version: '3.2'
+  date: February 12, 1993
+  items:
+  - Fixed communications software to work with modems and I/O cards using the 16550A UART.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "172-173"}
+- version: '4.0'
+  date: March 1, 1993
+  items:
+  - |-
+    Added /r command which interrogates the Crai computer to record the product percentage for display with the /x command information.
+  - Added the /s command which initiates an automatic sell/steal cycle.
+  - Added the /> command which prints the command and information screens on the standard print device.
+  - Added the /e command which explores the closest unexplored sector.
+  - |-
+    Added the /E command which clears the explored status for each sector, without clearing it's port and warp to information, thus allowing a subsiquent exploration of the universe.
+  - Added the /o command which allows entry of the run time options.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "175-184"}
+commands:
+- keys: /?, />
+  text: |-
+    Online instructions are given by the program from this point on and will not be repeated here except to say you can display the commands by entering /? or print them by entering />.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "47-49"}
+notes:
+- topic: compatibility
+  text: |-
+    Trade Wars Helper is a terminal program used ONLINE with the BBS door game "Trade Wars 2002" v1.03 published by Mertech Software.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "9-10"}
+- topic: usage
+  text: All TWH command begin with the / character.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "49-50"}
+- topic: usage
+  text: |-
+    You can run the program directly without being in your communication program and the Trade Wars door.  This might be useful the first time to read or print the online instructions.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "50-52"}
+- topic: usage
+  text: |-
+    In addition, the file EXAMPLE.TWH contains a database that can be used to experiment with the program without being online.  You will need to include the sector number after the / for most commands since the current sector remains at 0 when not online.  Also do not use the /k, /t, /r, and /s commands when not online since they issue commands to Trade Wars itself.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "54-59"}
+- topic: installation
+  text: |-
+    Make a directory, \twhelp, on your hard disk using the DOS mkdir command.  Unzip the ZIP file to the \twhelp directory.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "23-24"}
+- topic: installation
+  text: |-
+    Erase the TWHELP.CFG file if it is present.  The program will create a new configuration file for use with data related to your installation.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "26-27"}
+- topic: installation
+  text: |-
+    Create a batch file (TWH.BAT) in the directory of your communications program like below.  It changes to the \twhelp directory, executes the twhelp program, then changes back to your communication program's directory.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "29-32"}
+- topic: installation
+  text: |-
+    cd \twhelp
+    twhelp
+    cd \(comm-prog-dir)
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "34-36"}
+- topic: installation
+  text: |-
+    Run your communications program, login to a BBS and start the Trade Wars door.  When Trade Wars begins building its title screen, shell to DOS from your communications program and enter TWH to start the batch program.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "42-45"}
+- topic: upgrade
+  text: |-
+    If you are upgrading from an older release you can just unzip (or copy) all the files from the new release directly into the /twhelp directory.  You may wish to eliminate the EXAMPLE.TWH file afterward. You will not need to do anything else.  It is not necessary to do the /k command again since any changes to the data files will be automatically handled by the program.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "65-70"}
+- topic: registration
+  text: |-
+    Shareware distribution gives users a chance to try software before buying it.  A product distributed via shareware is not "free software". If you try a shareware program and continue using it, you are expected to register it with the author for a modest fee within 30 days of your initial usage.  You may register this product by mailing cash, check or a money order for $10.00 to:
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "76-81"}
+- topic: registration
+  text: |-
+    Upon receipt of the registration fee, you will be mailed instructions to include your name in the program as the registered user.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "87-88"}
+- topic: registration
+  text: 'Enclosed is $10.00 to register Trade Wars Helper.  (Make check payable to: Just FUN Software).'
+  source: {file: "helpers/TWHELP40.ZIP!REGISTER.TXT", lines: "6-7"}
+- topic: registration
+  text: |-
+    Yes______ No______ (Check one) - I have enclosed an additional $2.00 (for a total of $12.00) to cover shipping and handling so that I will be mailed an updated release of Trade Wars Helper now or when one becomes available.  I understand I will receive a functionally enhanced version, not just a maintenance release.
+  source: {file: "helpers/TWHELP40.ZIP!REGISTER.TXT", lines: "10-14"}
+- topic: distribution
+  text: |-
+    Copyright laws apply to both shareware and commercial software, and the copyright holder retains all rights, with the following exception.  The program, complete with the files discussed below, may be freely copied and distributed.  It is in fact encouraged.  If you like this program, please tell your fellow players, even those evil traders, about it and upload it to several BBSes.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "109-114"}
+- topic: files
+  text: |-
+    This product is made up of the following files:
+
+    README.TXT - This file contains the text information you are now reading.
+
+    README2.TXT - This file contains additional information.  Please read.
+
+    REGISTER.TXT - This file contains a printable registration form.  Please use this form when registering.
+
+    FILE_ID.DIZ - A description of this product.
+
+    TWHELP.EXE - The program file.
+
+    EXAMPLE.TWH - This file contains an example database that can be used to experiment with the program.
+
+    This product may be distributed only when all the above files are included in the distribution.
+  source: {file: "helpers/TWHELP40.ZIP!README.TXT", lines: "120-138"}
+- topic: author
+  text: |-
+    Attn: Mike Ingham
+    Just FUN Software
+  source: {file: "helpers/TWHELP40.ZIP!README2.TXT", lines: "11-12"}
+- topic: distribution
+  text: |-
+    If you wish to download the latest version of this program or other
+    products from Just FUN Software call Monty's Place BBS (1200-14,400
+    bps) using the following logon information.
+
+    Phone:      801-944-8636
+    Logon as:   Just Fun
+    Password:   Software
+  source: {file: "helpers/TWHELP40.ZIP!README2.TXT", lines: "24-30"}

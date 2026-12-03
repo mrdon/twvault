@@ -1,0 +1,27 @@
+{{define "helpers"}}{{template "top" .}}
+<div class="head"><div>
+  <h1>Helpers</h1>
+  <p class="lede">Programs players ran beside the game to map the universe, trade and explore for them. The vault can run Trade Wars Helper with your game; the rest run on your own computer, and their pages say where to get them.</p>
+</div></div>
+
+<section>
+  {{template "title" "Playable here"}}
+  <table class="vtable dir">
+    <thead><tr><th>Helper</th><th>Years</th><th>Platform</th><th></th></tr></thead>
+    <tbody>
+      <tr><td class="vga"><a href="/helpers/twhelp.html">Trade Wars Helper</a></td><td>{{.TWHelpYears}}</td><td>DOS, in your browser</td>
+        <td class="acts"><span class="tag play">playable here</span></td></tr>
+    </tbody>
+  </table>
+</section>
+{{range .Sections}}<section>
+  {{template "title" .Title}}
+  <table class="vtable dir">
+    <thead><tr><th>Helper</th><th>Years</th><th>Platform</th><th></th></tr></thead>
+    <tbody>{{range .Rows}}
+      <tr><td class="vga"><a href="/helpers/{{.ID}}.html">{{.Name}}</a></td><td>{{.Years}}</td><td>{{.Platform}}</td>
+        <td class="acts">{{if .Status}}<span class="tag">{{.Status}}</span>{{end}}</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>{{end}}
+{{template "bottom" .}}{{end}}

@@ -1,0 +1,58 @@
+{{define "top"}}<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.Title}} · twvault</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Ctext x='2' y='13' font-size='12' fill='%2355ffff' font-family='monospace'%3E%3E%3C/text%3E%3C/svg%3E">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="/"><b>&gt;</b>twvault</a>
+  <nav><a href="/">Play</a><a href="/versions/"{{if eq .Nav "versions"}} class="on" aria-current="page"{{end}}>Versions</a><a href="/helpers/"{{if eq .Nav "helpers"}} class="on" aria-current="page"{{end}}>Helpers</a></nav>
+  <span class="side"><a href="https://github.com/mrdon/twvault">github.com/mrdon/twvault</a></span>
+</div></header>
+<main class="wrap">
+{{end}}
+
+{{define "bottom"}}</main>
+<footer class="site">
+  <a href="https://github.com/mrdon/twvault">twvault</a> &middot;
+  terminal by <a href="https://xtermjs.org/">xterm.js</a> &middot;
+  font: IBM VGA 9x16 from <a href="https://int10h.org/oldschool-pc-fonts/">The Ultimate Oldschool PC Font Pack</a> by VileR (<a href="/fonts/LICENSE-oldschool-pc-fonts.txt">CC BY-SA 4.0</a>)
+</footer>
+</body>
+</html>
+{{end}}
+
+{{/* A low-key citation: the quoted file and lines, linking to the archive. */}}
+{{/* Quoted text: hard-wrapped or column-aligned text keeps its lines. */}}
+{{define "text"}}{{if multiline .}}<pre class="q">{{trim .}}</pre>{{else}}<p>{{.}}</p>{{end}}{{end}}
+
+{{define "title"}}<div class="st"><h2>{{.}}</h2><span class="rule"></span></div>{{end}}
+
+{{/* Commands as the source groups them. */}}
+{{define "commands"}}{{range .}}
+<section class="cgroup">
+  {{if .Name}}<h3>{{.Name}}</h3>{{end}}
+  <dl class="cmds">{{range .Commands}}
+    <dt><span class="k">{{.Keys}}</span>{{if .RegisteredOnly}} <span class="tag reg" title="The source marks this for registered copies">reg</span>{{end}}</dt>
+    <dd>{{template "text" .Text}}{{if .Games}}<span class="dim"> Games: {{range $i, $g := .Games}}{{if $i}}, {{end}}{{$g}}{{end}}.</span>{{end}}</dd>{{end}}
+  </dl>
+</section>{{end}}{{end}}
+
+{{/* Notes by topic, collapsed. */}}
+{{define "notes"}}{{range .}}
+<details class="topic">
+  <summary>{{.Topic}} <span class="dim">({{len .Notes}})</span></summary>
+  {{range .Notes}}<blockquote>{{template "text" .Text}}</blockquote>{{end}}
+</details>{{end}}{{end}}
+
+{{/* Release history, newest first: the newest open, the rest collapsed. */}}
+{{define "releases"}}{{range $i, $r := .}}
+<details class="rel"{{if eq $i 0}} open{{end}}>
+  <summary><h3>{{$r.Version}}</h3>{{if $r.Date}}<span class="d">{{$r.Date}}</span>{{end}}<span class="d">{{len $r.Items}} item{{if ne (len $r.Items) 1}}s{{end}}</span></summary>
+  <ul>{{range $r.Items}}<li>{{template "text" .}}</li>{{end}}</ul>
+  <p class="from"></p>
+</details>{{end}}{{end}}

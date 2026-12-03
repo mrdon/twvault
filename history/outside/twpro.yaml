@@ -1,0 +1,26 @@
+id: twpro
+name: TwPro (On-Line GamePro)
+section: dos
+order: 8
+years: "1993"
+platform: DOS, needs ANSI.SYS and colour
+status: terminal
+summary: |
+  Kelly Gibson's terminal-style helper for TradeWars 2002 1.03. Run with your COM port and speed, or as an external protocol from your own terminal program, it trades between ports, runs a port-and-steal routine, downloads your sector data and looks up what it knows about a sector, all from the function keys. Its trading and stealing values are all configurable through the separate PROSET program.
+
+  It also has ten text macros on Shift-F keys, ten external programs on Alt-F keys, a DOS shell, and PROINFO for offline upkeep and strategy.
+history: |
+  Version 0.70 was the public release, which the change notes call completely free, without any obligation or delays. Its docs name Fred Polli's {COMMO} macros and TWFT as the competition.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pro070b.arj"
+    note: TwPro 0.70, May 1993, freeware.
+then: Load `ANSI.SYS` in `CONFIG.SYS`, put the programs in your terminal program's directory, and run e.g. `GAMEPRO 2 2400 C:\COMM\GAMEPRO.CFG` (COM port, speed, configuration file made with PROSET).
+license: freeware (0.70 public release)
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pro070b.arj!GAMEPRO.DOC", lines: "1-49"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pro070b.arj!GAMEPRO.DOC", lines: "54-134"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pro070b.arj!GAMEPRO.DOC", lines: "140-213"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pro070b.arj!CHANGES.PRO", lines: "1-40"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pro070b.arj!FILES.PRO", lines: "1-24"}
+  - {url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/pro070b.arj", title: "pro070b.arj contents (files dated 1993-05-28)", read: "2026-12-02"}

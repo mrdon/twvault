@@ -1,0 +1,27 @@
+id: twview
+name: TWVIEW
+section: dos
+order: 12
+years: "1991–1994"
+platform: DOS, BGI graphics; Mac and Amiga ports
+status: offline analyser
+summary: |
+  Robert "Woody" Weaver's Trade Wars Viewer: three programs around one database of your universe. CONVERT builds and updates it from captured computer reports, including the interrogation-mode (CIM) `.SCT` and `.PRT` dumps, and notices when ports become blocked. EXAMINE is the one to keep open while you play: it graphs the data, finds nearby ports, paired ports and shortest paths, and keeps notes, fighter locations and busts.
+
+  OFFLINE does the planning: dead-end and traffic analysis, one-way warps, controlled sectors, efficient ether probe targets and tours that visit many sectors.
+history: |
+  Weaver, a professor, started it on a Mac in Turbo Pascal and moved to an IBM laptop around version 0.86. The Pascal source shipped with it, and he offered it by anonymous FTP from galileo.stmarys-ca.edu, where trade wars utilities were being collected. Later versions to 0.96 patchlevel 1 (April 1994) kept adding features such as blocked-port and bust ages.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twv96pl2.arj"
+    note: TWVIEW 0.96 patchlevel 1, 1994, free, with Turbo Pascal source.
+then: In the ship's computer, enter CIM (upload `ON.TXT`), capture the **I** report to a `.SCT` file and the **R** report to a `.PRT` file, then run `CONVERT` and use options 8 and 9 to read them. Browse the result with `EXAMINE`.
+license: free to copy at no more than distribution cost, with source
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twv96pl2.arj!DOCS.TXT", lines: "1-58"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twv96pl2.arj!DOCS.TXT", lines: "162-193"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twv96pl2.arj!DOCS.TXT", lines: "930-938"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twv96pl2.arj!CHANGES.TXT", lines: "1-30"}
+  - {file: "https://discmaster.textfiles.com/browse/254/BBS%20Toolkit.iso/doors_2/twview93.zip!DOCS.TXT", lines: "426-440"}
+  - {file: "https://discmaster.textfiles.com/browse/254/BBS%20Toolkit.iso/doors_2/twview93.zip!DOCS.TXT", lines: "529-600"}
+  - {file: "https://discmaster.textfiles.com/browse/254/BBS%20Toolkit.iso/doors_2/twview93.zip!CHANGES.TXT", lines: "1-53"}

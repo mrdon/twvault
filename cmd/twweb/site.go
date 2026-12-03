@@ -80,8 +80,8 @@ func init() {
 	mime.AddExtensionType(".txt", "text/plain; charset=utf-8")
 }
 
-// loadSite reads the front end from src. With reload, the page re-reads
-// it on each load, so a rebuilt tw.wasm shows up without a restart.
+// loadSite reads the front end from src. With reload, each page load
+// re-reads it (see ServeHTTP).
 func loadSite(src fs.FS, reload bool) (*site, error) {
 	s := &site{src: src, reload: reload}
 	c, err := loadContent(src)
@@ -184,14 +184,15 @@ func (c *content) renderIndex() error {
 
 func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	p := r.URL.Path
+	// Serving from disk, every page load re-reads the files, so rebuilt
+	// assets and regenerated history pages show up without a restart.
+	if s.reload && (strings.HasSuffix(p, "/") || strings.HasSuffix(p, ".html")) {
+		if fresh, err := loadContent(s.src); err == nil {
+			s.cur.Store(fresh)
+		}
+	}
 	if p == "/" || p == "/index.html" {
 		c := s.cur.Load()
-		if s.reload {
-			if fresh, err := loadContent(s.src); err == nil {
-				s.cur.Store(fresh)
-				c = fresh
-			}
-		}
 		idx := &asset{name: "index.html", ctype: "text/html; charset=utf-8", hash: c.hash, data: c.index}
 		serveAsset(w, r, idx, "no-cache")
 		return
@@ -201,6 +202,15 @@ func (s *site) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	hash := ""
 	if rest, ok := strings.CutPrefix(p, "/s/"); ok {
 		hash, name, _ = strings.Cut(rest, "/")
+	}
+	// The history pages (cmd/twsite) live in directories with an index:
+	// /versions/ serves versions/index.html, and /versions redirects there
+	// so the page's links resolve the same either way.
+	if strings.HasSuffix(name, "/") {
+		name += "index.html"
+	} else if c.files[name] == nil && c.files[name+"/index.html"] != nil && hash == "" {
+		http.Redirect(w, r, p+"/", http.StatusMovedPermanently)
+		return
 	}
 	a := c.files[name]
 	if a == nil || name == "index.html" {

@@ -3,44 +3,71 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>TradeWars in a Browser</title>
+<title>twvault: play TradeWars in your browser</title>
 <meta name="description" content="Classic DOS BBS door games, emulated entirely in your browser.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' fill='%23000'/%3E%3Ctext x='2' y='13' font-size='12' fill='%2355ffff' font-family='monospace'%3E%3E%3C/text%3E%3C/svg%3E">
 <link rel="stylesheet" href="{{asset "vendor/xterm/xterm.css"}}">
 <link rel="stylesheet" href="{{asset "style.css"}}">
-<style>@font-face{font-family:"IBM VGA";src:url("{{asset "fonts/Web437_IBM_VGA_9x16.woff"}}") format("woff");font-display:block}</style>
 <meta name="tw-assets" content="{{.Assets}}">
 {{with .RegKeys}}<meta name="tw-reg-keys" content="{{.}}">{{end}}
 </head>
 <body>
-<header>
-  <h1><span class="hi">Trade</span>Wars <span class="dim">in a browser</span></h1>
-  <p class="tag">Classic BBS door games on an emulated DOS PC. Everything runs on your computer; nothing is saved when you close the tab.</p>
-</header>
-<main>
-  <aside id="picker" aria-label="Games">
-    <div id="versions" role="listbox" aria-label="Game version"><p class="dim">Loading the emulator&hellip;</p></div>
-  </aside>
-  <section id="console">
-    <div id="controls">
-      <label>Player name <input id="name" maxlength="30" autocomplete="nickname" value="Player"></label>
-      <label id="helper-box" hidden title="Play through a period helper program running on its own emulated PC, wired to the game by a null-modem cable">Helper <select id="helper"><option value="">None</option></select></label>
-      <button id="play" disabled>Play</button>
-      <button id="hangup" disabled>Hang up</button>
-      <button id="reset" disabled title="Create a brand-new universe with the game's own setup program">New universe</button>
-      <span id="status" role="status"></span>
+<header class="nav"><div class="wrap">
+  <a class="logo" href="/"><b>&gt;</b>twvault</a>
+  <nav><a class="on" href="/" aria-current="page">Play</a><a href="/versions/">Versions</a><a href="/helpers/">Helpers</a></nav>
+  <span class="side">Runs entirely in your browser &middot; <a href="https://github.com/mrdon/twvault">github.com/mrdon/twvault</a></span>
+</div></header>
+
+<main class="wrap">
+  <div class="toolbar" id="controls">
+    <div class="pick"><label for="version">Game</label>
+      <select id="version" disabled><option>Loading the emulator&hellip;</option></select></div>
+    <div class="pick" id="helper-box" hidden title="Play through a period helper program running on its own emulated PC, wired to the game by a null-modem cable"><label for="helper">Helper</label>
+      <select id="helper"><option value="">None</option></select></div>
+    <div class="pick"><label for="name">Player name</label>
+      <input id="name" maxlength="30" autocomplete="nickname" value="Player"></div>
+    <div class="spacer"></div>
+    <div class="buttons">
+      <button class="btn play" id="play" disabled>&#9654; Play</button>
+      <button class="btn hang" id="hangup" disabled>Hang up</button>
+      <button class="btn" id="reset" disabled title="Create a brand-new universe with the game's own setup program">New universe</button>
     </div>
-    <div id="screen"><div id="term"></div></div>
-    <p class="hint">Click the screen to type. Hang up before closing the tab so the game can save and exit cleanly. Nothing is saved when you close the tab: each visit starts a new game.</p>
-  </section>
+  </div>
+
+  <div class="stage" id="stage">
+    <section>
+      <div id="screen"><div id="term"></div></div>
+      <div class="keybar" id="keybar" aria-label="Extra keys">
+        <button class="btn" data-key="&#13;">Enter</button><button class="btn" data-key="&#127;">Bksp</button><button class="btn" data-key="&#27;">Esc</button>
+        <button class="btn" data-key="&#27;[A" aria-label="Up">&uarr;</button><button class="btn" data-key="&#27;[B" aria-label="Down">&darr;</button>
+        <button class="btn" data-key="&#27;[D" aria-label="Left">&larr;</button><button class="btn" data-key="&#27;[C" aria-label="Right">&rarr;</button>
+      </div>
+      <div class="under"><span id="status" role="status"></span><span>Tap or click the screen to type. Hang up before closing the tab; nothing is saved between visits. <button id="showguide" hidden>Show the field guide</button></span></div>
+      <div class="panel now" id="now" hidden>
+        <span class="t" id="now-title"></span>
+        <span class="links" id="now-links"></span>
+      </div>
+    </section>
+
+    <aside class="panel guide" id="guide" aria-label="Field guide">
+      <div class="ghead"><span class="title">Field guide</span><button id="hideguide" title="Hide the guide; the terminal keeps focus">Hide &rsaquo;</button></div>
+      <div class="tabs" role="tablist">
+        <button role="tab" data-tab="helper" id="tab-helper" hidden>Helper</button><button role="tab" data-tab="keys">Game keys</button><button role="tab" data-tab="notes">Notes</button><button role="tab" data-tab="history">History</button>
+      </div>
+      <div class="gbody" id="gbody" role="tabpanel"></div>
+      <div class="gfoot" id="gfoot"></div>
+    </aside>
+  </div>
 </main>
-<footer>
+
+<footer class="site">
   <a href="https://github.com/mrdon/twvault">twvault</a> &middot;
   terminal by <a href="https://xtermjs.org/">xterm.js</a> &middot;
   font: IBM VGA 9x16 from <a href="https://int10h.org/oldschool-pc-fonts/">The Ultimate Oldschool PC Font Pack</a> by VileR (<a href="{{asset "fonts/LICENSE-oldschool-pc-fonts.txt"}}">CC BY-SA 4.0</a>)
 </footer>
 <!-- Vendored @xterm/xterm 5.5.0 (MIT, see vendor/xterm/LICENSE). -->
 <script src="{{asset "vendor/xterm/xterm.js"}}"></script>
+<script src="{{asset "guide.js"}}"></script>
 <script src="{{asset "app.js"}}"></script>
 </body>
 </html>

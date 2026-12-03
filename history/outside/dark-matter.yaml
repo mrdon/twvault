@@ -1,0 +1,27 @@
+id: dark-matter
+name: "Weapon M: Dark Matter"
+section: windows
+order: 6
+years: "2013–2017"
+platform: Java (Windows, macOS, Linux)
+status: unfinished
+summary: |
+  Kevin Krumwiede's from-scratch rewrite of his Weapon M client, meant to be a cross-platform TradeWars 2002 helper with Java scripting. Its README calls it a very early preview. The code that exists sets up the program's structure, a terminal display, plugin and bug-report support, and a Neo4j graph database that runs inside the program and keeps its data in a per-user folder.
+
+  It was never released. The source is on GitLab.
+history: |
+  Krumwiede started the rewrite in September 2013. He wrote that Weapon M had helped him land a job as an Android developer but never had the impact on the game community he hoped for. In 2014 he told the ClassicTW forums he was tackling the hard problems first, such as recognising the same planet across visits when its ID is reused or unknown.
+
+  Work stalled while his day job took his time. Asked about it in 2017, he said he had gone down a rabbit hole with the parser generator he wrote for it, and that he kept Java for scripting because it is an in-demand language. There are commits from late 2016 and mid-2017; the last is from June 2017.
+get:
+  - label: Original
+    url: https://gitlab.com/kjkrum/dark-matter
+    note: Source only; there was never a release.
+then: The README says that with no configuration it keeps its data in `%LOCALAPPDATA%\WeaponM` on Windows, `~/Library/Application Support/WeaponM` on macOS and `$XDG_DATA_HOME/WeaponM` or `~/.local/share/WeaponM` on Linux. Set `WEAPON_DATA` to use another folder; the database settings are in `ogm.properties` there.
+sources:
+  - {url: "https://gitlab.com/kjkrum/dark-matter", title: "kjkrum/dark-matter on GitLab (README; 78 commits, 2013-09-29 to 2017-06-09)", read: "2026-12-02"}
+  - {url: "https://gitlab.com/kjkrum/WeaponM", title: "kjkrum/WeaponM on GitLab (README: replaced by Dark Matter)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20160209073850/http://chalcodes.com:80/wiki/index.php?title=Weapon_M", title: "Weapon M - Chalcodes.com Project Wiki (archived February 2016)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=34276", title: "weapon m (ClassicTW forums, March 2014)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=34791", title: "Linux (ClassicTW forums, March 2016)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=35035", title: "Mongoose, what is the current status on Dark Matter? (ClassicTW forums, 2017)", read: "2026-12-02"}

@@ -1,0 +1,28 @@
+id: j-twat
+name: J-TWAT
+section: modern
+order: 3
+years: "2001–2002"
+platform: Java; modern packages for Linux, macOS, Windows
+status: original + modern port
+summary: |
+  The Java TradeWars 2002 helper from 2001–2002. It is a telnet client that reads the game as you play: it records sectors, warps and ports in a database, draws a map, and runs trading and exploring scripts for you.
+get:
+  - label: Original
+    url: https://sourceforge.net/projects/j-twat/
+    note: The 2001–2002 release, which needs its own Java install.
+  - label: For modern systems
+    url: https://github.com/mrdon/jtwat-db
+    note: Packaged for Linux, macOS and Windows with its own Java runtime, with no game changes.
+run:
+  - "**Windows:** `.msi` installer, or `.zip` (run `jtwat-db\\jtwat-db.exe`)"
+  - "**macOS:** `.dmg`: `arm64` for Apple Silicon, `x64` for Intel"
+  - "**Linux:** `.deb`, `.rpm`, or `.tar.gz` (run `jtwat-db/bin/jtwat-db`)"
+then: Use **File → Connect...** and add your game server. The bundled address book is from 2002, so most of its entries are long gone.
+latest: {name: v1.5-db.0.2.0, url: "https://github.com/mrdon/jtwat-db/releases/tag/v1.5-db.0.2.0", date: "2026-12-02"}
+license: GPL, as the original
+download: https://github.com/mrdon/jtwat-db/releases
+image: {src: /img/jtwat-main.png, alt: "J-TWAT connected to a game: sector display, quick stats and the status bar", width: 903, height: 554}
+sources:
+  - {url: "https://github.com/mrdon/jtwat-db#readme", title: "J-TWAT DB README", read: "2026-12-02"}
+  - {url: "https://github.com/mrdon/jtwat-db/releases", title: "J-TWAT DB releases", read: "2026-12-02"}

@@ -1,0 +1,132 @@
+id: st1000-0.9b
+released: '1994-12-26'
+released_source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: '214'}
+blurbs:
+- text: Star Trader is a multi-player door game designed to be run on Wildcat 3.x bulletin board systems.  It can, however, be run on any BBS that supports the DOOR.SYS standard for running external programs (doors) from your system.
+  source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: 18-21}
+- text: Star Trader is a multi-player trading game with a map that contains 1000 sectors.  The game's focus is on trading goods from port to port with your ship that is eqipped with cargo holds.  Planets can also be created for the purposes of manufacturing fighters.  Fighters can be used for defending a sector, defending your ship or attacking an enemy.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 4-9}
+releases:
+- version: 0.9b
+  date: 12/26/94
+  items:
+  - Fixed bug in maintenance program which was deleting users before 14 days of inactivity.
+  source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: 214-217}
+commands:
+- group: Main Menu
+  keys: M
+  text: Selecting this option a prompt appears and asks which Sector you would like to move to.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 31-34}
+- group: Main Menu
+  keys: C
+  text: This option takes you into your computer system.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 43-45}
+- group: Main Menu
+  keys: L
+  text: If a port is available (indicated by Port Present flag) you'll be to Land and trade with a port.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 63-66}
+- group: Main Menu
+  keys: P
+  text: This option lets you manipulate your Planets.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 110-112}
+- group: Main Menu
+  keys: A
+  text: This option only applies to a player that is in your current Sector.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 133-135}
+- group: Main Menu
+  keys: Q
+  text: Just as it sounds.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 144-146}
+- group: Main Menu
+  keys: Y
+  text: Displays your current statistics.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 148-150}
+- group: Main Menu
+  keys: U
+  text: List all current users in the game.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 152-154}
+- group: Main Menu
+  keys: H
+  text: This file.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 156-158}
+- group: '[M]ove your Fleet'
+  keys: mxxxx
+  text: You can move the typing mxxxx.  (xxxx being the Setor Number that you want to move to.)
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 40-41}
+- group: '[C]ompter System'
+  keys: H
+  text: Gives you the opportunity to move into any Sector on the map at a small cost of only 5 turns.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 47-48}
+- group: '[C]ompter System'
+  keys: L
+  text: Lets you leave Sector Fighters to protect a Sector.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 53-54}
+- group: '[C]ompter System'
+  keys: G
+  text: If you are the Fighter's commander, you will be able to retrieve them for personal protection.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 58-59}
+- group: '[C]ompter System'
+  keys: D
+  text: Read news events.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: '61'}
+- group: '[L]and at Port - While in Sector 1'
+  keys: F
+  text: Buy fighters for the sale price quoted to you when you first entered the game.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 102-103}
+- group: '[L]and at Port - While in Sector 1'
+  keys: H
+  text: You can add valuable cargo space to you fleet here.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: '107'}
+- group: '[P]lanetary Options'
+  keys: C
+  text: Used to create a Planet.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: '118'}
+- group: '[P]lanetary Options'
+  keys: D
+  text: Destroys planet and everything contained on it.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: '121'}
+- group: '[P]lanetary Options'
+  keys: B
+  text: Needed for making Fighters on Planet.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: '123'}
+- group: '[P]lanetary Options'
+  keys: L
+  text: Equipment is needed for the Factories to produce Fighters.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: 126-127}
+- group: '[P]lanetary Options'
+  keys: G
+  text: Retrieve the fighters that were manufactured.
+  source: {file: star-trader-1000/ST09B.ZIP!ST.HLP, lines: '131'}
+notes:
+- topic: beta
+  text: This is a beta shareware release version of Star Trader.  It has been initially tested on a Wildcat 3.9M system and found to operate well.  If you do find bugs or problems with the program, please notify me using the form at the end of this document.  I am also interested in adapting Star Trader to work with other BBS packages that don't support door.sys, so send all modification requests using the bug form.
+  source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: 9-14}
+- topic: compatibility
+  text: While Star Trader will not accept multiple players at one time it does recognize when another player from a different node is attempting to enter Star Trader and informs them that the game is already in use by another node and for them to try back later.  In this sense, Star Trader is multi-node aware.
+  source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: 119-123}
+- topic: registration
+  text: Version 0.9x will be the only version of Star Trader to be released into the Shareware market.  To get a non-beta version of Star Trader send $20.00 check or money order to the below address.  The non-beta version is due to be ready early 1995.  For your $20.00 you will receive the newest version of Star Trader on diskette personalized with your BBS information.  You will also be placed on a mailing list (optional) for future EasySoft door programs.
+  source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: 271-277}
+- topic: registration
+  text: 'NOTE:  DO NOT send $20.00 for the registered version unless you have successfully installed version 0.9x first.'
+  source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: 279-280}
+- topic: planned additions
+  text: |-
+    UPCOMING VERSION 1.0 FEATURES: (Registered Users Only!)
+
+    1. Will have Sector Bombs available for a price.
+
+    2. 1.0 will let the SysOp have more control over game play.  (Turns,
+       Daily Turns, Days of Inactivity, etc.)
+
+    3. Players will have E-Mail capabilities within the confines of
+       Star Trader.
+
+    4. Spies will be able to pinpoint a players position among the 1000
+       sectors.
+
+    5. Sector Map will be available to downloading.
+  source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: 219-232}
+- topic: support
+  text: 'I will be adding BBS support late 1994 early 1995.  Registered users will be able to upgrade their versions of Star Trader by dialing in and downloading current files.  There will never be a fee for upgrading a registered version of any of EasySoft''s door programs once initial registration is completed.  BBS UPDATE:  I now have the phone line in and the PC running.  The number is (210) 659-0049.  Expect the board to be up by the end of November 1994.'
+  source: {file: star-trader-1000/ST09B.ZIP!README.DOC, lines: 329-335}

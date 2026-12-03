@@ -1,0 +1,290 @@
+id: galemp-6.2
+blurbs:
+- text: |-
+    ----====<<< Galactic Empire v6.2 >>>====----
+    This door allows up to 100 users to scout out
+    nearby planets and launch fleets to take them
+    over... Strategy or luck? You be the judge...
+    Many features, multi-node compatible, uses a
+    fossil for compatability... GEM (Galactic
+    Empire Module) capability for external IGMs!
+    Great door for any BBS!  $15 cheap!
+    Minor update, with support for multiple door
+    formats fixed, plus repaired economic code.
+  source: {file: galactic-empire/GALEMP62.ZIP!FILE_ID.DIZ, lines: 1-10}
+- text: |-
+    Galactic Empire is written for those people who have always wanted to conquer the Universe.  By stockpiling your ships, scouting out near- by planets, and launching bigger fleets than they have.
+
+    This is almost a pure strategy game - there are some minor random elements, but strategy and planning will beat blind outhouse luck every time in this game!
+  source: {file: galactic-empire/GALEMP62.ZIP!GALACTIC.DOC, lines: 18-24}
+- text: |-
+    Control the Galaxy!
+
+    Cosmic Risk!
+
+    Make new Enemies!
+
+    Start out with one planet, and parlay it into a vast empire...
+
+    Using only your wits (and a few thousand ships), you must seek out the weak and conquer their planets.
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 12-21}
+releases:
+- version: '2.10'
+  items:
+  - Planetary Systems now have names instead of just 'A-Z'.
+  - Users can now 'Forward' extra ships automatically
+  - FLEETS.GE and MSGSTACK.GE are now only as big as they need to be, and have no theoretical size limit
+  - The Planet list now shows bonus production per planet, which is 10 ships per planet if you own entire sector
+  - There are now 8 different StarMaps available, chosen randomly at the beginning of the month.
+  - The Distance Calculator shows all planets within Fleet Range
+  - The List Fleets option allows parameters (command & in 'Recall') (like From specific planet...)
+  - Streamlined (!!!) the Update routine
+  - New users are Guaranteed to start far from older users
+  - Fixed bug where MAP-I.GE was picked as a map...
+  - Made certain routines Monochrome/Color Monitor aware
+  - This version will probably be the last version for a while, barring any bugs that get found in the meantime.  I am starting work on other games, as this one has consumed enough of my programming powers...
+  - If you find any bugs, or you have any new ideas, send email to me (Weird Al) on Tommy's Holiday Camp ][ BBS (604) 361-1464, or to Tommy.
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 192-214}
+- version: '2.32'
+  items:
+  - Fixed bug with Error 002 when game first installed
+  - Fixed bug with Messages from Fleets
+  - Fixed Mono/Color awareness (I hope)
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 187-189}
+- version: '2.40'
+  items:
+  - Expanded Fleet List command
+  - Removed Game Status command
+  - Created 'Privacy Mode', for users who don't like the Sysop reading over their shoulder....
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 181-184}
+- version: '2.41'
+  items:
+  - Fixed bug with battles involving over 32767 ships...
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: '178'}
+- version: '2.50'
+  items:
+  - Removed Monthy Reset routine.  The game will ONLY reset if someone captures ALL the planets, or UPDATE.GE is deleted.
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 174-175}
+- version: '2.51'
+  items:
+  - Fixed bug where first new user could assume the name of the CPU.
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: '171'}
+- version: '5.0'
+  items:
+  - 'Fixed average # of ships bug for new players'
+  - New players get 5*Average_Ships_Per_Planet, when it was not divided by NumPlanets, new players were getting 500 (!) times average number of ships per planet, slaughtering current players!
+  - Configurable range of start production per planet (STARTSHIPS in .CFG)
+  - Configurable bonus ships per planet for sector ownership (BONUSSHIPS in .CFG)
+  - Configurable range factor for scouts (SCOUTRANGE in .CFG)(X*Max=ScoutRange)(2 default)
+  - Now cannot scout your own planets
+  - '... Plus *MANY* upgrades by Gerald Albion of THC ][ BBS...'
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 150-161}
+- version: '5.1'
+  items:
+  - Fixed (again) the Error 002 when game is first installed
+  - Again tried to track down phantom Com1 bug with OS/2... I give up.
+  - Changed Tactical map from "rendered" to "scrolled", so people can scroll back in their terminal buffer instead of redrawing it...  Also allows non-ansi to view it...
+  - Logging in locally as CPU now works, including sending mail
+  - 'Fixed Email bug to user #1'
+  - User can't use the CPU's name, nor a mixed case of someone else
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 140-147}
+- version: '6.0'
+  items:
+  - 'Creation of GEMs: Galactic Empire Modules!  Add-on mini-doors that allow anyone to create for the game!'
+  - 'Created Cantina: Online Bar, with Slots and Chatter'
+  - 'Created Lotto 6049: Buy a ticket, drawn each day'
+  - Flag/Banner editor, to more personalize your character...
+  - Configurable "ToWin" number of planets in GALACTIC.CFG (100 default)
+  - Configurable Loss of Homeworld consequences (anything from nothing to losing entire empire to CPU or Attacking player)
+  - User can now send a scout from one planet to all (within range) in a sector
+  - Massively "prettied up" the help menu, organizing commands in logical groups...
+  - Allies menu - Send ships to each other, view each other on tactical map, and winning the game is a group affair...
+  - Scouts now report true production, including Sector Bonus
+  - If the door, on another node, is updating the game, other nodes wait
+  - Increased size of Planet records and User records
+  - Deleting user now deletes email and msgstack messages
+  - Picking new planet for user now more random (not always A0 for 1st)
+  - Created Taxes, which are TotalPlanetaryProduction * Taxrate (10% is optimal) * CashFactor (see GALACTIC.CFG)
+  - Users get 4% per round interest on un-used cash...
+  - Created Planetary Moral, which is affected by Tax Rate...
+  - If moral is low, planet may rebel and defect
+  - Created Fleet Attack and Defense bonus, up to 25% bonus to attack or defense, but you have to purchase it...
+  - Created menu where you can spend money on Ships (1 DT each), Defense/Attack bonuses or Planetary Production increases...
+  - Made "View Complete Map" available to non-registered users... (Tactical is still Registered Only...)
+  - Created new registration key routine. All registered users will get new keys when I release this version...
+  - Added -A{access_level} command line switch
+  - Finding a new planet will now take planet with low moral...
+  - Created "Galactic Bank of Twids" (don't ask) where users can borrow money (5% interest/round), or transfer funds to each other
+  - Updated Planet list procedure to create tabled list
+  - Standardized the User List command, now displays Ally, Score & Flag
+  - Colorized the HINTS.GE file
+  - Updated the INSTR.GE file
+  - Allies now show up in Tactical and Display Sector maps
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 96-137}
+- version: '6.1'
+  items:
+  - Fixed passing of TimeLeft in local mode (was 0, now is 60 min)
+  - If player proposes alliance, if other player then starts it on his end, sends message "{player} accepts alliance proposal"
+  - If player proposes alliance, then withdraws proposal, sends message "{player} withdraws alliance proposal"
+  - If player cancels alliance, both Allied bits are cleared and message "{player} has cancelled your alliance!"
+  - Created open standard for custom msgstack messages (the short, one line messages like Scout Reports etc) for GEMs...
+  - Fixed phantom negative UPDATE.GE "lastupdate" variable...
+  - Any user that doesn't play in 7 days has all planets given back to the CPU...
+  - Changed all <CR>s to <ENTER> for those who don't know what a "Carriage Return" is...
+  - '"Angry" planets now flash rating if under 60 percent...'
+  - User can now re-read the "Fleet Messages" from Message Menu (until next turn update)
+  - Created GEM Installation Master, to simplify installing and removing Galactic Empire Modules
+  - Door now costs $15 US (outside Canada) or $15 Canadian (for Canadian Residents)
+  - Winner and Loser notified of capture of Homeworld
+  - Initial Fleet Message read "instant" to avoid node collision
+  - Range Calculator now shows allies/enemy/own planets
+  - Created HWBOUNTY keyword in CFG file, gives user bonus cash for taking user's homeworld...
+  - User can now win planet without a fight, but only if Fleet doubles Planet ships, and if the planet is not a homeworld
+  - Fixed GEM Drop File writer in G.EXE to write Mapname without ".GE"
+  - Fixed LastUpdate variable when returning from GEMs
+  - |-
+    ******  - Fixed screwup where CPU was charging Random(0..255) taxes on its
+    * -> *       planets, getting no cash, but SLAUGHTERING the happiness
+    ******      levels...  Use FIXMORAL.EXE (once) to Fix your data files...
+  - TimeOut now set to 2 minutes in GEM Menu, regardless of setting
+  - Created GEMTPU.TPU, a Pascal 7.0 Unit for people wishing to create GEM programs...
+  - Changed Loan Tax rate to 2% from 5% (was growning too fast to ever catch, and the bank would start taking cash to pay it off!)
+  - Changed default CashFactor to 100 from 10, to give people cash to actually GET the goodies I've programmed in!
+  - New user now gets (5*Average Ships per Planet) + (Fleet Ships div 20) to start, to make it more fair in advanced game
+  - 'Range Display now shows # of ships on own planets'
+  - |-
+    ******  - Changed call to GEMs; GALAC.BAT and LOCAL.BAT *MUST* now have a
+    * -> *          G {insert your params here} -RETURN after the CALL in
+    ******                  the batch files... See docs for details...
+  - Tactical Map now shows relative overlap of planet areas
+  - 50/50 chance of attacking fleet revealing origin
+  - More realistic number of ships taken out by combat (taking Attack and Defense bonuses into account...)
+  - If AdjTime in GALACTIC.CFG is changed, all users' "Last Played" turns are reset to avoid accidently deleting them for not playing in a week...
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 41-93}
+- version: '6.2'
+  items:
+  - Fixed that reports of attacks from CPU were from (noname)...
+  - Doubled size of Display Sector
+  - User can now select sector to list planets of, rather than having to scroll through all of them...
+  - Expanded types of fleets that can be listed (now Small fleets, To/From Sector as well as Large, Scouts, To/From Planets, Recalled)
+  - Completely rewrote cash update routines to *work* this time (I thought it was too easily implemented... <g> )
+  - Modified scout routines so planetary defenses *may* destroy them before they can make any report at all...
+  - Door now reads CALLINFO.BBS, PCBOARD.SYS and DOOR.SYS as well as DORINFOn.DEF
+  - /D{path_to_dropfile} now works... (sigh)
+  - /N{nodenumber} now affects which DORINFOn.DEF is read...
+  - /RA forces door to read DORINFO1.DEF, regardless of /N{nodenumber}
+  - Changed HWBounty default to 5000, to make it worthwhile...
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 23-38}
+commands:
+- keys: F
+  text: Fleet List
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '32'}
+- keys: L
+  text: Launch Fleet
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '32'}
+- keys: M
+  text: Message to User
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '32'}
+- keys: I
+  text: Instructions
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '32'}
+- keys: P
+  text: Planet List
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '33'}
+- keys: S
+  text: Scout Launch
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '33'}
+- keys: A
+  text: Allies Menu
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '33'}
+- keys: H
+  text: Hints
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '33'}
+- keys: U
+  text: User List
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '34'}
+- keys: '!'
+  text: Recall Fleet
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '34'}
+- keys: R
+  text: Range Calculator
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '34'}
+- keys: '*'
+  text: Set Destination for New Ships
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '35'}
+- keys: V
+  text: View Maps
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '36'}
+- keys: W
+  text: Who's been On?
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '36'}
+- keys: D
+  text: Display Planet
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '37'}
+- keys: T
+  text: Top Ten
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '37'}
+- keys: '&'
+  text: Privacy Mode
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '37'}
+- keys: Y
+  text: Your Empire
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '37'}
+- keys: Q
+  text: Quit to BBS
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '37'}
+- keys: E
+  text: Elsewhere...
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: '38'}
+notes:
+- topic: release notes
+  text: This is just a minor release/upgrade, but with a few major bugs fixed. I was surprised to find that /N{nodenumber} wasn't being used to decide which DORINFO.DEF to use (ie DORINFO5.DEF, DORINF33.DEF, etc). Also the /D{drop_file_path} wasn't working...  This is old code, long since having the bugs worked out of it...  At least it was until I gave the source to someone else to work on <sigh>.
+  source: {file: galactic-empire/GALEMP62.ZIP!READ.ME, lines: 17-22}
+- topic: release notes
+  text: I also made a few other changes, including getting the economic systems working as I wanted them to when I first put them in.  I also made the scouts more succeptable to being outright destroyed by planetary defenses before making any kind of report...
+  source: {file: galactic-empire/GALEMP62.ZIP!READ.ME, lines: 24-27}
+- topic: history
+  text: |2-
+      *                                                                    *
+     **  Since there was such a large period of time between V2.X and the  **
+    ***  current version, including work by Tommy of THC BBS to "Bring it  ***
+     **  into the 90's", I have skipped Versions 3.X to 4.99...            **
+      *                                                                    *
+  source: {file: galactic-empire/GALEMP62.ZIP!UPDATE.TXT, lines: 164-168}
+- topic: requirements
+  text: '- This game uses a Modem FOSSIL.  If your BBS does not use one, you MUST install one to play the game! This game was tested with X00.SYS and BNU. Other FOSSILs should work fine, but if you have any problems please let me know.'
+  source: {file: galactic-empire/GALEMP62.ZIP!GALACTIC.DOC, lines: 200-203}
+- topic: known problems
+  text: '- I have had a recurring problem with my doors and OS/2.  If you want to run my doors, they *currently* only work on Com1 under OS/2... Sorry. I have tried to find the bug, but since I don''t run OS/2 myself...'
+  source: {file: galactic-empire/GALEMP62.ZIP!GALACTIC.DOC, lines: 205-207}
+- topic: compatibility
+  text: '- This game supports DORINFO1.DEF, DOOR.SYS, CALLINFO.BBS and SFDOORS.DAT Door Information files. If your BBS does not create one of these, there are translators available. (Or send me the format and I may add it to the door...)'
+  source: {file: galactic-empire/GALEMP62.ZIP!GALACTIC.DOC, lines: 213-216}
+- topic: registration
+  text: |-
+    You will recieve a diskette containing the latest version of the game, as well as a software 'KEY' that allows you access to the better features of the game:
+
+    - Users can 'Recall' fleet that has been sent out to the wrong
+    planet. (Or one they just found out has an overwelming fleet <g>)
+
+    - The user can request a copy of the 'Galactic Starmap', which
+        will output the full 100x100 map of the current 'galaxy'.
+
+    - Users can tell their planets to 'Forward' extra ships to
+            a planet of their choice, automatically.
+
+    - Users will be able to view a tactical, onscreen, map of the
+         entire universe, compressed to fit on a 80x25 screen
+        (VERY useful for deciding a route of action or supply)
+
+    - You will be able to have more than 3 GEMs installed.
+  source: {file: galactic-empire/GALEMP62.ZIP!GALACTIC.DOC, lines: 229-246}
+- topic: registration
+  text: Registration of Galactic Empire is just $15 U.S. (outside Canada) ($15 Canadian for Canadian Residents). Cheques, money orders, and Visa are accepted, cash is not recommended (but we won't exactly send it back!).  See REG-FORM.TXT for Visa orders.
+  source: {file: galactic-empire/GALEMP62.ZIP!GALACTIC.DOC, lines: 248-251}
+- topic: credits
+  text: GALACTIC EMPIRE was Written by Weird Al Walker, 1992-1997, and heavily modified in 1997 by Gerald Albion, then again by Weird Al.
+  source: {file: galactic-empire/GALEMP62.ZIP!INSTR.GE, lines: 108-109}
+- topic: credits
+  text: Copright 1992-1997 A.Walker & G.Albion.  All Rights Reserved.
+  source: {file: galactic-empire/GALEMP62.ZIP!GALACTIC.DOC, lines: '253'}

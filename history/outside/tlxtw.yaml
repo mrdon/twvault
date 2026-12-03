@@ -1,0 +1,27 @@
+id: tlxtw
+name: TLXTW
+section: dos
+order: 4
+years: "1994–1995"
+platform: DOS, needs Telix
+status: script pack
+summary: |
+  Phil Crown's Telix SALT scripts for TradeWars 2002 v2.0, from Crown Software. They take over the repetitive work: paired-port, triple-pair and single-port trading, stealing and robbing cycles such as Transport/Sell/Steal and Rob-Move-Rob, planet population and shield scripts, ether probes, photon and mine disruptor launchers, a course plotter and a bust tracker, each on a hot key.
+
+  The scripts keep a separate data directory for each BBS and game, and hook into TWASSIST: one uploads the mapping commands TWASSIST writes.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip"
+    note: TLXTW 2.08, July 1995, shareware. Works only with TW2002 v2.x, not 1.03.
+then: Set the `TELIX`, `F1`, `DR` and `TEMP` environment variables, unpack into its own directory and run `SETUP.EXE`. It compiles the scripts, can put the logon script on **F10**, and writes `TL.BAT`, which loads the scripts' key file.
+license: shareware, $10; fully working, registering removes the reminders
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip!file_id.diz", lines: "1-5"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip!readme.1st", lines: "1-33"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip!tlxtw208.doc", lines: "1-52"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip!tlxtw208.doc", lines: "95-120"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip!tlxtw208.doc", lines: "156-229"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip!tlxtw208.doc", lines: "230-348"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip!tlxtw208.doc", lines: "410-463"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip!tlxtw208.doc", lines: "1135-1142"}
+  - {url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/tlxtw208.zip", title: "tlxtw208.zip contents (files dated 1995-07-04)", read: "2026-12-02"}

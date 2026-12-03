@@ -1,0 +1,330 @@
+id: twhelp56
+name: Trade Wars Helper v5.6
+author: Just FUN Software
+released: '1993-05-19'
+released_source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "304-305"}
+blurbs:
+- text: |-
+    Trade Wars Helper v5.6 is a terminal program used ONLINE with the BBS door game "Trade Wars 2002".  It maintains a database of sectors with the known port and warp to information.  Several commands are available to utilize this data in addition to commands that automate repetitive processes.  This program will significantly enhance both your effectiveness and your enjoyment of Trade Wars.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP56.ZIP!FILE_ID.DIZ", lines: "1-10"}
+- text: |-
+    Trade Wars Helper is a terminal program used ONLINE with the BBS door game "Trade Wars 2002" v1.03 published by Mertech Software.  This program continuously maintains a database of the explored sectors with their port and adjacent sector information.  Several commands are available to utilize this information while moving around in the Trade Wars universe.  In addition, there are more commands that automate repetitive processes such as negotiating trades on your behalf and automatically cross trade between two sectors.  Using this program will significantly enhance both your effectiveness and your enjoyment of Trade Wars.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "9-18"}
+- text: |-
+    Trade Wars Helper is a terminal program used online with the BBS door game "Trade Wars 2002" v1.03 published by Mertech Software.  This program continuously maintains a database of the explored sectors with their port and adjacent sector information.  Several commands are available to utilize this information while moving around in the Trade Wars universe.  In addition, TWH automates several repetitive processes such as negotiating trades on your behalf and automatically cross trading between sectors.  Using this program will significantly enhance both your effectiveness and your enjoyment of Trade Wars.  Don't leave FedSpace without it!
+  source: {file: "helpers/TWHELP56.ZIP!README2.TXT", lines: "58-67"}
+- text: |-
+    Trade Wars Helper is a players terminal program that maintains an online database of sectors with their port, warp to, and other information. Several commands are available to utilize this information in addition to automating most of the repetitive processes.  Trade Wars Helper not only makes playing more enjoyable, it makes you much more effective.
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "9-13"}
+releases:
+- version: '1.0'
+  date: September 7, 1992
+  items:
+  - Initial release.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "182"}
+- version: '1.1'
+  date: September 11, 1992
+  items:
+  - Made the COM port and baud rate user options.
+  - Changed some of the edit keys for the /b and /c commands.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "184-185"}
+- version: '1.2'
+  date: September 30, 1992
+  items:
+  - Eliminated the need to specify the baud rate.
+  - Added configuration option to optionally reissue the universal announcement.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "187-189"}
+- version: '2.0'
+  date: October 12, 1992
+  items:
+  - Added the /t, Negotiate Trade, command along with the automatic cross trading capability.
+  - Also added the /s, Search for notation characters, command.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "191-193"}
+- version: '2.1'
+  date: October 20, 1992
+  items:
+  - |-
+    Added the option to specify the baud rate for those instances where automatic determination does not work.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "195-196"}
+- version: '3.0'
+  date: January 5, 1993
+  items:
+  - Added the /X, /I, and /U commands to expand the search for the next six sectors.
+  - Fixed the problem that occurred when entering more than seven data file names at one time.
+  - Fixed problem associated with using the /k command at high transfer rates.
+  - Allowed for ESC to exit program at title screen.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "198-202"}
+- version: '3.1'
+  date: February 8, 1993
+  items:
+  - |-
+    Changed the /k command to use the Crai computer's interrogation mode to collect the warp to sector information.
+  - Changed the search for matching notation characters command to /m (was /s).
+  - Added the configuration option to enter the IRQ line number.
+  - Fixed bug that may have caused the auto trading feature to randomly fail.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "204-209"}
+- version: '3.2'
+  date: February 12, 1993
+  items:
+  - Fixed communications software to work with modems and I/O cards using the 16550A UART.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "211-212"}
+- version: '4.0'
+  date: March 1, 1993
+  items:
+  - |-
+    Added /r command which interrogates the Crai computer to record the product percentage for display with the /x command information.
+  - Added the /s command which initiates an automatic sell/steal cycle.
+  - Added the /> command which prints the command and information screens on the standard print device.
+  - Added the /e command which explores the closest unexplored sector.
+  - |-
+    Added the /Z (formerly /E) command which clears the explored status for each sector without clearing it's port and warp to information.
+  - Added the /o command which allows entry of the run time options (RTO).
+  - Added the bugle calls used to alert the completion of lengthy processes.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "214-223"}
+- version: '5.0'
+  date: April 5, 1993
+  items:
+  - Added the capture file feature and the scroll back buffer feature.
+  - Added the /D command which shells to DOS.
+  - Added the /F command which creates data files for the offline analysis program TWVIEW and TWASSIST.
+  - Upgraded the communications software to the newest version.
+  - |-
+    Incorporated the results of the psychic probe during trading to optimize the experience points realized for the auto /t and /s commands.
+  - Added the /l command which is used (after the /r command) to locate enemy forces.
+  - Fixed the problem with printing to a laser printer.
+  - Added the /d command to display the destination path from the current sector.
+  - |-
+    Added the ability to cross trade between nonadjacent sectors using ships equipped with a TransWarp Drive.
+  - |-
+    Expanded the Deployed Fighter Scan produced by Trade Wars to include the port type, notation characters, product percentages and optionally, the number of hops from the current sector.
+  - Added the /f command to deploy a single fighter in the toll mode.
+  - |-
+    Added the /C command which initiates automatic colonization of a planet with ability to utilize a TransWarp drive when available.
+  - Added the /B command which initiates the automatic buying and conveying of product to a planet.
+  - Allowed for cross trading between class 4 (SSB) and class 6 (BSS) ports.
+  - |-
+    Added a Run Time Option to specify whether a ship equipped with a Holographic Scanner stops at the sector preceding the unexplored sector when using the /e command.
+  - Added the /P command which displays the next six sectors with a specified port capability.
+  - Added the /E command which launches an E-probe to a randomly chosen unexplored sector.
+  - Allowed for specifying the database number on the command line.
+  - Changed the /k command to use the CIM for both sector and port information.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "225-250"}
+- version: '5.5'
+  date: May 17, 1993
+  items:
+  - Added the /& command to display the next five sectors for the /x, /u, /p, etc.  commands.
+  - |-
+    Changed the command to create the offline analysis files for TWVIEW and/or TWASSIST to /V and added the option to create only the individual .FRT, .SCT or .PRT files.
+  - Made the TWVIEW .SCT file compatible with TWMAP.
+  - |-
+    Added deployed fighters, identified by the TW G and TWH /F (formerly /f) commands, to the /d display.
+  - |-
+    Added the /f command to display the paths to a destination sector from the nearest five sectors containing fighters preceeded by the numbers of hops to the fighters from the current sector.
+  - Added a check to the /F command to insure fighters are not deployed in FedSpace.
+  - Added the /0E command to mark a sector as unaccessible for the /E routines.
+  - Added the /1E command to launch an E-probe to a randomly chosen isolated sector.
+  - |-
+    Added the /2E command to launch an E-probe so as to pass thru the most sectors not visited during the current session.
+  - |-
+    Added a configuration option so advanced commands are only displayed or printed if desired for new users.
+  - Added the /m command to display a menu of all the commands on a single screen.
+  - Added the /< command to output the online documentation to the text file TWHELP.DOC.
+  - Moved the option to sound the bugle calls to the configuration options screen.
+  - Added the /M command to merge another traders database.
+  - |-
+    Made the automated process restore the default ANSI color which is useful when the TW ANSI mode is off.
+  - |-
+    Added the analysis of the TW Computer X command display to keep track of avoided sectors which now are not shown on the various displays or moved to via the /e command.
+  - Allowed for cross trading between a class 8 (BBB) port and any other class of port.
+  - Allowed for cross trading between a class 7 (SSS) port and any other port buying equipment.
+  - Allowed for cross trading between two nonadjacent sectors without using the Transwarp Drive.
+  - |-
+    Allowed for triple trading which involves all three products at each port to maximize experience points.
+  - |-
+    Added the /X command which displays the five closest sectors for nonadjacent cross trading pairs, transwarp trading pairs, triple trading pairs, and other specialized combinations.
+  - Added the product quantities from the /r command to the /x, /p and other command displays.
+  - Added a Run Time Option to turn off the haggling over price when trading.
+  - |-
+    Added the /P command which automates the process of buying planetary shields with or without using a TransWarp Drive.
+  - Added the /Q command which automates the quashing of mines using mine disruptors.
+  - |-
+    Added the /g command which goes to a specified sector while optionally deploying fighters (RTO), trading (RTO) and density scanning (RTO) along the way.
+  - |-
+    Added an RTO to optionally deploy/trade/scan when using the /e command and added the /2e command which initiates automatic exploration of the TW universe.
+  - |-
+    Added the automatic determination of which sectors are Major Space Lanes which are noted as MSL on some displays.
+  - Significantly modified the /w display.
+  - Added the /I command to display deeply isolated sectors.
+  - |-
+    Added a configuration option to optionally save the fighter, product percentage, and product quantity data in the disk file.
+  - Added prompts to the /k command to ask for the class 0 and 9 sectors.
+  - Changed the way the destination sector is specified for the /d command.
+  - |-
+    Based on hearsay regarding the new release of Trade Wars made the commands that use the CIM allow for missing sectors and added a prompt to allow for upto 3000 sectors.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "252-302"}
+- version: '5.6'
+  date: May 19, 1993
+  items:
+  - Fixed problem of locking up when entering number of sectors in universe.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "304-305"}
+commands:
+- keys: /?, />, /<
+  text: |-
+    Command and instructions are displayed online by the program from this point on and will not be repeated here except to say you can display them by entering /?, print them by entering /> or output them to the text file TWHELP.DOC by entering /<.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "54-57"}
+- keys: /k, /K
+  text: |-
+    You can use Trade Wars Helper with an existing game or a new game.  For an existing game use the /k command to initialize the database for sectors you have previously explored.  You generally only use this command once per BBS game.  The /K command can be used later to ensure the database is up to date in the event of a hardware failure.  It will not reissue TW commands to acquire warp to and port information for those sectors already in the database.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "61-67"}
+- keys: ESC, Enter
+  text: |-
+    For commands like /e, /k, /t and most of the advanced commands Trade Wars Helper wait for specific text sequences from Trade Wars before proceeding.  It is inevitable that from time to time something will get Trade Wars and Trade Wars Helper out of synchronization.  This will become apparent when TW Helper goes into an indefinite wait (i.e nothing is happening and you can not enter a command).  Simply press the ESC and Enter keys until something, such as Trade Wars main command prompt, is displayed to get the two programs back in synch.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "81-88"}
+- keys: /u, /e
+  text: |-
+    Just enter the /u command to see the paths to the five closest unexplored sectors or, better yet, just enter /e and have TW Helper take you to the nearest unexplored sector!
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "31-34"}
+notes:
+- topic: compatibility
+  text: |-
+    Trade Wars Helper is a terminal program used ONLINE with the BBS door game "Trade Wars 2002" v1.03 published by Mertech Software.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "9-10"}
+- topic: usage
+  text: |-
+    All TWH command begin with the / character.  COMMANDS ARE CASE SENSITIVE, that is, /b is different from /B.  Also be sure to read the text highlighted in white.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "57-59"}
+- topic: usage
+  text: |-
+    The program will begin with some configuration questions and then ask for the file name(s) to use.  There is one database file for each BBS game you play.  Once the configuration portion is completed, you begin with the main program.  The configuration portion is not repeated on subsequent runs although you are given a means to change the options.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "48-52"}
+- topic: usage
+  text: |-
+    You can run the program directly without being connected to a BBS and the Trade Wars door.  This might be useful the first time to enter the configuration options and read or print the online commands and instructions.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "69-72"}
+- topic: usage
+  text: |-
+    In addition, the file EXAMPLE.TWH contains a database that can be used to experiment with the program without being online.  You will need to include the sector number after the / for most commands since the current sector remains at 1 when not online.  Also do not use the /e, /k, /t and most of the advanced commands when not online since they issue commands to Trade Wars itself.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "74-79"}
+- topic: usage
+  text: |-
+    You can specify the database number (1-30) on the command line.  For example a batch file line might be TWHELP 21 which would start Trade Wars Helper using BBS data file 21.  The title screen is not displayed in this case.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "90-93"}
+- topic: installation
+  text: |-
+    Make a directory, \twhelp, on your hard disk using the DOS mkdir command.  Unzip the ZIP file to the \twhelp directory.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "24-25"}
+- topic: installation
+  text: |-
+    Erase the TWHELP.CFG file if it is present.  The program will create a new configuration file for use with data related to your installation.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "27-28"}
+- topic: installation
+  text: |-
+    Create a batch file (TWH.BAT) in the directory of your communications program like below.  It changes to the \twhelp directory, executes the twhelp program, then changes back to your communication program's directory.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "30-33"}
+- topic: installation
+  text: |-
+    cd \twhelp
+    twhelp
+    cd \(comm-prog-dir)
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "35-37"}
+- topic: upgrade
+  text: |-
+    If you are upgrading from an older release you can just unzip (or copy) all the files from the new release directly into the /twhelp directory. You may wish to eliminate the EXAMPLE.TWH file afterward.  You will not need to do anything else.  It is not necessary to do the /k command again since any changes to the data files will be automatically handled by the program.  You may wish to review the Configuration Options as new options may have been added.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "98-104"}
+- topic: registration
+  text: |-
+    Shareware distribution gives users a chance to try software before buying it.  A product distributed via shareware is not "free software". If you try a shareware program and continue using it, you are expected to register it with the author for a modest fee within 30 days of your initial usage.  You may register this product by mailing cash, check or a money order for $12.00 US to:
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "110-115"}
+- topic: registration
+  text: |-
+    Upon receipt of the registration fee, you will be mailed instructions to include your name in the program as the registered user.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "121-122"}
+- topic: registration
+  text: |-
+    You must use the REGISTER.TXT file when registering to avoid delays due to lack of appropiate information.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "124-126"}
+- topic: registration
+  text: |-
+    Enclosed is $12.00 US to register Trade Wars Helper.  (Make check or money order payable to: Just FUN Software.  Foreign checks not accepted).
+  source: {file: "helpers/TWHELP56.ZIP!REGISTER.TXT", lines: "6-8"}
+- topic: registration
+  text: |-
+    Yes______ No______ (Check one) - I have enclosed an additional $3.00 for a total of $15.00 US to cover shipping and handling so that I will be mailed an updated release of Trade Wars Helper now or when one becomes available.  I understand I will receive a functionally enhanced version, not just a maintenance release, and it will be on a 3.5 inch diskette unless I have indicated otherwise.
+  source: {file: "helpers/TWHELP56.ZIP!REGISTER.TXT", lines: "10-15"}
+- topic: registration
+  text: |-
+    I use the following handles or variations of the above name when logging on to some BBSs.  (This does NOT refer to the trader name or alias used when playing Trade Wars!) I understand I will be able to use the registered features of TW Helper in only those games where the 'Hello' name displayed by Trade Wars matches my name above or one of the names in this list, and I can include family members and their handles only if they have the same last name.  PRINT CLEARLY!
+  source: {file: "helpers/TWHELP56.ZIP!REGISTER.TXT", lines: "29-35"}
+- topic: distribution
+  text: |-
+    Copyright laws apply to both shareware and commercial software, and the copyright holder retains all rights, with the following exception.  The program, complete with the files discussed below, may be freely copied and distributed.  It is in fact encouraged.  If you like this program, please tell your fellow players, even those evil traders, about it and upload it to several BBSes.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "144-149"}
+- topic: files
+  text: |-
+    This product is made up of the following files:
+
+    README.TXT -  This file contains the text information you are now reading.
+
+    README2.TXT - This file contains additional information.  Please read.
+
+    REGISTER.TXT - This file contains a printable registration form.  Please use this form when registering.
+
+    ANNOUNCE.TXT - An announcement of this release suitible for posting to a BBS or network.  Feel free to do so.
+
+    FILE_ID.DIZ - A description of this product for PCBoard systems.
+
+    TWHELP.EXE -  The program file.
+
+    EXAMPLE.TWH - This file contains an example database that can be used to experiment with the program.
+
+    This product may be distributed only when all the above files are included in the distribution.
+  source: {file: "helpers/TWHELP56.ZIP!README.TXT", lines: "155-176"}
+- topic: announcement
+  text: Announcing Release 5.6 of Trade Wars Helper
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "1"}
+- topic: distribution
+  text: |-
+    This latest version is TWHELP56.ZIP and can be downloaded from Monty's Place BBS on the first call by dialing (801) 944-8636 and logging on as "Just Fun" with a password of "Software".  The file size is 140K and only 2400 bps capability is available at this time.  Please just log on, download and log off.
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "3-7"}
+- topic: announcement
+  text: 'The main features of Trade Wars Helper are:'
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "15"}
+- topic: announcement
+  text: |-
+    Automated cross trading between paired ports, optionally using the psychic probe to maximize experience points.  You can even cross trade between nonadjacent sectors with or without the TransWarp Drive.  New with this release is the ability to "triple trade" and to involve the class 7 and 8 port in cross trading.  And for those who like the evil side of things, there is the automated sell/steal cycle which utilizes the psychic probe with increasing accuracy at each trade without any intervention on your part!
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "17-24"}
+- topic: announcement
+  text: |-
+    Of course you must find the best ports to trade at or steal from so there is not only the ability to locate specific port types and paired ports, but also triple trading pairs (new), nonadjacent trading pairs (new), transwarp trading pairs (new) and other specialized combinations.
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "26-29"}
+- topic: announcement
+  text: |-
+    You don't just trade or steal, you want to travel around and explore the TW universe, right?  Just enter the /u command to see the paths to the five closest unexplored sectors or, better yet, just enter /e and have TW Helper take you to the nearest unexplored sector!  Concerned about mines or other enemy forces?  No problem!  Just buy a long range scanner and tell TW Helper to density scan each sector before moving you into it (new).  TW Helper can even move from one unexplored sector to another, stopping only when your direct involvement is required (new)!  And it can optionally and automatically holoscan, deploy fighters and/or trade along the way (new)!
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "31-40"}
+- topic: announcement
+  text: |-
+    Then there are the E-probe routines that can launch an E-probe to an unexplored sector not warped to by any other known sector, launch to an isolated sector (new), or launch so as to pass thru the maximum numbers of sectors not visited during the current session (new).  This, like many features in Trade Wars Helper, can be accomplished quickly and easily only with a terminal program accessing an online database.
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "42-47"}
+- topic: announcement
+  text: |-
+    Other features include showing sectors with fighters closest to a dest-ination sector (new), locating enemy fighters, showing isolated sectors, automated colonizing of a planet, automated buying and conveying of product to a planet, automated purchasing of planetary shields (new), automated mine disruption (new), creating the TWVIEW and/or TWASSIST data files, merging anothers traders database (new), accessing a scroll back buffer and creating a capture file.  TW Helper also keeps track of busted ports, avoided sectors (new) and Major Space Lanes (new).
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "49-56"}
+- topic: announcement
+  text: |-
+    If you haven't tried Trade Wars Helper before, now is the time to take a look at it.  And although it is quite easy to install and run, an option has been incorporated to display only an introductory set of commands to simplify the learning process.  Try it, and see for yourself that Trade Wars Helper is simply "the best player utility available"!
+  source: {file: "helpers/TWHELP56.ZIP!ANNOUNCE.TXT", lines: "58-62"}
+- topic: author
+  text: |-
+    Attn: Mike Ingham
+    Just FUN Software
+  source: {file: "helpers/TWHELP56.ZIP!README2.TXT", lines: "11-12"}
+- topic: distribution
+  text: |-
+    If you wish to download the latest version of this program or other
+    products from Just FUN Software call Monty's Place BBS (1200-14,400
+    bps) using the following logon information.
+
+    Phone:      801-944-8636
+    Logon as:   Just Fun
+    Password:   Software
+  source: {file: "helpers/TWHELP56.ZIP!README2.TXT", lines: "23-29"}

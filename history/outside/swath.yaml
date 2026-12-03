@@ -1,0 +1,39 @@
+id: swath
+name: SWATH
+section: modern
+order: 9
+years: "2000–"
+platform: Windows; Linux under Wine or VMware Player
+status: still sold
+summary: |
+  SWATH, the Special Weapons and Automagic Tradewars Helper, is a TradeWars 2002 helper that connects to the game over the Internet like a telnet client. It keeps a database of everything it sees and adds zero turn mapping, a visual map, a bubble finder, auto-haggling, pair-port trading, steal and rob routines, a colonizer and macros. Scripts are written in Java, and from version 1.6 SWATH also runs Rexx/ZOC scripts.
+
+  Stein (Stefan Ingvarsson) wrote the Windows version, and Macahan (Eje Gustafsson) ran the site and co-wrote a Unix version. Both are from Sweden. The last release, 2.0, came out in December 2014 and added real-time syncing between SWATH clients. The site is still up, still sells licence keys, and says SWATH supports Windows 11 back to XP, though there has been no release since 2.0.
+history: |
+  By December 2000 SWATH was at version 1.3.1, sold through the Family Entertainment Network (FEN) for US $26. Its developers said the Unix version made it the first helper for Unix. In 2002 the site offered ATTAC owners a discounted upgrade to SWATH.
+
+  SWATH won helper awards at every Annual TW Awards from 2001 to 2006, including Best TW Helper (2001) and Best Helper – Interface (2004, 2005 and 2006). A 2004 forum guide called it "the most popular and most mature Trade Wars client".
+get:
+  - label: Original
+    url: http://www.swath.net/?page=windows
+    note: The official site is still up and offers SWATH 2.0 and the earlier 1.9.8.
+run:
+  - "**Windows:** run the `SWATH_v2_0.exe` installer."
+  - "**Linux:** the site says to run SWATH under Wine or VMware Player."
+then: SWATH starts with a 30-day evaluation. To unlock it, open **Help → License Status → Registration** and enter your UserID and Password. The site says SWATH needs an Internet connection to run. Then create a game with **File → New** and press **Connect**. Java scripts need a 32-bit Java 1.5 or later.
+latest: {name: SWATH 2.0, url: "http://www.swath.net/downloads/SWATH_v2_0.exe", date: "2014-12-09"}
+license: Shareware with a 30-day evaluation; a licence key costs US $26.
+download: http://www.swath.net/downloads/SWATH_v2_0.exe
+sources:
+  - {url: "http://www.swath.net/", title: "SWATH home and news", read: "2026-12-02"}
+  - {url: "http://www.swath.net/?page=windows", title: "SWATH - Windows version", read: "2026-12-02"}
+  - {url: "http://www.swath.net/?page=unix", title: "SWATH - Unix/Linux version", read: "2026-12-02"}
+  - {url: "http://www.swath.net/?page=newsarchive", title: "SWATH News Archive", read: "2026-12-02"}
+  - {url: "http://www.swath.net/?page=awards", title: "SWATH Awards", read: "2026-12-02"}
+  - {url: "http://www.swath.net/?page=contactus", title: "SWATH Contact Us", read: "2026-12-02"}
+  - {url: "http://www.swath.net/?page=features", title: "SWATH Features", read: "2026-12-02"}
+  - {url: "http://www.swath.net/?page=faqs", title: "SWATH FAQs", read: "2026-12-02"}
+  - {url: "http://www.swath.net/?page=buy", title: "SWATH - Buy License", read: "2026-12-02"}
+  - {url: "http://www.swath.net/ReleaseNotes.txt", title: "SWATH 2.0 Release Notes", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20010201091200/http://swath.net/", title: "SWATH - Special Weapons & Automagic Tradewars Helper (archived February 2001)", read: "2026-12-02"}
+  - {url: "https://apolyton.net/forum/miscellaneous/archives/trade-wars-black-nova-traders/140674-clients-helpers-proxies", title: "Clients, Helpers & Proxies (Apolyton forum, 2004)", read: "2026-12-02"}

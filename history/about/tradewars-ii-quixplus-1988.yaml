@@ -1,0 +1,21 @@
+game: TradeWars II QuixPlus (1988)
+summary: |
+  This is the WWIV branch of Trade Wars. Lord Darkseid, sysop of Apokolips BBS in Central Texas (named by Wikipedia as James T. Gunderson), converted Chris Sherrick's BASIC game to Turbo Pascal as a WWIV "chain". Chains had to be distributed as source code. The history in the game's TW2.DOC, written by The Omega Man, says Darkseid got the BASIC code from another sysop. He did the conversion in one 34-hour session because their system could not run BASIC. The game went online in September 1986 and quickly became popular. The document also says they named it TW2 because it was their second attempt, though it was really converted from TW3. It adds that Sherrick was reportedly not pleased.
+
+  Because the source circulated, other people kept changing it. Preston Stroud of File 13 BBS made it run on unmodified WWIV. Quixotic Software, who had received a copy from the BBS of WWIV's author, finished the sector and port editor and added ship armour, space mines, ship-to-ship radio and rogue mercenaries. They dated their changes 10/20/87. Dan Wright then updated it for WWIV 4.0 in April 1988, which is the version here. Gary Martin's TradeWars 2001 started from Darkseid's conversion.
+sources:
+  - url: https://en.wikipedia.org/wiki/Trade_Wars
+    title: "Trade Wars - Wikipedia"
+    read: "2026-12-02"
+  - file: "tw2/SOURCE/TW2.DOC"
+    lines: "47-216"
+  - file: "tw2/SOURCE/TW2.DOC"
+    lines: "224-237"
+  - file: "tw2/SOURCE/TW2.DOC"
+    lines: "246-264"
+  - file: "tw2/SOURCE/TW2.PAS"
+    lines: "1-14"
+  - file: "tw2/SOURCE/TWOVER.PAS"
+    lines: "1-7"
+  - file: "tw2/SOURCE/TWHELLO.MSG"
+    lines: "3-8"

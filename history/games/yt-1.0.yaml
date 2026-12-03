@@ -1,0 +1,142 @@
+id: yt-1.0
+released: '1990-02-18'
+released_source: {file: yankee-trader/YT10.ZIP!HISTORY.DOC, lines: '1'}
+blurbs:
+- text: Yankee Trader is the result of thousands of hours of work. The total source code is well over 15 THOUSAND lines. It was adapted from an OLD TW500 source that used to be publicly available. It USED to be yet another of the dozens of adaptions by dozens of sysops of that old original source, but it has long ceased to be "Trade Wars". It has evolved into something LIKE that classic door game, but with all the work, adaptions, additions and revisions it has taken on a feel of its own. The idea of a space trading/war game still remains, the result however is something entirely different, YANKEE TRADER!
+  source: {file: yankee-trader/YT10.ZIP!YTSYSOP.DOC, lines: 42-49}
+releases:
+- version: '1.0'
+  date: 2/18/90
+  items:
+  - first public release on 2/18/90.
+  source: {file: yankee-trader/YT10.ZIP!HISTORY.DOC, lines: '1'}
+commands:
+- keys: M
+  text: Move
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '48'}
+- keys: S
+  text: Sensors
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '57'}
+- keys: R
+  text: Launch a Sensor Robot
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '65'}
+- keys: P
+  text: Port
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '75'}
+- keys: B
+  text: Buy a Port
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '88'}
+- keys: $
+  text: Take Credits from your Ports
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '97'}
+- keys: A
+  text: Attack Another Player
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '103'}
+- keys: I
+  text: Info on Your Ship
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '139'}
+- keys: D
+  text: Drop a Sector Mine
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '146'}
+- keys: Q
+  text: Quit Back to the BBS.
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '154'}
+- keys: Z
+  text: Instructions
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '159'}
+- keys: T
+  text: Team Menu
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '164'}
+- keys: F
+  text: Drop Defensive Fighters in a Sector
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '180'}
+- keys: L
+  text: Land on or Create a Planet
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '197'}
+- keys: '!'
+  text: Launch a Cruise Missile
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '248'}
+- keys: C
+  text: The Ship's Computer
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '259'}
+- group: The Ship's Computer
+  keys: '1'
+  text: Exit Computer Control
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '265'}
+- group: The Ship's Computer
+  keys: '2'
+  text: Port Report
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '269'}
+- group: The Ship's Computer
+  keys: '3'
+  text: Autopilot
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '276'}
+- group: The Ship's Computer
+  keys: '4'
+  text: Rank Players
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '283'}
+- group: The Ship's Computer
+  keys: '5'
+  text: Sub-Space Radio
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '288'}
+- group: The Ship's Computer
+  keys: '6'
+  text: Review Radio Messages
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '294'}
+- group: The Ship's Computer
+  keys: '7'
+  text: Complete Port Report
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '301'}
+- group: The Ship's Computer
+  keys: '8'
+  text: Display Galactic Newspaper
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '309'}
+- group: The Ship's Computer
+  keys: '9'
+  text: Planet Report
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '316'}
+- group: The Ship's Computer
+  keys: '10'
+  text: Path Finder
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '321'}
+- group: The Ship's Computer
+  keys: '11'
+  text: Display Defense Forces
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '326'}
+- group: The Ship's Computer
+  keys: '12'
+  text: Check Port Profits
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '331'}
+- group: Entering Commands
+  keys: CONTROL-X
+  text: You can also cancel execution of a command string yourself by hitting CONTROL-X.
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: 384-385}
+- group: Entering Commands
+  keys: /
+  text: You can save a command for re-use by placing a slash ( / ) at the end of the command string.
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: 387-388}
+- group: Entering Commands
+  keys: CONTROL-R
+  text: To Replay the commands, hit CONTROL-R.
+  source: {file: yankee-trader/YT10.ZIP!YTINSTR.DOC, lines: '393'}
+notes:
+- topic: requirements
+  text: This door uses the Microsoft QuickBasic 3.0 run time module BRUN30.EXE. The reason for using the run time module instead of making stand alone programs is to keep the distribution package a reasonable size.. otherwise it would be almost 600K! This copy of the run time module has been patched so that it does NOT cause the modem to hang up on the caller when they exit the door. It ALSO has been patched so that it will EXIT if ever the message "Fatal Error, Hit any key to return to the system" appears providing you with an extra level of protection against hanging your system in the event of a severe error/bug!
+  source: {file: yankee-trader/YT10.ZIP!YTSYSOP.DOC, lines: 65-72}
+- topic: requirements
+  text: |-
+    Problem: "When someone uses the autopilot, the game crashes".
+    Answer : Not enough memory. The door needs at least 300K to run.
+  source: {file: yankee-trader/YT10.ZIP!YTSYSOP.DOC, lines: 285-286}
+- topic: compatibility
+  text: Yankee Trader runs just fine locked at 19200. It does NOT run at 38400 unfortunately since that is not a valid baud Rate for QuickBasoc 3.0! There is nothing I can do about that. Sorry. To run locked at 19200, you will have to use a program JUST BEFORE you load YT to change the baud rate in DORINFO1.DEF to 19200. I personally use "SOFTBAUD" which works just fine.
+  source: {file: yankee-trader/YT10.ZIP!YTSYSOP.DOC, lines: 261-265}
+- topic: compatibility
+  text: YT is NOT multi-node!
+  source: {file: yankee-trader/YT10.ZIP!YTSYSOP.DOC, lines: '172'}
+- topic: registration
+  text: 'As stated earlier, I do this because I enjoy programming. There is NO REQUIREMENT to send me any money for Yankee Trader. You may use it for as long as you wish with no obligation. HOWEVER considering the thousands of hours of work that went into bringing YT to the world I would be foolish to reject any contributions that you, or others would want to send me for all my work. If you wish to thank me for my work and help offset the cost of running my BBS, you may send a contribution (any amount is fine) to:'
+  source: {file: yankee-trader/YT10.ZIP!YTSYSOP.DOC, lines: 360-366}
+- topic: credits
+  text: I wish to thank everyone who has helped test the early, buggy beta test versions of Yankee Trader. I was going to try and list you all but I am afraid that I would miss someone and insult them by leaving their name out. So I'll just say this; "Thank you one and all. Your help was appreciated more than you can ever know!"
+  source: {file: yankee-trader/YT10.ZIP!YTSYSOP.DOC, lines: 383-387}

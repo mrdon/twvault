@@ -1,0 +1,253 @@
+id: yt-2.8b
+blurbs:
+- text: |-
+    Yankee Trader is the result of thousands of hours of work. The total source code is well over 15 THOUSAND lines. While being developed, it was completely rewritten from top to bottom many times over. Afterward, many months of fine tuning, to achieve a decent game balance, followed.
+
+    Yankee Trader is a space trading/war game. There are several different door games of this genre. The original idea for such a game was called "Trade Wars (c)" which was first published by Hewlett Packard in "The People's Book of Computer Games 1 and 2" and was first converted to a BBS door by Chris Sherrick. The door game became very popular and several other space trading/war games have appeared in recent years.
+
+    Yankee Trader takes the idea of a space trading/war game to new heights. There are many new ideas and enhancements to the old theme. The idea of a space trading/war game still remains, the result however is something entirely different, YANKEE TRADER!
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTSYSOP.DOC, lines: 42-59}
+releases:
+- version: '1.0'
+  date: 2/18/90
+  items:
+  - first public release on 2/18/90.
+  source: {file: yankee-trader/yt28beta.zip!YT28/HISTORY.DOC, lines: '1'}
+- version: '2.0'
+  date: 07/06/90
+  items:
+  - New players now get 1 missile.
+  - Info display while docked at Earth has been improved.
+  - Players can now buy owned ports from each other with the sale price going to the previous owner.
+  - Added page pauses to radio message displays to prevent things from scrolling too fast to read!
+  - Fixed a bug where hitting sector mines said it caused the players to lose cloak charges but really didn't do any damage to the cloaking device!
+  - This version adds GROUND FORCES. Ground forces replace planet defense levels and can be bought at Earth, and moved from planet to planet at will. Attacking a planet now involves using missiles, or trying to force a landing with your own ground forces. If a landing is successfully forced by the attacker, the remaining (attacker's) ground forces will occupy the planet and the planet will become theirs.
+  - When a planet gets a new governor when the previous owner is dead, the ground forces are reduced to approx 1/4 of the original value. This helps balance things since a planet cannot become so powerful that it is invincable.
+  - I've listened to the criticisms about a player owning Earth making them too powerful. Now, when a player buys Earth, it is only a LEASE. They will own it until they take any earned credits off of it. When they do, Earth will revert to an unowned port. So the strategy now is to buy Earth, then hold off taking the credits from it until it has earned enough credits so the player will have turned a profit, THEN to take the credits. To help balance things out, I have reduced the cost of Earth by a factor of 10.
+  - Created a program called "LOCAL.EXE" which will allow local (non-BBS) logon to the game for multiple players. See "YTSYSOP.DOC" for more information. (Source code included!)
+  - AILIAS'S now are hardcoded to ON. I dont know who really ran the game without allowing alias's anyhow since the players enjoy playing their alter-egos. IF however you were one of the few who did not allow alias's in your game, you will have to re-init. Sorry.
+  - Editor eliminated due to too many people using it to cheat (OR were being accused of cheating by using it!) Also, it was buggy as anything and it caused many problems. The game will now change the editor password to a random value so you should erase the "YTEDIT.EXE" from your disk, as it is now useless. To allow continued changing of the game's default parameters, I have included a small program called "YTCONFIG.EXE". See "YTSYSOP.DOC" for more information.
+  - YTMAINT.EXE will no longer crash if the newspaper file grows to over 1000 (!!) lines in one day. Now it will handle a newspaper of any size.
+  - The Xannor now move (and ATTACK!) while players are online. Shhh! The players are going to be in for a big surprise!
+  - The lottery changed to a pick 6 from a pick 4. (Sounds like the goverment eh?)
+  - Added computer option 13... "Find your planets". This will display the sector number of any planets that a player is defending with ground forces.
+  - Players will no longer be able to get out of being hit by mines by dropping carrier!
+  - Players now cannot by Earth right back after their lease runs out.
+  - Now if someone hits mines they will die if EITHER they run out of FIGHTERS or HOLDS. This should prevent players from getting knocked down to having only ONE hold on purpose to be able to get super-cheap prices at Earth.
+  - Due to popular request, I've re-installed the "Re-name planet" function.
+  - Reduced the cost of buying ports by a factor of 10. When the game ran for a while, the ports were just too expensive!
+  - Added "Display Version" to main menu command.
+  - Fixed a bug in the computer-12 option where the port sectors were not being properly displayed.
+  - Players can no longer buy ridiculous amounts of turns.
+  - The game will no longer print backspaces when snoop is off!
+  - Removed "Ion Storms" to make room for more interesting features.
+  - When a sensor robot is used, it is REALLY used up, not sent out and returned to the ship as before. This should help prevent people from searching all 1000 sectors in one day. (At least, make it more expensive for them to do so!) To make up for this being a hardship on new players, I now give new ships 25 sensor robots to start instead of only 5.
+  source: {file: yankee-trader/yt28beta.zip!YT28/HISTORY.DOC, lines: 3-93}
+- version: '2.1'
+  items:
+  - The Xannor are no longer immune to sector mines. They will hit them in MAINT.
+  - Increased the cost of Missiles by a factor of 5. This is to help offset the destructiveness of the beasts!
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 7-12}
+- version: '2.2'
+  items:
+  - Added computer option 14... "Find Nearest Ports". My thanks go to Richard Vanhouten of West End TBBS (914)-858-8722 for hints on designing the linked list search engine.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 14-18}
+- version: '2.3'
+  items:
+  - Removed the routine to move Xannor while people are playing. It was huge and wasted a lot of program space. Put in its place a much smaller routine to have the Xannor shoot MISSILES at random sectors while people are playing! (Evil Grin!)
+  - Fixed a bug that prevented users from moving a planet through the Xannor HQ sector.. even if it was THEIR OWN planet!
+  - Added a 5 second pause to end of Sensor Scan so users can have time to read the information.
+  - Internal restructuring to reduce memory usage slightly.
+  - Changed the INIT program to generate a few more long warps than before.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 20-35}
+- version: '2.4'
+  items:
+  - Removed the delay at the end of the sensor scan. It was annoying!
+  - 'Found and fixed 3 bugs in the team function. (WHY don''t things like this ever show up until AFTER versions get released?!?) Bug #1 would let more than 4 people on a team. Bugs# 2 & 3 related to the Team Captain function of banishing a team member. It didn''t work because of two dumb mistakes on my part. It is fixed NOW. Because of bug #1, if you have any teams in your game with over 4 members in then I strongly recommend that you re-initialize your game so you can be sure all is well again. Sorry folks.'
+  - Added Rank% for The Xannor and The Mercenaries on the scoreboard.
+  - Computer option 14 re-written to use less memory and to be even faster. My thanks go again to Richard Vanhouten.
+  - Increased the base price and maximum price of missiles and anti-cloaking devices. The game was just too dangerous with the missiles and anti-cloaks so cheap. Now there should be a better chance for people to survive longer.
+  - More restucturing to cut internal memory requirements.
+  - Changed maximum sale for missiles from 90% to 95%.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 37-60}
+- version: '2.5'
+  items:
+  - Changed missile cost to a fixed 100,000 credits with a possible maximum sale of 95% bringing the cost down to 5000 credits. No more price floating with the amount of cargo holds. Prices based on the amount of cargo holds was meant to help little guys but was greatly abused by the top players actually driving the little guys from the game!
+  - Changed mines to a fixed price of 35,000. Ditto above.
+  - Changed Anti-Cloaking to a fixed 500,000 credits for the same reason I changed missiles. There is no sale for Anti-cloaking devices.
+  - Fixed a bug in YTMAINT where radio messages to/from dead players were not properly being deleted when an inactive player was deleted from the game.
+  - Change the price to buy ports. Before it was total production + total amount of goods on the port. This was fine when the game initialized when the ports are all small, but later on as the game ran, the ports got so expensive noone in their right mind would want to buy them! Now the cost is just the total production per day. This is much cheaper!
+  - Updated the scoreboard routines for the new prices of missiles and mines. Also each port owned is now worth 50,000 points on the scoreboard.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 62-85}
+- version: '2.6'
+  items:
+  - Re-wrote the Xannor portion of Daily Maintenance Program to make it more intelligent. Before you could have groups of 500,000 Xannor wandering around with them only guarding their base with 5,000 or so fighters! Not too bright a policy on their part. (-; Now they guard their base much more carefully. I've also greatly increased the Xannor re-gen. These two changes should make the Xannor much less of a push-over and more of a threat.
+  - Major change to the trading routine. You no longer have to haggle prices. You are always presented with the best price and are given a "Do you accept [Y/n]" choice. I had to think about this one for some time but the reason for this was to make macro key (Command string saved key sequence) trading practical. It was fun to haggle prices, but anyone with half a brain and a calculator could always get 100% trading efficiency by looking at the port items' cost display. That and trying to use a macro to trade was terribly frustrating. As soon as you got you macro string set up OK, the prices would change and you would have to do it ALL over again! This change should make "power trading" tactics more practical and more enjoyable for the players.
+  - Changed to lottery to only record wins of 100,000 credits (4 digits) or more to the newspaper. Before I was recording matched of 3 digits or more to the newspaper which was cluttering it up. I've also increased the TOP prize for matching all -6- digits to something really substantial! (-;
+  - Re-wrote the Autopilot function again. It is now 100% faster!! While testing it took from 0 (REALLY 0!) to 220 milliseconds to find and display a path! The 220 milliseconds was for a path 66 sectors long on a 10MHz AT!
+  - Changed the initialization program to make the ports initial production larger. This is so they do not get sucked dry or saturated too quickly by players using macro-key trading techniques.
+  - Changed the Plague function to kick in sooner for ports and planets in maintenance program. This will help prevent wharehouse production levels from reaching scientific notation levels. (-;
+  - Fixed a bug that prevented a person from leasing Earth after they got killed if they were the previous owner.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 87-125}
+- version: '2.7'
+  items:
+  - Applied the autopilot sppedup to YTMAINT which should speed up maintenance processing some.
+  - Fixed the scoreboard routine in YT and YTMAINT so it doesnt get a division by 0 error generating the scoreboard if there are no living players in the game.
+  - Adjusted YTMAINT plague routine so a port has to have at least 100,000 total production before it has a chance of contracting the plague.
+  - Changed YT-INIT so that the Xannor HQ is placed in a random sector rather than in sector 85 every time.
+  - Re-wrote Control-R replay of saved commands to work a little better when the player hits control-R multiple times in a row. (What a bother that turned out to be! I ended up re-writing the whole input routine from scratch!)
+  - REMOVED "Computer malfunction". It was irritating and didn't really serve any useful purpose in the game.
+  - The Xannor will no longer shoot missiles when the current player has a score of under 2,500,000. This gives the little guys a break.
+  - Re-wrote the "The Xannor have moved their headquarters!" routine in YTMAINT to be a little more intelligent. (As far as the Xannor's actions are concerned.)
+  - Speeded up "Find Nearest Port" routine a bit.
+  - Added a NEW program, RMT-INIT.EXE. This goes with the NEW Main Menu Command "Initiate Genesis". This new program/function will allow the PLAYERS to re-init the game. You define using YTCONFIG how many ports a player has to own to be able to use the Genesis Function. The default is 200. The maximum is 300 (ALL the ports) and the minimum is 20. The amount you define will determine just how often you wish your users to be able to re-start the game. (If you do NOT wish your players to be able to re-start the game, set the amount of ports needed to init the game to "999". What RMT-INIT.EXE does is read in your previously defined defaults and uses them and runs an initialization. It will run with NO intervention when called from the GAME by a PLAYER and, since re-using your old defaults for a re-init is convient, it will also run if started from the DOS prompt. If you run it from the DOS prompt, it will ask you if you really want to re-start the game using your old defaults. What RMT-INIT.EXE will NOT do is run an init from scratch. The old data files from a previous initialization MUST be present in the current directory before RMT-INIT.EXE will run. When a player "Initiates Genesis", RMT-INIT.EXE will re-init the game, then return the player to your BBS system.
+  - The Xannor now shoot missiles if attacked.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 127-174}
+- version: '2.8'
+  items:
+  - Well, the warning at the top of this document has finally come true.. version 2.7 HAD AN UNACCEPTABLE BUG IN IT! The was a problem with the new RMT-INIT.EXE program which caused it to not initialize the proper amount of planet records. (I accidentally re-used a variable. )-; IF YOU RAN THE OLD RMT-INIT.EXE AGAINST YOUR GAMES DATA FILES YOU WILL HAVE TO RE-INITIALIZE YOUR GAME USING YT-INIT.EXE! RMT-INIT.EXE is fixed but it cant fix the damage its younger brother did. You will have to re-init from scratch using YT-INIT.EXE. Really sorry about that one folks.
+  - The Xannor now shoot missiles back AT you if you shoot missiles at them and don't wipe them out.
+  - More re-writes to the Xannor routines in YTMAINT. They are a bit more intelligent yet.
+  - Since so many files have been updated from the last official release version 2.0 and this beta 2.8 version, I am including the ENTIRE package of files this time, instead of just the update files.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 177-196}
+commands:
+- keys: M
+  text: Move
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '48'}
+- keys: S
+  text: Sensors
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '57'}
+- keys: R
+  text: Launch a Sensor Robot
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '65'}
+- keys: P
+  text: Port
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '76'}
+- keys: B
+  text: Buy a Port
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '89'}
+- keys: $
+  text: Take Credits from your Ports
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '98'}
+- keys: A
+  text: Attack Another Player
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '104'}
+- keys: I
+  text: Info on Your Ship
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '140'}
+- keys: D
+  text: Drop a Sector Mine
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '147'}
+- keys: Q
+  text: Quit Back to the BBS.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '155'}
+- keys: Z
+  text: Instructions
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '160'}
+- keys: T
+  text: Team Menu
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '165'}
+- keys: F
+  text: Drop Defensive Fighters in a Sector
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '181'}
+- keys: L
+  text: Land on or Create a Planet
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '198'}
+- keys: '!'
+  text: Launch a Cruise Missile
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '249'}
+- keys: C
+  text: The Ship's Computer
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '260'}
+- group: The Ship's Computer
+  keys: '1'
+  text: Exit Computer Control
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '266'}
+- group: The Ship's Computer
+  keys: '2'
+  text: Port Report
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '270'}
+- group: The Ship's Computer
+  keys: '3'
+  text: Autopilot
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '277'}
+- group: The Ship's Computer
+  keys: '4'
+  text: Rank Players
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '284'}
+- group: The Ship's Computer
+  keys: '5'
+  text: Sub-Space Radio
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '289'}
+- group: The Ship's Computer
+  keys: '6'
+  text: Review Radio Messages
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '295'}
+- group: The Ship's Computer
+  keys: '7'
+  text: Complete Port Report
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '302'}
+- group: The Ship's Computer
+  keys: '8'
+  text: Display Galactic Newspaper
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '310'}
+- group: The Ship's Computer
+  keys: '9'
+  text: Planet Report
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '317'}
+- group: The Ship's Computer
+  keys: '10'
+  text: Path Finder
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '322'}
+- group: The Ship's Computer
+  keys: '11'
+  text: Display Defense Forces
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '327'}
+- group: The Ship's Computer
+  keys: '12'
+  text: Check Port Profits
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '332'}
+- group: The Ship's Computer
+  keys: '13'
+  text: Find Your Planets
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '338'}
+- group: The Ship's Computer
+  keys: '14'
+  text: Find Nearest Ports
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '343'}
+- keys: G
+  text: Initiate Genesis
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '351'}
+- group: Entering Commands
+  keys: CONTROL-X
+  text: You can also cancel execution of a command string yourself by hitting CONTROL-X.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: 403-404}
+- group: Entering Commands
+  keys: /
+  text: You can save a command for reuse by placing a slash ( / ) at the end of the command string.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: 406-407}
+- group: Entering Commands
+  keys: CONTROL-R
+  text: To REPLAY the commands, hit CONTROL-R.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTINSTR.DOC, lines: '412'}
+notes:
+- topic: beta
+  text: IMPORTANT NOTE. THIS IS NOT A FULL PACKAGE! IT IS ONLY THE FILES NEEDED TO BRING YT20 UP TO THE CURRENT BETA TEST LEVEL. USE THESE BETA TEST VERSIONS AT YOUR OWN RISK. SINCE THEY ARE TEST VERSIONS, THEY MAY CONTAIN UNACCEPTABLE BUGS!!!
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTBETA.TXT, lines: 2-5}
+- topic: requirements
+  text: This door uses the Microsoft QuickBasic 3.0 run time module BRUN30.EXE. The reason for using the run time module instead of making stand alone programs is to keep the distribution package a reasonable size.. otherwise it would be almost 600K! This copy of the run time module has been patched so that it does NOT cause the modem to hang up on the caller when they exit the door. It ALSO has been patched so that it will EXIT if ever the message "Fatal Error, Hit any key to return to the system" appears providing you with an extra level of protection against hanging your system in the event of a severe error/bug!
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTSYSOP.DOC, lines: 75-82}
+- topic: requirements
+  text: |-
+    Problem: "When someone uses the autopilot, the game crashes".
+    Answer : Not enough memory. The door needs at least 300K to run.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTSYSOP.DOC, lines: 283-284}
+- topic: compatibility
+  text: Yankee Trader runs just fine locked at 19200. It does NOT run at 38400 unfortunately since that is not a valid baud Rate for QuickBasic 3.0! There is nothing I can do about that. Sorry. To run locked at 19200, you will have to use a program JUST BEFORE you load YT to change the baud rate in DORINFO1.DEF to 19200. I personally use "SOFTBAUD" which works just fine.
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTSYSOP.DOC, lines: 272-276}
+- topic: registration
+  text: 'As stated earlier, I do this because I enjoy programming. There is NO REQUIREMENT to send me any money for Yankee Trader. You may use it for as long as you wish with no obligation. HOWEVER considering the thousands of hours of work that went into bringing YT to the world you might want to thank me for all my work. If you wish to do so and help offset the cost of running my BBS, you may send a contribution in U.S. funds (any amount is fine) to:'
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTSYSOP.DOC, lines: 351-356}
+- topic: credits
+  text: I wish to thank everyone who has helped test the early, buggy beta test versions of Yankee Trader. I was going to try to list you all but I am afraid that I would miss someone and insult them by leaving their name out. So I'll just say this; "Thank you one and all. Your help was appreciated more than you can ever know!"
+  source: {file: yankee-trader/yt28beta.zip!YT28/YTSYSOP.DOC, lines: 373-377}

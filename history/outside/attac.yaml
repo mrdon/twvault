@@ -1,0 +1,47 @@
+id: attac
+name: ATTAC
+section: windows
+order: 2
+years: "1998–2005"
+platform: Windows; Linux betas of version 4.0
+status: original only
+summary: |
+  ATTAC is a TradeWars 2002 helper that connects to the game over TCP/IP like a telnet program. As you play it keeps a live database of sectors, ports, fighters, planets and busts. It adds zero turn mapping, pair-port and evil-pair lists, bubble and dead-end finders, colonizing, SSM and SST routines, and REXX scripting. Its TWXSync server let teammates share data in real time.
+
+  It was written by "earth" (Zev Beckerman), with Michael Mitton ("Peanut") as the second member of the ATTAC Development Team for version 4. Version 3 was a Visual Basic program. Version 4.1 was rewritten from scratch in C on the Win32 API, and 4.1.11 (August 2005) is the last release.
+history: |
+  The 1999 site says ATTAC was written from June to August 1998 and released in September 1998, as a helper that telnets to the game instead of dialling into a BBS. It came as a free ATTAC Light and a paid ATTAC Pro. Linux builds were offered during the 4.0 betas in 2001–2002, and 4.1 for Windows followed in mid-2002.
+
+  A 2004 forum guide called it "a very solid tool, stable, lots of scripts", with zero turn mapping but no visual map. The site's last news, from January 2010, is about a hosting move.
+get:
+  - label: Original
+    url: http://www.tw-attac.com/download.html
+    note: The official site is still up and offers ATTAC 4.1.11 for Windows.
+  - label: Original
+    url: http://www.tw-attac.com/downloads/attac311.zip
+    note: ATTAC 3.11 (January 2001), still on the site but no longer linked.
+  - label: Archived site
+    url: https://web.archive.org/web/20020606031000/http://tw-attac.com:80/downloads/attac-4.0-beta3-static.tgz
+    note: The Linux 4.0 beta 3 (static build), saved by archive.org in 2002.
+run:
+  - "**Windows:** run `attac-4.1.11-win.exe`. The download page lists Windows 95/98/ME/NT/2000/XP."
+then: Enter the game server's name and port (23 by default) to connect. Then run **Mapping → Start CIM** so ATTAC has fresh sector and port data.
+latest: {name: ATTAC 4.1.11, url: "http://www.tw-attac.com/downloads/attac-4.1.11-win.exe", date: "2005-08-31"}
+license: Shareware. The unregistered ATTAC Light limits reports and script cycles. Registration cost US $25, or $30 with TWXSync.
+download: http://www.tw-attac.com/downloads/attac-4.1.11-win.exe
+sources:
+  - {url: "http://www.tw-attac.com/", title: "ATTAC TCP/IP Helper", read: "2026-12-02"}
+  - {url: "http://www.tw-attac.com/what-is-attac.html", title: "What is ATTAC?", read: "2026-12-02"}
+  - {url: "http://www.tw-attac.com/attac-for-windows.html", title: "ATTAC for Windows", read: "2026-12-02"}
+  - {url: "http://www.tw-attac.com/download.html", title: "ATTAC Download", read: "2026-12-02"}
+  - {url: "http://www.tw-attac.com/purchase.html", title: "ATTAC Purchase", read: "2026-12-02"}
+  - {url: "http://www.tw-attac.com/feature-list.html", title: "ATTAC Feature List", read: "2026-12-02"}
+  - {url: "http://www.tw-attac.com/attacrevisions.html", title: "ATTAC Revision History", read: "2026-12-02"}
+  - {url: "http://www.tw-attac.com/onlinehelp.html", title: "ATTAC Online Help", read: "2026-12-02"}
+  - {url: "http://www.tw-attac.com/twxsync.html", title: "TWXSync", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/19990423143116/http://www.tw-attac.com/", title: "ATTAC home page (archived April 1999)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20010203125200/http://www.tw-attac.com/author.html", title: "ATTAC - The Author (archived)", read: "2026-12-02"}
+  - {url: "https://apolyton.net/forum/miscellaneous/archives/trade-wars-black-nova-traders/140674-clients-helpers-proxies", title: "Clients, Helpers & Proxies (Apolyton forum, 2004)", read: "2026-12-02"}
+  - {file: "attac-4.0-beta3-static.tgz!attac/README", lines: "1-17"}
+  - {file: "attac-4.0-beta3-static.tgz!attac/LICENSE"}
+  - {file: "attac311.zip!SETUP.LST", lines: "36-65"}

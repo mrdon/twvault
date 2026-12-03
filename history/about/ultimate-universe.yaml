@@ -1,0 +1,16 @@
+game: Ultimate Universe
+summary: |
+  Ultimate Universe is a space exploration and trading door game, similar to TradeWars 2002. Garth Bigelow of TopherSoft Engineering (later TSE) first released it in 1991. Christopher Darque, the other member of TSE, wrote the manual. The game's version history begins with release 1.01 on 6 June 1991 and records frequent updates through 1992 and 1993. Version 2.00 followed in May 1994, and 2.04, the release here, in January 1995.
+
+  It was one of several Trade Wars-style games competing with TradeWars 2002 in the early 1990s. Gary Martin has said he deliberately never looked at it or the other variants. The book netgames (1994) called it a well thought-out space-conquest game and noted its programmable keyboard macros. It also noted that a player could move a ship to another BBS.
+sources:
+  - url: https://breakintochat.com/wiki/Ultimate_Universe
+    title: "Ultimate Universe - Break Into Chat BBS wiki"
+    read: "2026-12-02"
+  - url: https://breakintochat.com/blog/2019/07/19/gary-martin-creator-tradewars-2002/
+    title: "Gary Martin, creator of \"TradeWars 2002\" - Break Into Chat (interview by Josh Renaud, 2019)"
+    read: "2026-12-02"
+  - file: "ultimate-universe/UU204.ZIP!ULTIMATE.DOC"
+    lines: "613-620"
+  - file: "ultimate-universe/UU204.ZIP!AUUVER.TXT"
+    lines: "4-1581"

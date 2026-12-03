@@ -1,0 +1,191 @@
+id: tw2-6.10
+released: 1988-10-23
+released_source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: '3'}
+blurbs:
+- text: 'This is a multi-player game that is a cross between a war game and a space trading game.  Players compete against one another and are even able to attack and kill each other.  You have a ship that can roam the universe, from space port to space port trading metals, organics and equipment to earn credits (money.)  Once you''ve earned some credits, you can buy fighters or cargo holds.  With more cargo holds, you can carry more merchandise and earn more credits.  With fighters, you can attack and destroy other players'' ships and steal cargo holds from them.  You can also defend a space port (or a series of sectors and space ports) which will give you exclusive trading and make even more credits.  The goal of this game is simple:  to control the universe.'
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 10-20}
+releases:
+- version: 5.x
+  date: 5.0 released on 5/01 to 5.24 released on 06/19/88
+  items:
+  - I hope to think this is the most bug-free version of Tradewars released yet, and with the help of MANY, MANY SysOps I think it is. I'd like to thank all of you who helped out with the bug-reports.
+  - Several parts of the game have been completely (and I mean completely) rewritten to run more logically, and reduce the risks of bugs. Cabal maintenance was one of the areas that went through this. The Cabal are now more ruthless that ever before, and to keep things interesting all 20 Cabal groups are active at least as long as the maintenance program is running. Some groups won't survive the maintenance program, but they are active while it is running.
+  - Cabal Regeneration now means what it says, so be careful how high you set the regeneration per day. Before, there was 'sort of' a limit on how many total Cabal were wandering around in the galaxy.. This is no longer so.
+  - Also, most any editing of the Cabal has been eliminated because of the way things were rewritten... so unless you are really into editing Cabal, it is now far less necessary.
+  - Logic for entering sectors was the most rewritten part of the game. There were some reports of players getting past 'fighters in a sector' and this part of the game needed rewriting anyway. These reports were reported as late as 06/17.. but I believe I nuked the last bug on that date.
+  - Appx. 50% of all GOTO statements in the program were eliminated since the 5.0 release, which reflects itself in some speed improvements, and will allow easier debugging (if any???  nahh thats too much to hope for!).
+  - The Tradewars Editor program was completely rewritten internally, and users of the program probably won't notice much of a difference on the outside, except for a few more options.
+  - Sector mines now allow both the person who dropped the mine, and the persons teammates (if any) to pass through the sector. Lots of bugs were found in this code!  but they have all been zapped. There is NO extra charge for these options..  Also mine prices have dropped since the last release to 5000 credits from 10,000 credits.
+  - Fighter Factory production limits have been moved to a maximum of 500 fighters, which is up from 200.  There has been overwhelming recommendations for doing this.. so here it is.
+  - Version 5.24 is just basically a fixed 5.0, and work will soon begin on 6.0 which will many new features.  Thanks for using the real Tradewars 2 program, and spread this program around!
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 208-255}
+- version: 6.x
+  items:
+  - This version of TW2 has several new features, most of them for the SysOps who run the Game.
+  - The Cabal are now totally configurable. you can set the amount of groups (up to 50).  The Cabal are still VERY ruthless in the game, and it really takes a good player, or good team to make it up high in the rankings.
+  - You can set the Cabal difficulty ratio, which you'll find in the [G]eneral edit area of TWEDIT.  This level can be from 1 to 10, and a good setting is 3 or 4..
+  - You can also set the sectors the Cabal can reside in!  no more 83-85 restriction! This really makes the game interesting. There are 8 Cabal sectors in all.
+  - Due to popular demand, Maximum Cargo holds, and Planet production are configurable, up to a certain point. My personal opinion is that the game was designed to run at a certain trading pace, and changing these variables can really screw things up.  But I realize that certain people want these options, and I'll put 'em in there.
+  - There is now some ANSI -graphics- in the game.  A color user who does an I)nfo command is greeted by a new Heads Up Info display at the top of the screen.  This will be seen exactly the same way locally as remote. TW2 will have more ANSI graphics (not just more color) coming in future versions.
+  - To clear up some incompatabilities, I have added some Assembler routines to the game to make sure the game runs best on all systems. QB4 / BC6 use direct screen writes, which really wreaks havoc on some systems. I wrote a routine which uses MS-DOS for local screen writes, so there 'shouldn't' be any more problems in that respect.  This also allowed me to eliminate tons of code which 'emulated' ANSI codes on the local screen and allows the same string to be used both locally and remote.
+  - 'Some former ''options'' in the game are now standard items.  I added appx. 30k of new source code, yet decreased EXE file size by appx. 20K  which allows all the former options to run on all systems (I hope!)  IE: the game just screams nowadays.'
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 257-297}
+commands:
+- group: ONCE YOU'RE IN A SECTOR
+  keys: A
+  text: This command allows your fighters to attack another player's ship in the same sector.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 65-67}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: B
+  text: Banking credits are used to buy certain items.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 78-79}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: C
+  text: Each ship has an on-board computer.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 85-86}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: D
+  text: This will give you info about the sector you are in.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 126-127}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: F
+  text: This lets you leave fighters to defend a sector or take the ones already there.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 137-139}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: G
+  text: You gamble with credits and have 50-50 odds.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 152-153}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: I
+  text: This command will give you information about your ship.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 159-160}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: L
+  text: Planets are similar to ports, only they produce everything, and give their merchandise away instead of bartering with them.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 167-169}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: M
+  text: This allows you to move from sector to sector.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 192-193}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: P
+  text: This command allows you to land and trade with space ports, providing there is one in your sector.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 202-204}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: Q
+  text: This command allows you to quit the game and return to the BBS.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 226-227}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: S
+  text: If you have bought Sector Mines from SOL, you can use this command to place a mine in the sector you are currently in.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 233-235}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: T
+  text: Entering T will get you the Team menu.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 240-241}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: '?'
+  text: This command will give you a list of the commands you can use.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 265-266}
+- group: ONCE YOU'RE IN A SECTOR
+  keys: Z
+  text: This will reprint these instructions.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 268-269}
+notes:
+- topic: credits
+  text: |-
+    DOCUMENTATION for Tradewars Ver. 2 release 6_10_TW2   Released 10/23 1988
+    Tradewars Ver. 2 by Chris Sherrick (c) 1986
+    200, 500 sector and Team releases Copyrighted by:
+                  Co-Author, John Morris 1986, 1987, 1988
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 3-6}
+- topic: credits
+  text: |2-
+           TRADE WARS Ver. 2
+        by CHRIS SHERRICK (PTL)
+    Copyright 1986-87-88   Chris Sherrick
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 1-3}
+- topic: history
+  text: Welcome to the world of Tradewars ][! And thank you for using an Authorized release of Tradewars!   Speaking of Tradewars, There are a bunch of Tradewars clones which go by various names, and some which are distributed under the name of Tradewars! . There is only ONE Tradewars Version 2. There is NO such thing as Tradewars 500, or Tradewars 1000. Only Tradewars Version 2.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 38-43}
+- topic: history
+  text: The reason I wrote this program is because I always wanted to play a good multi-player strategy game.  I'm too poor to afford a subscription to something on a national level (like Compuserve) so I never got to play those games.  One day I decided that since no one had a good multi-player, I'd write one.  Unfortunately I don't get to play the game (since I run it and I usually get accused of cheating - I'm a good player! - Someone please write another multi-player game so I can play it!)
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 314-320}
+- topic: registration
+  text: |-
+    Now for the begging.  This game is distributed as "Shareware."  My attitude is that I'd rather have people having a good time playing the game than for me to get rich; but if you could, please send $20.00 to the address below:
+
+    TW2 c/o Chris Sherrick 1515 Ridgeland Dr. Sparks, NV  89431
+
+    If I get something, I'll try to write back, but I can't guarantee anything; I'm a busy college student.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 322-333}
+- topic: usage
+  text: |-
+    2. Commands can be stacked. They work in a slightly different manner
+       than RBBS-PC stacked commands, and are extemely useful.
+
+    For instance in Tradewars 2, Instead of typing:
+
+    M [enter] (move) wait for prompt.... 174 [enter] (move to sector 174) wait for prompt.... M [enter] (move) wait for prompt.... 176 [enter] (move to sector 176)
+
+    A user just needs to type:
+
+    M;174;M;176   or.... M 174 M 176
+
+    at the first prompt, and the game will take care of the rest. Of course this feature can be used in any Doorsoft game..
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 177-196}
+- topic: tip
+  text: I recommend using this game with a cache program.  Since this game was designed to survive if people hung up on it, it makes frequent use of the disks.  You will save your disk some usage if you're using a cache.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 305-307}
+- topic: compatibility
+  text: 'NOTE: There is an official version of Tradewars Ver. 2 for TBBS users. TBBS operates much differently so a different program must be used. Contact Gary Funk at 1-501-442-8777 for the TBBS version.'
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 401-403}
+- topic: compatibility
+  text: |-
+    You must first begin by setting the BBS type in the TW2.DAT file. This is the seventh field in the file.  The BBS types are as follows:
+
+    0 - RBBS    (17.1A, default) 1 - PCBoard (14) 2 - OPUS 3 - QBBS 4 - Wildcat 5 - GTPowercomm 6 - FoReM PC
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 405-414}
+- topic: compatibility
+  text: '*NOTE*  Tradewars 2 release 6.1 will interface only to PCBoard 14!'
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: '432'}
+- topic: credits
+  text: |-
+    Special Thanks to :
+
+    Chris Sherrick
+
+    Jim Leenan         Andrew Hoag      and yes, there are more!  I'm just
+    Roger Reesor       Paul Waldinger   too adsent minded to remember them
+    Gary Funk          David Friedman   all in one sitting!
+    Alan Davenport     Eric Carr
+
+    Some For their help in added mods to make TW2 the best door game known to modern man, and others for their help testing and reporting bugs.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!README.DOC, lines: 634-644}
+- topic: features
+  text: |-
+    Other Little Features:
+    ----------------------
+         While you move through the sectors, there is small chance you will
+     encounter a COSMIC STORM and be thrown off course. The sector where
+    you regain control is all up to random chance.
+         There is a 10% chance that the Cabal will sabotage your ship while
+    you are away.  If they do sabotage your ship, you will lose ALL cargo,
+    and 20% of your cargo holds.
+         When you choose to retreat from a sector containing an enemies
+    fighters, there is a 50% chance you will be attacked while retreating!
+    If you are attacked, typical losses are usually 10% of your fighter
+    force.
+         You may purchase a CLOAKING DEVICE for 5,000 credits (if you have
+    'em) when at Sol. This is useful for people who are leaving town for a week,
+    or is an expensive way to protect your ship overnight. The Cloaking device
+    will stay in effect for 20 playing sessions, after this the cloaking device
+    'wears' out and a new one must be purchased. NOTE: Your ship is 'invisible'
+    when a sector is displayed, but NOT when some uses the A)ttack command.
+    So your ship is still vulnerable if someone decides to take a shot in the
+    dark at you!
+         There is a 1 in 500 chance your ships guidance computer will not be
+    able to avoid meteors as you move through the sectors. If you happen to
+    be struck by a meteor, you will lose 10% of your turns because of the
+    damage it inflicts.
+  source: {file: tw2-sherrick/TW2V601A.ZIP!TWINSTR.DOC, lines: 271-294}

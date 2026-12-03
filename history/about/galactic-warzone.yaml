@@ -1,0 +1,14 @@
+game: Galactic Warzone
+summary: |
+  Galactic Warzone was written by Scott M. Baker while he was in high school. He began it around 1988 or 1989. He had played Trade Wars 1000 and a clone called MOTU, and decided to write his own Trade Wars-style game in Turbo Pascal. He had no Trade Wars source code and wrote it from scratch. A friend, Greg Smith, wrote the shortest-path autopilot. Over time Baker added mines, teams, planets, outposts, starbases and special ports. He also split the game's communications code into DoorDriver, a library that he and others used for other door games.
+
+  Baker released the last version, 7.6, in August 1990. He says it was very popular and that people remember him for it more than for his later Land of Devastation. Registration was on the honour system, and it brought in a few thousand dollars in donations. Challenge magazine reviewed it in 1992 and praised its depth, but judged TradeWars 2002 the more polished of the two. Baker later lost interest and sold the game to another author.
+sources:
+  - url: https://www.smbaker.com/?p=394
+    title: "Galactic Warzone - Scott M. Baker"
+    read: "2026-12-02"
+  - url: https://breakintochat.com/wiki/Galactic_Warzone
+    title: "Galactic Warzone - Break Into Chat BBS wiki"
+    read: "2026-12-02"
+  - file: "galactic-warzone/GALWAR76.ZIP!SYSOP.DOC"
+    lines: "3-21"

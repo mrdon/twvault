@@ -1,0 +1,1076 @@
+id: '3.04'
+released: 1997-07-19
+released_source: {file: tw2002/2002V304.ZIP!README.1ST, lines: '2'}
+blurbs:
+- text: |-
+    Trade Wars 2002 is one of the most popular BBS
+    board games of all times! The new version 3.04
+    brings  multiplayer combat and  interaction to
+    the DOS or Windows based BBS! This version has
+    a completely new file access system to prevent
+    multiplayer problems and increase the speed of
+    the game.   Version 3.04 now costs twenty five
+    dollars to register and  is a  FREE upgrade to
+    any sysop that  registered TW2002 in the past.
+    This  archive contains  version  3.04  and was
+    released on July 19th, 1997.
+  source: {file: tw2002/2002V304.ZIP!FILE_ID.DIZ, lines: 1-11}
+- text: In this archive you have the latest in the Trade Wars 2002 Saga.  The game contained herein may look a lot like version 2.00, but is almost completely rewritten internally.  Version 3 FULLY supports multiplayer interaction, combat, chatting and everything else that the MajorBBS version of TW2002 does. Of course, this DOS version will not run nearly as many concurrent players as the MajorBBS version can due to the limitations of shared file systems.  We have gone to great lengths to secure this program for multiplayer use so that cheats cannot take advantage of it to get free assets.  We have also tried to eliminate all of the bugs that we were aware of, so please let us know if you find a new one!
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 6-15}
+releases:
+- date: 01/27/97
+  items:
+  - Citadel now reports other traders in the citadell.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 708-710}
+- date: 01/29/97
+  items:
+  - Fixed a nasty file access error which could potentially destroy any type of game record (ship, user, planet, etc).  This should be responsible for most of the apparent bad pointer errors that have been cropping up.
+  - Fixed various problems with destroyed ship routine.  Destroyed ships weren't being made available as usable ship numbers, user records weren't being updated properly, and some other probs I can't remember off hand.  This should be working much better now, but I can't guarantee it's perfect.  Keep an eye on it.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 695-705}
+- date: 02/02/97
+  items:
+  - Long range scan now reports other users in scanned sectors.
+  - Corp ships don't revert to personal when player transports in.
+  - Leave colonists no longer displays "123" prompt.
+  - Removed confusing message "Leaving Personal Fighters on Corporate Planet" from Take/Leave Fighters function.  Fighters are always considered to be corp or personal depending on Planet or Ship affiliation.
+  - '"Take/Leave Fighters" prompt now only one keypress (no enter required).'
+  - Fixed problem with defensive rating of ports.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 679-693}
+- date: 02/04/97
+  items:
+  - Long range scan now reports other users in scanned sectors.
+  - Corp ships don't revert to personal when player transports in.
+  - Leave colonists no longer displays "123" prompt.
+  - Removed confusing message "Leaving Personal Fighters on Corporate Planet" from Take/Leave Fighters function.  Fighters are always considered to be corp or personal depending on Planet or Ship affiliation.
+  - '"Take/Leave Fighters" prompt now only one keypress (no enter required).'
+  - Fixed bug that resulted in multiple instances like the previous error.
+  - Fixed problem with defensive rating of ports.
+  - File lock attempts now time-out.  Default is a 10 second time-out, but this can be altered.  Players getting stuck online during a locked-file routine won't cause others to get stuck online.  After the time-out, they will be booted from the game.
+  - All halts are now accompanied by a write to the TWERR.LOG describing the condition of the halt.
+  - Comm-links and "Who's playing" are now global commands.  These can be invoked from anywhere in the game except from within a global command, "Announcement", "Send Mail", or while viewing docs.
+  - Changed main menu to seperate global commands.
+  - Changed comm-link prompts to make it more obvious when they are invoked.
+  - Fixed "Etherprobe" routine to display something other than your current sector.
+  - Added hidden "Back-track" key from the main command prompt, '<' (or just ',' to avoid excessive pressing of the shift key).  The routine moves your ship to the last sector you visited.  This works well for adjacent port pairs.
+  - Fixed "Buy Ship" routine to eliminate record corruption due to dropped carrier or system crash.
+  - New ship created during "Buy Ship" won't be orphaned by a dropped carrier or program crash prior to the completion of the routine.
+  - Player on planet, stardock, or port when program crashes or carrier is dropped won't remain hidden.  Only players remaining in a citadel will stay planet-/ port-side.
+  - Fixed EXTERN so that it won't end in error if the message or global message file is in use when it runs.  It reports that the file was locked, then continues without purging it.
+  - EXTERN can now run while users are in the game.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 622-677}
+- date: 02/05/97
+  items:
+  - Removed sexist reference to trader, using "his" in various locations.
+  - 'Traders now recieve full messaging throughout the game, except: Start menu - No messaging. Planet, port, stardock, etc - No reports of sector activity.'
+  - Note that traders in a citadel will receive full messaging, as if they were in the sector off planet.  This may change at Gary's request.
+  - Messages are purged when user exits to Start Menu, instead of when user exits the door.
+  - No more autopilot prompt in destination sector.
+  - Program should now exit from within any prompt at end of game time.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 604-620}
+- date: 02/06/97
+  items:
+  - Added shield totals to Compute/Personal Planet scan and Corp/Corp Planet scan.
+  - Fixed multiple bugs where alignment and/or experience change was not being committed to user record.
+  - Planetary Negotiation now allows maximum credit transfer amount to be entered, rather than the traders on-hand credit amount.
+  - Fixed rare general file bug that kept record changes from committing.
+  - When buying a ship without trade-in, trader stays in original ship, and new ship appears in orbit at stardock.
+  - When selling an extra ship, asks for verification before completing the deal.
+  - Fixed "retreat from fighters" routine.  Can't retreat if previous sector was a one-way warp, or if the trader transwarp in from a non-adjacent sector.
+  - Attacking port won't cause negative stock percentages.
+  - Warps out of sector show up at Citadel prompt.
+  - Game pauses after new planet ansi screen.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 577-602}
+- date: 02/12/97
+  items:
+  - Fixed Corp fighters display, now shows corp number and corp name.
+  - Planet "Take All" command now takes Equipment, Organics, and then Fuel.  The order was reversed.
+  - Citadel sector display now shows correct warps when user enters game on planet.
+  - Upgrading citadel now takes correct product amounts, and correct number of days.
+  - Can press space-bar to interrupt autopilot and bring up autopilot menu.
+  - Grimy Trader now only reports 1 port on a trace, pending Gary's approval.
+  - Planet scan now shows all totals for Personal and Corp.
+  - Planet prompt is back to normal.
+  - Robbing port now functional.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 554-575}
+- date: 02/17/97
+  items:
+  - All text removed from executables and placed into a data file, STRTABLE.D8A, with an index called STRTABLE.NDX.  Encrypted to discourage meddling sysops from corrupting the string table ;).
+  - Global commands can only be first character entered on any command line.
+  - A global commands cannot be called from within itself.  For example, Who's Playing can be called from within Fed. Comm-Link, but Fed. Comm-Link cannot be called from within Fed. Comm-Link.
+  - Create planet now outputs like previous versions for helper compatibility.
+  - Long input lines, like non-wrapping chat lines, don't automatically continue when max characters are entered.  A <CR> must end the line.  Input typed beyond the max size of the line will not be accepted.
+  - Refined Gary's auto-entry sector input at main command line so that a player cannot enter an invalid sector.  For example, if the maximum number of sectors in the game is 1000, and a player enters 101, the value is automatically accepted since any fourth digit would put the sector over the limit.  Also, if the user has entered 100, then the only further input accepted would be a <CR>, <BS>, or the digit 0, as a 1-9 would put the sector over the limit.
+  - Major revision of input routines to guarantee handling of global commands, time-on timeout, inactivity timeout, dropped carrier, etc, at all prompts. Watch for and report minor changes in prompt functionality for compatibility with helpers.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 523-552}
+- date: 02/22/97
+  items:
+  - Citadel now upgrading correctly for level 2 and beyond!
+  - Many revision to guarantee identical output between previous DOS versions and 2MP.
+  - 'Revisions to Interrogation mode: Can now be entered from any prompt, but not from within Interrogation. No global functions work in Interrogation mode. Interrogation mode can timeout from inactivity. Interrogation mode will exit if allotted time expires. For debugging purposes, Interrogation mode can be entered with the key sequence of "$%^&*(", or SHIFT-4 through SHIFT-9;'
+  - Modified port and planet update functions for 1 second resolution upgrade.
+  - Fixed a data-conversion bug that inverted the BUYing amount for ports when converting from earlier TW data to 2MP data.
+  - Overhauled "upgrade port" function.  Port production is now maxed out at 65530.
+  - '"Upgrade port" is now a locked function to avoid multi-player conflicts.'
+  - Finished make-over for TEDIT.
+  - StarDock now starts at 100% BUY when game is reset.
+  - Turns return to a player pro-rated at 1 hour intervals.
+  - Sector Fighter combat is now multiplayer safe.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 490-521}
+- date: 02/28/97
+  items:
+  - CIM entry now works.
+  - Earth now takes one turn to load colonists.
+  - Added multiplayer code for towing.  Now, towing is discontinued when the tower or towee lands on a planet, port, or dock, or initiates an attack
+  - Included messages for users to see when towing begins and ends.
+  - Created new prompt attribute, Escape, so that prompts can be made to abort in the case of some event, particularly intended to deal with tow bugs.  Now, certain prompts can be made to abort whenever the trader is towed to another sector, falling back to the previous non- abortive prompt.  This will solve some nasty problems with prompt "carry-overs", where a trader can circumvent a locked-out function by initiating it in a sector where the function is not locked out, then being towed into another sector to complete the function. An example is the destruction of StarDock, where combat is initiated in an adjacent sector, but completed upon towing in the StarDock sector.
+  - NavHaz collisions were overwriting the sector containing the navhaz with the sector to which an escape pod escaped.  This is fixed now.
+  - Fighter Xfer for corps now functional.
+  - When player dies and then reenters, a new ship is created properly now.
+  - Fixed those annoying messages when a new user starts up.
+  - Activated abortive prompts, so that certain functions are aborted when the trader is towed to another sector
+  - Added fail-safe record sync check to abort operations which may overwrite another record.
+  - When a trader is online and on a planet, and the planet is blown up from under them, they will be dropped to the main command prompt.
+  - When a trader is online and evicted from a citadel, he is dropped to the main command prompt.
+  - Can now receive port report from auto-pilot prompt.
+  - Occupied corp ships aren't displayed on the X-Port list.
+  - Interdicting flag is set to off when purchasing a new ship, and when escaping in an escape pod.  This solves bugs with interdiction carrying over to new ships.
+  - Density scan showing occupied ships as 40, unoccupied as 38, and cloaked ships as 0 with Anom Yes
+  - Can't upgrade a port that is under construction.
+  - After blowing up a planet, trader "reenters" sector triggering NavHaz check.
+  - Ports are again fighting back.
+  - Some locked transactions were not resetting the records after a failed attempt.  I'm not aware of any bugs stemming from this, but there probably are some.  It has been fixed.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 426-488}
+- date: 03/05/97
+  items:
+  - Planets are once again producing properly.
+  - Added Surrender to sector fighter menu.
+  - NO NavHaz can be created at StarDock for any reason.
+  - Ether-probe and Holoscan won't cause "void" prompt when scanning mined sectors.
+  - Interdictor generators don't function at StarDock and Terra.
+  - Unoccupied ships can't have Interdictor on.
+  - Fixed problems with Planetary Transport.
+  - Must kill trader to get bounty/contract.  Not just destroy ship.
+  - Made some changes to combat routine regarding ship captures.  Can't capture when the ship is a Scout Marauder or Escape Pod.
+  - Can't overwrite StarDock with a carry-over created port.
+  - Created daily event flag to limit certain activities.  These are, at the moment, curse Grimy Trader, try to break into Corp, and jettison colonists. There is room for 13 more such event flags.
+  - Limited photon-torp effect on planets to those with less than 200 shields.
+  - Fixed underground name-change routine to handle the 0-4500000 experience range.  I set the maximum amount to be charged to 999,999,999 since this is the maximum that a trader could possibly have onhand.
+  - For the moment, two different traders can deploy mines of one type each in a given sector.  To clarify, one trader may deploy Armid mines, while another trader has deployed Limpet mines in the same sector.
+  - Can launch photons in Rylos and Alpha Centauri sectors.
+  - NavPoint menus only show sector scan if the sector is in FedSpace, the sector is your current sector, or you have at least one fighter deployed in that sector.  Otherwise, it reports "No Scan" for that sector.
+  - Natural disasters have been stabilized with regard to frequency of visits. Now, the chance for a disaster is minimal if the last visit was recent, and greater as the length between visits increases.  If a planet has a habitability of 90, there is a 10% chance of a disaster if the period between visits is 1 day.  There is a 100% chance of a disaster if the period has been 10 days.  If the period is 11 days, then one disaster will occur, with a 10% chance for a second disaster.
+  - The ports are again upgrading.  This was a bug that effected the ability to determine a field's maximum value during a locked process, and was probably effecting many areas of the game.
+  - Only taxed once per day, instead of once every time you enter the game.
+  - If an amount of experience or alignment would put you beyond the limit, you are given the boundary value.  Before, this would not give any amount because it would go beyond the boundary.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 364-424}
+- version: '3.00'
+  date: 04/01/97
+  items:
+  - Can remain in citadel overnight.
+  - Fixed multiple boundary bugs effecting the last user, ship, sector, etc.
+  - Alien trader and Ferrengi ships are now processed on a time-base rather than a turn base.  The one-in-X move percent no longer represents a chance that the character will move for each player turn, but a chance that the character will move every 30 seconds.  The next reasonable interval is 70 seconds, and this may be made configurable, since it would lighten the load on slower computers.  As it is, there are 10 "banks" of Aliens, Ferrengi, and Federation Captains.  Each bank attempts movement every 3rd second.  When there are 50 Ferrengi + 40 Aliens + 3 Federals, 93 non-player characters, this averages out to 9.3 ships per bank.  This is approximately 3 ships attempting movement every second, though movement only occurs every third second.
+  - Planetary Shields can now be destroyed.
+  - Ships can now be salvaged from combat properly again.
+  - Fixed incorrect population line on corporation planet list.
+  - Removed Auto <CR> from Terra colonist pick-up.  Should help those helpers.
+  - User record now varies in size according to sectors in game, no wasted space.
+  - Day of week of game now reports correctly.
+  - Command and Computer Command prompts don't display menu at CR, only at ?.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 332-362}
+- version: '3.01'
+  date: 04/16/97
+  items:
+  - Added periodic online verification.  Each player online checks the next player online in order by user record number.  This check occurs every five minutes.  If the player being checked does not reply in 10 seconds, then the player is removed from the online list, and some cleanup takes place (like removing the player from a planet on which he/she cannot remain).
+  - Added a flag to User record to indicate that the player is online.  If the program finishes properly, this flag will be set to off.  If, on startup, this flag is on, then some cleanup takes place (like removing the player from a planet on which he/she cannot remain).
+  - Added a low level primary record justification to commit and put procedures.
+  - Added a check of the Online flag in the message file at the beginning of each processing interval.  If the flag is off, then it is turned back on. This is a self-correction in case, for any reason, you fail to reply to an Online Verification message.
+  - Fixed pointer error with Fossil communications.  Fossil is working again.
+  - Fixed problem with left-padded field display when field contains ansi sequences.
+  - Revamped TWSMF.DAT message file.  This file now cleans itself up as it is used.  Should result in much smaller TWSMF.DAT files in general, and quicker access to messages.
+  - Fixed yet another invincible planet bug.
+  - Tri-cron won't be interrupted by messages.
+  - Fixed guarded planet bug that caused the next planet you attempted to land on to show as the planet that was guarded.
+  - Fixed combat routine to handle case of 0 fighters and >0 shields.
+  - Conversion routine detects the extra byte in TWNODE.DAT records in later v2 betas, processes accordingly.
+  - Fixed scan for mines.  Now when emptying sector of mines, the sector no longer shows up on scan with 0 mines.
+  - Fixed problem with menu help screens (!) running past end of menu text.
+  - Computer and Corp menus from citadel won't switch your planet record.
+  - Fixed problem with Alien ship combat.  Damage wasn't being committed to the alien record when the alien fled.
+  - Radio channels are now available from 0 to 60000.
+  - Major messaging/mail overhaul.
+  - The messaging system is now seperate from the user mail system.  TWSMF.DAT is now devoted to game messaging, while TWMAIL.DAT contains all mail correspondence.
+  - The mail and message files are packed periodically for efficiency.
+  - For mail, all messages that have been read by the user in that session will be removed from the file as the user exits the game.  They are physically removed, and the file shrinks accordingly.
+  - For messages, each message has a lifetime of 10 seconds.  If the message is older than 10 seconds, then it can be removed from the message file at the next pack operation.  These operations occur when a user exits the game, or whenever the message file reaches 100 messages.  This may be made configurable in the future if necessary.  As it is now, the message file can never be greater than 101 records in length, or 17271 bytes in length.  Since the message file handles all interactivity, this will guarantee efficient message handling.
+  - Each user maintains a pointer to the last message processed by its session, and all processing occurs from this point forward.  This greatly limits the possible number of message reads during an interval cycle, so that the maximum possible is the number of messages added in 1 second (unless this interval is increased).  When the file is packed, the user receives notification of this, and resyncronizes this pointer.  I haven't seen any losted messages, duplicate messages, or loss of message syncronization since I made this change, but we need to watch out for this.  I'm concerned that it may happed in rare circumstances.
+  - If a mail message was added during an active session, but not read, it won't be removed on exit.  All messages are displayed on logon, so these messages will be removed after the next logon/logoff cycle.
+  - Messages sent to mail via the computer mail system go into mail only, but all computer generated messages, like fighter reports, etc, go into the mail and are displayed for a user if that user is online.  These messages are not deleted on exit unless they have been explicitely read from the computer mail system.  This could be confusing, but it will avoid any loss of important information.  We can't guarantee just because it goes into the real-time messaging file that it has been viewed by the user.
+  - An online user receives notification upon receiving new mail.
+  - Hail is now seperate from mail.  You can only send a hail to an online user.  If the user isn't online, the one-line hail will be sent, but will "fall on deaf ears".  A multi-line hail mode can only be entered if the target user is online.  These messages ARE NOT ENTERED INTO USER MAIL, so you can no longer use this function in place of the computer mail system.  One-line messages sent to a user that is not online will be lost.
+  - FedComm/Sub-space/Hail/Mail prompts are now more explicit as to the type of messages being entered.  This avoids confusion when entering one message and jumping into another via global commands.
+  - Added global chat to tavern.
+  - Fixed a transfer logic error involving ship to ship transfers like those at the corp menu.  This involved transfers between ships of different types, where the transfer used the boundaries set by the local ship for both, allowing the other ship to sometimes exceed it's limits.
+  - Modified real-time message routine so that it only processes messages that have not expired (10 seconds lifetime).  Also, put zero-record hold in the Add Message routine to syncronize adds and deletes.  Now, adds and deletes can only occur once at a time, but there is no file locking for reads.
+  - Revised SHARE detection.  It is less strict now.
+  - Fixed last ported report.  Should now correctly report the time since a trader ported, instead of that they just left.
+  - Now start in sector 1 if planets not allowed.
+  - Fixed a ship to ship combat bug related to the corp transfer bug.  When two unlike ships are in combat, the attacked ship was inheriting the field boundaries of the attacker.
+  - The size of the TW overlay buffer is now dynamically set depending on the amount of free memory available to the session.  This will give more memory to those who have not been able to run the game so far (error 203). This buffer was 100K, but can go as low as 45K with out a devastating impact on the games performance.  If the game does not use EMS or XMS for the overlay file, then you should keep this buffer as large as possible.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 192-330}
+- version: '3.02'
+  date: 05/31/97
+  items:
+  - Attacking with 0 ships is no longer allowed!
+  - Removed SHARE detection for OS2 machines.
+  - 'EXTERN:  Fixed GP resulting from delete player routine.'
+  - 'EXTERN:  Won''t evict players who are online at the time.'
+  - 'EXTERN:  Only counts offline players when counting the number of ships left in a Fed sector overnight.'
+  - Conversion of message file with 0 records doesn't generate division by 0.
+  - Scan defaults to Density when 0 turns left.
+  - Long course plots are not longer truncated at 160 characters.
+  - Reporting correct ship type when destroying Aliens.
+  - Atmosphere Quasar attack is now reported.
+  - Destroying a corp owned ship, whether occupied or not, will go into the logs as Corp# instead of by the pilot's name.
+  - You can now change ownership and posture of fighters without adding or removing them from a sector.
+  - Fixed an Error 204 in the program exit procedure.  This was causing many other errors to be reported as Error 204.  They will now be reported properly.
+  - Added LastSectRobbed to user record so this value will persist between game sessions.  This will fix the ability to exit the game and reenter to rob the same port twice in a row.  Should slow down the Steal-Sell cycle.
+  - Removed 15 unnused characters from the ship record shipname field.
+  - Removed unnused fields from Sector record.
+  - Fixed a bug that was preventing Planet Upgrades from being committed to the data file under certain circumstances.  This could be responsible for the occasional planet that doesn't seem to be upgrading.
+  - 'TEDIT:  Zero entry allowed for sector warps.'
+  - 'TEDIT:  Port production values can be negative.'
+  - 'TEDIT:  < and > step through the ports displayed under Port Edit.'
+  - 'TEDIT:  Planet production rates are displayed properly.'
+  - Data conversion from v2 to v3.01 loses all mine owner information.  This has been fixed for conversion from v2 to v3.02, but conversion from v3.01 to v3.02 won't repair the lost owner information.  Conversion from v3.00 to v3.02 works fine.
+  - Travels and Avoids data was not being written properly to the data file, causing some sector information to be lost after quitting the game.  This has been fixed.
+  - Converting from v3.00 or v3.01 data will clear all avoids due to the above problem.
+  - Revised drop file read procedure to handle unexpected data more gracefully.
+  - Added DATA= parameter to assign a default directory for the data files at runtime.  This directory will be overridden by a non-default node-specific data directory.  Works for TW2002 and TEDIT.
+  - <ENTER> now interrupts all processes that can be interrupted by <SPACE>. Long displays, auto-pilot warping, etc. are effected.
+  - Changed the way TW handles the input buffer.  Now, long displays that check for <ENTER> or <SPACE> to interrupt them won't read and discard all keypresses waiting in the input buffer.  As a result, keyboard macros and helpers will function more smoothly.  A negative result is that only the first character in the buffer will be checked for the display interrupt keys.  If another character gets into the buffer first, then the display can't be interrupted.
+  - Addressed several problems with DESQview.  A maximum 5000 sector game should now run in a typical DESQview window leaving enough memory for processing. Sessions with many scarce conventional ram may only be able to run a smaller universe.
+  - Fixed an error with the Fossil support that caused all ports to appear as port 1 (oops).  This should improve the Fossil support somewhat.
+  - Sector entries from 0-599 accept a four digit entry, but entries from 600 to 999 auto-return.  This is identical to previous Trade Wars behavior.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 99-189}
+- version: '3.03'
+  date: 06/28/97
+  items:
+  - Port reports 0 buy/sell, 0% of max until open.
+  - Port opens with 0% buy/sell.  Regeneration begins at the moment of port opening.
+  - If EXTERN detects port DaysTillComplete less than 0, it sets to 0.  Before, if was incrementing if less than 0.  I could not see any use of negative values here.
+  - Sector entries of 599 or less require 4th digit.  600 and above are auto-CR. This is identical behavior to pre-v3 door releases.
+  - When Corporate Planet Scan was called from within a Citadel, the current planet pointer was not being reset on exit from Corp menu.  This caused planet records to become confused in some cases.  This has been fixed.
+  - Transfering to another ship without password doesn't ask.
+  - Transfering to another ship sets your ship to allow ship transfers.
+  - Can now blind-transwarp with ship in tow.
+  - Robbing text is now "...siphon the funds out and..." as in MBBS.
+  - Transport list handles abort properly.
+  - Added SHARE command line parameter.  Calling with the SHARE override causes TW2002 to skip the share detection routine and assume SHARE is loaded.
+  - Added message for EtherProbe entering sector.  Need more detail on how to handle this event.
+  - Made file-access change with potential to effect multiple areas of the game. Certain combinations of accesses were causing information to be lost.  This change will fix that problem, but could conceivably introduce some other problem(s).
+  - Fixed combat bug, not losing any fighters, caused by the previous error.
+  - Can now recover credits for destroying ships other than escape pod and marauder.
+  - Fixed bug in buy-ship routine that wasn't committing the credits to the user record properly.  This is the source of the profitable ship trade bug.
+  - Changed file access mode of overlay to DENYNONE.  This was causing the error 150 when the overlay wasn't loaded into EMS.
+  - Fixed bug that caused the corp attack failsafe to trigger for non-corp unnocupied ships.
+  - Fixed bug that was reporting personal ship as corp ship destroyed in log file.
+  - Fixed bug that was allowing unmanned ships to flee a sector after an attack even if an interdictor generator is present.
+  - Fixed bug that was reading the sysop level incorrectly from the drop file.
+  - Fixed various bugs that allowed planets to appear as both corporate and personal.
+  - Fixed a bug with the "landing planet list" that was corrupting planet records.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 35-97}
+commands:
+- group: AUTOHELP
+  keys: Y
+  text: Yes, stop here
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '5'}
+- group: AUTOHELP
+  keys: N
+  text: No, continue on
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '6'}
+- group: AUTOHELP
+  keys: E
+  text: Express Non-Stop
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '7'}
+- group: AUTOHELP
+  keys: I
+  text: Ship information
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '8'}
+- group: AUTOHELP
+  keys: R
+  text: Port Report
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '9'}
+- group: AUTOHELP
+  keys: S
+  text: Long Range Scan
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '10'}
+- group: AUTOHELP
+  keys: D
+  text: Re-Display Sector
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '11'}
+- group: AUTOHELP
+  keys: P
+  text: Port and Trade
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '12'}
+- group: AUTOHELP
+  keys: '!'
+  text: AutoPilot Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '13'}
+- group: TWMENU
+  keys: '`'
+  text: Fed. Comm-Link
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '20'}
+- group: TWMENU
+  keys: ''''
+  text: Sub-Space Radio
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '20'}
+- group: TWMENU
+  keys: '='
+  text: Hailing Frequencies
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '20'}
+- group: TWMENU
+  keys: '#'
+  text: Who's Playing
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '21'}
+- group: TWMENU
+  keys: D
+  text: Re-Display Sector
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '25'}
+- group: TWMENU
+  keys: C
+  text: Onboard Computer
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '25'}
+- group: TWMENU
+  keys: A
+  text: Attack Enemy Ship
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '25'}
+- group: TWMENU
+  keys: P
+  text: Port and Trade
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '26'}
+- group: TWMENU
+  keys: X
+  text: Transporter Pad
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '26'}
+- group: TWMENU
+  keys: E
+  text: Sub-space EtherProbe
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '26'}
+- group: TWMENU
+  keys: M
+  text: Move to a Sector
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '27'}
+- group: TWMENU
+  keys: I
+  text: Ship Information
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '27'}
+- group: TWMENU
+  keys: F
+  text: Take or Leave Fighters
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '27'}
+- group: TWMENU
+  keys: L
+  text: Land on a Planet
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '28'}
+- group: TWMENU
+  keys: T
+  text: Corporate Menu
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '28'}
+- group: TWMENU
+  keys: G
+  text: Show Deployed Fighters
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '28'}
+- group: TWMENU
+  keys: S
+  text: Long Range Scan
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '29'}
+- group: TWMENU
+  keys: U
+  text: Use Genesis Torp
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '29'}
+- group: TWMENU
+  keys: H
+  text: Handle Space Mines
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '29'}
+- group: TWMENU
+  keys: R
+  text: Release Beacon
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '30'}
+- group: TWMENU
+  keys: J
+  text: Jettison Cargo
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '30'}
+- group: TWMENU
+  keys: K
+  text: Show Deployed Mines
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '30'}
+- group: TWMENU
+  keys: W
+  text: Tow SpaceCraft
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '31'}
+- group: TWMENU
+  keys: B
+  text: Interdict Ctrl
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '31'}
+- group: TWMENU
+  keys: O
+  text: Starport Construction
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '31'}
+- group: TWMENU
+  keys: N
+  text: Move to NavPoint
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '32'}
+- group: TWMENU
+  keys: '!'
+  text: Main Menu Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '32'}
+- group: TWMENU
+  keys: Y
+  text: Set NavPoints
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '32'}
+- group: TWMENU
+  keys: Q
+  text: Quit and Exit
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '33'}
+- group: TWMENU
+  keys: Z
+  text: TradeWars Docs
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '33'}
+- group: TWMENU
+  keys: V
+  text: View Game Status
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '33'}
+- group: TWCMENU
+  keys: F
+  text: Course Plotter
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '39'}
+- group: TWCMENU
+  keys: A
+  text: Make Announcement
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '39'}
+- group: TWCMENU
+  keys: C
+  text: View Ship Catalog
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '39'}
+- group: TWCMENU
+  keys: I
+  text: Inter Sector Warps
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '40'}
+- group: TWCMENU
+  keys: B
+  text: Begin Self Destruct
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '40'}
+- group: TWCMENU
+  keys: D
+  text: Scan Daily Log
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '40'}
+- group: TWCMENU
+  keys: K
+  text: Your Known Universe
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '41'}
+- group: TWCMENU
+  keys: N
+  text: Personal Settings
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '41'}
+- group: TWCMENU
+  keys: E
+  text: Evil Trader Class
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '41'}
+- group: TWCMENU
+  keys: R
+  text: Port Report
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '42'}
+- group: TWCMENU
+  keys: O
+  text: Change Ship Settings
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '42'}
+- group: TWCMENU
+  keys: G
+  text: Good Trader Class
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '42'}
+- group: TWCMENU
+  keys: U
+  text: T-warp preference
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '43'}
+- group: TWCMENU
+  keys: P
+  text: Fire Photon Missile
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '43'}
+- group: TWCMENU
+  keys: H
+  text: Alien Trader Rank
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '43'}
+- group: TWCMENU
+  keys: V
+  text: Avoid Sectors
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '44'}
+- group: TWCMENU
+  keys: M
+  text: Read Your Mail
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '44'}
+- group: TWCMENU
+  keys: J
+  text: Planetary Specs
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '44'}
+- group: TWCMENU
+  keys: X
+  text: List Current Avoids
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '45'}
+- group: TWCMENU
+  keys: S
+  text: Send Mail
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '45'}
+- group: TWCMENU
+  keys: L
+  text: List Trader Rank
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '45'}
+- group: TWCMENU
+  keys: '!'
+  text: Computer Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '46'}
+- group: TWCMENU
+  keys: T
+  text: Current Ship Time
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '46'}
+- group: TWCMENU
+  keys: Y
+  text: Personal Planets
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '46'}
+- group: TWCMENU
+  keys: Q
+  text: Exit Computer
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '47'}
+- group: TWCMENU
+  keys: W
+  text: Use Mine Disruptor
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '47'}
+- group: TWCMENU
+  keys: Z
+  text: Active Ship Scan
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '47'}
+- group: CORPMENU
+  keys: D
+  text: Display Corporations
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '87'}
+- group: CORPMENU
+  keys: X
+  text: Leave Your Corporation
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '87'}
+- group: CORPMENU
+  keys: J
+  text: Join a Corporation
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '88'}
+- group: CORPMENU
+  keys: L
+  text: List Corporate Planets
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '88'}
+- group: CORPMENU
+  keys: M
+  text: Make a New Corporation
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '89'}
+- group: CORPMENU
+  keys: '!'
+  text: Corporation Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '89'}
+- group: CORPMENU
+  keys: Q
+  text: QUIT Corp Menu
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '90'}
+- group: CORPMENU
+  keys: A
+  text: Show Corporate Assets & Member Locations
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: 90-91}
+- group: CORPMENU
+  keys: C
+  text: Credit Transfer
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '92'}
+- group: CORPMENU
+  keys: T
+  text: Send Corporate Memo
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '92'}
+- group: CORPMENU
+  keys: F
+  text: Fighter Transfer
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '93'}
+- group: CORPMENU
+  keys: H
+  text: Mine Transfer
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '94'}
+- group: CORPMENU
+  keys: P
+  text: Corporate Security
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '94'}
+- group: CORPMENU
+  keys: S
+  text: Shields Transfer
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '95'}
+- group: CORPMENU
+  keys: R
+  text: Drop Corporate Member
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '95'}
+- group: HARDWARE
+  keys: A
+  text: Atomic Detonators
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '136'}
+- group: HARDWARE
+  keys: B
+  text: Marker Beacons
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '137'}
+- group: HARDWARE
+  keys: C
+  text: Corbomite Devices
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '138'}
+- group: HARDWARE
+  keys: D
+  text: Cloaking Devices
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '139'}
+- group: HARDWARE
+  keys: E
+  text: SubSpace Ether Probes
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '140'}
+- group: HARDWARE
+  keys: F
+  text: Planet Scanners
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '141'}
+- group: HARDWARE
+  keys: L
+  text: Limpet Tracking Mines
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '142'}
+- group: HARDWARE
+  keys: M
+  text: Space Mines
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '143'}
+- group: HARDWARE
+  keys: P
+  text: Photon Missiles
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '144'}
+- group: HARDWARE
+  keys: R
+  text: Long Range Scanners
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '145'}
+- group: HARDWARE
+  keys: S
+  text: Mine Disruptors
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '146'}
+- group: HARDWARE
+  keys: T
+  text: Genesis Torpedoes
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '147'}
+- group: HARDWARE
+  keys: W
+  text: TransWarp Drives
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '148'}
+- group: HARDWARE
+  keys: Y
+  text: Psychic Probes
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '149'}
+- group: HARDWARE
+  keys: '!'
+  text: Hardware Emporium Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '151'}
+- group: HARDWARE
+  keys: Q
+  text: Leave the Emporium
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '152'}
+- group: CORPDISP
+  keys: L
+  text: List Active Corporations
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '159'}
+- group: CORPDISP
+  keys: R
+  text: Rank Corporations
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '160'}
+- group: CORPDISP
+  keys: Q
+  text: Quit
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '162'}
+- group: PLANHELP
+  keys: A
+  text: Take All Products
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '226'}
+- group: PLANHELP
+  keys: C
+  text: Enter Citadel
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '227'}
+- group: PLANHELP
+  keys: D
+  text: Display Planet
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '228'}
+- group: PLANHELP
+  keys: M
+  text: Change Military Levels
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '229'}
+- group: PLANHELP
+  keys: O
+  text: Claim Ownership of this planet
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: 230-231}
+- group: PLANHELP
+  keys: P
+  text: Change Population Lvls
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '232'}
+- group: PLANHELP
+  keys: S
+  text: Load/Unload Colonists
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '233'}
+- group: PLANHELP
+  keys: T
+  text: Take or Leave Product
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '234'}
+- group: PLANHELP
+  keys: Z
+  text: Try to Destroy Planet
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '235'}
+- group: PLANHELP
+  keys: '!'
+  text: Planetary Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '237'}
+- group: PLANHELP
+  keys: Q
+  text: Leave this Planet
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '238'}
+- group: CITADEL
+  keys: B
+  text: Transporter Control
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '249'}
+- group: CITADEL
+  keys: N
+  text: Interdictor Control
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '249'}
+- group: CITADEL
+  keys: C
+  text: Engage Ship's Computer
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '250'}
+- group: CITADEL
+  keys: P
+  text: Planetary TransWarp
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '250'}
+- group: CITADEL
+  keys: D
+  text: Display Traders Here
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '251'}
+- group: CITADEL
+  keys: R
+  text: Remain here overnight
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '251'}
+- group: CITADEL
+  keys: E
+  text: Exchange Trader Ships
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '252'}
+- group: CITADEL
+  keys: S
+  text: Scan this sector
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '252'}
+- group: CITADEL
+  keys: G
+  text: Shield Generator Control
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '253'}
+- group: CITADEL
+  keys: T
+  text: Treasury Fund Transfers
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '253'}
+- group: CITADEL
+  keys: I
+  text: Personal Info
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '254'}
+- group: CITADEL
+  keys: U
+  text: Upgrade Citadel
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '254'}
+- group: CITADEL
+  keys: L
+  text: Quasar Cannon R-Level
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '255'}
+- group: CITADEL
+  keys: V
+  text: Evict the other Traders
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '255'}
+- group: CITADEL
+  keys: M
+  text: Military Reaction Level
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '256'}
+- group: CITADEL
+  keys: X
+  text: Corporation Menu
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '256'}
+- group: CITADEL
+  keys: '!'
+  text: Citadel Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '257'}
+- group: CITADEL
+  keys: Q
+  text: Leave the Citadel
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '257'}
+- group: SHIPYARD
+  keys: B
+  text: Buy a New Ship
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '428'}
+- group: SHIPYARD
+  keys: S
+  text: Sell extra Ships
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '429'}
+- group: SHIPYARD
+  keys: E
+  text: Examine Ship Specs
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '430'}
+- group: SHIPYARD
+  keys: P
+  text: Buy Class 0 Items
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '431'}
+- group: SHIPYARD
+  keys: R
+  text: Change Ship Registration
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '432'}
+- group: SHIPYARD
+  keys: '!'
+  text: Shipyards Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '434'}
+- group: SHIPYARD
+  keys: Q
+  text: Leave the Shipyards
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '435'}
+- group: GALABANK
+  keys: D
+  text: Make a Deposit
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '442'}
+- group: GALABANK
+  keys: E
+  text: Examine Balance
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '443'}
+- group: GALABANK
+  keys: T
+  text: Transfer Funds
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '444'}
+- group: GALABANK
+  keys: W
+  text: Withdraw Funds
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '445'}
+- group: GALABANK
+  keys: Q
+  text: Leave the Bank
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '447'}
+- group: POLICE
+  keys: A
+  text: Apply for a Federal Commission
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '498'}
+- group: POLICE
+  keys: C
+  text: Claim a Federation Reward
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '499'}
+- group: POLICE
+  keys: E
+  text: Examine the Ten Most Wanted List
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '500'}
+- group: POLICE
+  keys: P
+  text: Post a Reward on someone
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '501'}
+- group: POLICE
+  keys: '!'
+  text: FedPolice Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '503'}
+- group: POLICE
+  keys: Q
+  text: Leave the Police Station
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '504'}
+- group: STARMENU
+  keys: C
+  text: The CinePlex Videon Theatres
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '512'}
+- group: STARMENU
+  keys: G
+  text: The 2nd National Galactic Bank
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '513'}
+- group: STARMENU
+  keys: H
+  text: The Stellar Hardware Emporium
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '514'}
+- group: STARMENU
+  keys: P
+  text: The Federal Space Police HQ
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '515'}
+- group: STARMENU
+  keys: S
+  text: The Federation Shipyards
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '516'}
+- group: STARMENU
+  keys: T
+  text: The Lost Trader's Tavern
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '517'}
+- group: STARMENU
+  keys: '!'
+  text: Stardock Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '519'}
+- group: STARMENU
+  keys: Q
+  text: Return to your ship and leave
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '520'}
+- group: TAVERN
+  keys: A
+  text: Make an Announcement
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '533'}
+- group: TAVERN
+  keys: B
+  text: Buy something from the bar
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '534'}
+- group: TAVERN
+  keys: C
+  text: Eavesdrop on conversations
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '535'}
+- group: TAVERN
+  keys: E
+  text: Order some food
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '536'}
+- group: TAVERN
+  keys: G
+  text: Try your hand at Tri-Cron
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '537'}
+- group: TAVERN
+  keys: T
+  text: Talk to the grimy Trader in back
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '538'}
+- group: TAVERN
+  keys: U
+  text: Use the facilities
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '539'}
+- group: TAVERN
+  keys: ;
+  text: Chat with fellow bar-mates
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '541'}
+- group: TAVERN
+  keys: '!'
+  text: Tavern Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '543'}
+- group: TAVERN
+  keys: Q
+  text: Leave the Tavern
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '544'}
+- group: TWRETHLP
+  keys: A
+  text: Attack Deployed Fighters
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '645'}
+- group: TWRETHLP
+  keys: D
+  text: Re-Display this Sector
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '646'}
+- group: TWRETHLP
+  keys: I
+  text: Information on your ship
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '647'}
+- group: TWRETHLP
+  keys: P
+  text: Pay Toll (if applicable)
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '648'}
+- group: TWRETHLP
+  keys: R
+  text: RETREAT!!!!!!!!!!!!!!!!
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '649'}
+- group: TWRETHLP
+  keys: S
+  text: Surrender your ship
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '650'}
+- group: ROBHELP
+  keys: R
+  text: Rob Money from this Port (Chancy but Profitable)
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: 665-666}
+- group: ROBHELP
+  keys: S
+  text: Steal Product from dock (Easiest for Novices)
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: 667-668}
+- group: ROBHELP
+  keys: Q
+  text: Quit, nevermind
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '669'}
+- group: TWPAHLP
+  keys: A
+  text: Attack Planet's Fighters
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '675'}
+- group: TWPAHLP
+  keys: I
+  text: Information on your ship
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '676'}
+- group: TWPAHLP
+  keys: R
+  text: RETREAT!!!!!!!!!!!!!!!!
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '677'}
+- group: DESPLAN
+  keys: D
+  text: Use Atomic Detonators
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '800'}
+- group: DESPLAN
+  keys: A
+  text: Attack Colonists
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '801'}
+- group: DESPLAN
+  keys: Z
+  text: Help! (What do I do?)
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '802'}
+- group: DESPLAN
+  keys: Q
+  text: Never Mind
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '803'}
+- group: UNDERGND
+  keys: C
+  text: Collect on Contract
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '808'}
+- group: UNDERGND
+  keys: H
+  text: View Hit Contracts
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '809'}
+- group: UNDERGND
+  keys: N
+  text: Get your Name Changed
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '810'}
+- group: UNDERGND
+  keys: P
+  text: Place a Contract
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '811'}
+- group: UNDERGND
+  keys: Q
+  text: Leave this place
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '812'}
+- group: TRANSCTL
+  keys: S
+  text: Beam to another Ship
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '857'}
+- group: TRANSCTL
+  keys: P
+  text: Beam to another Planet
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '858'}
+- group: TRANSCTL
+  keys: '!'
+  text: Transporter Help
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '860'}
+- group: TRANSCTL
+  keys: Q
+  text: Leave the Transporter
+  source: {file: tw2002/2002V304.ZIP!MENUFILE.TXT, lines: '861'}
+notes:
+- topic: credits
+  text: |-
+    by Gary Martin, MaryAnn Martin and John Pritchett
+     Many thanks also to Drew Markham, a.k.a. Videon
+             for v2 debugging and cleanup.
+  source: {file: tw2002/2002V304.ZIP!TWSYSOP.DOC, lines: 15-17}
+- topic: registration
+  text: |-
+    Trade Wars 2002 is the result of over 11 years of game testing and development.  The version you have in your hands is v3, our NEW version, offerings tons of new features the players requested and some new twists that we threw in ourselves!  It is one of the most complex games in the BBS world at this time.  You probably can guess about the amount of development time that went into this game.  Install and run this game for a few weeks and if you agree that it is decent and want to keep it, you will need to register with us. The registration fee is very small, just $25.  Being registered will keep you in touch with further development of the game and all subsequent releases of Trade Wars 2002 will be free of charge to you.  This un-registered version is almost fully functional.  There are four options that do not work:
+
+    You cannot edit any values in the Trade Wars Sysop's editor, Players cannot buy any of the other shiptypes in the game, and Players cannot build or enter Citadels on planets. Photon Missiles cannot be purchased.
+
+    The rest of the game works 100%  Try it, I think you'll agree that our registration fee is cheap for what you get!
+  source: {file: tw2002/2002V304.ZIP!TWSYSOP.DOC, lines: 34-52}
+- topic: compatibility
+  text: |-
+    Step 1: If you are currently running Version 0.90 through 1.03d:
+
+    ERASE ALL FILES IN THE TRADEWAR SUBDIR!  (Optionally install version 3 in a different subdirectory.  You can put it anywhere on your computer as you can fully control where the program looks for its data)  Version 3 is NOT compatible in any way with the files from Version 0.90 through 1.03d  Make sure and erase every file in the TRADEWAR subdirectory!
+  source: {file: tw2002/2002V304.ZIP!TWSYSOP.DOC, lines: 108-115}
+- topic: compatibility
+  text: Upgrades from versions of Trade Wars prior to 2.00 are not supported. You must run BIGBANG.EXE to begin a new v3 game and will lose your current game state.
+  source: {file: tw2002/2002V304.ZIP!TWSYSOP.DOC, lines: 157-159}
+- topic: registration
+  text: Best of all, version 3 is completely FREE to those who have previously registered Trade Wars 2002!  After April 1st 97, the cost to register TW2002 will increase from $20 to $25.  We feel this is still a meager fee for the thousands of hours of programming time that have gone into this product.  If any of you previously registered sysops enjoy this version enough to want to make an additional contribution, then we would certainly appreciate it.
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 17-22}
+- topic: future
+  text: We will continue to put bug-fix releases out for TW2002, but this is the final "version" and we will not be adding new features to TW2002.  Why you may ask? Well, we're very busy on a *NEW* game that takes many of the key concepts of TW2002 into a much more advanced gaming system.  More information will be released on this new product in the future on Castle RavenLoft (loft.martech.net) so be sure to check in on us from time to time!
+  source: {file: tw2002/2002V304.ZIP!README.1ST, lines: 24-29}

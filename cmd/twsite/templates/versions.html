@@ -1,0 +1,17 @@
+{{define "versions"}}{{template "top" .}}
+<div class="head"><div>
+  <h1>Versions</h1>
+  <p class="lede">Every game and version the vault runs. <b>Play</b> opens it here in the browser; <b>Notes</b> has the release notes, menus and documents collected from its archive.</p>
+</div></div>
+{{range .Games}}
+<section class="vgame">
+  {{template "title" .Game}}
+  <table class="vtable">
+    <thead><tr><th>Version</th><th>Year</th><th>Author</th><th></th></tr></thead>
+    <tbody>{{range .Rows}}
+      <tr><td class="vga">{{.V.Label}}</td><td>{{if .V.Year}}{{.V.Year}}{{end}}</td><td>{{.V.Author}}</td>
+        <td class="acts"><a class="btn play sm" href="{{play .V.ID ""}}">&#9654; Play</a>{{if .Notes}}<a class="btn sm" href="{{.Notes}}">Notes</a>{{end}}</td></tr>{{end}}
+    </tbody>
+  </table>
+</section>{{end}}
+{{template "bottom" .}}{{end}}

@@ -1,0 +1,32 @@
+id: kokua
+name: Kokua
+section: windows
+order: 3
+years: "2004–2007"
+platform: Java 5 or later (Windows, Linux)
+status: original only
+summary: |
+  Kokua, the "Trade Wars Assistant", is an open-source Java helper for TradeWars 2002. Every screen is defined in XML files the player can edit, and every action is a JavaScript script, so there is no line between the program's own behaviour and a user's script. Its focus was visualisation and data mining: a browsable sector map, statistics, port-pair and other reports, and a quick query bar.
+
+  It leaves real scripting to TWX Proxy and was built to work alongside it; from version 0.6 it ships with TWX Proxy 2.0.4 and has one-click pair trading and steal-steal-move through TWX scripts. It also has a terminal, multiple sessions, macro recording, chat and in-game help. Its page says it was still early in development and not meant for real use.
+history: |
+  Kokua came out of the wish for an open-source helper that ran on Linux, and frustration with building on the J-TWAT code. It borrowed J-TWAT ideas such as stream-lexing triggers but was a complete rewrite. It was part of Don Brown and Michael Brailsford's Tradewars Tools project on SourceForge. Version 0.1 came out in July 2004 and 0.5 in August 2004; after a gap, 0.6 to 0.7 followed in June 2007.
+
+  A 2004 guide on the Apolyton forums called it a newer client with a SWATH-like interface and the best visual mapper, though less mature in scripts. Kevin Krumwiede later said Kokua inspired him to write his own Java helper, Weapon M.
+get:
+  - label: Original
+    url: https://twdata.sourceforge.net/kokua/
+    note: The project page is still up, with the feature list, change log and links to the SourceForge downloads.
+run:
+  - "**Any system with Java 5 or later:** download `kokua-0.7-standalone.jar` and run `java -jar kokua-0.7-standalone.jar`. On Windows you can double-click the jar."
+latest: {name: Kokua 0.7, url: "https://sourceforge.net/projects/twdata/files/Kokua/0.7/", date: "2007-06-16"}
+license: GPL 2
+download: https://sourceforge.net/projects/twdata/files/Kokua/0.7/
+sources:
+  - {url: "https://twdata.sourceforge.net/kokua/", title: "Kokua - Trade Wars Assistant", read: "2026-12-02"}
+  - {url: "https://sourceforge.net/projects/twdata/", title: "Tradewars Tools on SourceForge (members brailsmt, Michael Brailsford, and mrdon, Don Brown; GPLv2)", read: "2026-12-02"}
+  - {url: "https://sourceforge.net/projects/twdata/files/", title: "Tradewars Tools files (Kokua 0.1–0.7, 2004–2007)", read: "2026-12-02"}
+  - {url: "https://sourceforge.net/p/twdata/news/", title: "Tradewars Tools news (Kokua 0.6 and 0.7 released, June 2007)", read: "2026-12-02"}
+  - {url: "https://apolyton.net/forum/miscellaneous/archives/trade-wars-black-nova-traders/140674-clients-helpers-proxies", title: "Clients, Helpers & Proxies (Apolyton forum, 2004)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=34361", title: "KOKUA helper (ClassicTW forums, June 2014)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=34791", title: "Linux (ClassicTW forums, March 2016)", read: "2026-12-02"}

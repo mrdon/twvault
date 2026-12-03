@@ -1,0 +1,27 @@
+id: twutil
+name: TWUTIL
+section: dos
+order: 6
+years: "1992"
+platform: DOS, command line
+status: utilities
+summary: |
+  Joel W. Downer's set of five command-line utilities for TradeWars 2002 1.0x. AUTOCIM drives the ship's computer in interrogation mode (CIM) over your modem and saves the sector and port data to `.SCT` and `.PRT` files that TWVIEW and other tools could read. FINDSGA, also run online, hunts for one-way warps to guess where the StarDock and the two Class 0 ports are before you have explored.
+
+  The other three work on the saved files: EVILPAIR finds places to steal for evil TransWarp users, FINDHOLE looks for home sectors such as dead ends with one-way warps out, and FINDPAIR suggests where to search for new trading pairs. The online two are meant to be run from your terminal program's DOS shell while you are logged into the game.
+history: |
+  TWVIEW's documentation points its readers to TWUTIL for gathering the `.SCT` and `.PRT` files and finding the StarDock, calling the docs clear and well written.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twut101a.arj"
+    note: TWUTIL 1.01a, 1992, shareware (the documentation is for 1.00).
+then: At the game's Command prompt, shell to DOS and run `autocim name`; it asks for your COM port and speed the first time, then writes `name.SCT` and `name.PRT`. Type `exit` to go back to the game.
+license: shareware, $7.50 after a 21-day trial
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twut101a.arj!TWUTIL.DOC", lines: "1-60"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twut101a.arj!TWUTIL.DOC", lines: "63-104"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twut101a.arj!TWUTIL.DOC", lines: "139-172"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twut101a.arj!TWUTIL.DOC", lines: "387-505"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twut101a.arj!TWUTIL.DOC", lines: "510-524"}
+  - {file: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twv96pl2.arj!DOCS.TXT", lines: "162-173"}
+  - {url: "https://discmaster.textfiles.com/browse/12422/1999-cave-bbs-filesection.zip/The%20Cave%20BBS%20File%20Section/tw2002/twut101a.arj", title: "twut101a.arj contents (files dated January–March 1992)", read: "2026-12-02"}

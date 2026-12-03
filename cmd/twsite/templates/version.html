@@ -1,0 +1,49 @@
+{{define "version"}}{{template "top" .}}
+<div class="crumb"><a href="/versions/">Versions</a> &rsaquo; {{.V.Game}} &rsaquo; {{.V.Label}}</div>
+<div class="head">
+  <div>
+    <h1>{{.V.Game}} <span class="hi">{{.V.Label}}</span></h1>
+    <div class="meta">{{if .E.Released}}Released {{.E.Released}}{{with .E.ReleasedSource}}{{end}} &middot; {{end}}{{.V.Author}}</div>
+  </div>
+  <div class="acts">{{with .Helpers}}{{with index . 0}}<a class="btn" href="{{play $.V.ID .ID}}">Play with {{.Name}}</a>{{end}}{{end}}<a class="btn play" href="{{play .V.ID ""}}">&#9654; Play this version</a></div>
+</div>
+
+<div class="cols">
+  <nav class="vlist" aria-label="Versions with notes">
+    <div class="g">{{.V.Game}}</div>
+    {{range .List}}<a href="{{.URL}}"{{if .On}} class="on" aria-current="page"{{end}}>{{.Label}} <span>{{.Year}}</span></a>{{end}}
+  </nav>
+
+  <article>
+    {{range .E.Blurbs}}<figure class="diz"><pre>{{trim .Text}}</pre><figcaption></figcaption></figure>{{end}}
+
+    {{if .Releases}}{{template "title" "Release notes"}}
+    <p class="lede sm">As the version's own documents list them, newest first.</p>
+    {{template "releases" .Releases}}{{end}}
+
+    {{if .Keys}}{{template "title" "Game keys"}}
+    <p class="lede sm">The game's menus, from its own menu file.</p>
+    {{range $i, $g := .Keys}}<details class="keys"{{if eq $g.Name "TWMENU"}} open{{end}}>
+      <summary>{{$g.Name}} <span class="dim">({{len $g.Commands}})</span></summary>
+      <dl class="menu">{{range $g.Commands}}<dt><span class="k m">{{.Keys}}</span></dt><dd>{{.Text}}</dd>{{end}}</dl>
+    </details>{{end}}{{end}}
+
+    {{if .Topics}}{{template "title" "From the documents"}}
+    {{template "notes" .Topics}}{{end}}
+  </article>
+
+  <aside>
+    <div class="panel box">
+      <h3>Play</h3>
+      <ul>
+        <li><a href="{{play .V.ID ""}}">{{.V.Title}}</a></li>
+        {{range .Helpers}}<li><a href="{{play $.V.ID .ID}}">with {{.Name}}</a>{{if index $.HasPage .ID}}<a class="dim" href="/helpers/{{.ID}}.html">commands</a>{{end}}</li>{{end}}
+      </ul>
+    </div>
+    {{with .Archives}}<div class="panel box">
+      <h3>Original files</h3>
+      <ul>{{range .}}<li><a href="{{.URL}}">{{.Name}}</a></li>{{end}}</ul>
+    </div>{{end}}
+  </aside>
+</div>
+{{template "bottom" .}}{{end}}

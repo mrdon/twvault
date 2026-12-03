@@ -1,0 +1,22 @@
+id: twar
+name: TWAR
+section: dos
+order: 11
+years: "1995"
+platform: DOS protected mode (286+), EGA/VGA for maps
+status: terminal
+summary: |
+  Douglas Underwood's all-in-one terminal and helper for TradeWars 2002 v2. It is a complete terminal program, uploads and downloads included, with graphical maps of the galaxy showing port pairs, dead ends and one-way warps. It lists port pairs from CIM reports by distance and automates paired-port trading, colonizing and resource moving, robbing and steal/sell, photon and mine disruptor launching, auto attack and ship capture, and an unmanned explorer that logs anomalies.
+
+  It was built on a multi-player MBBS system for the author's corp, so it also scans chat channels, shows Fed and corp messages while macros run, and can encrypt corp chat. It runs in protected mode to use memory above 640K, and documents itself through F1 help rather than a manual.
+get:
+  - label: Original
+    url: "https://discmaster.textfiles.com/browse/12808/aol-file-protocol-4400-2401-to-2500.zip/AOLDLs/BBS%20Utilities/TWAR_%20V2.00a%20Terminal%20and%20Helper/TWAR200A.zip"
+    note: TWAR 2.00a, January–February 1995, shareware.
+then: Unzip into its own directory and run `TWAR.EXE`. Press **F1** for the help, or **Alt-D** to dial.
+license: shareware, US$20 (C$24.99); unregistered copies stop after a set number of passes and some features are limited or off
+sources:
+  - {file: "https://discmaster.textfiles.com/browse/12808/aol-file-protocol-4400-2401-to-2500.zip/AOLDLs/BBS%20Utilities/TWAR_%20V2.00a%20Terminal%20and%20Helper/TWAR200A.zip!FILE_ID.DIZ", lines: "1-12"}
+  - {file: "https://discmaster.textfiles.com/browse/12808/aol-file-protocol-4400-2401-to-2500.zip/AOLDLs/BBS%20Utilities/TWAR_%20V2.00a%20Terminal%20and%20Helper/TWAR200A.zip!README.TXT", lines: "1-193"}
+  - {file: "https://discmaster.textfiles.com/browse/12808/aol-file-protocol-4400-2401-to-2500.zip/AOLDLs/BBS%20Utilities/TWAR_%20V2.00a%20Terminal%20and%20Helper/TWAR200A.zip!README.TXT", lines: "196-244"}
+  - {file: "https://discmaster.textfiles.com/browse/12808/aol-file-protocol-4400-2401-to-2500.zip/AOLDLs/BBS%20Utilities/TWAR_%20V2.00a%20Terminal%20and%20Helper/TWAR200A.zip!ORDER.TXT", lines: "1-63"}

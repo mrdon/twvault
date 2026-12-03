@@ -1,0 +1,44 @@
+id: weapon-m
+name: Weapon M
+section: windows
+order: 5
+years: "2012–2013"
+platform: Java 1.6 or later (Windows, macOS, Linux)
+status: source only
+summary: |
+  A free, open-source Java client for TradeWars 2002 by Kevin Krumwiede, who played as Mongoose. It has its own fast terminal display (JTX), universe maps drawn with the Prefuse library, and a database of what it sees. Its scripts are ordinary Java classes that react to game events and can read the database.
+
+  Its author wanted it to have the speed of TWX Proxy, the ease of SWATH and better scripting than either, and to run anywhere Java does. He also hoped it would teach new players real programming through scripts. He later said it basically worked but had deep design flaws and unfinished features, and he started a rewrite, Dark Matter.
+history: |
+  Krumwiede said Kokua inspired him to write another Java helper. He offered an early preview on the ClassicTW forums in April 2012 and sent alpha 2 to testers in May. In August 2012 he ran a Kickstarter to work on it part-time for eight weeks; it closed in September with $1,010 from 34 backers against a $1,000 goal. Backers got the scripting docs first, ahead of a public release planned for 31 December 2012. In March 2013 he called that build the release candidate for 1.0, which was tagged at the end of the month; the last code change was in May 2013.
+
+  A few people used it and sent bug reports, but by his own account nobody released scripts for it and it never drew the community of script writers it needed. By 2016 he no longer promoted it.
+get:
+  - label: Original
+    url: https://sourceforge.net/projects/weapon-m/
+    note: The Subversion source is still on SourceForge. The binary downloads were on chalcodes.com, which is gone, and the archive has the 1.0 download listing but not the zip itself.
+  - label: Archived site
+    url: "https://web.archive.org/web/20160209073850/http://chalcodes.com:80/wiki/index.php?title=Weapon_M"
+    note: The project wiki, with the design goals and build steps.
+run:
+  - "**From source:** check out the Subversion repository and build it with Maven: `mvn clean install`, then `mvn -f assembly-pom.xml package` to make the distribution zip in `target/`."
+then: The wiki says the zip holds the executable jar, the standard scripts and all the libraries; unzip it wherever you want it installed.
+latest: {name: Weapon M 1.0, url: "https://sourceforge.net/p/weapon-m/svn/16/", date: "2013-03-29"}
+license: BSD
+download: https://sourceforge.net/p/weapon-m/svn/HEAD/tree/
+sources:
+  - {url: "https://web.archive.org/web/20160209073850/http://chalcodes.com:80/wiki/index.php?title=Weapon_M", title: "Weapon M - Chalcodes.com Project Wiki (archived February 2016)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20190606063417/http://chalcodes.com:80/wiki/index.php/Main_Page", title: "Chalcodes.com Project Wiki main page (archived June 2019)", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20170509220739/http://chalcodes.com:80/maven/com/chalcodes/weaponm/assembly/WeaponM/1.0/", title: "Index of /maven/com/chalcodes/weaponm/assembly/WeaponM/1.0 (archived May 2017)", read: "2026-12-02"}
+  - {url: "https://sourceforge.net/projects/weapon-m/", title: "Weapon M on SourceForge", read: "2026-12-02"}
+  - {url: "https://sourceforge.net/p/weapon-m/svn/HEAD/tree/", title: "Weapon M Subversion tree (tag Version 1.0, r16, 2013-03-29; last commit r26, 2013-05-27)", read: "2026-12-02"}
+  - {url: "https://gitlab.com/kjkrum/WeaponM", title: "kjkrum/WeaponM on GitLab (README, AboutDialog.java: \"Copyright 2012, Kevin Krumwiede\", \"Published under the BSD License\")", read: "2026-12-02"}
+  - {url: "https://web.archive.org/web/20120907074840/http://www.kickstarter.com:80/projects/863262026/weapon-m", title: "Weapon M by Kevin Krumwiede - Kickstarter (archived September 2012)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=33172", title: "New helper: Weapon M (ClassicTW forums, April 2012)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=33222", title: "Weapon M alpha 2 testers wanted! (ClassicTW forums, May 2012)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=33457", title: "Weapon M Kickstarter (ClassicTW forums, September 2012)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=33625", title: "Weapon M (ClassicTW forums, December 2012)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=33870", title: "Weapon M news: site, new version, mavenized (ClassicTW forums, March 2013)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=33600", title: "Teasing you with more screenshots (ClassicTW forums, 2012–2013)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=34791", title: "Linux (ClassicTW forums, March 2016)", read: "2026-12-02"}
+  - {url: "https://www.classictw.com/viewtopic.php?f=15&t=31905", title: "SWATH scripts since 2003 (ClassicTW forums; kjkrum: \"I played as Mongoose\")", read: "2026-12-02"}

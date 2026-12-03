@@ -1,0 +1,21 @@
+id: trade
+name: trade
+section: modern
+order: 4
+years: "2020"
+platform: Go; play from any SSH client
+status: open source
+summary: |
+  An SSH-to-telnet proxy by Erik Hollensbe, written in Go to make TradeWars 2002 playable on a modern computer. You run it on your own machine and connect to it with an ordinary SSH client such as PuTTY or OpenSSH; it then connects to the game over telnet.
+
+  It turns the game's DOS code page 437 into UTF-8, line-drawing characters included, so the screens look right in a modern terminal. Several SSH connections can share the same game session, and pressing **Ctrl-E** in a session opens a menu to connect to a server or shut the proxy down. Expect-style scripting in mruby was listed as coming soon.
+get:
+  - label: Get it
+    url: https://github.com/erikh/trade
+    note: Source only; there are no prebuilt releases.
+run:
+  - "**From source (the README's steps):** `go get github.com/erikh/trade`, then `trade gen` to make a host key in `~/.config/trade/host_key`, then start `trade`."
+then: Connect with `ssh -p 2002 localhost`, press Enter or `?` for the menu, and press `c` to connect to a game server.
+sources:
+  - {url: "https://github.com/erikh/trade#readme", title: "trade README", read: "2026-12-02"}
+  - {url: "https://github.com/erikh/trade/commits", title: "trade commits (2020-02-10 to 2020-03-14)", read: "2026-12-02"}
