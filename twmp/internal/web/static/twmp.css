@@ -250,6 +250,8 @@ table.t tr.ghost td { color: var(--text-2); font-style: italic; }
 .home { max-width: 1240px; margin: 0 auto; }
 .home-title { font: 44px/1.15 var(--vga); color: var(--vga-f); text-align: center; margin: 32px 0 8px; }
 .home-title em { font-style: normal; color: var(--vga-e); }
+.home-sub { text-align: center; font: 20px var(--vga); color: var(--text-2); margin: 0 0 8px; }
+.home-sub b { color: var(--vga-e); font-weight: normal; }
 .timeline { display: block; width: 100%; height: auto; margin: 20px 0 0; }
 .tl-line { fill: none; stroke-width: 6; stroke-linecap: square; }
 .tl-draw { stroke-dasharray: 1400; stroke-dashoffset: 1400; animation: tl-draw 2.2s ease-out forwards; }
