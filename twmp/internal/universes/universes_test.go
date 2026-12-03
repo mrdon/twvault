@@ -11,6 +11,8 @@ import (
 	"testing"
 	"time"
 
+	"github.com/jackc/pgx/v5/pgxpool"
+
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
@@ -39,8 +41,13 @@ func fakeBang(_ string, vals settings.Values, status func(string)) ([]byte, erro
 
 func newService(t *testing.T, bang universes.BangFunc) *universes.Service {
 	t.Helper()
+	return startService(t, testdb.Open(t), bang)
+}
+
+func startService(t *testing.T, pool *pgxpool.Pool, bang universes.BangFunc) *universes.Service {
+	t.Helper()
 	data := t.TempDir()
-	s := &universes.Service{Pool: testdb.Open(t), Blobs: blob.FS{Dir: filepath.Join(data, "blobs")},
+	s := &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(data, "blobs")},
 		WorkDir: filepath.Join(data, "work"), Bang: bang, Mods: mods.Stub}
 	ctx, cancel := context.WithCancel(context.Background())
 	if err := s.Start(ctx); err != nil {

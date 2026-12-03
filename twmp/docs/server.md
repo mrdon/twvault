@@ -55,6 +55,10 @@ An hourly sweep deletes idle games, their blobs and scratch directories,
 and orphaned blobs a failed delete left behind. Games waiting for or
 running their Big Bang are never deleted.
 
+Caps: `TWMP_MAX_GAMES_PER_USER` (default 3) and `TWMP_MAX_GAMES` (default
+1000; `0` means no limit for either). With retention they bound disk use
+and Big Bang CPU: a full server frees up as idle games expire.
+
 ## Other costs
 
 * Creating a universe is about 18 s of CPU (Big Bang): through the job

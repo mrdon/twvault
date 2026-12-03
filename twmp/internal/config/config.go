@@ -32,6 +32,10 @@ type Config struct {
 	// GameRetention: a game nobody has touched for this long is deleted,
 	// files and all. 0 keeps games forever.
 	GameRetention time.Duration
+	// MaxGamesPerUser and MaxGames cap games per owner and on the whole
+	// server; 0 means no limit.
+	MaxGamesPerUser int
+	MaxGames        int
 }
 
 // SMTP configures outgoing mail. An empty Host means "log instead of
@@ -73,6 +77,12 @@ func Load(lookup func(string) string) (*Config, error) {
 		errs = append(errs, err)
 	}
 	c.GameRetention = ret
+	if c.MaxGamesPerUser, err = loadCount(lookup, "TWMP_MAX_GAMES_PER_USER", DefaultMaxGamesPerUser); err != nil {
+		errs = append(errs, err)
+	}
+	if c.MaxGames, err = loadCount(lookup, "TWMP_MAX_GAMES", DefaultMaxGames); err != nil {
+		errs = append(errs, err)
+	}
 	if c.DatabaseURL == "" {
 		errs = append(errs, errors.New("DATABASE_URL is not set (on Dokku: dokku postgres:link twmp-db twmp)"))
 	}
@@ -119,6 +129,24 @@ func loadRetention(v string) (time.Duration, error) {
 		days = n
 	}
 	return time.Duration(days) * 24 * time.Hour, nil
+}
+
+// Defaults for the game caps.
+const (
+	DefaultMaxGamesPerUser = 3
+	DefaultMaxGames        = 1000
+)
+
+func loadCount(lookup func(string) string, name string, def int) (int, error) {
+	v := lookup(name)
+	if v == "" {
+		return def, nil
+	}
+	n, err := strconv.Atoi(v)
+	if err != nil || n < 0 {
+		return 0, fmt.Errorf("%s %q must be a whole number (0 means no limit)", name, v)
+	}
+	return n, nil
 }
 
 func parseBase(base string) (*url.URL, error) {

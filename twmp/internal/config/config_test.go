@@ -76,3 +76,22 @@ func TestGameRetention(t *testing.T) {
 		}
 	}
 }
+
+func TestGameCaps(t *testing.T) {
+	c, err := Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TWMP_DEV": "1"}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.MaxGamesPerUser != DefaultMaxGamesPerUser || c.MaxGames != DefaultMaxGames {
+		t.Errorf("defaults: %d %d", c.MaxGamesPerUser, c.MaxGames)
+	}
+	c, err = Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TWMP_DEV": "1",
+		"TWMP_MAX_GAMES_PER_USER": "0", "TWMP_MAX_GAMES": "50"}))
+	if err != nil || c.MaxGamesPerUser != 0 || c.MaxGames != 50 {
+		t.Errorf("set: %v %+v", err, c)
+	}
+	_, err = Load(env(map[string]string{"DATABASE_URL": "postgres://x", "TWMP_DEV": "1", "TWMP_MAX_GAMES": "-2"}))
+	if err == nil || !strings.Contains(err.Error(), "TWMP_MAX_GAMES") {
+		t.Errorf("negative cap accepted: %v", err)
+	}
+}

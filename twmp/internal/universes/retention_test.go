@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/blob"
+	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -84,5 +85,28 @@ func TestJoinCountsAsActivity(t *testing.T) {
 	}
 	if _, err := universes.Get(ctx, s.Pool, id, ""); err != nil {
 		t.Errorf("universe someone just joined was deleted: %v", err)
+	}
+}
+
+func TestGameLimits(t *testing.T) {
+	ctx := context.Background()
+	// Fresh: the server-wide cap counts every game in the database.
+	s := startService(t, testdb.Fresh(t), fakeBang)
+	s.MaxPerUser, s.MaxTotal = 2, 3
+	a, b := newUser(t, s), newUser(t, s)
+	spec := universes.Spec{Name: "Capped", Visibility: universes.Invite}
+	for i := 0; i < 2; i++ {
+		if _, err := s.Create(ctx, a, spec); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if _, err := s.Create(ctx, a, spec); !errors.Is(err, universes.ErrTooMany) {
+		t.Fatalf("third game for one user: %v", err)
+	}
+	if _, err := s.Create(ctx, b, spec); err != nil {
+		t.Fatalf("another user blocked by the first's limit: %v", err)
+	}
+	if _, err := s.Create(ctx, b, spec); !errors.Is(err, universes.ErrFull) {
+		t.Fatalf("game past the server cap: %v", err)
 	}
 }

@@ -40,6 +40,9 @@ const Version = "1.03d"
 var (
 	ErrNotFound = errors.New("no such game")
 	ErrBadName  = errors.New("give the game a name of up to 40 characters")
+	// ErrTooMany and ErrFull are shown to the player as they are.
+	ErrTooMany = errors.New("you already have as many games as you can start; games nobody plays for a while are removed, which frees a slot")
+	ErrFull    = errors.New("the server is full right now; try again in a few days, when idle games have been cleared out")
 )
 
 // Universe is one game.
@@ -92,6 +95,25 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 		if _, ok := catalog.Lookup(m); !ok {
 			return fmt.Errorf("unknown add-on %q", m)
 		}
+	}
+	return nil
+}
+
+// checkLimits refuses a new game past the per-user or server-wide cap
+// (0 means no limit).
+func checkLimits(ctx context.Context, db users.DB, ownerID string, perUser, total int) error {
+	var mine, all int
+	err := db.QueryRow(ctx, `SELECT
+			count(*) FILTER (WHERE owner_kind = 'user' AND owner_id::text = $1), count(*)
+		FROM universes`, ownerID).Scan(&mine, &all)
+	if err != nil {
+		return err
+	}
+	if perUser > 0 && mine >= perUser {
+		return ErrTooMany
+	}
+	if total > 0 && all >= total {
+		return ErrFull
 	}
 	return nil
 }

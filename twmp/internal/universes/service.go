@@ -28,6 +28,11 @@ type Service struct {
 	WorkDir string
 	Bang    BangFunc
 	Mods    mods.Catalog
+	// MaxPerUser caps the games one user owns and MaxTotal the games on
+	// the server; 0 means no limit. Idle games expire, so these bound
+	// disk use and Big Bang CPU without a cleanup job of their own.
+	MaxPerUser int
+	MaxTotal   int
 
 	queue chan string
 	once  sync.Once
@@ -48,8 +53,23 @@ func (s *Service) Create(ctx context.Context, ownerID string, spec Spec) (string
 	if spec.Settings == nil {
 		spec.Settings = settings.Values{}
 	}
-	id, err := insert(ctx, s.Pool, ownerID, spec)
+	tx, err := s.Pool.Begin(ctx)
 	if err != nil {
+		return "", err
+	}
+	defer tx.Rollback(ctx)
+	// Serialise creates so two at once can't both slip under a limit.
+	if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtext('twmp:universes:create'))`); err != nil {
+		return "", err
+	}
+	if err := checkLimits(ctx, tx, ownerID, s.MaxPerUser, s.MaxTotal); err != nil {
+		return "", err
+	}
+	id, err := insert(ctx, tx, ownerID, spec)
+	if err != nil {
+		return "", err
+	}
+	if err := tx.Commit(ctx); err != nil {
 		return "", err
 	}
 	s.enqueue(id)

@@ -122,7 +122,11 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	var id string
 	if problem == "" {
 		var err error
-		if id, err = s.games.Create(r.Context(), p.User.ID, spec); err != nil {
+		id, err = s.games.Create(r.Context(), p.User.ID, spec)
+		switch {
+		case errors.Is(err, universes.ErrTooMany), errors.Is(err, universes.ErrFull):
+			problem = sentence(err.Error())
+		case err != nil:
 			log.Error("twmp: create game", "err", err)
 			problem = "Couldn't create the game. Please try again."
 		}

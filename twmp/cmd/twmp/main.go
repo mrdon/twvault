@@ -93,7 +93,8 @@ func serve(args []string) error {
 	// Universe files: write-once blobs, plus scratch game directories
 	// for Big Bangs in progress (a cache; safe to delete when stopped).
 	games := &universes.Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(*data, "blobs")},
-		WorkDir: filepath.Join(*data, "work"), Bang: universes.Bang, Mods: mods.Stub}
+		WorkDir: filepath.Join(*data, "work"), Bang: universes.Bang, Mods: mods.Stub,
+		MaxPerUser: cfg.MaxGamesPerUser, MaxTotal: cfg.MaxGames}
 	if err := games.Start(ctx); err != nil {
 		return err
 	}
