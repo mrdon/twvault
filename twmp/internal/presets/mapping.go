@@ -146,11 +146,12 @@ func groupOf(key string) string {
 	return "Other settings"
 }
 
-// Map carries an archive's settings over to 1.03d.
-func Map(a *Archive) Result {
+// Map carries an archive's settings over to 1.03d. fit holds hand-picked
+// shorter names for ship names too long for 1.03d (see fitName).
+func Map(a *Archive, fit map[string]string) Result {
 	r := Result{Settings: settings.Defaults(), Planets: a.PlanetBytes > 0}
 	r.Sectors, _ = number(a.GameStat["Universe/Sectors"])
-	r.Renames, r.NameNotes = renames(a.Ships)
+	r.Renames, r.NameNotes = renames(a.Ships, fit)
 	for i, s := range a.Ships {
 		if s != "" && !strings.HasPrefix(s, "Alien Derelict") {
 			r.Ships = append(r.Ships, s)
@@ -198,8 +199,8 @@ var filler = map[string]bool{"": true, "n/a": true, "unused": true}
 // renames reads an edit's names for 1.03d's classes. TWGS Gold's first 16
 // ship records are 1.03d's 16 classes, so a themed edit renames them in
 // place (the WWII edit's record 1, the Merchant Cruiser, is the
-// "AT-6 Texan").
-func renames(names []string) (ships.Renames, []string) {
+// "AT-6 Texan"). Names that don't fit 1.03d are shortened, not dropped.
+func renames(names []string, fit map[string]string) (ships.Renames, []string) {
 	out := ships.Renames{}
 	var notes []string
 	for c := 0; c < ships.Classes && c < len(names); c++ {
@@ -208,13 +209,14 @@ func renames(names []string) (ships.Renames, []string) {
 		if filler[strings.ToLower(n)] || strings.EqualFold(n, ships.StockNames[c]) || strings.HasPrefix(n, "Alien Derelict") {
 			continue
 		}
-		if err := ships.CheckName(n); err != nil {
-			why := "has characters 1.03d's ship names can't use"
-			if len(n) > ships.MaxName {
-				why = fmt.Sprintf("is longer than the %d letters 1.03d's ship names hold", ships.MaxName)
+		if ships.CheckName(n) != nil {
+			short, ok := fitName(n, fit)
+			if !ok {
+				notes = append(notes, fmt.Sprintf("Ship name %q doesn't fit 1.03d; the %s keeps its name", n, ships.StockNames[c]))
+				continue
 			}
-			notes = append(notes, fmt.Sprintf("Ship name %q %s; the %s keeps its name", n, why, ships.StockNames[c]))
-			continue
+			notes = append(notes, fmt.Sprintf("Ship name %q became %q to fit 1.03d's %d letters", n, short, ships.MaxName))
+			n = short
 		}
 		out[c] = n
 	}

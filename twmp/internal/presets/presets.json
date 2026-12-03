@@ -5,7 +5,7 @@
     "author": "Promethius",
     "year": 2009,
     "topic": 24556,
-    "blurb": "3,000 turns a day, 200 fighters and 30 holds to start, and WWII aircraft names for the ships if you rename them.",
+    "blurb": "3,000 turns a day, 200 fighters and 30 holds to start, and WWII aircraft names for the ships.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -60,7 +60,7 @@
     "author": "Promethius",
     "year": 2009,
     "topic": 24598,
-    "blurb": "1,250 turns a day, 500 fighters and 40 holds to start, and WWI aircraft names for the ships if you rename them.",
+    "blurb": "1,250 turns a day, 500 fighters and 40 holds to start, and WWI aircraft names for the ships.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -83,6 +83,7 @@
       "1": "Avro 504 Trainer",
       "2": "Bristol Scout",
       "4": "Zeppelin Raider",
+      "5": "Fokker Triplane",
       "6": "AEG R.I",
       "8": "Albatros B.I",
       "9": "Sopwith Camel"
@@ -93,7 +94,7 @@
       "Corps of up to 5"
     ],
     "notes": [
-      "Ship name \"Fokker Dr.1 Triplane\" is longer than the 18 letters 1.03d's ship names hold; the Corporate FlagShip keeps its name"
+      "Ship name \"Fokker Dr.1 Triplane\" became \"Fokker Triplane\" to fit 1.03d's 18 letters"
     ],
     "dropped": [
       "7,500 sectors (1.03d always has 1,000)",
@@ -183,6 +184,8 @@
       "0": "<<** Drat! **>>",
       "1": "*Pumpkin Seed*",
       "10": "Evil Starship",
+      "11": "=@.@= Black Cat",
+      "14": "-=-Black Widow-=-",
       "2": "Witch's Broom",
       "3": "Lightning Bolt",
       "4": "Raven",
@@ -197,8 +200,8 @@
       "Corps of up to 4"
     ],
     "notes": [
-      "Ship name \"=(@.@)= Black Cat ?\" is longer than the 18 letters 1.03d's ship names hold; the StarMaster keeps its name",
-      "Ship name \"-=- Black Widow -=-\" is longer than the 18 letters 1.03d's ship names hold; the Tholian Sentinel keeps its name"
+      "Ship name \"=(@.@)= Black Cat ?\" became \"=@.@= Black Cat\" to fit 1.03d's 18 letters",
+      "Ship name \"-=- Black Widow -=-\" became \"-=-Black Widow-=-\" to fit 1.03d's 18 letters"
     ],
     "dropped": [
       "6,666 sectors (1.03d always has 1,000)",
@@ -221,7 +224,7 @@
     "author": "LoneStar",
     "year": 2009,
     "topic": 21537,
-    "blurb": "The Mel Brooks edit by Big D and LoneStar: 2,000 turns a day, 2,500 fighters to start, and Spaceballs ship names if you rename them.",
+    "blurb": "The Mel Brooks edit by Big D and LoneStar: 2,000 turns a day, 2,500 fighters to start, and Spaceballs ship names.",
     "settings": {
       "alien_move": 30,
       "colonist_regen": 750,
@@ -242,10 +245,14 @@
     "ship_names": {
       "0": "*** SKROOB ***",
       "1": "Mercedes Skiff",
+      "10": "Pizza the Hut Limo",
+      "13": "-=[SPACEBALL 1]=-",
       "14": "Molly Maid",
       "2": "Eagle 5",
       "4": "Dark Helmets Ego",
-      "6": "-==EAGLE 6==-"
+      "5": "Yogurt Container",
+      "6": "-==EAGLE 6==-",
+      "9": "WinneBago w/ Wings"
     },
     "highlights": [
       "2,000 turns a day",
@@ -254,10 +261,10 @@
     ],
     "notes": [
       "Starting credits: 1,000,000 became 32,767, the most 1.03d allows",
-      "Ship name \"Container Of Yogurt\" is longer than the 18 letters 1.03d's ship names hold; the Corporate FlagShip keeps its name",
-      "Ship name \"WinneBago With Wings\" is longer than the 18 letters 1.03d's ship names hold; the Imperial StarShip keeps its name",
-      "Ship name \"Pizza The Hut's Limo\" is longer than the 18 letters 1.03d's ship names hold; the Havoc GunStar keeps its name",
-      "Ship name \"-=[ SPACEBALL 1 ]=-\" is longer than the 18 letters 1.03d's ship names hold; the T'Khasi Orion keeps its name"
+      "Ship name \"Container Of Yogurt\" became \"Yogurt Container\" to fit 1.03d's 18 letters",
+      "Ship name \"WinneBago With Wings\" became \"WinneBago w/ Wings\" to fit 1.03d's 18 letters",
+      "Ship name \"Pizza The Hut's Limo\" became \"Pizza the Hut Limo\" to fit 1.03d's 18 letters",
+      "Ship name \"-=[ SPACEBALL 1 ]=-\" became \"-=[SPACEBALL 1]=-\" to fit 1.03d's 18 letters"
     ],
     "dropped": [
       "20,000 sectors (1.03d always has 1,000)",

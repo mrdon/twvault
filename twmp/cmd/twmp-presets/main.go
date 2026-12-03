@@ -33,6 +33,9 @@ type source struct {
 	Year   int    `json:"year"`
 	Topic  int    `json:"topic"`
 	Blurb  string `json:"blurb"`
+	// Fit maps the edit's ship names that are too long for 1.03d to
+	// hand-picked shorter ones; others are shortened automatically.
+	Fit map[string]string `json:"fit,omitempty"`
 }
 
 func main() {
@@ -57,7 +60,7 @@ func main() {
 	}
 }
 
-func load(path string) (presets.Result, error) {
+func load(path string, fit map[string]string) (presets.Result, error) {
 	f, err := os.Open(path)
 	if err != nil {
 		return presets.Result{}, err
@@ -67,7 +70,7 @@ func load(path string) (presets.Result, error) {
 	if err != nil {
 		return presets.Result{}, fmt.Errorf("%s: %w", filepath.Base(path), err)
 	}
-	return presets.Map(a), nil
+	return presets.Map(a, fit), nil
 }
 
 func build(dir, srcPath, out string) error {
@@ -81,7 +84,7 @@ func build(dir, srcPath, out string) error {
 	}
 	var ps []presets.Preset
 	for _, s := range srcs {
-		r, err := load(filepath.Join(dir, s.File))
+		r, err := load(filepath.Join(dir, s.File), s.Fit)
 		if err != nil {
 			return err
 		}
@@ -147,7 +150,7 @@ func runSurvey(dir string) error {
 		if !strings.EqualFold(filepath.Ext(e.Name()), ".twa") {
 			continue
 		}
-		r, err := load(filepath.Join(dir, e.Name()))
+		r, err := load(filepath.Join(dir, e.Name()), nil)
 		if err != nil {
 			fmt.Printf("%-40s %v\n", e.Name(), err)
 			continue

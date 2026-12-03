@@ -4,11 +4,13 @@ import (
 	"bytes"
 	"compress/zlib"
 	"encoding/binary"
+	"maps"
 	"slices"
 	"strings"
 	"testing"
 
 	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/internal/tw103d/ships"
 )
 
 // gameStat is an excerpt of GAMESTAT.LST from the ICE 2010 archive
@@ -64,7 +66,7 @@ func TestReadAndMap(t *testing.T) {
 	if want := []string{"*** Pod ***", "P-51 Mustang", "Alien Derelict 1"}; !slices.Equal(a.Ships, want) {
 		t.Errorf("ships = %q", a.Ships)
 	}
-	r := Map(a)
+	r := Map(a, nil)
 	want := settings.Values{"turns_per_day": 9999, "initial_fighters": 99, "initial_credits": 32767,
 		"initial_holds": 30, "inactive_days": 255, "max_planets_sector": 5, "max_corp_members": 15,
 		"fedspace_ship_limit": 151, "photon_duration": 2, "show_stardock": 1, "lock_aliases": 1,
@@ -99,8 +101,8 @@ func TestReadAndMap(t *testing.T) {
 	}
 }
 
-// TWGS edits rename 1.03d's classes in place; unused records, stock
-// names and names that don't fit are left out, and long ones noted.
+// TWGS edits rename 1.03d's classes in place; unused records and stock
+// names are left out, and names that don't fit are shortened and noted.
 func TestRenames(t *testing.T) {
 	names := make([]string, 20)
 	names[0] = "*** Parachute ***"
@@ -110,12 +112,13 @@ func TestRenames(t *testing.T) {
 	names[4] = "F/A-18E/F Super Hornet"
 	names[5] = "o))LAND SPEEDER((o"
 	names[17] = "Dreadnought" // past the 16 classes
-	got, notes := renames(names)
-	if len(got) != 2 || got[0] != "*** Parachute ***" || got[1] != "AT-6 Texan" {
-		t.Errorf("renames = %v", got)
+	got, notes := renames(names, map[string]string{"F/A-18E/F Super Hornet": "Super Hornet"})
+	want := ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan", 4: "Super Hornet", 5: "o]]LAND SPEEDER[[o"}
+	if !maps.Equal(got, want) {
+		t.Errorf("renames = %v, want %v", got, want)
 	}
-	if len(notes) != 2 || !strings.Contains(notes[0], "BattleShip keeps its name") ||
-		!strings.Contains(notes[1], "can't use") {
+	if len(notes) != 2 || !strings.Contains(notes[0], `became "Super Hornet"`) ||
+		!strings.Contains(notes[1], `became "o]]LAND SPEEDER[[o"`) {
 		t.Errorf("notes = %q", notes)
 	}
 	if err := got.Check(); err != nil {
@@ -205,5 +208,23 @@ func TestNumber(t *testing.T) {
 	}
 	if _, ok := number("N/A"); ok {
 		t.Error("N/A parsed")
+	}
+}
+
+// Without a hand-picked name, long names lose padding, small words and
+// decorations before whole words.
+func TestFitName(t *testing.T) {
+	for in, want := range map[string]string{
+		"-=[ SPACEBALL 1 ]=-":                "-=[SPACEBALL 1]=-",
+		"-=- Black Widow -=-":                "-=-Black Widow-=-",
+		"WinneBago With Wings":               "WinneBago w/ Wings",
+		"Pizza The Hut's Limo":               "Pizza Hut's Limo",
+		"Fokker Dr.1 Triplane":               "Fokker Dr.1",
+		"=(@.@)= Black Cat ?":                "=[@.@]=Black Cat?",
+		"Supercalifragilisticexpialidocious": "Supercalifragilist",
+	} {
+		if got, ok := fitName(in, nil); !ok || got != want {
+			t.Errorf("fitName(%q) = %q, want %q", in, got, want)
+		}
 	}
 }
