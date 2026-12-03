@@ -121,7 +121,13 @@ session recording (see [docs/replay.md](docs/replay.md)).
 twvault tool --list --mode 1.03d
 twvault tool edit  --mode 1.03d   # the sysop editor
 twvault tool reset --mode 1.03d   # a brand-new universe
+twvault tool nextday --mode 1.03d # move the game on to tomorrow
 ```
+
+`nextday` moves the game's own calendar on a day and runs that night's
+maintenance and add-ons, so your next game starts with a fresh day's
+turns; the web page's **Next day** button hangs up, does the same and
+calls back. Only the game's calendar moves, never the computer's.
 
 Tools and play lock each other out.
 

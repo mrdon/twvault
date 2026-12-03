@@ -17,7 +17,7 @@
 	};
 
 	const $ = (id) => document.getElementById(id);
-	const els = { version: $("version"), name: $("name"), play: $("play"), hangup: $("hangup"), reset: $("reset"), status: $("status"),
+	const els = { version: $("version"), name: $("name"), play: $("play"), hangup: $("hangup"), nextday: $("nextday"), reset: $("reset"), status: $("status"),
 		helper: $("helper"), helperBox: $("helper-box"), mods: $("mods"), modsBox: $("mods-box"), screen: $("screen"), keybar: $("keybar") };
 
 	// Per-viewer conveniences only; the page works without storage.
@@ -37,6 +37,9 @@
 	};
 
 	let term, worker, selected = null, playing = false;
+	// The next day: wanted (hanging up first), then under way until the
+	// game starts again.
+	let dayWanted = false, dayRunning = false;
 	const byId = {}; // version id -> {id, title, game, year, author, helpers}
 
 	function setStatus(text, err) {
@@ -49,6 +52,7 @@
 		els.play.disabled = on || !selected;
 		els.reset.disabled = on || !selected;
 		els.hangup.disabled = !on;
+		setNextDay();
 		els.name.disabled = on;
 		els.helper.disabled = on;
 		els.mods.disabled = on;
@@ -78,11 +82,16 @@
 		select(want || versions[0].id, params.get("h"));
 	}
 
+	function setNextDay() {
+		els.nextday.disabled = !selected || !(byId[selected] && byId[selected].nextDay) || dayWanted || dayRunning;
+	}
+
 	function select(id, helper) {
 		selected = id;
 		els.version.value = id;
 		els.play.disabled = playing || !id;
 		els.reset.disabled = playing || !id;
+		setNextDay();
 		renderHelpers(id, helper);
 		renderMods(id);
 		changed();
@@ -145,8 +154,9 @@
 	// play starts the selected game. A version's first game normally
 	// starts from a pre-made universe (made by its setup program when the
 	// site was built); newUniverse runs that setup here instead, showing
-	// its screen, and replaces this tab's game of that version.
-	function play(newUniverse) {
+	// its screen, and replaces this tab's game of that version. nextDay
+	// moves the game on a day first, running its nightly maintenance.
+	function play(newUniverse, nextDay) {
 		if (playing || !selected) return;
 		const name = els.name.value.trim() || "Player";
 		store.set("version", selected);
@@ -156,9 +166,10 @@
 		const mods = currentMods();
 		store.set("mods." + selected, mods.join(","));
 		term.reset();
+		dayRunning = !!nextDay;
 		setPlaying(true);
-		setStatus("Starting…");
-		worker.postMessage({ type: "start", id: selected, name, newUniverse: !!newUniverse, helper, mods });
+		setStatus(nextDay ? "Moving on to the next day…" : "Starting…");
+		worker.postMessage({ type: "start", id: selected, name, newUniverse: !!newUniverse, nextDay: !!nextDay, helper, mods });
 		term.focus();
 	}
 
@@ -166,6 +177,21 @@
 		if (playing || !selected) return;
 		if (!confirm("Create a brand-new universe for this version with its own setup program? This tab's current game of it is lost.")) return;
 		play(true);
+	}
+
+	// The next day, as a twvault player has it: hang up, let the game's
+	// nightly maintenance (and the sysop's add-ons) run on the next day's
+	// date, and call back to fresh turns. The game itself is the one to
+	// hand out turns, when it sees the date has changed.
+	function nextDay() {
+		if (!selected || !byId[selected].nextDay || dayWanted || dayRunning) return;
+		if (!playing) {
+			play(false, true);
+			return;
+		}
+		dayWanted = true;
+		setNextDay();
+		hangUp();
 	}
 
 	function hangUp() {
@@ -250,13 +276,21 @@
 			// several times slower as WebAssembly than natively; its own
 			// screen shows on the terminal while it works.
 			setStatus(/first run/i.test(m.text) ? m.text + " This can take a few minutes in a browser." : m.text);
+			if (!m.text && dayRunning) { // the game is starting: the day is done
+				dayRunning = false;
+				setNextDay();
+			}
 			if (m.text) term.write("\x1b[90m" + m.text + "\x1b[0m\r\n");
 			break;
-		case "exit":
+		case "exit": {
+			const again = dayWanted && !m.error;
+			dayWanted = dayRunning = false;
 			setPlaying(false);
 			term.write("\x1b[0m\r\n\x1b[90m[carrier lost]\x1b[0m\r\n");
 			setStatus(m.error ? "The game stopped: " + m.error : "Disconnected.", !!m.error);
+			if (again) play(false, true);
 			break;
+		}
 		case "fatal":
 			setPlaying(false);
 			els.play.disabled = true;
@@ -298,6 +332,7 @@
 		els.play.addEventListener("click", () => play());
 		els.reset.addEventListener("click", newUniverse);
 		els.hangup.addEventListener("click", hangUp);
+		els.nextday.addEventListener("click", nextDay);
 		els.name.addEventListener("keydown", (e) => { if (e.key === "Enter") play(); });
 		// Leaving mid-game drops the game without its own clean exit.
 		addEventListener("beforeunload", (e) => { if (playing) e.preventDefault(); });

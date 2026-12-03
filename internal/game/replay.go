@@ -21,7 +21,7 @@ func (s *Session) record(l launch) (*replay.Writer, time.Time, error) {
 	if s.Version.Win32 {
 		return nil, time.Time{}, errors.New("recording runs the DOS emulator; " + s.Version.ID + " is Win32")
 	}
-	start := time.Now()
+	start := s.now()
 	name, off := start.Zone()
 	start = start.In(time.FixedZone(name, off))
 	h := replay.Header{

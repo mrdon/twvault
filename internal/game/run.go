@@ -114,7 +114,9 @@ func (s *Session) Run() error {
 	if s.Version.DropInGameDir {
 		dropDir, dosDrop = s.GameDir, `C:\`
 	}
-	dropName, err := writeDropFile(s.Version.DropFile, dropDir, s.Caller)
+	c := s.Caller
+	c.Now = s.now()
+	dropName, err := writeDropFile(s.Version.DropFile, dropDir, c)
 	if err != nil {
 		return err
 	}
@@ -240,6 +242,7 @@ func (s *Session) exec(exe, tail, path string, serial bool) error {
 // runs, and extra environment variables (NAME=value).
 func (s *Session) execHook(exe, tail, path string, serial bool, hook func(*dos.Machine), extraEnv ...string) error {
 	m := dos.New(s.GameDir, dos.Console{Out: s.Out, In: s.In})
+	m.SetClock(s.now()) // the game's calendar (see NextDay)
 	// Single-node doors ran on DOS without SHARE.EXE, where sharing modes
 	// and record locks are ignored; multinode games relied on SHARE.
 	m.Share = s.Version.Multinode

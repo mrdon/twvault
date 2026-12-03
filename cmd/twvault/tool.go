@@ -6,6 +6,7 @@ package main
 //	twvault tool --list --mode 1.03d
 //	twvault tool edit --mode 1.03d
 //	twvault tool reset --mode 1.03d --yes
+//	twvault tool nextday --mode 1.03d
 
 import (
 	"bufio"
@@ -83,6 +84,9 @@ func runTool(args []string) (int, error) {
 		fs.Usage()
 		return 2, errors.New("tool: name one tool (see twvault tool --list --mode " + v.ID + ")")
 	}
+	if strings.EqualFold(rest[0], nextDayKey) {
+		return nextDay(v, *player)
+	}
 	t, err := v.Tool(rest[0])
 	if err != nil {
 		return 1, err
@@ -91,9 +95,12 @@ func runTool(args []string) (int, error) {
 }
 
 func listTools(v game.Version) {
-	if len(v.Tools) == 0 {
+	if len(v.Tools) == 0 && !v.CanNextDay() {
 		fmt.Printf("%s has no sysop tools\n", v.Title())
 		return
+	}
+	if v.CanNextDay() {
+		fmt.Printf("%-8s %s\n", nextDayKey, "Move the game on a day and run its maintenance (fresh turns)")
 	}
 	for _, t := range v.Tools {
 		note := ""

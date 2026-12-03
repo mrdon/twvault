@@ -13,11 +13,14 @@ type Caller struct {
 	Node    int
 	Minutes int // time left this session
 	Baud    int // connect rate for the drop file (0 = default)
+	// Now is when the call is, on the game's calendar; zero for the
+	// host's time.
+	Now time.Time
 }
 
 // DoorSys renders a 52-line GAP/PCBoard DOOR.SYS drop file.
 func DoorSys(c Caller) string {
-	now := time.Now()
+	now := c.now()
 	date := now.Format("01-02-06")
 	name := strings.TrimSpace(c.Name)
 	if name == "" {

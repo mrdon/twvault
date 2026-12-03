@@ -85,14 +85,16 @@ func (s *Session) runSetup() error {
 	return nil
 }
 
-// MaintainedToday reports whether the daily maintenance has run today.
+// MaintainedToday reports whether the daily maintenance has run today,
+// on the game's calendar.
 func MaintainedToday(gameDir string) bool {
 	b, _ := os.ReadFile(filepath.Join(gameDir, lastMaintFile))
-	return strings.TrimSpace(string(b)) == time.Now().Format("2006-01-02")
+	return strings.TrimSpace(string(b)) == GameNow(gameDir).Format("2006-01-02")
 }
 
-// markMaintained records today's maintenance as done.
-func markMaintained(gameDir string) error { return writeMaintained(gameDir, time.Now()) }
+// markMaintained records today's maintenance (on the game's calendar)
+// as done.
+func markMaintained(gameDir string) error { return writeMaintained(gameDir, GameNow(gameDir)) }
 
 // writeMaintained records the maintenance as last run on day t.
 func writeMaintained(gameDir string, t time.Time) error {
@@ -119,7 +121,7 @@ func (s *Session) local(st Step) error {
 	tail := st.Tail
 	if strings.Contains(tail, "{drop}") {
 		// Utilities that want a drop file get one for the sysop.
-		c := Caller{Name: sysopName, Node: 1, Minutes: 120, Baud: s.Version.Baud}
+		c := Caller{Name: sysopName, Node: 1, Minutes: 120, Baud: s.Version.Baud, Now: s.now()}
 		name, err := writeDropFile(s.Version.DropFile, s.GameDir, c)
 		if err != nil {
 			return err

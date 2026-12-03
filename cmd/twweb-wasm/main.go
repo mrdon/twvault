@@ -9,7 +9,9 @@
 //	tw.versions()               -> [{id, title, game, year, author}]
 //	tw.start(id, name, hooks, opts)  install (on first use) and play a version;
 //	                               hooks: {output(str), status(str), exit(errOrNull)};
-//	                               opts: {newUniverse: bool} (optional)
+//	                               opts (optional): {newUniverse: bool, nextDay: bool,
+//	                               helper: id, mods: [id]}; nextDay moves the game on a
+//	                               day (game.Session.NextDay) before the player joins
 //	tw.input(Uint8Array)        keystrokes from the player
 //	tw.hangup()                 drop carrier: the game saves and exits
 //
@@ -84,7 +86,7 @@ func versionList() any {
 		}
 		out = append(out, map[string]any{
 			"id": v.ID, "title": v.Title(), "game": v.Game(), "year": v.Year, "author": v.Author,
-			"helpers": hs, "mods": ms,
+			"helpers": hs, "mods": ms, "nextDay": v.CanNextDay(),
 		})
 	}
 	return out
@@ -98,20 +100,22 @@ func jsStart(_ js.Value, args []js.Value) any {
 	if len(args) > 3 {
 		opts = args[3]
 	}
-	newUniverse := opts.Truthy() && opts.Get("newUniverse").Truthy()
-	helper := ""
-	if opts.Truthy() && opts.Get("helper").Type() == js.TypeString {
-		helper = opts.Get("helper").String()
-	}
-	// mods, if given (an array of IDs), become the game's sysop add-ons.
-	var mods []string
-	if opts.Truthy() && opts.Get("mods").Type() == js.TypeObject {
-		mods = []string{}
-		for i := range opts.Get("mods").Length() {
-			mods = append(mods, opts.Get("mods").Index(i).String())
+	var o startOpts
+	if opts.Truthy() {
+		o.newUniverse = opts.Get("newUniverse").Truthy()
+		o.nextDay = opts.Get("nextDay").Truthy()
+		if opts.Get("helper").Type() == js.TypeString {
+			o.helper = opts.Get("helper").String()
+		}
+		// mods, if given (an array of IDs), become the game's sysop add-ons.
+		if ms := opts.Get("mods"); ms.Type() == js.TypeObject {
+			o.mods = []string{}
+			for i := range ms.Length() {
+				o.mods = append(o.mods, ms.Index(i).String())
+			}
 		}
 	}
-	if err := start(args[0].String(), args[1].String(), args[2], newUniverse, helper, mods); err != nil {
+	if err := start(args[0].String(), args[1].String(), args[2], o); err != nil {
 		return err.Error()
 	}
 	return nil

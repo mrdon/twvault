@@ -36,7 +36,9 @@ type session struct {
 	helper *game.Helper
 	// mods, if not nil, are the sysop add-ons to set on the game.
 	mods []string
-	keys *keyFeed
+	// nextDay moves the game on a day before the player joins.
+	nextDay bool
+	keys    *keyFeed
 
 	mu      sync.Mutex
 	machine *dos.Machine
@@ -60,9 +62,17 @@ var (
 	cur   *session
 )
 
+// startOpts are a game's options from tw.start.
+type startOpts struct {
+	newUniverse, nextDay bool
+	helper               string
+	mods                 []string
+}
+
 // start launches a version in its own goroutine; progress and output go
 // to hooks. With newUniverse the game is reinstalled and set up afresh.
-func start(id, name string, hooks js.Value, newUniverse bool, helperID string, mods []string) error {
+func start(id, name string, hooks js.Value, o startOpts) error {
+	helperID, mods := o.helper, o.mods
 	v, err := game.Lookup(id)
 	if err != nil {
 		return err
@@ -89,7 +99,7 @@ func start(id, name string, hooks js.Value, newUniverse bool, helperID string, m
 	if cur != nil {
 		return errors.New("a game is already running")
 	}
-	s := &session{hooks: hooks, in: dos.NewInput(), newUniverse: newUniverse, helper: helper, mods: mods}
+	s := &session{hooks: hooks, in: dos.NewInput(), newUniverse: o.newUniverse, nextDay: o.nextDay, helper: helper, mods: mods}
 	if helper != nil {
 		s.keys = newKeyFeed(s.in)
 	}
@@ -118,7 +128,8 @@ func (s *session) run(v game.Version, name string) {
 
 // play does what cmd/twvault does: install on first use (from a seed if
 // there is one), lock, run first-use setup and daily maintenance showing
-// their screen, then attach the player.
+// their screen (moving the game on a day first, if asked), then attach
+// the player.
 func (s *session) play(v game.Version, name string) error {
 	dirs := game.Dirs{Data: dataDir}
 	gs := &game.Session{
@@ -177,14 +188,18 @@ func (s *session) play(v game.Version, name string) error {
 	return gs.Run()
 }
 
-// prepare runs Prepare with the sysop programs' screen on the terminal,
-// cleared again for the game afterwards.
+// prepare runs Prepare (or NextDay) with the sysop programs' screen on
+// the terminal, cleared again for the game afterwards.
 func (s *session) prepare(gs *game.Session) error {
 	s.mu.Lock()
 	s.sysop = true
 	s.mu.Unlock()
 	gs.Screen = s.screen
-	err := gs.Prepare(s.status)
+	run := gs.Prepare
+	if s.nextDay {
+		run = gs.NextDay
+	}
+	err := run(s.status)
 	gs.Screen = nil
 	s.mu.Lock()
 	s.sysop, s.machine = false, nil

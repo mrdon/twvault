@@ -30,6 +30,13 @@ func writeDropFile(kind DropFile, dir string, c Caller) (string, error) {
 	return name, os.WriteFile(filepath.Join(dir, name), []byte(body), 0o644)
 }
 
+func (c Caller) now() time.Time {
+	if c.Now.IsZero() {
+		return time.Now()
+	}
+	return c.Now
+}
+
 func (c Caller) baud() int {
 	if c.Baud > 0 {
 		return c.Baud
@@ -76,7 +83,7 @@ func ChainTxt(c Caller) string {
 	if name == "" {
 		name = "Player"
 	}
-	now := time.Now()
+	now := c.now()
 	midnight := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
 	lines := []string{
 		"1",                        // user number

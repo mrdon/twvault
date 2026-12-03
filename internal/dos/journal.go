@@ -95,10 +95,7 @@ type journal struct {
 // starting at start, in start's time zone for the whole run as a replay
 // must. Call it before Run; a recording keeps start for the replay.
 func (m *Machine) Record(w JournalWriter, start time.Time) {
-	m.loc = start.Location()
-	m.clock = start
-	m.clockOff = start.Sub(time.Now())
-	m.updateTicks()
+	m.SetClock(start)
 	m.jr = &journal{m: m, w: w}
 	if m.Console.In != nil {
 		m.Console.In.setGate(m.jr)
@@ -152,6 +149,17 @@ func (m *Machine) GoLive() {
 	in.setGate(nil)
 	m.clockOff = m.clock.Sub(time.Now())
 	m.lastTick = time.Now()
+}
+
+// SetClock makes the program's clock read t now and run on with the
+// host's from there, in t's time zone: a machine on a calendar of its
+// own (a game whose days were moved on). Call it before Run; Record and
+// Replay set the clock themselves, from their start.
+func (m *Machine) SetClock(t time.Time) {
+	m.loc = t.Location()
+	m.clock = t
+	m.clockOff = t.Sub(time.Now())
+	m.updateTicks()
 }
 
 // Now is the time the program sees. It moves at timer ticks, as DOS's

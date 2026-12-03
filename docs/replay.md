@@ -56,6 +56,7 @@ Full snapshots fit on top of it as keyframes (below).
 | source | where | handling |
 |--------|-------|----------|
 | Time of day (INT 21h 2Ch, the RNG seed), date (2Ah), INT 1Ah | `int21_proc.go`, `bios.go` | read from the machine's clock (`Machine.Now`), which moves only at timer ticks, as DOS's clock did; journaled with each tick |
+| The game's calendar (its days moved on by "Next day") | `game/gameclock.go` | the host's time plus the game's day offset (`.tw-clock`), given to the machine as its clock's start (`Machine.SetClock`, or `Record`'s start); the recording's `start` and every tick are on that calendar, so a replay needs no offset |
 | BIOS tick counter (0040:006C) | `bios.go` | derived from the clock at each tick |
 | IRQ0 (INT 08h/1Ch to hooked handlers) | `timerTick` | delivered only at ticks; a tick's instruction count is journaled (`JTick`), with CS:IP as a divergence check |
 | Keystrokes, and the hang-up | `Input` | behind a gate: keys typed wait until the program next looks at the queue (any read, peek or status of it), and the first look at an instruction count lets them all through, journaled (`JKeys`). A replay lets them through at the same look |
@@ -87,6 +88,32 @@ consistent; but replaying the chain does not re-run them, and a
 universe history built from recordings alone would need their runs
 recorded too (each is an ordinary DOS run, so `Machine.Record` would
 work on them unchanged).
+
+### The game's calendar and "Next day"
+
+twvault lets a player move a game on to the next day (`twvault tool
+nextday`, the web page's Next day button): the game's day offset goes up
+by one and that day's maintenance runs. Every DOS program run on the
+game (the game, EXTERN, the add-ons) starts its clock at the host's time
+plus the offset, and the once-a-day bookkeeping (`.tw-maintenance`, the
+drop files' dates) uses the same calendar. Nothing reads the offset
+during a run: it only sets where the clock starts, which a recording
+already keeps (`start`, the ticks), so recordings of shifted games replay
+exactly and old recordings are unaffected. TradeWars 1.03 hands out a
+day's turns when a trader enters on a later date than they were last on
+(EXTERN does not reset turns), so it is the date that has to move.
+
+Known gap: within one run the clock moves only with the host's time, at
+ticks. HooMan! reseeds its random numbers from the time for each of the
+40 Ferrengi it builds, about 11,000 instructions apart (a few
+milliseconds on a 386), well inside one 55 ms DOS clock tick, and it runs
+in well under a tick here, so every Ferrengi comes out the same (and
+other add-ons that reseed as often repeat themselves the same way). A
+clock driven by the instruction count at period speed would not fix it
+either: on a period PC the time between reseeds most likely came from
+the disk, which the emulator does not charge. A fix would be a virtual clock for unattended runs (maintenance,
+add-ons; never recorded) that charges period latency for file I/O as
+well as instructions.
 
 ### Divergence
 
