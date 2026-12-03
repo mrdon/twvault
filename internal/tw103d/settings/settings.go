@@ -52,6 +52,14 @@ type Field struct {
 //     them (testdata/screen2-patched.gen: Ferrengi 1 in 12, aliens 1 in
 //     17, aliases locked out, StarDock shown). TEDIT's save from screen
 //     one also wrote its defaults (30, 30) at the two move-odds offsets.
+//   - The corp, planet, colonist, FedSpace and photon fields were found
+//     the same way: distinct values written at candidate offsets, and
+//     TEDIT's screens one and two showed each where expected
+//     (testdata/more-patched.gen: 7 traders per corp, 9 planets per
+//     sector, 751 colonists a day, FedSpace limit 17, photon wave 13
+//     seconds; 803 at 242 was the daily log limit, and 11, 19 and 23 at
+//     106, 114 and 116 showed nowhere). The game's own status screen (V)
+//     then showed the same values to a player.
 var Fields = []Field{
 	{Key: "turns_per_day", Name: "Turns per day", Offset: 214, Min: 1, Max: 9999,
 		Help: "Base moves each trader gets a day (ships multiply it)."},
@@ -68,6 +76,14 @@ var Fields = []Field{
 		Help: "TEDIT's \"Lock out aliases\"."},
 	{Key: "show_stardock", Name: "Show where the StarDock is", Offset: 110, Bool: true, Max: 1,
 		Help: "Lists the StarDock's sector in the game status."},
+	{Key: "max_corp_members", Name: "Traders allowed on a corp", Offset: 218, Min: 0, Max: 150,
+		Help: "0 means no limit."},
+	{Key: "max_planets_sector", Name: "Planets allowed in one sector", Offset: 236, Min: 1, Max: 150},
+	{Key: "colonist_regen", Name: "Colonists born on Terra each day", Offset: 240, Min: 0, Max: 32767},
+	{Key: "fedspace_ship_limit", Name: "Ships that may stay in FedSpace overnight", Offset: 112, Min: 0, Max: 151,
+		Help: "0 evicts everyone; 151 turns the limit off."},
+	{Key: "photon_duration", Name: "Photon wave length (seconds)", Offset: 108, Min: 0, Max: 60,
+		Help: "0 turns Photon Missiles off."},
 }
 
 // Values maps Field.Key to a value (0 or 1 for Bool fields).
@@ -90,6 +106,8 @@ func Defaults() Values {
 		"turns_per_day": 60, "initial_credits": 300, "initial_fighters": 30,
 		"initial_holds": 20, "inactive_days": 21, "ferrengi_regen": 20,
 		"ferrengi_move": 30, "alien_move": 30, "lock_aliases": 0, "show_stardock": 0,
+		"max_corp_members": 5, "max_planets_sector": 5, "colonist_regen": 750,
+		"fedspace_ship_limit": 0, "photon_duration": 0,
 	}
 }
 

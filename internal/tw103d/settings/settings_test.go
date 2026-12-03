@@ -56,6 +56,18 @@ func TestDecodeScreenTwo(t *testing.T) {
 	}
 }
 
+// Values written at the other offsets were what TEDIT displayed.
+func TestDecodeMorePatched(t *testing.T) {
+	got := Decode(load(t, "more-patched.gen"))
+	want := Values{"max_corp_members": 7, "max_planets_sector": 9, "colonist_regen": 751,
+		"fedspace_ship_limit": 17, "photon_duration": 13}
+	for k, n := range want {
+		if got[k] != n {
+			t.Errorf("%s = %d, want %d", k, got[k], n)
+		}
+	}
+}
+
 func TestWriteRoundTrip(t *testing.T) {
 	dir := t.TempDir()
 	data := append(load(t, "bigbang.gen"), make([]byte, 1000)...)

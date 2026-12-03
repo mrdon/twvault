@@ -1,0 +1,389 @@
+[
+  {
+    "key": "ww2",
+    "name": "World War II",
+    "author": "Promethius",
+    "year": 2009,
+    "topic": 24556,
+    "blurb": "A 3,000-turn edit flown in WWII aircraft, with no aliens.",
+    "settings": {
+      "alien_move": 30,
+      "colonist_regen": 750,
+      "fedspace_ship_limit": 5,
+      "ferrengi_move": 30,
+      "ferrengi_regen": 20,
+      "inactive_days": 30,
+      "initial_credits": 3000,
+      "initial_fighters": 200,
+      "initial_holds": 30,
+      "lock_aliases": 0,
+      "max_corp_members": 5,
+      "max_planets_sector": 5,
+      "photon_duration": 2,
+      "show_stardock": 1,
+      "turns_per_day": 3000
+    },
+    "ship_names": {
+      "0": "*** Parachute ***",
+      "1": "AT-6 Texan",
+      "10": "A6M3 Zero",
+      "12": "C-69 Constellation",
+      "2": "F-3 Havoc",
+      "3": "Bf 109",
+      "4": "Spitfire Mk. V",
+      "5": "P-51 Mustang",
+      "9": "P-38 Lightning"
+    },
+    "highlights": [
+      "3,000 turns a day",
+      "Start with 200 fighters, 3,000 credits, 30 holds",
+      "Corps of up to 5"
+    ],
+    "notes": null,
+    "dropped": [
+      "20,000 sectors (1.03d always has 1,000)",
+      "Its ship stats: 1.03d's 16 ship classes keep their own",
+      "5 extra TradeWars 3 ship types, e.g. B-29 Superfortress, Assault Trader, Battle Cruiser, Dreadnought (1.03d has no room for more classes)",
+      "Its planet types (1.03d's are fixed)",
+      "Combat and other rules (5)",
+      "Connection timing and delays (5)",
+      "Hardware prices (22)",
+      "Port and trading rules (9)",
+      "Tournament rules (deaths allowed, entry deadline) (3)",
+      "Universe layout (15)"
+    ],
+    "kept": "10 of 70 settings"
+  },
+  {
+    "key": "ww1",
+    "name": "World War I",
+    "author": "Promethius",
+    "year": 2009,
+    "topic": 24598,
+    "blurb": "A low-turn edit with small ships and planets, in a smaller universe.",
+    "settings": {
+      "alien_move": 30,
+      "colonist_regen": 750,
+      "fedspace_ship_limit": 10,
+      "ferrengi_move": 30,
+      "ferrengi_regen": 20,
+      "inactive_days": 30,
+      "initial_credits": 5000,
+      "initial_fighters": 500,
+      "initial_holds": 40,
+      "lock_aliases": 0,
+      "max_corp_members": 5,
+      "max_planets_sector": 5,
+      "photon_duration": 2,
+      "show_stardock": 1,
+      "turns_per_day": 1250
+    },
+    "ship_names": {
+      "0": "=-= Freefall =-=",
+      "1": "Avro 504 Trainer",
+      "2": "Bristol Scout",
+      "4": "Zeppelin Raider",
+      "6": "AEG R.I",
+      "8": "Albatros B.I",
+      "9": "Sopwith Camel"
+    },
+    "highlights": [
+      "1,250 turns a day",
+      "Start with 500 fighters, 5,000 credits, 40 holds",
+      "Corps of up to 5"
+    ],
+    "notes": [
+      "Ship name \"Fokker Dr.1 Triplane\" is longer than the 18 letters 1.03d's ship names hold; the Corporate FlagShip keeps its name"
+    ],
+    "dropped": [
+      "7,500 sectors (1.03d always has 1,000)",
+      "Its ship stats: 1.03d's 16 ship classes keep their own",
+      "5 extra TradeWars 3 ship types, e.g. Interdictor Cruiser, Assault Trader, Battle Cruiser, Dreadnought (1.03d has no room for more classes)",
+      "Its planet types (1.03d's are fixed)",
+      "Combat and other rules (5)",
+      "Connection timing and delays (5)",
+      "Hardware prices (22)",
+      "Port and trading rules (9)",
+      "Tournament rules (deaths allowed, entry deadline) (3)",
+      "Universe layout (15)"
+    ],
+    "kept": "10 of 70 settings"
+  },
+  {
+    "key": "ice2010",
+    "name": "ICE Tournament 2010",
+    "author": "Big D and Singularity",
+    "year": 2010,
+    "topic": 24701,
+    "blurb": "The 2010 ICE draft tournament: 1,200 turns, an enhanced stock edit.",
+    "settings": {
+      "alien_move": 30,
+      "colonist_regen": 750,
+      "fedspace_ship_limit": 5,
+      "ferrengi_move": 30,
+      "ferrengi_regen": 20,
+      "inactive_days": 255,
+      "initial_credits": 32767,
+      "initial_fighters": 99,
+      "initial_holds": 30,
+      "lock_aliases": 0,
+      "max_corp_members": 15,
+      "max_planets_sector": 5,
+      "photon_duration": 2,
+      "show_stardock": 1,
+      "turns_per_day": 1200
+    },
+    "highlights": [
+      "1,200 turns a day",
+      "Start with 99 fighters, 32,767 credits, 30 holds",
+      "Corps of up to 15"
+    ],
+    "notes": [
+      "Starting credits: 35,000 became 32,767, the most 1.03d allows"
+    ],
+    "dropped": [
+      "12,000 sectors (1.03d always has 1,000)",
+      "Its ship stats: 1.03d's 16 ship classes keep their own",
+      "5 extra TradeWars 3 ship types, e.g. Interdictor Cruiser, Assault Trader, Battle Cruiser, Dreadnought (1.03d has no room for more classes)",
+      "Its planet types (1.03d's are fixed)",
+      "Combat and other rules (5)",
+      "Connection timing and delays (5)",
+      "Hardware prices (22)",
+      "Port and trading rules (9)",
+      "Tournament rules (deaths allowed, entry deadline) (3)",
+      "Universe layout (15)"
+    ],
+    "kept": "10 of 70 settings"
+  },
+  {
+    "key": "hht2021",
+    "name": "Haunted Halloween 2021",
+    "author": "Micro",
+    "year": 2021,
+    "topic": 35834,
+    "blurb": "The Halloween tournament in memory of Space Ghost: 1,666 turns, small corps.",
+    "settings": {
+      "alien_move": 30,
+      "colonist_regen": 750,
+      "fedspace_ship_limit": 5,
+      "ferrengi_move": 30,
+      "ferrengi_regen": 20,
+      "inactive_days": 30,
+      "initial_credits": 6666,
+      "initial_fighters": 66,
+      "initial_holds": 66,
+      "lock_aliases": 0,
+      "max_corp_members": 4,
+      "max_planets_sector": 4,
+      "photon_duration": 2,
+      "show_stardock": 1,
+      "turns_per_day": 1666
+    },
+    "ship_names": {
+      "0": "<<** Drat! **>>",
+      "1": "*Pumpkin Seed*",
+      "10": "Evil Starship",
+      "2": "Witch's Broom",
+      "3": "Lightning Bolt",
+      "4": "Raven",
+      "5": "Lucifer's Limo",
+      "6": "Dracula's Coffin",
+      "8": "Proton Pack",
+      "9": "Big Blue Machine"
+    },
+    "highlights": [
+      "1,666 turns a day",
+      "Start with 66 fighters, 6,666 credits, 66 holds",
+      "Corps of up to 4"
+    ],
+    "notes": [
+      "Ship name \"=(@.@)= Black Cat ?\" is longer than the 18 letters 1.03d's ship names hold; the StarMaster keeps its name",
+      "Ship name \"-=- Black Widow -=-\" is longer than the 18 letters 1.03d's ship names hold; the Tholian Sentinel keeps its name"
+    ],
+    "dropped": [
+      "6,666 sectors (1.03d always has 1,000)",
+      "Its ship stats: 1.03d's 16 ship classes keep their own",
+      "5 extra TradeWars 3 ship types, e.g. Death Moon, Assault Trader, Battle Cruiser, Dreadnought (1.03d has no room for more classes)",
+      "Its planet types (1.03d's are fixed)",
+      "Combat and other rules (16)",
+      "Connection timing and delays (22)",
+      "Hardware prices (22)",
+      "Port and trading rules (10)",
+      "Tournament rules (deaths allowed, entry deadline) (4)",
+      "Turn bank (1)",
+      "Universe layout (19)"
+    ],
+    "kept": "11 of 106 settings"
+  },
+  {
+    "key": "spaceballs",
+    "name": "SpaceBalls",
+    "author": "LoneStar",
+    "year": 2009,
+    "topic": 21537,
+    "blurb": "The Mel Brooks edit, started by Big D and finished by LoneStar.",
+    "settings": {
+      "alien_move": 30,
+      "colonist_regen": 750,
+      "fedspace_ship_limit": 2,
+      "ferrengi_move": 30,
+      "ferrengi_regen": 20,
+      "inactive_days": 30,
+      "initial_credits": 32767,
+      "initial_fighters": 2500,
+      "initial_holds": 20,
+      "lock_aliases": 0,
+      "max_corp_members": 4,
+      "max_planets_sector": 4,
+      "photon_duration": 2,
+      "show_stardock": 1,
+      "turns_per_day": 2000
+    },
+    "ship_names": {
+      "0": "*** SKROOB ***",
+      "1": "Mercedes Skiff",
+      "14": "Molly Maid",
+      "2": "Eagle 5",
+      "4": "Dark Helmets Ego",
+      "6": "-==EAGLE 6==-"
+    },
+    "highlights": [
+      "2,000 turns a day",
+      "Start with 2,500 fighters, 32,767 credits, 20 holds",
+      "Corps of up to 4"
+    ],
+    "notes": [
+      "Starting credits: 1,000,000 became 32,767, the most 1.03d allows",
+      "Ship name \"Container Of Yogurt\" is longer than the 18 letters 1.03d's ship names hold; the Corporate FlagShip keeps its name",
+      "Ship name \"WinneBago With Wings\" is longer than the 18 letters 1.03d's ship names hold; the Imperial StarShip keeps its name",
+      "Ship name \"Pizza The Hut's Limo\" is longer than the 18 letters 1.03d's ship names hold; the Havoc GunStar keeps its name",
+      "Ship name \"-=[ SPACEBALL 1 ]=-\" is longer than the 18 letters 1.03d's ship names hold; the T'Khasi Orion keeps its name"
+    ],
+    "dropped": [
+      "20,000 sectors (1.03d always has 1,000)",
+      "Its ship stats: 1.03d's 16 ship classes keep their own",
+      "4 extra TradeWars 3 ship types, e.g. Assault Trader, Battle Cruiser, Dreadnought, Scorpion (1.03d has no room for more classes)",
+      "Its planet types (1.03d's are fixed)",
+      "Combat and other rules (5)",
+      "Connection timing and delays (5)",
+      "Hardware prices (22)",
+      "Port and trading rules (9)",
+      "Tournament rules (deaths allowed, entry deadline) (3)",
+      "Universe layout (15)"
+    ],
+    "kept": "10 of 70 settings"
+  },
+  {
+    "key": "greekgods2",
+    "name": "Greek Gods II",
+    "author": "Promethius",
+    "year": 2010,
+    "topic": 28624,
+    "blurb": "An unlimited-turn edit with a rich start: 2,000 fighters and 50 holds.",
+    "settings": {
+      "alien_move": 30,
+      "colonist_regen": 750,
+      "fedspace_ship_limit": 5,
+      "ferrengi_move": 30,
+      "ferrengi_regen": 20,
+      "inactive_days": 30,
+      "initial_credits": 32767,
+      "initial_fighters": 2000,
+      "initial_holds": 50,
+      "lock_aliases": 0,
+      "max_corp_members": 4,
+      "max_planets_sector": 5,
+      "photon_duration": 2,
+      "show_stardock": 1,
+      "turns_per_day": 9999
+    },
+    "ship_names": {
+      "0": "<- Hermes ->",
+      "1": "Iolaus",
+      "10": "Sciron",
+      "11": "Icarus",
+      "12": "Orion",
+      "13": "Hera",
+      "14": "Centaur",
+      "15": "Charon",
+      "2": "Achilles Scout",
+      "3": "Chimaera",
+      "4": "Ares",
+      "5": "Hydra",
+      "6": "Atlas",
+      "7": "Cyclops",
+      "8": "Swift Wing",
+      "9": "Athena"
+    },
+    "highlights": [
+      "9,999 turns a day (the most 1.03d allows)",
+      "Start with 2,000 fighters, 32,767 credits, 50 holds",
+      "Corps of up to 4"
+    ],
+    "notes": [
+      "Turns per day: unlimited became 9,999, the most 1.03d allows",
+      "Starting credits: 125,000 became 32,767, the most 1.03d allows"
+    ],
+    "dropped": [
+      "20,000 sectors (1.03d always has 1,000)",
+      "Its ship stats: 1.03d's 16 ship classes keep their own",
+      "8 extra TradeWars 3 ship types, e.g. Titan, Raven Attack, Raven Cruiser, Black Raven (1.03d has no room for more classes)",
+      "Its planet types (1.03d's are fixed)",
+      "Combat and other rules (5)",
+      "Connection timing and delays (5)",
+      "Hardware prices (22)",
+      "Port and trading rules (9)",
+      "Tournament rules (deaths allowed, entry deadline) (3)",
+      "Universe layout (15)"
+    ],
+    "kept": "10 of 70 settings"
+  },
+  {
+    "key": "funsville",
+    "name": "Funsville",
+    "author": "Lionmane",
+    "year": 2020,
+    "topic": 35777,
+    "blurb": "A casual-friendly edit: new traders can defend a home sector on day one.",
+    "settings": {
+      "alien_move": 30,
+      "colonist_regen": 750,
+      "fedspace_ship_limit": 151,
+      "ferrengi_move": 30,
+      "ferrengi_regen": 20,
+      "inactive_days": 255,
+      "initial_credits": 300,
+      "initial_fighters": 30,
+      "initial_holds": 75,
+      "lock_aliases": 0,
+      "max_corp_members": 5,
+      "max_planets_sector": 10,
+      "photon_duration": 7,
+      "show_stardock": 1,
+      "turns_per_day": 9999
+    },
+    "highlights": [
+      "9,999 turns a day (the most 1.03d allows)",
+      "Start with 30 fighters, 300 credits, 75 holds",
+      "Corps of up to 5"
+    ],
+    "notes": [
+      "Turns per day: unlimited became 9,999, the most 1.03d allows",
+      "Ships that may stay in FedSpace overnight: 200 became 151, the most 1.03d allows"
+    ],
+    "dropped": [
+      "30,000 sectors (1.03d always has 1,000)",
+      "Its ship stats: 1.03d's 16 ship classes keep their own",
+      "6 extra TradeWars 3 ship types, e.g. Interdictor Cruiser, Assault Trader, Battle Cruiser, Dreadnought (1.03d has no room for more classes)",
+      "Its planet types (1.03d's are fixed)",
+      "Combat and other rules (16)",
+      "Connection timing and delays (22)",
+      "Hardware prices (22)",
+      "Port and trading rules (10)",
+      "Tournament rules (deaths allowed, entry deadline) (4)",
+      "Turn bank (1)",
+      "Universe layout (19)"
+    ],
+    "kept": "11 of 106 settings"
+  }
+]

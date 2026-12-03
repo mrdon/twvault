@@ -214,7 +214,7 @@ func (s *Service) bang(ctx context.Context, id string) error {
 			log.Error("twmp: big bang status", "universe", id, "err", err)
 		}
 	}
-	data, err := s.Bang(dir, u.Settings, status)
+	data, err := s.Bang(dir, Edits{Settings: u.Settings, Ships: u.Ships}, status)
 	if err != nil {
 		return fmt.Errorf("big bang: %w", err)
 	}

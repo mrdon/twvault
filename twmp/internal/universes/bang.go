@@ -13,17 +13,28 @@ import (
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 )
 
+// Edits are what the creator chose to change from a fresh Big Bang.
+type Edits struct {
+	Settings settings.Values
+	Ships    Ships
+}
+
 // BangFunc makes a new universe's files in workDir (a fresh, empty
-// directory) with the given settings, and returns them as a zip. Tests
+// directory) with the given edits, and returns them as a zip. Tests
 // swap in a fast fake; Bang is the real thing.
-type BangFunc func(workDir string, vals settings.Values, status func(string)) ([]byte, error)
+type BangFunc func(workDir string, e Edits, status func(string)) ([]byte, error)
 
 // Bang installs TradeWars 2002 v1.03d, runs its first-use setup (BIGBANG,
 // then the first EXTERN) on the emulator, applies the settings to
-// TWDATA.DAT as TEDIT would, and zips the whole game directory. The zip
-// is the universe's initial state: unzip it to get a game directory the
-// emulator can run.
-func Bang(workDir string, vals settings.Values, status func(string)) ([]byte, error) {
+// TWDATA.DAT as TEDIT would and the ship edits, and zips the whole game
+// directory. The zip is the universe's initial state: unzip it to get a
+// game directory the emulator can run.
+//
+// The zip holds the game programs too. A universe with renamed ship
+// classes holds its own patched copies, so every session, replay and
+// fork of it runs exactly those (a recording's dir_sha256 covers them),
+// and every other universe keeps the stock programs.
+func Bang(workDir string, e Edits, status func(string)) ([]byte, error) {
 	v, err := game.Lookup(Version)
 	if err != nil {
 		return nil, err
@@ -38,7 +49,10 @@ func Bang(workDir string, vals settings.Values, status func(string)) ([]byte, er
 	}
 	// After EXTERN: the settings are the sysop's, and maintenance may
 	// rewrite parts of the general record.
-	if err := settings.Write(s.GameDir, vals); err != nil {
+	if err := settings.Write(s.GameDir, e.Settings); err != nil {
+		return nil, err
+	}
+	if err := e.Ships.apply(s.GameDir); err != nil {
 		return nil, err
 	}
 	return zipDir(s.GameDir)

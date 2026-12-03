@@ -14,6 +14,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/internal/tw103d/ships"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/mods"
@@ -31,9 +32,9 @@ func newUser(t *testing.T, s *universes.Service) string {
 }
 
 // fakeBang stands in for the emulator: it fails for 13 turns a day.
-func fakeBang(_ string, vals settings.Values, status func(string)) ([]byte, error) {
+func fakeBang(_ string, e universes.Edits, status func(string)) ([]byte, error) {
 	status("Banging...")
-	if vals["turns_per_day"] == 13 {
+	if e.Settings["turns_per_day"] == 13 {
 		return nil, errors.New("boom")
 	}
 	return []byte("universe"), nil
@@ -80,7 +81,8 @@ func TestCreateBangShareJoin(t *testing.T) {
 	s := newService(t, fakeBang)
 	owner, other := newUser(t, s), newUser(t, s)
 	spec := universes.Spec{Name: "  Sector 7 ", Visibility: universes.Invite,
-		Settings: settings.Values{"turns_per_day": 250}, Mods: []string{"twbank"}}
+		Settings: settings.Values{"turns_per_day": 250}, Mods: []string{"twbank"},
+		Ships: universes.Ships{PricePercent: 50, Names: ships.Renames{1: "AT-6 Texan"}}}
 	id, err := s.Create(ctx, owner, spec)
 	if err != nil {
 		t.Fatal(err)
@@ -91,6 +93,9 @@ func TestCreateBangShareJoin(t *testing.T) {
 	}
 	if u.Settings["turns_per_day"] != 250 || len(u.Mods) != 1 || u.Mods[0] != "twbank" {
 		t.Errorf("settings %v mods %v", u.Settings, u.Mods)
+	}
+	if u.Ships.PricePercent != 50 || u.Ships.Names[1] != "AT-6 Texan" || !u.Ships.Patched() {
+		t.Errorf("ships %+v", u.Ships)
 	}
 	r, err := s.Blobs.Get(ctx, u.InitialBlob)
 	if err != nil {
@@ -183,6 +188,9 @@ func TestSpecChecks(t *testing.T) {
 		{Name: "x", Visibility: "secret"},
 		{Name: "x", Visibility: universes.Public, Mods: []string{"nope"}},
 		{Name: "x", Visibility: universes.Public, Settings: settings.Values{"turns_per_day": -1}},
+		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{PricePercent: 5}},
+		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Names: ships.Renames{3: "~4Red"}}},
+		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Names: ships.Renames{16: "Ghost"}}},
 	} {
 		if sp.Check(mods.Stub) == nil {
 			t.Errorf("%+v accepted", sp)
@@ -191,33 +199,21 @@ func TestSpecChecks(t *testing.T) {
 }
 
 // The real Big Bang: BIGBANG and EXTERN on the emulator, then the
-// settings, all packed into a zip that unpacks to a game directory.
+// settings and ship edits, all packed into a zip that unpacks to a game
+// directory.
 func TestRealBang(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs BIGBANG on the emulator")
 	}
 	want := settings.Values{"turns_per_day": 150, "initial_credits": 5000, "show_stardock": 1, "ferrengi_move": 12}
+	edits := universes.Edits{Settings: want,
+		Ships: universes.Ships{PricePercent: 50, Names: ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan"}}}
 	var msgs []string
-	data, err := universes.Bang(t.TempDir(), want, func(m string) { msgs = append(msgs, m) })
+	data, err := universes.Bang(t.TempDir(), edits, func(m string) { msgs = append(msgs, m) })
 	if err != nil {
 		t.Fatal(err)
 	}
-	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
-	if err != nil {
-		t.Fatal(err)
-	}
-	dir := t.TempDir()
-	for _, f := range zr.File {
-		if f.Name != settings.DataFile {
-			continue
-		}
-		rc, _ := f.Open()
-		b, _ := io.ReadAll(rc)
-		rc.Close()
-		if err := os.WriteFile(filepath.Join(dir, f.Name), b, 0o644); err != nil {
-			t.Fatal(err)
-		}
-	}
+	dir := unzip(t, data)
 	got, err := settings.Read(dir)
 	if err != nil {
 		t.Fatal("no TWDATA.DAT in the zip:", err)
@@ -227,7 +223,50 @@ func TestRealBang(t *testing.T) {
 			t.Errorf("%s = %d, want %d", k, got[k], n)
 		}
 	}
+	stats, err := ships.ReadStats(dir)
+	if err != nil {
+		t.Fatal("no SHIPSTAT.DAT in the zip:", err)
+	}
+	if p := stats[1].Price(); p != 13150 {
+		t.Errorf("half-price Merchant Cruiser costs %d", p)
+	}
+	names, err := ships.Names(dir)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if names[0] != "*** Parachute ***" || names[1] != "AT-6 Texan" || names[2] != "Scout Marauder" {
+		t.Errorf("ship names %q", names)
+	}
 	if len(msgs) == 0 {
 		t.Error("no progress messages")
 	}
+}
+
+// unzip unpacks a universe zip into a new directory.
+func unzip(t *testing.T, data []byte) string {
+	t.Helper()
+	zr, err := zip.NewReader(bytes.NewReader(data), int64(len(data)))
+	if err != nil {
+		t.Fatal(err)
+	}
+	dir := t.TempDir()
+	for _, f := range zr.File {
+		if f.FileInfo().IsDir() {
+			continue
+		}
+		rc, err := f.Open()
+		if err != nil {
+			t.Fatal(err)
+		}
+		b, _ := io.ReadAll(rc)
+		rc.Close()
+		p := filepath.Join(dir, filepath.FromSlash(f.Name))
+		if err := os.MkdirAll(filepath.Dir(p), 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(p, b, 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	return dir
 }

@@ -50,7 +50,11 @@
 			<dt>Visibility</dt><dd>{{template "visibility" $u.Visibility}}</dd>
 			<dt>Players</dt><dd>{{$u.Members}}</dd>
 			{{range .Data.Settings}}<dt>{{.Name}}</dt><dd>{{if .Bool}}{{if eq .Value 1}}Yes{{else}}No{{end}}{{else}}{{.Value}}{{end}}</dd>{{end}}
+			{{with $u.Ships.PricePercent}}<dt>Ship prices</dt><dd>{{.}}% of normal</dd>{{end}}
 		</dl>
+		{{if .Data.Renamed}}<h3 class="mt">Renamed ships</h3>
+		<ul>{{range .Data.Renamed}}<li>{{.Stock}}: <b>{{.Name}}</b></li>{{end}}</ul>
+		<p class="hint">This game runs its own patched copy of TW2002.EXE with these names.</p>{{end}}
 	</section>
 	<section class="panel">
 		<span class="ptitle">Sysop add-ons</span>

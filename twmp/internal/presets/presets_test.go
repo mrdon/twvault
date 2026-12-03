@@ -1,0 +1,209 @@
+package presets
+
+import (
+	"bytes"
+	"compress/zlib"
+	"encoding/binary"
+	"slices"
+	"strings"
+	"testing"
+
+	"github.com/mrdon/twvault/internal/tw103d/settings"
+)
+
+// gameStat is an excerpt of GAMESTAT.LST from the ICE 2010 archive
+// (attachment 120 on classictw.com), with "Allow Aliases" and an
+// unlimited turn base added to cover those paths.
+const gameStat = "[Version]\r\nMajor Version=3\r\n[General Info]\r\nShow Stardock=True\r\n" +
+	"Turn Base=Unlimited\r\nTime Online=Unlimited\r\n[Startup]\r\nInitial Fighters=99\r\n" +
+	"Initial Credits=35000\r\nInitial Holds=30\r\n[Settings]\r\nDays Til Deletion=255 Days\r\n" +
+	"Colonist Regen Rate=65535\r\nMax Planet Sector=5\r\nMax Corp Members=15\r\n" +
+	"FedSpace Ship Limit=0\r\nPhoton Missile Duration=2 Sec\r\nAllow Aliases=False\r\n" +
+	"[Costs]\r\nGenesis Torpedo=20,000 cr\r\n[Universe]\r\nSectors=12000\r\n"
+
+// archive builds a .twa: each file as uint32 record length, a
+// length-prefixed name, uint32 size, then the bytes; all zlib-compressed.
+func archive(t *testing.T, files ...[2]string) []byte {
+	t.Helper()
+	var raw bytes.Buffer
+	for _, f := range files {
+		name, data := f[0], f[1]
+		binary.Write(&raw, binary.LittleEndian, uint32(len(name)+1))
+		raw.WriteByte(byte(len(name)))
+		raw.WriteString(name)
+		binary.Write(&raw, binary.LittleEndian, uint32(len(data)))
+		raw.WriteString(data)
+	}
+	var z bytes.Buffer
+	zw := zlib.NewWriter(&z)
+	zw.Write(raw.Bytes())
+	zw.Close()
+	return z.Bytes()
+}
+
+func goldShip(name string) string {
+	rec := make([]byte, shipRecord)
+	rec[10] = byte(len(name))
+	copy(rec[11:], name)
+	return string(rec)
+}
+
+func TestReadAndMap(t *testing.T) {
+	ships := goldShip("{N+}*** Pod ***{-g}") + goldShip("{N+r}P-51 {w}Mustang{-g}") +
+		goldShip("Alien Derelict 1")
+	data := archive(t,
+		[2]string{`[GAMEDIR]\TWSECT.DAT`, strings.Repeat("x", 5000)},
+		[2]string{`[GAMEDIR]\GAMESTAT.LST`, gameStat},
+		[2]string{`[GAMEDIR]\GOLD\SHIPD.DAT`, ships},
+		[2]string{`[GAMEDIR]\GOLD\PLAND.DAT`, "planets"},
+	)
+	a, err := ReadArchive(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if want := []string{"*** Pod ***", "P-51 Mustang", "Alien Derelict 1"}; !slices.Equal(a.Ships, want) {
+		t.Errorf("ships = %q", a.Ships)
+	}
+	r := Map(a)
+	want := settings.Values{"turns_per_day": 9999, "initial_fighters": 99, "initial_credits": 32767,
+		"initial_holds": 30, "inactive_days": 255, "max_planets_sector": 5, "max_corp_members": 15,
+		"fedspace_ship_limit": 151, "photon_duration": 2, "show_stardock": 1, "lock_aliases": 1,
+		// No TWGS counterpart, or deliberately left alone: BIGBANG's values.
+		"colonist_regen": 750, "ferrengi_regen": 20}
+	for k, n := range want {
+		if r.Settings[k] != n {
+			t.Errorf("%s = %d, want %d", k, r.Settings[k], n)
+		}
+	}
+	if err := r.Settings.Validate(); err != nil {
+		t.Error(err)
+	}
+	exact, approx, dropped := r.Counts()
+	// Version is metadata; turns, credits and FedSpace are approximate;
+	// time online, colonists, the torpedo price and sectors are dropped.
+	if exact != 8 || approx != 3 || dropped != 4 {
+		t.Errorf("counts = %d exact, %d approx, %d dropped", exact, approx, dropped)
+	}
+	// Record 1 is the Merchant Cruiser's: the edit renamed it.
+	if len(r.Renames) != 2 || r.Renames[0] != "*** Pod ***" || r.Renames[1] != "P-51 Mustang" {
+		t.Errorf("renames = %v", r.Renames)
+	}
+	sum := strings.Join(r.DroppedSummary(), "\n")
+	for _, s := range []string{"12,000 sectors", "ship stats", "planet types", "Hardware prices (1)"} {
+		if !strings.Contains(sum, s) {
+			t.Errorf("dropped summary lacks %q:\n%s", s, sum)
+		}
+	}
+	if notes := r.Notes(); len(notes) != 3 || !strings.Contains(notes[0], "unlimited became 9,999") {
+		t.Errorf("notes = %q", notes)
+	}
+}
+
+// TWGS edits rename 1.03d's classes in place; unused records, stock
+// names and names that don't fit are left out, and long ones noted.
+func TestRenames(t *testing.T) {
+	names := make([]string, 20)
+	names[0] = "*** Parachute ***"
+	names[1] = "  AT-6   Texan "
+	names[2] = "Scout Marauder"
+	names[3] = "n/a"
+	names[4] = "F/A-18E/F Super Hornet"
+	names[5] = "o))LAND SPEEDER((o"
+	names[17] = "Dreadnought" // past the 16 classes
+	got, notes := renames(names)
+	if len(got) != 2 || got[0] != "*** Parachute ***" || got[1] != "AT-6 Texan" {
+		t.Errorf("renames = %v", got)
+	}
+	if len(notes) != 2 || !strings.Contains(notes[0], "BattleShip keeps its name") ||
+		!strings.Contains(notes[1], "can't use") {
+		t.Errorf("notes = %q", notes)
+	}
+	if err := got.Check(); err != nil {
+		t.Error(err)
+	}
+}
+
+// Later TWGS releases write 382-byte ship records.
+func TestShipNamesLateRecords(t *testing.T) {
+	var b []byte
+	for _, n := range []string{"*** Pod ***", "Trade Master"} {
+		rec := make([]byte, shipRecordLate)
+		rec[10] = byte(len(n))
+		copy(rec[11:], n)
+		b = append(b, rec...)
+	}
+	if got := shipNames(b); !slices.Equal(got, []string{"*** Pod ***", "Trade Master"}) {
+		t.Errorf("names = %q", got)
+	}
+}
+
+func TestReadArchiveRejects(t *testing.T) {
+	for name, data := range map[string][]byte{
+		"not zlib":    []byte("hello"),
+		"no gamestat": archive(t, [2]string{`[GAMEDIR]\TWUSER.DAT`, "x"}),
+		"huge name": func() []byte {
+			var z bytes.Buffer
+			zw := zlib.NewWriter(&z)
+			binary.Write(zw, binary.LittleEndian, uint32(1<<20))
+			zw.Close()
+			return z.Bytes()
+		}(),
+		"truncated": archive(t, [2]string{`[GAMEDIR]\GAMESTAT.LST`, gameStat})[:20],
+	} {
+		if _, err := ReadArchive(bytes.NewReader(data)); err == nil {
+			t.Errorf("%s: accepted", name)
+		}
+	}
+}
+
+// The shipped presets must fill the form with values it accepts.
+func TestShippedPresets(t *testing.T) {
+	ps := List()
+	if len(ps) == 0 {
+		t.Fatal("no presets")
+	}
+	seen := map[string]bool{}
+	for _, p := range ps {
+		if seen[p.Key] || p.Key == "" {
+			t.Errorf("duplicate or empty key %q", p.Key)
+		}
+		seen[p.Key] = true
+		if p.Name == "" || p.Author == "" || p.Blurb == "" || p.Topic == 0 || p.Year == 0 {
+			t.Errorf("%s: missing attribution", p.Key)
+		}
+		if !strings.HasPrefix(p.URL(), "https://classictw.com/viewtopic.php?t=") {
+			t.Errorf("%s: url %s", p.Key, p.URL())
+		}
+		for _, f := range settings.Fields {
+			if _, ok := p.Settings[f.Key]; !ok {
+				t.Errorf("%s: no %s", p.Key, f.Key)
+			}
+		}
+		if err := p.Settings.Validate(); err != nil {
+			t.Errorf("%s: %v", p.Key, err)
+		}
+		if len(p.Dropped) == 0 {
+			t.Errorf("%s: says nothing was dropped", p.Key)
+		}
+		if err := p.ShipNames.Check(); err != nil {
+			t.Errorf("%s: %v", p.Key, err)
+		}
+		if got, ok := Lookup(p.Key); !ok || got.Name != p.Name {
+			t.Errorf("lookup %s", p.Key)
+		}
+	}
+	if _, ok := Lookup("nope"); ok {
+		t.Error("found a preset that doesn't exist")
+	}
+}
+
+func TestNumber(t *testing.T) {
+	for in, want := range map[string]int{"1,200 Turns": 1200, "5,000 cr": 5000, "3%": 3, "$100": 100, "2 Sec": 2} {
+		if n, ok := number(in); !ok || n != want {
+			t.Errorf("number(%q) = %d %v", in, n, ok)
+		}
+	}
+	if _, ok := number("N/A"); ok {
+		t.Error("N/A parsed")
+	}
+}

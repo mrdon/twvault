@@ -2,14 +2,17 @@ package web
 
 import (
 	"errors"
+	"maps"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/internal/tw103d/ships"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/presets"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -66,10 +69,49 @@ type newGameData struct {
 	Visibility string
 	Settings   []settingRow
 	Mods       []modRow
+	Presets    []presets.Preset
+	Preset     *presets.Preset // the edit the settings started from, if any
+	// Advanced opens the settings, e.g. to show a problem with one.
+	Advanced bool
+	// PricePercent scales ship prices (100 = as BIGBANG sets them).
+	PricePercent int
+	// RenameShips is the opt-in to patch the universe's copy of the game
+	// with the names in Ships.
+	RenameShips bool
+	Ships       []shipRow
+	MaxShipName int
 }
 
-func (s *Server) newGameData(spec universes.Spec) newGameData {
-	d := newGameData{Name: spec.Name, Visibility: spec.Visibility}
+// shipRow is one ship class on the form: its stock name and the name
+// filled in (the stock one, a preset's, or what the creator typed).
+type shipRow struct {
+	Class int
+	Stock string
+	Name  string
+}
+
+// newGameData fills the form; presetKey marks the edit the settings
+// came from (it only fills in the form, so it isn't stored). names are the
+// ship names to show; nil shows the spec's renames over the stock names.
+func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.Renames) newGameData {
+	d := newGameData{Name: spec.Name, Visibility: spec.Visibility, Presets: presets.List(),
+		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName}
+	if d.PricePercent == 0 {
+		d.PricePercent = 100
+	}
+	if p, ok := presets.Lookup(presetKey); ok {
+		d.Preset = &p
+	}
+	if names == nil {
+		names = spec.Ships.Names
+	}
+	for c, stock := range ships.StockNames {
+		n, ok := names[c]
+		if !ok {
+			n = stock
+		}
+		d.Ships = append(d.Ships, shipRow{Class: c, Stock: stock, Name: n})
+	}
 	for _, f := range settings.Fields {
 		d.Settings = append(d.Settings, settingRow{Field: f, Value: spec.Settings[f.Key]})
 	}
@@ -88,9 +130,20 @@ func has(list []string, s string) bool {
 	return false
 }
 
+// newGameForm shows the form, filled from a preset when one is picked
+// (?preset=key). Preset cards are plain links, so picking one reloads
+// the form with that edit's settings, which the creator can still change.
 func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	spec := universes.Spec{Visibility: universes.Invite, Settings: settings.Defaults()}
-	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: s.newGameData(spec)})
+	key := r.URL.Query().Get("preset")
+	var names ships.Renames
+	if p, ok := presets.Lookup(key); ok {
+		spec.Settings = maps.Clone(p.Settings)
+		// A preset's ship names fill in the form, but renaming patches
+		// the game, so the creator still has to switch it on.
+		names = p.ShipNames
+	}
+	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: s.newGameData(spec, key, names)})
 }
 
 func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
@@ -114,6 +167,25 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		spec.Settings[f.Key] = n
 	}
 	spec.Mods = r.PostForm["mod"]
+	// The typed names are kept for the form even when renaming is off.
+	typed := ships.Renames{}
+	for c := range ships.StockNames {
+		if n := strings.TrimSpace(r.PostFormValue("ship_name_" + strconv.Itoa(c))); n != "" {
+			typed[c] = n
+		}
+	}
+	if r.PostFormValue("rename_ships") != "" {
+		spec.Ships.Names = typed.Changed()
+	}
+	if v := strings.TrimSpace(r.PostFormValue("price_percent")); v != "" {
+		n, err := strconv.Atoi(v)
+		if err != nil && problem == "" {
+			problem = "Ship prices needs a number."
+		}
+		if n != 100 {
+			spec.Ships.PricePercent = n
+		}
+	}
 	if problem == "" {
 		if err := spec.Check(s.games.Mods); err != nil {
 			problem = sentence(err.Error())
@@ -132,8 +204,11 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if problem != "" {
+		d := s.newGameData(spec, r.PostFormValue("preset"), typed)
+		d.RenameShips = r.PostFormValue("rename_ships") != ""
+		d.Advanced = true
 		s.render(w, r, http.StatusBadRequest, "game_new", page{Title: "Start a new game", Nav: "games",
-			Error: problem, Data: s.newGameData(spec)})
+			Error: problem, Data: d})
 		return
 	}
 	http.Redirect(w, r, "/games/"+id, http.StatusSeeOther)
@@ -150,7 +225,8 @@ type gameData struct {
 	Owner     bool
 	Settings  []settingRow
 	Mods      []mods.Mod
-	InviteURL string // set only right after making a new link
+	Renamed   []shipRow // ship classes renamed by patching the game
+	InviteURL string    // set only right after making a new link
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -207,6 +283,11 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	for _, k := range u.Mods {
 		if m, ok := s.games.Mods.Lookup(k); ok {
 			d.Mods = append(d.Mods, m)
+		}
+	}
+	for c, stock := range ships.StockNames {
+		if n, ok := u.Ships.Names[c]; ok {
+			d.Renamed = append(d.Renamed, shipRow{Class: c, Stock: stock, Name: n})
 		}
 	}
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})

@@ -55,6 +55,7 @@ type Universe struct {
 	OwnerName    string
 	Visibility   string
 	Settings     settings.Values
+	Ships        Ships
 	Mods         []string
 	Status       string
 	StatusDetail string
@@ -77,6 +78,7 @@ type Spec struct {
 	Name       string
 	Visibility string
 	Settings   settings.Values
+	Ships      Ships
 	Mods       []string
 }
 
@@ -90,6 +92,9 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 		return errors.New("choose who can find the game")
 	}
 	if err := s.Settings.Validate(); err != nil {
+		return err
+	}
+	if err := s.Ships.Check(); err != nil {
 		return err
 	}
 	for _, m := range s.Mods {
@@ -123,16 +128,16 @@ func checkLimits(ctx context.Context, db users.DB, ownerID string, perUser, tota
 func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `WITH u AS (
-			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, mods)
-			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6) RETURNING id)
+			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods)
+			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
-		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Mods).Scan(&id)
+		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods).Scan(&id)
 	return id, err
 }
 
 const selectUniverse = `SELECT u.id, u.name, u.version, u.owner_kind, u.owner_id,
-		coalesce(o.handle, ''), u.visibility, u.settings, u.mods, u.status, u.status_detail,
+		coalesce(o.handle, ''), u.visibility, u.settings, u.ships, u.mods, u.status, u.status_detail,
 		coalesce(u.initial_blob, ''), u.created_at, u.banged_at, u.last_active_at,
 		(SELECT count(*) FROM universe_members m WHERE m.universe_id = u.id),
 		coalesce((SELECT role FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), '')
@@ -141,7 +146,7 @@ const selectUniverse = `SELECT u.id, u.name, u.version, u.owner_kind, u.owner_id
 func scan(r pgx.CollectableRow) (*Universe, error) {
 	u := &Universe{}
 	err := r.Scan(&u.ID, &u.Name, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
-		&u.Settings, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
+		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.Role)
 	return u, err
 }

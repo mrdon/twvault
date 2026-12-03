@@ -11,23 +11,31 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/twmp/internal/presets"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
 // fakeBang stands in for the emulator, which other tests run for real.
-func fakeBang(string, settings.Values, func(string)) ([]byte, error) {
+func fakeBang(string, universes.Edits, func(string)) ([]byte, error) {
 	return []byte("universe"), nil
 }
 
 func newGameForm(name string) url.Values {
-	f := url.Values{"name": {name}, "visibility": {"invite"}, "mod": {"twbank", "romulan"}}
-	for k, v := range settings.Defaults() {
-		if v != 0 {
-			f.Set(k, strconv.Itoa(v))
-		}
-	}
+	f := formFor(name, settings.Defaults())
 	f.Set("turns_per_day", "250")
 	f.Set("show_stardock", "1")
+	return f
+}
+
+// formFor is what the browser posts: every number field, and the yes/no
+// fields only when on.
+func formFor(name string, vals settings.Values) url.Values {
+	f := url.Values{"name": {name}, "visibility": {"invite"}, "mod": {"twbank", "romulan"}}
+	for _, fd := range settings.Fields {
+		if v := vals[fd.Key]; !fd.Bool || v != 0 {
+			f.Set(fd.Key, strconv.Itoa(v))
+		}
+	}
 	return f
 }
 
@@ -153,5 +161,126 @@ func TestInviteSurvivesFirstSignIn(t *testing.T) {
 	}
 	if _, loc, _ := b.post("/welcome", url.Values{"handle": {uniqueHandle()}, "next": {"//evil.example"}}); loc == "//evil.example" {
 		t.Fatal("open redirect")
+	}
+}
+
+// Picking a preset fills the form with the edit's settings; the creator
+// may still change them, and the game gets what was posted.
+func TestCreateGameFromPreset(t *testing.T) {
+	st := newSite(t)
+	owner := st.browser(t)
+	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
+
+	p, ok := presets.Lookup("ww2")
+	if !ok {
+		t.Fatal("no ww2 preset")
+	}
+	code, _, body := owner.get("/games/new?preset=ww2")
+	if code != 200 {
+		t.Fatalf("form: %d", code)
+	}
+	for _, want := range []string{
+		`name="turns_per_day" value="3000"`, `name="max_corp_members" value="5"`,
+		`href="/games/new?preset=ww2" aria-current="true"`, `name="preset" value="ww2"`,
+		"Promethius", p.URL(), "Left behind", "20,000 sectors",
+		// The edit's ship names fill in the form, but renaming stays off.
+		`name="ship_name_1" value="AT-6 Texan"`, `name="ship_name_11" value="StarMaster"`,
+		`name="price_percent" value="100"`,
+	} {
+		if !strings.Contains(body, want) {
+			t.Errorf("preset form lacks %q", want)
+		}
+	}
+	if strings.Contains(body, `name="rename_ships" value="1" checked`) {
+		t.Error("a preset switched renaming on")
+	}
+	// An unknown preset is just the classic form.
+	if _, _, body := owner.get("/games/new?preset=nope"); !strings.Contains(body, `name="turns_per_day" value="60"`) {
+		t.Error("unknown preset changed the form")
+	}
+
+	name := "WW2 " + uniqueHandle()
+	f := formFor(name, p.Settings)
+	f.Set("preset", "ww2")
+	f.Set("initial_holds", "35") // changed after picking the preset
+	code, loc, _ := owner.post("/games", f)
+	if code != http.StatusSeeOther {
+		t.Fatalf("create: %d", code)
+	}
+	u, err := universes.Get(context.Background(), st.svc.Pool, strings.TrimPrefix(loc, "/games/"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.Settings["turns_per_day"] != 3000 || u.Settings["initial_holds"] != 35 || u.Settings["photon_duration"] != 2 {
+		t.Errorf("settings = %v", u.Settings)
+	}
+	if u.Ships.Patched() || u.Ships.PricePercent != 0 {
+		t.Errorf("ships changed without being asked: %+v", u.Ships)
+	}
+
+	// A bad value comes back with Advanced open and the preset still picked.
+	f.Set("initial_holds", "500")
+	code, _, body = owner.post("/games", f)
+	if code != 400 || !strings.Contains(body, "<details class=\"advanced mt\" open>") ||
+		!strings.Contains(body, `name="preset" value="ww2"`) {
+		t.Errorf("bad preset game: %d", code)
+	}
+}
+
+// Ship edits: prices scale without patching anything; names change only
+// when renaming is switched on, and only the classes given new names.
+func TestCreateGameWithShipEdits(t *testing.T) {
+	st := newSite(t)
+	owner := st.browser(t)
+	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
+
+	f := newGameForm("Ships " + uniqueHandle())
+	f.Set("price_percent", "50")
+	f.Set("ship_name_1", "AT-6 Texan")
+	f.Set("ship_name_2", "Scout Marauder") // unchanged
+	code, loc, _ := owner.post("/games", f)
+	if code != http.StatusSeeOther {
+		t.Fatalf("create: %d", code)
+	}
+	u, err := universes.Get(context.Background(), st.svc.Pool, strings.TrimPrefix(loc, "/games/"), "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.Ships.PricePercent != 50 || u.Ships.Patched() {
+		t.Errorf("renaming off: ships = %+v", u.Ships)
+	}
+
+	f.Set("name", "Renamed "+uniqueHandle())
+	f.Set("rename_ships", "1")
+	f.Set("price_percent", "100")
+	code, loc, _ = owner.post("/games", f)
+	if code != http.StatusSeeOther {
+		t.Fatalf("create: %d", code)
+	}
+	id := strings.TrimPrefix(loc, "/games/")
+	u, err = universes.Get(context.Background(), st.svc.Pool, id, "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	if u.Ships.PricePercent != 0 || len(u.Ships.Names) != 1 || u.Ships.Names[1] != "AT-6 Texan" {
+		t.Errorf("renaming on: ships = %+v", u.Ships)
+	}
+	st.waitReady(t, id)
+	if _, _, body := owner.get(loc); !strings.Contains(body, "Merchant Cruiser: <b>AT-6 Texan</b>") ||
+		!strings.Contains(body, "patched copy") {
+		t.Error("game page doesn't show the renamed ships")
+	}
+
+	for field, bad := range map[string]string{"ship_name_3": "~4Red", "price_percent": "5"} {
+		g := newGameForm("Bad " + uniqueHandle())
+		g.Set("rename_ships", "1")
+		g.Set(field, bad)
+		code, _, body := owner.post("/games", g)
+		if code != 400 || !strings.Contains(body, "<details class=\"advanced mt\" open>") {
+			t.Errorf("%s=%s: %d", field, bad, code)
+		}
+		if field == "ship_name_3" && !strings.Contains(body, `name="ship_name_3" value="~4Red"`) {
+			t.Error("the bad name wasn't kept on the form")
+		}
 	}
 }

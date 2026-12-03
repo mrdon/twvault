@@ -1,0 +1,16 @@
+[
+  {"file": "99_WW_20II.TWA", "key": "ww2", "name": "World War II", "author": "Promethius", "year": 2009, "topic": 24556,
+   "blurb": "A 3,000-turn edit flown in WWII aircraft, with no aliens."},
+  {"file": "100_WW_20I.TWA", "key": "ww1", "name": "World War I", "author": "Promethius", "year": 2009, "topic": 24598,
+   "blurb": "A low-turn edit with small ships and planets, in a smaller universe."},
+  {"file": "120_ice-turny-11.twa", "key": "ice2010", "name": "ICE Tournament 2010", "author": "Big D and Singularity", "year": 2010, "topic": 24701,
+   "blurb": "The 2010 ICE draft tournament: 1,200 turns, an enhanced stock edit."},
+  {"file": "1325_HHT2021.TWA", "key": "hht2021", "name": "Haunted Halloween 2021", "author": "Micro", "year": 2021, "topic": 35834,
+   "blurb": "The Halloween tournament in memory of Space Ghost: 1,666 turns, small corps."},
+  {"file": "34_SpaceBalls_TURNS.TWA", "key": "spaceballs", "name": "SpaceBalls", "author": "LoneStar", "year": 2009, "topic": 21537,
+   "blurb": "The Mel Brooks edit, started by Big D and finished by LoneStar."},
+  {"file": "213_GreekGodsII.TWA", "key": "greekgods2", "name": "Greek Gods II", "author": "Promethius", "year": 2010, "topic": 28624,
+   "blurb": "An unlimited-turn edit with a rich start: 2,000 fighters and 50 holds."},
+  {"file": "1328_Funsville_201_3.TWA", "key": "funsville", "name": "Funsville", "author": "Lionmane", "year": 2020, "topic": 35777,
+   "blurb": "A casual-friendly edit: new traders can defend a home sector on day one."}
+]
