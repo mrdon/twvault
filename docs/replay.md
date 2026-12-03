@@ -66,7 +66,7 @@ Full snapshots fit on top of it as keyframes (below).
 | Temp file names (AH=5Ah) | `int21_open.go` | seeded from the clock |
 | FOSSIL / BIOS serial receive timeouts, screen scrape and screen watch pacing | `fossil.go`, `screenscrape.go`, `watch.go` | measured on the clock |
 | Echo timeout and send timeouts in the event log | `internal/events` | measured on the machine's clock (`Log.SetClock`) so turns are cut where they were |
-| Host sleeps while idle, batch boundaries | `machine.go`, `input.go` | invisible to the program: anything it can notice (ticks, IRQ0, hang-up checks, the event log's turn cutting) happens only at a tick; a replay stops its batches exactly at the next journaled count |
+| Host sleeps while idle, the CPU share limit (`MaxBusy`), batch boundaries | `machine.go`, `input.go`, `throttle.go` | invisible to the program: anything it can notice (ticks, IRQ0, hang-up checks, the event log's turn cutting) happens only at a tick; a replay stops its batches exactly at the next journaled count |
 | Video retrace (3DAh), ports 60h/61h, CMOS, PIC mask, disk free space | `machine.go`, `int21_files.go` | already deterministic (toggled per read, or constant) |
 | Directory listing order | `find.go` | sorted by name |
 | Game files | the game directory | snapshotted when the program starts (drop file written) |
