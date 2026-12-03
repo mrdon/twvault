@@ -164,6 +164,82 @@ rules. Refusals speak in the game's voice. This isn't undo: the server
 decides, not the player. Undo and practice belong in private forks and
 challenges.
 
+## Casual players, tinkerers, or both
+
+Open question. The classictw evidence has survivorship bias: the people
+still posting are the competitive scripters who stayed, after casual
+players were chased off (or found the game not sticky enough). We don't
+know yet whether casual nostalgic players would stay.
+
+Two arguments pull different ways:
+
+* **Casual is the bigger market** (mobile timer games, Minecraft,
+  Stardew Valley). TW's core loop is already casual-shaped: spend daily
+  turns in ten minutes, wait for tomorrow, hope nobody finds your
+  planet, join a corp. What drove casual players off was the frame: no
+  protection, scripts deciding outcomes, losing everything while at
+  work, games you couldn't join late. We can fix the frame. We skip
+  paid speed-ups and paid protection.
+* **Tinkerers are the proven group.** TWX, SWATH and twenty years of bot
+  scripting, and people (us included) who come back for the coding
+  around the game. They want a clean API, a real game to aim bots at,
+  and a way to compare bots.
+
+They can feed each other: tinkerers build the bots that make universes
+feel alive for casual players. Bots play in their own turns and never
+act for an absent player. A cheap test before investing in polish: put
+a few old BBS friends in a universe with two or three bots and see who
+comes back after the first week.
+
+## Risk tiers by sector (from Albion)
+
+Albion lets players choose their risk: safe zones, zones where only
+players who opted in can attack you, and full-loot zones with the best
+rewards. Like TW, your power is what you carry, not character stats.
+Translated, using server-enforced rules:
+
+* **Sanctuary:** FedSpace plus house-rule sectors. The server blocks
+  every hostile action at its confirmation prompt.
+* **Frontier:** danger from the Ferrengi, mines and fighters only;
+  attacks on players are blocked.
+* **Open:** full TW rules. The game master makes these worth the risk:
+  better port pairs, caches, planets worth fighting for.
+* **Opt-in hunters:** to attack players anywhere, a player declares
+  themselves a hunter, and can't use the StarDock for N days (Albion
+  bars flagged players from cities).
+* **Visible risk:** every sector's tier is shown before you enter, and
+  the news reports counts ("3 hunters active in the Frontier"), never
+  locations.
+* **Safe sectors need goals of their own** (daily challenges, trade
+  runs), or casual players have nothing to do there.
+
+Other Albion lessons: loss creates demand, so keep game-master caches
+modest and let trading stay the main source of money; rotate a
+high-margin port pair each season whose route crosses risky sectors;
+score seasons with daily caps and several objectives at once, so one big
+corp can't take everything (Albion retuned this every season and big
+groups still dominated). Doesn't transfer: permanent mastery progress,
+cheap gear tiers to downgrade to, and non-lethal defeat.
+
+## The warp map
+
+1.03d's course plotter answers path questions about the whole universe
+for no turns, and with avoided sectors it can map every warp ("zero turn
+mapping"). By hand that's thousands of plots, so in practice only
+scripters did it. Decision so far:
+
+* **Charted universes (default):** give every player the full warp map,
+  read from the sector records in TWDATA.DAT. It's exactly what the
+  plotter would reveal, minus the tedium and the scripter's edge. Check
+  once that a real zero turn mapping run matches the data file.
+* **Sector contents stay hidden** (ports, planets, fighters, traders),
+  so exploring moves from mapping to finding what's in sectors.
+* **Uncharted universes (option):** map it yourself, with a helper
+  available to everyone; an optional plot limit per day.
+* The map is a twmp feature, not an event: the stream only carries what
+  the player was shown. It belongs in the helper themes (SWATH and ATTAC
+  had map windows) or an ANSI map.
+
 ## Rules for bots and the game master
 
 * **Bots play fair.** Same door, same turns, only what they've seen
