@@ -31,6 +31,7 @@ type helperRun struct {
 	h    helpers.Helper
 	g    game.Helper
 	dir  string // the helper PC's C:, beside the turn's game directory
+	game string // the universe's name, which its data file is named after
 	base snapshot.Base
 }
 
@@ -61,6 +62,19 @@ func (t *Turn) setUpHelper(ctx context.Context, status func(string)) error {
 	}
 	if err != nil {
 		return fmt.Errorf("restore %s's files: %w", g.Name, err)
+	}
+	if g.CanReadyForGame() {
+		// On the first call, the helper is told the game's name and size
+		// once, so no call stops at its data file picker or menu. Files
+		// saved before this was done keep data file 1, which still works.
+		if key == "" {
+			status("Setting up " + g.Name + " for this game...")
+			hg := game.HelperGame{DataFile: helpers.DataFile(hr.game), Sectors: universeSectors}
+			if err := g.ReadyForGame(hr.dir, hg, nil); err != nil {
+				return err
+			}
+		}
+		g = g.ReadiedForGame()
 	}
 	hr.g = g
 	t.gs.Helper, t.gs.HelperDir = &hr.g, hr.dir
@@ -114,6 +128,9 @@ func helperDataKey(ctx context.Context, db *pgxpool.Pool, universeID, userID, he
 	}
 	return key, err
 }
+
+// universeSectors is a 1.03d universe's size, which never varies.
+const universeSectors = 1000
 
 // escTimeout is how long a lone ESC waits to see whether it starts an
 // escape sequence (an arrow or function key), as cmd/twvault does.

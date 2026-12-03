@@ -37,7 +37,7 @@ func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error
 	if f.busy {
 		return nil, play.ErrBusy
 	}
-	s := &fakeSession{out: make(chan []byte, 64), hungUp: make(chan struct{}), pc: f.pc}
+	s := &fakeSession{out: make(chan []byte, 64), hungUp: make(chan struct{}), pc: f.pc, turns: make(chan int, 1)}
 	s.out <- []byte(greeting)
 	f.last = s
 	return s, nil
@@ -56,9 +56,12 @@ type fakeSession struct {
 	hangups int
 	hungUp  chan struct{}
 	pc      bool
+	turns   chan int
 }
 
 func (s *fakeSession) LocalScreen() bool { return s.pc }
+
+func (s *fakeSession) TurnsLeft() <-chan int { return s.turns }
 
 func (s *fakeSession) Read(p []byte) (int, error) {
 	b, ok := <-s.out

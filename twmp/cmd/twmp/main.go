@@ -39,6 +39,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/turns"
 	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/waiting"
 	"github.com/mrdon/twvault/twmp/internal/web"
 )
 
@@ -91,6 +92,7 @@ func serve(args []string) error {
 	if err := db.Migrate(ctx, pool); err != nil {
 		return err
 	}
+	mailer := mail.New(cfg.SMTP)
 	a := auth.New(pool)
 	a.MagicTTL, a.SessionTTL = cfg.MagicTTL, cfg.SessionTTL
 	a.SecureCookie = cfg.SecureCookies()
@@ -121,6 +123,15 @@ func serve(args []string) error {
 	feed := &news.Service{Pool: pool, Blobs: blobs, Bases: games.Bases, WorkDir: filepath.Join(*data, "news")}
 	plays := &turns.Service{Pool: pool, Blobs: blobs, Bases: games.Bases,
 		WorkDir: filepath.Join(*data, "turns"), Limits: games.Limits, Recorder: turns.Recorders{recs, feed}}
+	// Players who found the game busy and asked are emailed once it's free.
+	waiters := &waiting.Notifier{DB: pool, Mail: mailer, BaseURL: cfg.BaseURL.String()}
+	plays.Freed = func(universeID, userID string) {
+		go func() {
+			if err := waiters.Free(context.Background(), universeID, userID); err != nil {
+				log.Error("twmp: emailing players waiting for a game", "universe", universeID, "err", err)
+			}
+		}()
+	}
 	if err := plays.CleanWorkDir(); err != nil {
 		return err
 	}
@@ -132,7 +143,7 @@ func serve(args []string) error {
 	if err := recs.Start(ctx); err != nil {
 		return err
 	}
-	site, err := web.New(cfg, a, mail.New(cfg.SMTP), web.Providers(cfg), games, plays.Play())
+	site, err := web.New(cfg, a, mailer, web.Providers(cfg), games, plays.Play())
 	if err != nil {
 		return err
 	}

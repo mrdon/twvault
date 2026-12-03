@@ -164,7 +164,18 @@ func TestPlayTurn(t *testing.T) {
 	scr := watchScreen(turn)
 	playToCommand(t, scr, turn)
 	t.Logf("open to command prompt: %v", time.Since(start))
+	var live int
+	select { // the new trader's turns, from the game's status events
+	case live = <-turn.TurnsLeft():
+	case <-time.After(30 * time.Second):
+		t.Error("no turns left during the call")
+	}
 	endTurn(t, scr, turn)
+	var stored *int
+	if err := svc.Pool.QueryRow(ctx, `SELECT turns_left FROM universe_members WHERE universe_id = $1 AND user_id = $2`,
+		id, owner).Scan(&stored); err != nil || stored == nil || *stored != live || live <= 0 {
+		t.Errorf("turns left stored %v (live %d): %v", stored, live, err)
+	}
 	if turn.Nights() != 0 {
 		t.Errorf("ran %d nights on a universe banged today", turn.Nights())
 	}

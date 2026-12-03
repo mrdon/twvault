@@ -51,7 +51,7 @@ func TestLease(t *testing.T) {
 	if _, err := la.nextSnapshotKey(ctx, pool); !errors.Is(err, errLostTurn) {
 		t.Errorf("old holder got a snapshot key: %v", err)
 	}
-	if err := la.finish(ctx, pool, "universes/x/stale.zip"); !errors.Is(err, errLostTurn) {
+	if err := la.finish(ctx, pool, "universes/x/stale.zip", nil); !errors.Is(err, errLostTurn) {
 		t.Errorf("old holder recorded a save: %v", err)
 	}
 	if err := la.release(ctx, pool); err != nil {
@@ -66,7 +66,7 @@ func TestLease(t *testing.T) {
 	if k1 == k2 || k1 != SnapshotKey(id, 1) {
 		t.Errorf("snapshot keys %q, %q", k1, k2)
 	}
-	if err := lb.finish(ctx, pool, k2); err != nil {
+	if err := lb.finish(ctx, pool, k2, nil); err != nil {
 		t.Fatal(err)
 	}
 	var latest string

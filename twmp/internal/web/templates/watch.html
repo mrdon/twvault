@@ -7,7 +7,7 @@
 {{define "content"}}
 {{$u := .Data.U}}{{$r := .Data.Rec}}
 <div class="playbar">
-	<h1>{{if .Data.Highlight}}{{.Data.Highlight.Text}}{{else}}Your turn, {{date $r.StartedAt}}{{end}}</h1>
+	<h1>{{if .Data.Highlight}}{{.Data.Highlight.Text}}{{else}}Your call, {{date $r.StartedAt}}{{end}}</h1>
 	<span class="spacer"></span>
 	<span class="playstatus" id="replay-time" role="status"></span>
 	<button class="btn sm" id="replay-back" type="button" disabled>&#9668;&#9668; Back</button>
@@ -16,7 +16,7 @@
 </div>
 <div class="crt" id="replay" data-src="/games/{{$u.ID}}/watch/{{$r.ID}}/screen" data-from="{{.Data.From}}"
 	data-start="{{.Data.Start}}" data-end="{{.Data.End}}" data-max="{{.Data.Max}}"><div id="term"></div></div>
-<div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Position in the turn">
+<div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Position in the call">
 	<div class="scrub-range" id="scrub-range"></div>
 	<div class="scrub-head" id="scrub-head"></div>
 	<div class="scrub-mark" id="scrub-in" title="Clip start (I)"></div>
@@ -34,14 +34,14 @@
 		value="{{with .Data.Highlight}}{{.Text}}{{end}}" aria-label="Clip name">
 	<button class="btn sm primary" id="clip-save" type="submit" disabled>Save clip</button>
 </form>
-<p class="hint">Click or drag the bar to move through the turn. Drag the markers, or press I and O, to choose a clip of up to {{clock .Data.Max}}.</p>
+<p class="hint">Click or drag the bar to move through the call. Drag the markers, or press I and O, to choose a clip of up to {{clock .Data.Max}}.</p>
 {{if .Data.Highlights}}
 <section class="panel mt">
-	<span class="ptitle">Key moments in this turn</span>
+	<span class="ptitle">Key moments in this call</span>
 	<ul class="happened" id="moments">
 	{{range .Data.Highlights}}
 		<li{{if ne .Kind "clip"}} data-tick="{{.AtMS}}"{{end}} data-start="{{.StartMS}}" data-end="{{.EndMS}}" data-text="{{.Text}}">
-			<span class="hlkind">{{kindLabel .Kind}}</span><span class="hltext">{{.Text}}<small>{{clock .AtMS}} into the turn</small></span>
+			<span class="hlkind">{{kindLabel .Kind}}</span><span class="hltext">{{.Text}}<small>{{clock .AtMS}} into the call</small></span>
 			<span class="hlact"><a class="btn sm" href="/games/{{$u.ID}}/watch/{{$r.ID}}?h={{.ID}}">&#9658; Watch</a>
 			<a class="btn sm" href="/games/{{$u.ID}}/highlights/{{.ID}}/clip.gif" download>GIF</a></span></li>
 	{{end}}

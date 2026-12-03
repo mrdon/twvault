@@ -1,0 +1,76 @@
+package turns
+
+import (
+	"bytes"
+	"encoding/json"
+	"sync"
+
+	"github.com/mrdon/twvault/internal/events"
+	_ "github.com/mrdon/twvault/internal/events/decoders" // 1.03d's decoder for the event stream
+)
+
+// A call follows the game's event stream (docs/events.md) for the
+// player's turns left: the game's own daily turns, from its status
+// events. The play page shows them live, and the call's end stores the
+// last count for My games.
+
+// turnsWatch reads the event stream's JSON lines for status turns.
+type turnsWatch struct {
+	mu      sync.Mutex
+	partial []byte
+	left    int
+	known   bool
+	changed chan int // the latest count, if not yet taken
+}
+
+func newTurnsWatch() *turnsWatch { return &turnsWatch{changed: make(chan int, 1)} }
+
+// Write takes the event stream. It never fails: the game must not stop
+// over a line it can't read.
+func (w *turnsWatch) Write(p []byte) (int, error) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.partial = append(w.partial, p...)
+	for {
+		i := bytes.IndexByte(w.partial, '\n')
+		if i < 0 {
+			break
+		}
+		w.line(w.partial[:i])
+		w.partial = w.partial[i+1:]
+	}
+	return len(p), nil
+}
+
+func (w *turnsWatch) line(b []byte) {
+	if !bytes.Contains(b, []byte(`"status"`)) {
+		return // most lines; skip the decode
+	}
+	var e struct {
+		Type  string `json:"type"`
+		Turns *int   `json:"turns"`
+	}
+	if json.Unmarshal(b, &e) != nil || e.Type != events.TypeStatus || e.Turns == nil {
+		return
+	}
+	if w.known && w.left == *e.Turns {
+		return
+	}
+	w.left, w.known = *e.Turns, true
+	select { // keep only the latest for the reader
+	case <-w.changed:
+	default:
+	}
+	w.changed <- w.left
+}
+
+// get is the last count seen.
+func (w *turnsWatch) get() (int, bool) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	return w.left, w.known
+}
+
+// TurnsLeft gives the player's turns left each time the game shows a new
+// count; only the latest is kept for a slow reader.
+func (t *Turn) TurnsLeft() <-chan int { return t.turns.changed }

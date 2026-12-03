@@ -66,7 +66,7 @@ func NewClip(ctx context.Context, db *pgxpool.Pool, rec *Recording, userID strin
 		text = text[:len(text)-n]
 	}
 	if text == "" {
-		text = fmt.Sprintf("Clip from your turn, %s to %s", clock(startMS), clock(endMS))
+		text = fmt.Sprintf("Clip from your call, %s to %s", clock(startMS), clock(endMS))
 	}
 	var id string
 	// Listed with the highlights by when it happened in the game.

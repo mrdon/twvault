@@ -98,8 +98,9 @@ func SnapshotKey(universeID string, seq int) string {
 }
 
 // finish records key as the universe's latest state and releases the
-// turn, together, only if this lease still holds it.
-func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string) error {
+// turn, together, only if this lease still holds it. turnsLeft, if
+// known, is the player's turns left as the call ended.
+func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return err
@@ -118,8 +119,9 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string) error 
 		l.universeID, key); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE universe_members SET last_played_at = now() WHERE universe_id = $1 AND user_id = $2`,
-		l.universeID, userID); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE universe_members SET last_played_at = now(),
+			turns_left = coalesce($3, turns_left) WHERE universe_id = $1 AND user_id = $2`,
+		l.universeID, userID, turnsLeft); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO universe_turn_log (universe_id, user_id) VALUES ($1, $2)`,
@@ -132,6 +134,7 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string) error 
 // universe is what Open needs to know about a universe and the player.
 type universe struct {
 	version string
+	name    string
 	blobKey string // the latest state
 	handle  string // the player's, as the caller name
 	helper  string // the helper the player plays through ("" for none)
@@ -143,14 +146,14 @@ func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*
 	var status string
 	var member bool
 	var key *string
-	err := db.QueryRow(ctx, `SELECT u.version, u.status, coalesce(u.latest_blob, u.initial_blob),
+	err := db.QueryRow(ctx, `SELECT u.version, u.name, u.status, coalesce(u.latest_blob, u.initial_blob),
 			EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2),
 			coalesce((SELECT nullif(p.handle, '') FROM users p WHERE p.id = $2),
 			         (SELECT nullif(p.display_name, '') FROM users p WHERE p.id = $2), 'Player'),
 			CASE WHEN u.allow_helpers THEN coalesce((SELECT m.helper FROM universe_members m
 				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE '' END
 		FROM universes u WHERE u.id::text = $1`, universeID, userID).
-		Scan(&u.version, &status, &key, &member, &u.handle, &u.helper)
+		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
