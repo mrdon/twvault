@@ -89,8 +89,11 @@ func MaintainedToday(gameDir string) bool {
 }
 
 // markMaintained records today's maintenance as done.
-func markMaintained(gameDir string) error {
-	return os.WriteFile(filepath.Join(gameDir, lastMaintFile), []byte(time.Now().Format("2006-01-02")+"\n"), 0o644)
+func markMaintained(gameDir string) error { return writeMaintained(gameDir, time.Now()) }
+
+// writeMaintained records the maintenance as last run on day t.
+func writeMaintained(gameDir string, t time.Time) error {
+	return os.WriteFile(filepath.Join(gameDir, lastMaintFile), []byte(t.Format("2006-01-02")+"\n"), 0o644)
 }
 
 // unattendedInputTimeout is how long a sysop program run by Prepare may

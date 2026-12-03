@@ -162,8 +162,11 @@ func writeSeed(dir string, names []string, info SeedInfo) ([]byte, error) {
 }
 
 // ApplySeed unpacks a seed for s.Version over its fresh install, so the
-// first-run setup is done. If the seed included the first maintenance,
-// today's maintenance counts as done. On error the game is left not set up, so Prepare runs the setup.
+// first-run setup is done. If the seed included the first maintenance, it
+// counts as maintenance done on the day the seed was built: the game's own
+// files say so, and a game whose maintenance is days stale refuses play
+// (EXTERN errors), so Prepare runs it again unless the seed is from today.
+// On error the game is left not set up, so Prepare runs the setup.
 func (s *Session) ApplySeed(data []byte) (info SeedInfo, err error) {
 	defer func() {
 		if err != nil {
@@ -207,7 +210,7 @@ func (s *Session) ApplySeed(data []byte) (info SeedInfo, err error) {
 		return info, fmt.Errorf("seed for %s has no %s", s.Version.ID, s.Version.SetupCheck)
 	}
 	if info.Daily {
-		err = markMaintained(s.GameDir)
+		err = writeMaintained(s.GameDir, info.Built.Local())
 	} else {
 		err = os.Remove(filepath.Join(s.GameDir, lastMaintFile))
 		if errors.Is(err, fs.ErrNotExist) {

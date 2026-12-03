@@ -5,6 +5,7 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+	"time"
 )
 
 // A seed made by running a version's setup, applied to a fresh install,
@@ -63,6 +64,36 @@ func TestApplySeedRejectsOtherVersion(t *testing.T) {
 	s := &Session{Version: v, GameDir: dir}
 	if _, err := s.ApplySeed(data); err == nil {
 		t.Fatal("applied a seed for another version")
+	}
+}
+
+// A seed's maintenance counts for the day it was built: a game started
+// later from an old seed still runs its maintenance on first play, or the
+// game finds its maintenance days stale and refuses play.
+func TestApplySeedMaintenanceDate(t *testing.T) {
+	v, _ := Lookup("1.03d")
+	src := t.TempDir()
+	if err := os.WriteFile(filepath.Join(src, v.SetupCheck), []byte("x"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	for _, tc := range []struct {
+		built time.Time
+		want  bool
+	}{
+		{time.Now().AddDate(0, 0, -30), false},
+		{time.Now(), true},
+	} {
+		data, err := writeSeed(src, []string{v.SetupCheck}, SeedInfo{Version: v.SeedID(), Built: tc.built, Daily: true})
+		if err != nil {
+			t.Fatal(err)
+		}
+		s := &Session{Version: v, GameDir: t.TempDir()}
+		if _, err := s.ApplySeed(data); err != nil {
+			t.Fatal(err)
+		}
+		if got := MaintainedToday(s.GameDir); got != tc.want {
+			t.Errorf("seed built %s: maintained today %v, want %v", tc.built.Format(time.DateOnly), got, tc.want)
+		}
 	}
 }
 
