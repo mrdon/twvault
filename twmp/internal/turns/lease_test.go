@@ -1,0 +1,123 @@
+package turns
+
+import (
+	"context"
+	"errors"
+	"path/filepath"
+	"testing"
+	"time"
+
+	"github.com/mrdon/twvault/twmp/internal/blob"
+	"github.com/mrdon/twvault/twmp/internal/db/testdb"
+	"github.com/mrdon/twvault/twmp/internal/snapshot"
+)
+
+// One holder at a time; an expired lease is taken over, and its old
+// holder can then neither refresh nor record a save.
+func TestLease(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Open(t)
+	a, _ := newPlayer(t, pool)
+	b, _ := newPlayer(t, pool)
+	id := newUniverse(t, pool, "universes/x/initial.zip", a, b)
+
+	la, err := take(ctx, pool, id, a, time.Minute)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if _, err := take(ctx, pool, id, b, time.Minute); !errors.Is(err, ErrBusy) {
+		t.Fatalf("second player took a held turn: %v", err)
+	}
+	if _, err := take(ctx, pool, id, a, time.Minute); !errors.Is(err, ErrBusy) {
+		t.Fatalf("the same player took their own held turn again: %v", err)
+	}
+	if err := la.refresh(ctx, pool, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+
+	// The holder crashed: its lease runs out and is taken over.
+	if _, err := pool.Exec(ctx, `UPDATE universe_turns SET expires_at = now() - interval '1 second'
+		WHERE universe_id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	lb, err := take(ctx, pool, id, b, time.Minute)
+	if err != nil {
+		t.Fatalf("expired turn not taken over: %v", err)
+	}
+	if err := la.refresh(ctx, pool, time.Minute); !errors.Is(err, errLostTurn) {
+		t.Errorf("old holder refreshed a lost turn: %v", err)
+	}
+	if _, err := la.nextSnapshotKey(ctx, pool); !errors.Is(err, errLostTurn) {
+		t.Errorf("old holder got a snapshot key: %v", err)
+	}
+	if err := la.finish(ctx, pool, "universes/x/stale.zip"); !errors.Is(err, errLostTurn) {
+		t.Errorf("old holder recorded a save: %v", err)
+	}
+	if err := la.release(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+
+	k1, err := lb.nextSnapshotKey(ctx, pool)
+	if err != nil {
+		t.Fatal(err)
+	}
+	k2, _ := lb.nextSnapshotKey(ctx, pool)
+	if k1 == k2 || k1 != SnapshotKey(id, 1) {
+		t.Errorf("snapshot keys %q, %q", k1, k2)
+	}
+	if err := lb.finish(ctx, pool, k2); err != nil {
+		t.Fatal(err)
+	}
+	var latest string
+	if err := pool.QueryRow(ctx, `SELECT latest_blob FROM universes WHERE id = $1`, id).Scan(&latest); err != nil {
+		t.Fatal(err)
+	}
+	if latest != k2 {
+		t.Errorf("latest %q, want %q", latest, k2)
+	}
+	// Released with the save: free for the next player.
+	lc, err := take(ctx, pool, id, a, time.Minute)
+	if err != nil {
+		t.Fatalf("turn not free after finishing: %v", err)
+	}
+	lc.release(ctx, pool)
+}
+
+func TestOpenRefused(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Open(t)
+	owner, _ := newPlayer(t, pool)
+	stranger, _ := newPlayer(t, pool)
+	id := newUniverse(t, pool, "universes/x/initial.zip", owner)
+	data := t.TempDir()
+	svc := &Service{Pool: pool, Blobs: blob.FS{Dir: filepath.Join(data, "blobs")},
+		Bases: &snapshot.Bases{Dir: filepath.Join(data, "bases")}, WorkDir: filepath.Join(data, "work")}
+
+	if _, err := svc.Open(ctx, id, stranger); !errors.Is(err, ErrNotMember) {
+		t.Errorf("non-member: %v", err)
+	}
+	if _, err := svc.Open(ctx, "00000000-0000-0000-0000-000000000000", owner); !errors.Is(err, ErrNotFound) {
+		t.Errorf("no such game: %v", err)
+	}
+	if _, err := svc.Open(ctx, "not-a-uuid", owner); !errors.Is(err, ErrNotFound) {
+		t.Errorf("bad id: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE universes SET status = 'banging' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := svc.Open(ctx, id, owner); !errors.Is(err, ErrNotReady) {
+		t.Errorf("not banged yet: %v", err)
+	}
+	if _, err := pool.Exec(ctx, `UPDATE universes SET status = 'ready' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	// The blob is missing: Open fails and gives the turn back.
+	if _, err := svc.Open(ctx, id, owner); err == nil {
+		t.Fatal("opened a universe with no state blob")
+	}
+	if l, err := take(ctx, pool, id, owner, time.Minute); err != nil {
+		t.Errorf("failed Open kept the turn: %v", err)
+	} else {
+		l.release(ctx, pool)
+	}
+}

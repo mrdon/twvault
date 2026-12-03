@@ -1,0 +1,285 @@
+package turns
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"io"
+	"os"
+	"path/filepath"
+	"strings"
+	"sync"
+	"testing"
+	"time"
+
+	"github.com/mrdon/twvault/twmp/internal/blob"
+	"github.com/mrdon/twvault/twmp/internal/db/testdb"
+	"github.com/mrdon/twvault/twmp/internal/snapshot"
+	"github.com/mrdon/twvault/twmp/internal/universes"
+)
+
+// banged is one real Big Bang shared by the tests that play: it is
+// about 20 s of emulated CPU.
+var banged struct {
+	once  sync.Once
+	dir   string
+	store blob.FS
+	data  []byte
+	err   error
+}
+
+// realService returns a service over a store holding a real banged
+// universe's initial state, and that state's blob key.
+func realService(t *testing.T) (*Service, string) {
+	t.Helper()
+	if testing.Short() {
+		t.Skip("runs TradeWars on the emulator")
+	}
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	banged.once.Do(func() {
+		if banged.dir, banged.err = os.MkdirTemp("", "twmp-turns"); banged.err != nil {
+			return
+		}
+		banged.store = blob.FS{Dir: filepath.Join(banged.dir, "blobs")}
+		bases := &snapshot.Bases{Dir: filepath.Join(banged.dir, "bases"), Blobs: banged.store}
+		work, _ := os.MkdirTemp(banged.dir, "bang")
+		banged.data, banged.err = universes.Bang(ctx, bases, work, universes.Edits{}, func(string) {})
+	})
+	if banged.err != nil {
+		t.Fatal(banged.err)
+	}
+	key := "universes/test-" + testdb.Unique() + "/initial.zip"
+	if err := banged.store.Put(ctx, key, bytes.NewReader(banged.data)); err != nil {
+		t.Fatal(err)
+	}
+	svc := &Service{Pool: pool, Blobs: banged.store,
+		Bases:   &snapshot.Bases{Dir: filepath.Join(banged.dir, "bases"), Blobs: banged.store},
+		WorkDir: filepath.Join(t.TempDir(), "work")}
+	t.Cleanup(func() {
+		ctx, cancel := context.WithTimeout(context.Background(), time.Minute)
+		defer cancel()
+		svc.Shutdown(ctx)
+	})
+	return svc, key
+}
+
+// restored unpacks the blob at key and returns the game directory.
+func restored(t *testing.T, svc *Service, key string) string {
+	t.Helper()
+	dir := filepath.Join(t.TempDir(), "game")
+	if err := svc.restore(context.Background(), key, dir); err != nil {
+		t.Fatal(err)
+	}
+	return dir
+}
+
+func twdata(t *testing.T, dir string) []byte {
+	t.Helper()
+	b, err := os.ReadFile(filepath.Join(dir, "TWDATA.DAT"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return b
+}
+
+// playToCommand answers the game's prompts (making a new trader if the
+// game asks) until its main command prompt.
+func playToCommand(t *testing.T, scr *screen, turn *Turn) string {
+	t.Helper()
+	var all strings.Builder
+	for range 200 {
+		last, fresh := scr.next(t, 3*time.Minute)
+		all.WriteString(fresh)
+		var keys string
+		switch {
+		case last == "":
+			t.Fatalf("the game ended early:\n%s", tail(scr.plain()))
+		case strings.HasPrefix(last, "Command ["):
+			return all.String()
+		case strings.Contains(last, "[Pause]"):
+			keys = "\r"
+		case strings.Contains(last, "(B)BS Name"):
+			keys = "n"
+		case strings.Contains(last, "What Alias"):
+			keys = "Zed\r"
+		case strings.Contains(last, "name your ship"):
+			keys = "Probe\r"
+		case strings.Contains(last, "is what you want"), strings.Contains(last, "Confirmed?"):
+			keys = "y"
+		default:
+			continue // more to come: a slow (e.g. -race) machine pauses mid-screen
+		}
+		if _, err := turn.Write([]byte(keys)); err != nil {
+			t.Fatal(err)
+		}
+	}
+	t.Fatal("never reached the command prompt")
+	return ""
+}
+
+// endTurn hangs up and waits for the save; the screen reaches EOF.
+func endTurn(t *testing.T, scr *screen, turn *Turn) {
+	t.Helper()
+	start := time.Now()
+	turn.Hangup()
+	if err := turn.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	select {
+	case <-scr.eof:
+	case <-time.After(10 * time.Second):
+		t.Fatal("Read never returned io.EOF")
+	}
+	t.Logf("hang-up to saved: %v", time.Since(start))
+	if _, err := turn.Write([]byte("x")); !errors.Is(err, io.ErrClosedPipe) {
+		t.Errorf("Write after the end: %v", err)
+	}
+}
+
+// A whole turn: a new player makes a trader, hangs up mid-game, and the
+// game is saved as a new snapshot; the next turn finds the trader.
+func TestPlayTurn(t *testing.T) {
+	svc, key := realService(t)
+	ctx := context.Background()
+	owner, handle := newPlayer(t, svc.Pool)
+	other, _ := newPlayer(t, svc.Pool)
+	id := newUniverse(t, svc.Pool, key, owner, other)
+	if bytes.Contains(twdata(t, restored(t, svc, key)), []byte(handle)) {
+		t.Fatal("the new universe already has the player")
+	}
+
+	start := time.Now()
+	turn, err := svc.OpenTurn(ctx, id, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Logf("open: %v", time.Since(start))
+	if _, err := svc.Open(ctx, id, other); !errors.Is(err, ErrBusy) {
+		t.Fatalf("another player opened a busy universe: %v", err)
+	}
+	scr := watchScreen(turn)
+	playToCommand(t, scr, turn)
+	t.Logf("open to command prompt: %v", time.Since(start))
+	endTurn(t, scr, turn)
+	if turn.Nights() != 0 {
+		t.Errorf("ran %d nights on a universe banged today", turn.Nights())
+	}
+
+	saved := turn.SavedKey()
+	if saved != SnapshotKey(id, 1) {
+		t.Fatalf("saved as %q", saved)
+	}
+	dir := restored(t, svc, saved)
+	if !bytes.Contains(twdata(t, dir), []byte(handle)) {
+		t.Fatal("the saved game has no trader for the player")
+	}
+	if m, _ := filepath.Glob(filepath.Join(svc.WorkDir, id, "turn-*")); len(m) != 0 {
+		t.Errorf("working directory left behind: %q", m)
+	}
+
+	// The turn is free again, and the next one starts from the save:
+	// no new-player questions this time.
+	turn2, err := svc.OpenTurn(ctx, id, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scr2 := watchScreen(turn2)
+	shown := playToCommand(t, scr2, turn2)
+	if strings.Contains(shown, "What Alias") {
+		t.Error("the second turn asked for a new trader")
+	}
+	endTurn(t, scr2, turn2)
+	if turn2.SavedKey() != SnapshotKey(id, 2) {
+		t.Errorf("second save as %q", turn2.SavedKey())
+	}
+	var active time.Time
+	if err := svc.Pool.QueryRow(ctx, `SELECT last_active_at FROM universes WHERE id = $1`, id).Scan(&active); err != nil {
+		t.Fatal(err)
+	}
+	if time.Since(active) > time.Minute {
+		t.Errorf("last_active_at %v not updated", active)
+	}
+}
+
+// A universe last maintained three days ago runs three nights on
+// waking, each on its own date, before the game.
+func TestCatchUpOnOpen(t *testing.T) {
+	svc, key := realService(t)
+	ctx := context.Background()
+	owner, _ := newPlayer(t, svc.Pool)
+
+	// The initial state, as if the universe had been left three days.
+	dir := restored(t, svc, key)
+	ago := time.Now().AddDate(0, 0, -3).Format("2006-01-02")
+	if err := os.WriteFile(filepath.Join(dir, ".tw-maintenance"), []byte(ago+"\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	base, err := svc.Bases.Ensure(ctx, universes.Version)
+	if err != nil {
+		t.Fatal(err)
+	}
+	data, err := snapshot.Pack(dir, base)
+	if err != nil {
+		t.Fatal(err)
+	}
+	old := "universes/test-" + testdb.Unique() + "/old.zip"
+	if err := svc.Blobs.Put(ctx, old, bytes.NewReader(data)); err != nil {
+		t.Fatal(err)
+	}
+	id := newUniverse(t, svc.Pool, old, owner)
+
+	start := time.Now()
+	turn, err := svc.OpenTurn(ctx, id, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scr := watchScreen(turn)
+	playToCommand(t, scr, turn)
+	t.Logf("open with 3 nights to command prompt: %v", time.Since(start))
+	if n := strings.Count(scr.plain(), "Maintenance for "); n != 3 || turn.Nights() != 3 {
+		t.Errorf("%d nights shown, %d run; want 3", n, turn.Nights())
+	}
+	endTurn(t, scr, turn)
+	got, err := os.ReadFile(filepath.Join(restored(t, svc, turn.SavedKey()), ".tw-maintenance"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if today := time.Now().Format("2006-01-02"); strings.TrimSpace(string(got)) != today {
+		t.Errorf("saved game last maintained %q, want %s", got, today)
+	}
+}
+
+// A server shutdown hangs up live turns and waits for their saves.
+func TestShutdown(t *testing.T) {
+	svc, key := realService(t)
+	ctx := context.Background()
+	owner, _ := newPlayer(t, svc.Pool)
+	id := newUniverse(t, svc.Pool, key, owner)
+	turn, err := svc.OpenTurn(ctx, id, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scr := watchScreen(turn)
+	scr.next(t, 3*time.Minute) // the game is up
+	sctx, cancel := context.WithTimeout(ctx, time.Minute)
+	defer cancel()
+	if err := svc.Shutdown(sctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := turn.Wait(); err != nil {
+		t.Fatal(err)
+	}
+	if turn.SavedKey() == "" {
+		t.Error("shutdown didn't save the turn")
+	}
+	<-scr.eof
+	if _, err := svc.Open(ctx, id, owner); !errors.Is(err, ErrShuttingDown) {
+		t.Errorf("Open after shutdown: %v", err)
+	}
+	if l, err := take(ctx, svc.Pool, id, owner, time.Minute); err != nil {
+		t.Errorf("refused Open kept the turn: %v", err)
+	} else {
+		l.release(ctx, svc.Pool)
+	}
+}

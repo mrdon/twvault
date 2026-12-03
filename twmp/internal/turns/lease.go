@@ -1,0 +1,156 @@
+package turns
+
+import (
+	"context"
+	"crypto/rand"
+	"encoding/hex"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+)
+
+// The turn lease is a row in universe_turns. Taking it is one statement,
+// so two players pressing Play together can't both win; a row whose
+// expiry has passed (its holder crashed, or the server restarted) is
+// simply taken over. Every later write by a holder names its token, so
+// a holder that lost the lease can't overwrite its successor's work.
+
+// lease is one hold on a universe's turn.
+type lease struct {
+	universeID string
+	token      string
+}
+
+func newToken() string {
+	b := make([]byte, 16)
+	_, _ = rand.Read(b)
+	// A UUID's shape, for the uuid column.
+	h := hex.EncodeToString(b)
+	return h[:8] + "-" + h[8:12] + "-" + h[12:16] + "-" + h[16:20] + "-" + h[20:]
+}
+
+// take claims the turn for userID, for ttl. ErrBusy if someone holds an
+// unexpired lease, including userID itself in another session.
+func take(ctx context.Context, db *pgxpool.Pool, universeID, userID string, ttl time.Duration) (*lease, error) {
+	tok := newToken()
+	err := db.QueryRow(ctx, `INSERT INTO universe_turns (universe_id, user_id, token, expires_at)
+		VALUES ($1, $2, $3, now() + make_interval(secs => $4))
+		ON CONFLICT (universe_id) DO UPDATE
+			SET user_id = EXCLUDED.user_id, token = EXCLUDED.token,
+			    taken_at = now(), expires_at = EXCLUDED.expires_at
+			WHERE universe_turns.expires_at < now()
+		RETURNING token::text`, universeID, userID, tok, ttl.Seconds()).Scan(&tok)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrBusy
+	}
+	if err != nil {
+		return nil, err
+	}
+	return &lease{universeID: universeID, token: tok}, nil
+}
+
+// refresh extends the lease, and touches the universe so the retention
+// sweep never deletes a game being played. It returns errLostTurn if
+// the lease is gone (taken over after it expired, or the game deleted).
+func (l *lease) refresh(ctx context.Context, db *pgxpool.Pool, ttl time.Duration) error {
+	tag, err := db.Exec(ctx, `UPDATE universe_turns SET expires_at = now() + make_interval(secs => $3)
+		WHERE universe_id = $1 AND token = $2`, l.universeID, l.token, ttl.Seconds())
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errLostTurn
+	}
+	_, err = db.Exec(ctx, `UPDATE universes SET last_active_at = now() WHERE id = $1`, l.universeID)
+	return err
+}
+
+// release gives the turn up. Releasing a lease already lost is a no-op.
+func (l *lease) release(ctx context.Context, db *pgxpool.Pool) error {
+	_, err := db.Exec(ctx, `DELETE FROM universe_turns WHERE universe_id = $1 AND token = $2`,
+		l.universeID, l.token)
+	return err
+}
+
+// nextSnapshotKey hands out a new snapshot blob key. Numbers are never
+// reused, even if the blob is never written, so a key is never written
+// twice.
+func (l *lease) nextSnapshotKey(ctx context.Context, db *pgxpool.Pool) (string, error) {
+	var seq int
+	err := db.QueryRow(ctx, `UPDATE universes SET snapshot_seq = snapshot_seq + 1
+		WHERE id = $1 AND EXISTS (SELECT 1 FROM universe_turns WHERE universe_id = $1 AND token = $2)
+		RETURNING snapshot_seq`, l.universeID, l.token).Scan(&seq)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", errLostTurn
+	}
+	if err != nil {
+		return "", err
+	}
+	return SnapshotKey(l.universeID, seq), nil
+}
+
+// SnapshotKey is the blob key of a universe's seq'th saved state.
+func SnapshotKey(universeID string, seq int) string {
+	return fmt.Sprintf("universes/%s/snap-%06d.zip", universeID, seq)
+}
+
+// finish records key as the universe's latest state and releases the
+// turn, together, only if this lease still holds it.
+func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string) error {
+	tx, err := db.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	defer tx.Rollback(ctx)
+	tag, err := tx.Exec(ctx, `DELETE FROM universe_turns WHERE universe_id = $1 AND token = $2`,
+		l.universeID, l.token)
+	if err != nil {
+		return err
+	}
+	if tag.RowsAffected() == 0 {
+		return errLostTurn
+	}
+	if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, last_active_at = now() WHERE id = $1`,
+		l.universeID, key); err != nil {
+		return err
+	}
+	return tx.Commit(ctx)
+}
+
+// universe is what Open needs to know about a universe and the player.
+type universe struct {
+	version string
+	blobKey string // the latest state
+	handle  string // the player's, as the caller name
+}
+
+// lookup checks userID may play universeID and returns what Open needs.
+func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*universe, error) {
+	var u universe
+	var status string
+	var member bool
+	var key *string
+	err := db.QueryRow(ctx, `SELECT u.version, u.status, coalesce(u.latest_blob, u.initial_blob),
+			EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2),
+			coalesce((SELECT nullif(p.handle, '') FROM users p WHERE p.id = $2),
+			         (SELECT nullif(p.display_name, '') FROM users p WHERE p.id = $2), 'Player')
+		FROM universes u WHERE u.id::text = $1`, universeID, userID).
+		Scan(&u.version, &status, &key, &member, &u.handle)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	if !member {
+		return nil, ErrNotMember
+	}
+	if status != "ready" || key == nil {
+		return nil, ErrNotReady
+	}
+	u.blobKey = *key
+	return &u, nil
+}

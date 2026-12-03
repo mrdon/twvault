@@ -68,6 +68,33 @@ To measure: one EXTERN plus mods per day, so up to 14 days by default
 should take well under a minute. Bots must catch up in a fixed order
 so the result is deterministic.
 
+## Turns as built (December 2026)
+
+`twmp/internal/turns` does waking up and catching up. Where it differs
+from the plan above:
+
+* The game's calendar is the host's plus the per-game offset, so the
+  days a universe sat idle have already passed on it. Moving the offset
+  on a day per missed night (Next day) would put the game ahead of real
+  time. Catch-up instead runs each missed night on its own past date
+  (`game.Session.CatchUp`, which twvault can use too), oldest first,
+  using `.tw-maintenance` (the last night run, in the snapshot) to count
+  them. It is capped at the retention period in days (30 when games are
+  kept forever).
+* Catch-up runs when the player presses Play, inside their turn, with a
+  line per night on their screen; not in the background on page open.
+  It takes a few seconds for a week.
+* The lease (`universe_turns`) lasts 10 minutes and the live turn
+  refreshes it every third of that, so a crash frees a universe within
+  10 minutes. Separately a turn hangs up after 15 minutes without a key,
+  after 2 hours in all (the time left the drop file gives the game), or
+  when the game uses 5 minutes of CPU; programs run at `MaxBusy` 0.5.
+  A holder whose lease was taken over saves nothing.
+* Each turn saves a new snapshot, `universes/<id>/snap-<seq>.zip`;
+  `universes.latest_blob` names the newest (NULL: still the initial
+  blob). No recording yet.
+* Turns run in the twmp process, not a worker process.
+
 ## Retention
 
 Idle games are deleted after the retention period (default 14 days, `0`

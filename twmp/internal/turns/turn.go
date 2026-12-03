@@ -1,0 +1,277 @@
+package turns
+
+import (
+	"bytes"
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"os"
+	"sync"
+	"time"
+
+	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/snapshot"
+)
+
+// Turn is one player's live turn. Read gives the game's screen as the
+// door writes it (ANSI, CP437), Write types keys, and Hangup drops the
+// carrier. Read returns io.EOF once the game has ended and been saved.
+type Turn struct {
+	svc        *Service
+	lease      *lease
+	gs         *game.Session
+	in         *dos.Input
+	out        *outBuf
+	maxCatchUp int
+
+	mu       sync.Mutex
+	game     *dos.Machine // the game's machine once it starts (not maintenance's)
+	hungUp   bool
+	ended    bool
+	lost     bool // the lease was lost: nothing is saved
+	lastKey  time.Time
+	nights   int
+	savedKey string
+
+	done chan struct{}
+	err  error
+}
+
+func newTurn(svc *Service, l *lease, gs *game.Session, maxCatchUp int) *Turn {
+	t := &Turn{svc: svc, lease: l, gs: gs, in: dos.NewInput(), out: newOutBuf(),
+		maxCatchUp: maxCatchUp, lastKey: time.Now(), done: make(chan struct{})}
+	gs.In, gs.Out = t.in, t.out
+	return t
+}
+
+// Read returns the game's screen output.
+func (t *Turn) Read(p []byte) (int, error) { return t.out.Read(p) }
+
+// Write types p at the game's keyboard. A terminal's Delete (0x7f) is
+// sent as DOS backspace, as cmd/twvault does.
+func (t *Turn) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	if t.hungUp || t.ended {
+		t.mu.Unlock()
+		return 0, io.ErrClosedPipe
+	}
+	t.lastKey = time.Now()
+	t.mu.Unlock()
+	t.in.Write(bytes.ReplaceAll(p, []byte{0x7f}, []byte{0x08}))
+	return len(p), nil
+}
+
+// Hangup drops the carrier: the game sees the caller gone, as on a BBS,
+// and exits with its files as they are. If it hasn't exited after the
+// service's HangupGrace, it is stopped. Maintenance already running
+// finishes first: stopping it part way could leave the game's files
+// half-updated.
+func (t *Turn) Hangup() {
+	t.mu.Lock()
+	if t.hungUp {
+		t.mu.Unlock()
+		return
+	}
+	t.hungUp = true
+	t.mu.Unlock()
+	t.in.Close()
+	t.out.dropWrites() // nobody reads now; a blocked game would never exit
+	time.AfterFunc(t.svc.HangupGrace, func() {
+		if t.stopGame() {
+			log.Info("twmp: game didn't exit after hang-up; stopping it", "universe", t.lease.universeID)
+		}
+	})
+}
+
+// Wait blocks until the turn is over: the game has ended, been saved
+// and the turn released. It returns why the turn failed, if it did.
+func (t *Turn) Wait() error {
+	<-t.done
+	return t.err
+}
+
+// Nights is how many missed nights' maintenance ran on waking.
+func (t *Turn) Nights() int {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.nights
+}
+
+// SavedKey is the blob key of the snapshot the turn saved ("" if none).
+func (t *Turn) SavedKey() string {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.savedKey
+}
+
+// stopGame stops the game's machine, if it is running; it reports
+// whether there was one.
+func (t *Turn) stopGame() bool {
+	t.mu.Lock()
+	m := t.game
+	t.mu.Unlock()
+	if m != nil && !t.isEnded() {
+		m.Stop()
+		return true
+	}
+	return false
+}
+
+func (t *Turn) isEnded() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	return t.ended
+}
+
+func (t *Turn) run() {
+	ctx, cancel := context.WithCancel(context.Background())
+	go t.watch(ctx)
+	caughtUp, err := t.play()
+	cancel()
+	t.mu.Lock()
+	t.ended = true
+	t.mu.Unlock()
+	if err != nil {
+		log.Error("twmp: turn", "universe", t.lease.universeID, "err", err)
+		fmt.Fprintf(t.out, "\r\n\x1b[0mSomething went wrong; the game was stopped.\r\n")
+	}
+	if caughtUp {
+		err = errors.Join(err, t.save())
+	}
+	if rerr := t.lease.release(context.Background(), t.svc.Pool); rerr != nil {
+		err = errors.Join(err, rerr)
+	}
+	if rerr := os.RemoveAll(t.gs.GameDir); rerr != nil {
+		log.Error("twmp: remove turn dir", "dir", t.gs.GameDir, "err", rerr)
+	}
+	t.err = err
+	t.out.close()
+	close(t.done)
+}
+
+// play runs the missed nights, then the game unless the player has hung
+// up already. caughtUp reports whether the game's files are in a state
+// worth saving (maintenance that failed part way is not).
+func (t *Turn) play() (caughtUp bool, err error) {
+	gs := t.gs
+	release, err := gs.Lock()
+	if err != nil {
+		return false, err
+	}
+	defer release()
+	gs.Started = func(m *dos.Machine) { m.MaxBusy = t.svc.MaxBusy }
+	status := func(msg string) { fmt.Fprintf(t.out, "\x1b[0m%s\r\n", msg) }
+	n, err := gs.CatchUp(t.maxCatchUp, status)
+	t.mu.Lock()
+	t.nights = n
+	hungUp := t.hungUp
+	t.mu.Unlock()
+	if err != nil {
+		return false, fmt.Errorf("catching up: %w", err)
+	}
+	if hungUp {
+		return true, nil
+	}
+	gs.Started = func(m *dos.Machine) {
+		m.MaxBusy = t.svc.MaxBusy
+		t.mu.Lock()
+		t.game = m
+		t.mu.Unlock()
+	}
+	err = gs.Run()
+	if errors.Is(err, dos.ErrStopped) {
+		err = nil // stopped by the hang-up's grace or the watchdog: save what's there
+	}
+	return true, err
+}
+
+// watch keeps the lease alive while the turn runs, and hangs up a turn
+// that has lost its lease, gone idle or run too long, or stops a game
+// that spins past its CPU budget.
+func (t *Turn) watch(ctx context.Context) {
+	svc := t.svc
+	tick := time.NewTicker(min(time.Second, svc.LeaseTTL/3))
+	defer tick.Stop()
+	start, refreshed := time.Now(), time.Now()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-tick.C:
+			if now.Sub(refreshed) >= svc.LeaseTTL/3 {
+				err := t.lease.refresh(ctx, svc.Pool, svc.LeaseTTL)
+				if errors.Is(err, errLostTurn) {
+					log.Error("twmp: turn lost; hanging up without saving", "universe", t.lease.universeID)
+					t.mu.Lock()
+					t.lost = true
+					t.mu.Unlock()
+					t.Hangup()
+				} else if err != nil && ctx.Err() == nil {
+					log.Error("twmp: refresh turn", "universe", t.lease.universeID, "err", err)
+				} else {
+					refreshed = now
+				}
+			}
+			t.mu.Lock()
+			idle, m := now.Sub(t.lastKey), t.game
+			t.mu.Unlock()
+			switch {
+			case idle > svc.IdleTimeout:
+				log.Info("twmp: idle; hanging up", "universe", t.lease.universeID, "idle", idle)
+				t.Hangup()
+			case now.Sub(start) > svc.MaxTurn:
+				log.Info("twmp: turn over time; hanging up", "universe", t.lease.universeID)
+				t.Hangup()
+			}
+			if m != nil && m.CPUTime() > svc.CPUBudget {
+				log.Error("twmp: game over its CPU budget; stopping it", "universe", t.lease.universeID,
+					"cpu", m.CPUTime())
+				t.Hangup()
+				m.Stop()
+			}
+		}
+	}
+}
+
+// save packs the game directory as a new snapshot blob and records it
+// as the universe's latest state, releasing the turn with it.
+func (t *Turn) save() error {
+	t.mu.Lock()
+	lost := t.lost
+	t.mu.Unlock()
+	if lost {
+		return errLostTurn
+	}
+	ctx := context.Background()
+	svc := t.svc
+	base, err := svc.Bases.Ensure(ctx, t.gs.Version.ID)
+	if err != nil {
+		return err
+	}
+	data, err := snapshot.Pack(t.gs.GameDir, base)
+	if err != nil {
+		return err
+	}
+	key, err := t.lease.nextSnapshotKey(ctx, svc.Pool)
+	if err != nil {
+		return err
+	}
+	if err := svc.Blobs.Put(ctx, key, bytes.NewReader(data)); err != nil {
+		return err
+	}
+	if err := t.lease.finish(ctx, svc.Pool, key); err != nil {
+		if errors.Is(err, errLostTurn) {
+			// Someone took over; this state must not shadow theirs.
+			svc.Blobs.Delete(ctx, key)
+		}
+		return err
+	}
+	log.Info("twmp: turn saved", "universe", t.lease.universeID, "key", key, "bytes", len(data))
+	t.mu.Lock()
+	t.savedKey = key
+	t.mu.Unlock()
+	return nil
+}
