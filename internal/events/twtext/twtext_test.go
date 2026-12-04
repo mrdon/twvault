@@ -106,8 +106,18 @@ func TestParseStatus(t *testing.T) {
 	jsonEq(t, "info", ParseStatus(fixture(t, "103d_info.txt")), `{`+l2+`,
 		"trader":"Tester","rank":"Civilian","ship":"Probe","ship_type":"Provornyy Merchant Cruiser",
 		"sector":83,"turns":56,"credits":159,"holds":20,"holds_empty":11,
-		"cargo":{"fuel_ore":5,"organics":3,"equipment":1},"colonists":0,"fighters":30,
-		"alignment":0,"experience":1}`)
+		"cargo":{"fuel_ore":5,"organics":3,"equipment":1},"colonists":0,"fighters":30,"shields":0,
+		"alignment":0,"experience":1,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,
+		"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,
+		"psychic_probe":false,"planet_scanner":false}}`)
+	// Equipment, two to a line, from a session that bought one of each.
+	jsonEq(t, "info with gear", ParseStatus(fixture(t, "103d_info_gear.txt")), `{`+l2+`,
+		"trader":"Tester","rank":"Lance Corporal","ship":"Hauler","ship_type":"Kvertoo Merchant Cruiser",
+		"sector":569,"turns":4973,"credits":3531100,"holds":23,"holds_empty":23,
+		"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":40,"shields":12,
+		"alignment":2230,"experience":4,"gear":{"mines":3,"beacons":2,"genesis_torpedoes":1,
+		"ether_probes":4,"atomic_detonators":1,"corbomite":1,"cloaks":1,"mine_disruptors":2,
+		"scanner":"holo","psychic_probe":true,"planet_scanner":true}}`)
 	jsonEq(t, "trade", ParseStatus(fixture(t, "103d_trade.txt")), `{`+l2+`,
 		"credits":263,"holds_empty":15}`)
 	jsonEq(t, "docking", ParseStatus(fixture(t, "103d_port_report.txt")), `{`+l2+`,

@@ -30,9 +30,10 @@ var noticeRules = []struct {
 		more: regexp.MustCompile(`^Combat computer reports damages|^(?P<count>[\d,]+) K3-A Fighters destroyed by the attack!`)},
 	{kind: "ship_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed your .+!$`)}, // seen, in mail
 	{kind: "ship_destroyed", re: regexp.MustCompile(`You rush to (?:an|your) escape pod and abandon ship`)},
-	// seen: the ANSI art ends "TARGET DESTROYED", then the spoils.
+	// seen: the ANSI art ends "TARGET DESTROYED", then the spoils: "You
+	// find Alice's credits worth 647,539!".
 	{kind: "destroyed_ship", re: regexp.MustCompile(`TARGET DESTROYED`),
-		more: regexp.MustCompile(`^For eliminating |^You find (?P<who>.+)'s credits worth|^You destroyed the ship`)},
+		more: regexp.MustCompile(`^For eliminating |^You find (?P<who>.+)'s credits worth (?P<count>[\d,]+)|^You destroyed the ship`)},
 	// seen, in mail: "Report Sector 174: Tester2's Merchant Cruiser entered sector."
 	{kind: "entered_sector", re: regexp.MustCompile(`^Report Sector (?P<sector>\d+): (?P<who>.+?)'s .+ entered sector\.`)},
 	{kind: "entered_sector", re: regexp.MustCompile(`^(?P<who>.+?) warps into the sector\.`)},

@@ -30,8 +30,10 @@ var promptRules = []struct {
 	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)|^What is the destination sector`)},
 	// "[-----]" is the field a planet's name is typed into.
 	{PromptText, regexp.MustCompile(`(?i)\(\d+ (letters|characters|chars)\)|\[\d+ chars\]|^Enter .*(name|message)|alias|full or partial name|^\[-+\]$`)},
-	// Last resort: a question the game takes Y or N for.
-	{PromptYesNo, regexp.MustCompile(`^(Is|Are|Do|Does|Did|Should|Will|Would|Shall|Can)\b.*\?$|is what you want\?$`)},
+	// Last resort: a question the game takes Y or N for. "I can let you
+	// have one for 30,000 credits, interested?" is the Emporium's
+	// (1.03d).
+	{PromptYesNo, regexp.MustCompile(`^(Is|Are|Do|Does|Did|Should|Will|Would|Shall|Can)\b.*\?$|is what you want\?$|, interested\?$`)},
 }
 
 // ClassifyPrompt returns the prompt kind of the line a game is waiting

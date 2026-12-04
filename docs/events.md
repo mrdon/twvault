@@ -154,6 +154,16 @@ empty cargo holds.").
 | `alignment`, `experience` | int | |
 | `corp` | int | corp number, 0 when on none |
 | `times_blown_up` | int | |
+| `gear` | object | the ship's other equipment, below |
+
+`gear` has every field, zero or false when the ship has none: `mines`,
+`beacons`, `genesis_torpedoes`, `ether_probes`, `atomic_detonators`,
+`corbomite` (Corbomite transducers), `cloaks` (cloaking devices),
+`mine_disruptors` (ints); `scanner` (the long range scanner: `density`
+or `holo`, absent when the ship has none); `psychic_probe`,
+`planet_scanner` (bools). The names are those of `buy`'s items. The
+info display lists only what the ship has, so a `text` status's `gear`
+comes from a whole info display.
 
 ### sector
 
@@ -291,12 +301,12 @@ The player left fighters or mines in a sector.
 ### buy
 
 The player bought ship equipment: at a class 0 port or the StarDock's
-Hardware Emporium. Seen: holds and shields at Sol; scanners, Genesis
-torpedoes, ether probes, mines and beacons at the Emporium.
+Hardware Emporium. Seen: holds, fighters and shields at Sol; every
+Emporium item the unregistered game sells.
 
 | field | type | |
 |-------|------|-|
-| `item` | string | `holds`, `shields`, `genesis_torpedoes`, `ether_probes`, `mines`, `beacons`, `density_scanner`, `holo_scanner`; other Emporium items are named from their prompt, lower case with `_` |
+| `item` | string | `holds`, `fighters`, `shields`; `genesis_torpedoes`, `ether_probes`, `mines`, `beacons`, `atomic_detonators`, `corbomite`, `cloaks`, `mine_disruptors`, `density_scanner`, `holo_scanner`, `psychic_probe`, `planet_scanner`; an item not seen yet is named from its prompt, lower case with `_` |
 | `count` | int | |
 | `price` | int | credits paid in all, when shown (the drop in the credits the game showed) |
 | `credits` | int | the player's credits after, when shown |
@@ -403,9 +413,9 @@ while the player was away. Defined so far:
 | `probe_destroyed` | your fighters in `sector` destroyed an ether probe |
 | `attacked` | fighters attacked the player's ship in `sector`: `count` of the player's fighters were destroyed; `who` owns the attackers, when shown |
 | `ship_destroyed` | the player's ship or escape pod was destroyed, by `who` when shown |
-| `destroyed_ship` | the player destroyed `who`'s ship |
+| `destroyed_ship` | the player destroyed `who`'s ship, and found `count` credits in it |
 | `entered_sector` | `who` entered `sector`, the player's or one the player's fighters guard |
-| `left_sector` | `who` left the player's sector |
+| `left_sector` | `who` left the player's sector; the escape pod of a ship the player just destroyed is its owner's |
 | `no_turns` | the player has no turns left for what they tried (a move, docking) |
 | `mine_hit` | `count` mines went off against the player's ship in `sector` |
 | `mines_detonated` | the player's mines in `sector` hit `who` for `count` damage (mail) |
@@ -576,7 +586,8 @@ prompt's answer at a time, each with `wait_for` the prompt kind it
 expects.
 
 What else events cover for a bot, in 1.03d: buying holds, fighters and
-shields at Sol and equipment at the StarDock (`buy`), scanning
+shields at Sol and equipment at the StarDock (`buy`), the ship's gear
+(`status.gear`), scanning
 (`scan`), plotting courses (`course`), making, landing on, claiming
 and stocking planets (`planet`, planet notices), deploying fighters and
 mines (`deploy`), attacking ships and ports (`confirm`, `combat`),
@@ -640,11 +651,14 @@ typing anything).
 | `path` | list of int | `plot`, `move` by autopilot: the course |
 | `planet` | int | `land`: the planet's number |
 | `trades` | list | `trade`: `{product, side, quantity, price}` for each trade that went through |
+| `bought` | list | `buy`: `{item, count, price}` for each item bought (`price` when shown) |
 
 Reasons: `no_turns`, `blocked` (enemy fighters stopped the ship: the
 game waits at the `encounter` prompt), `no_port`, `no_planet`,
-`no_route`, `refused` (the port broke off, or a product asked for was
-not traded), `credits` (not enough credits), `stopped` (back at the
+`no_route`, `no_target` (no ship of the trader to attack here),
+`busted` (caught stealing or robbing: the port took holds and cargo),
+`refused` (the port broke off, a product asked for was not traded, an
+item is not sold here), `credits` (not enough credits), `stopped` (back at the
 command prompt short of the goal), `unexpected` (a prompt the action
 does not know; the game waits there), `timeout`, `aborted`, `exited`
 (the game exited).
@@ -661,12 +675,17 @@ Actions (1.03d):
 | `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event. Fighters in Federation space (Sol and the sectors around it) are shot down: not ok (`refused`), after a `fed_attacked` notice |
 | `retreat` | `menu` (the `encounter` prompt) | | flees back to the sector the ship came from |
 | `pay_toll` | `menu` (the `encounter` prompt) | | pays the toll; ends at the command prompt in the sector. `credits` if the player cannot pay |
+| `buy` | `command` | `items`: `{item: count}`, count a number or `"max"` (the most the prompt allows); items as `buy` events name them | at a class 0 port (`holds`, `fighters`, `shields`) or the StarDock's Hardware Emporium (the rest; one long range scanner, one of each gadget), in the shop menu's order. Docks, buys, and ends at the command prompt; `bought` in `done`. Not ok when an item was not bought: `credits` if the game said the credits fell short, `refused` otherwise (also when the port does not sell an item: nothing is typed) |
+| `steal` | `command` | `product`, `count` (a number, or `"max"`: the game's default, every empty hold) | P, R, then S at the port's thievery menu. ok after a `stole` notice; `busted` when caught; `refused` when the port's menu has no Rob (a new trader's has none) |
+| `rob` | `command` | `credits` (a number, or `"max"`: the trade journals' estimate of what the port has) | P, R, then R at the thievery menu. ok after a `robbed` notice; `refused` when the port has less (`rob_failed`); `busted` when caught |
+| `attack` | `command`, `menu` (the `encounter` prompt) | `who` (at the command prompt: the trader whose ship to attack), `fighters` (a number, or `"max"`: the most one attack allows) | at the command prompt, A, then no to every other ship the game asks about and yes to `who`'s; `no_target` if none is theirs. At the `encounter` prompt (no `who`), A against the fighters that stopped the ship. Ends at the command prompt, or back at the `encounter` prompt when fighters are left; the `combat` event and notices say how it went |
+| `attack_port` | `command` | `fighters` (per round: a number, or `"max"`), `rounds` (default 1) | P, A, Y, then `fighters` each round for `rounds` rounds, then 0 to break off (unless the port or the ship was destroyed first). Ends at the command prompt |
 
 ## Versions
 
 | version | decoder | L2 sources |
 |---------|---------|------------|
-| 1.03d | `internal/events/tw103d` | text; status from the player record in TWDATA.DAT |
+| 1.03d | `internal/events/tw103d` | text; status from the player's records in TWDATA.DAT and SHIPFILE.DAT (gear) |
 | others | `internal/events/twtext` | text only |
 
 Adding a version: write a decoder (implementing `events.Decoder`) in

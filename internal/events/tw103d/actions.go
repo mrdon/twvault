@@ -73,11 +73,18 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		From   *int            `json:"from"`
 		Planet *int            `json:"planet"`
 		Item   string          `json:"item"`
-		Count  *int            `json:"count"`
+		Count  json.RawMessage `json:"count"`
 		Mode   string          `json:"mode"`
 		Buy    json.RawMessage `json:"buy"`
 		Sell   json.RawMessage `json:"sell"`
 		Haggle string          `json:"haggle"`
+		// Thievery, combat and equipment.
+		Product  string          `json:"product"`
+		Credits  json.RawMessage `json:"credits"`
+		Who      string          `json:"who"`
+		Fighters json.RawMessage `json:"fighters"`
+		Rounds   *int            `json:"rounds"`
+		Items    json.RawMessage `json:"items"`
 	}
 	if err := json.Unmarshal(line, &args); err != nil {
 		return nil, fmt.Errorf("bad arguments: %v", err)
@@ -101,13 +108,68 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 	case "liftoff":
 		return &keyed{st: st, start: []string{events.PromptPlanet, events.PromptMenu}, keys: "q"}, nil
 	case "deploy":
-		return newDeploy(st, args.Item, args.Count, args.Mode)
+		// 0 is a count (take every fighter back); absent is not.
+		var n *int
+		if len(args.Count) > 0 && json.Unmarshal(args.Count, &n) != nil {
+			return nil, errors.New("deploy count: want a number")
+		}
+		return newDeploy(st, args.Item, n, args.Mode)
+	case "steal":
+		n, err := number(args.Count, "count", true)
+		if err != nil {
+			return nil, err
+		}
+		return newSteal(st, args.Product, n)
+	case "rob":
+		n, err := number(args.Credits, "credits", true)
+		if err != nil || n == 0 {
+			return nil, errors.New("rob needs credits above 0, or \"max\"")
+		}
+		return &rob{st: st, credits: n}, nil
+	case "attack", "attack_port":
+		n, err := number(args.Fighters, "fighters", true)
+		if err != nil || n == 0 {
+			return nil, errors.New(action + " needs fighters above 0, or \"max\"")
+		}
+		if action == "attack" {
+			return &attack{st: st, who: args.Who, fighters: n}, nil
+		}
+		rounds := 1
+		if args.Rounds != nil {
+			rounds = *args.Rounds
+		}
+		if rounds < 1 {
+			return nil, errors.New("attack_port rounds must be at least 1")
+		}
+		return &attackPort{st: st, fighters: n, rounds: rounds}, nil
+	case "buy":
+		return newBuy(st, args.Items)
 	case "retreat":
 		return &keyed{st: st, start: []string{events.PromptMenu}, keys: "r", standoff: true}, nil
 	case "pay_toll":
 		return &payToll{st: st}, nil
 	}
 	return nil, fmt.Errorf("unknown action %q", action)
+}
+
+// number reads an argument that is a number, or "max" when orMax.
+// Absent, it is 0.
+func number(raw json.RawMessage, name string, orMax bool) (amount, error) {
+	if len(raw) == 0 || string(raw) == "null" {
+		return 0, nil
+	}
+	var n int
+	if json.Unmarshal(raw, &n) == nil && n >= 0 {
+		return amount(n), nil
+	}
+	var s string
+	if orMax && json.Unmarshal(raw, &s) == nil && s == "max" {
+		return most, nil
+	}
+	if orMax {
+		return 0, fmt.Errorf("%s: want a number or \"max\"", name)
+	}
+	return 0, fmt.Errorf("%s: want a number", name)
 }
 
 // Results.

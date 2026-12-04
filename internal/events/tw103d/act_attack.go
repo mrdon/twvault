@@ -1,0 +1,148 @@
+package tw103d
+
+import (
+	"fmt"
+	"strings"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// attack sends fighters against a ship in the sector (A at the command
+// prompt, which asks about each ship in turn), or against the fighters
+// that stopped the ship (A at the encounter prompt).
+type attack struct {
+	st       *state
+	who      string
+	fighters amount
+	chosen   bool // said yes to the target
+	sent     bool // fighters sent
+}
+
+func (a *attack) Start() []string { return []string{events.PromptCommand, events.PromptMenu} }
+
+func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
+	if t == nil {
+		standoff := atStandoff(a.st)
+		switch {
+		case a.st.prompt.Kind == events.PromptMenu && !standoff:
+			return fail(events.ReasonUnexpected, "not stopped by fighters")
+		case standoff && a.who != "":
+			return fail(events.ReasonUnexpected, "stopped by fighters: attack them without who")
+		case !standoff && a.who == "":
+			return fail(events.ReasonUnexpected, "attack needs who: the trader whose ship to attack")
+		}
+		a.chosen = standoff
+		return keys("a")
+	}
+	switch t.Prompt.Kind {
+	case events.PromptYesNo:
+		// "Attack Bob's Merchant Cruiser (2,500-500) (Y/N) [N]?", one
+		// ship at a time.
+		if c := confirmOf(evs, "attack_ship"); c != nil && !a.chosen {
+			if strings.EqualFold(c.Who, a.who) {
+				a.chosen = true
+				return keys("y")
+			}
+			return keys("n")
+		}
+	case events.PromptNumber:
+		c := confirmOf(evs, "attack_ship")
+		if c == nil {
+			c = confirmOf(evs, "attack_fighters")
+		}
+		if c != nil && a.chosen && !a.sent {
+			a.sent = true
+			return keys(fmt.Sprint(fighters(a.fighters, c), "\r"))
+		}
+	case events.PromptPause:
+		return keys("\r")
+	case events.PromptCommand:
+		if !a.sent {
+			return fail(events.ReasonNoTarget, fmt.Sprintf("no ship of %s's here", a.who))
+		}
+		s := ok()
+		s.Done.Sector = events.Ptr(a.st.sector)
+		return s
+	case events.PromptMenu:
+		// Fighters left: the encounter goes on.
+		if a.sent && atStandoff(a.st) {
+			return ok()
+		}
+	}
+	return unexpected(t)
+}
+
+// fighters is how many to send at a confirm's number prompt: the most
+// it allows for "max", never more.
+func fighters(n amount, c *events.Confirm) int {
+	if c.Max == nil {
+		return max(int(n), 0)
+	}
+	if n == most || int(n) > *c.Max {
+		return *c.Max
+	}
+	return int(n)
+}
+
+// confirmOf returns the turn's confirm for action, or nil.
+func confirmOf(evs []events.Semantic, action string) *events.Confirm {
+	for _, e := range evs {
+		if c, ok := e.(*events.Confirm); ok && c.Action == action {
+			return c
+		}
+	}
+	return nil
+}
+
+// attackPort attacks the sector's port: P, A, Y, then fighters each
+// round, until rounds are fought (then 0), the port is destroyed or the
+// ship is.
+type attackPort struct {
+	st       *state
+	fighters amount
+	rounds   int
+	docked   bool
+	fought   int
+}
+
+func (a *attackPort) Start() []string { return []string{events.PromptCommand} }
+
+func (a *attackPort) Step(t *events.Turn, evs []events.Semantic) events.Step {
+	if t == nil {
+		v := a.st.view
+		if v == nil || v.Sector != a.st.sector || v.Port == nil {
+			return fail(events.ReasonNoPort, "no port in this sector")
+		}
+		return keys("p")
+	}
+	line := strings.TrimSpace(t.Prompt.Line)
+	switch t.Prompt.Kind {
+	case events.PromptMenu:
+		if strings.HasPrefix(line, "Enter your choice") && !a.docked {
+			a.docked = true
+			return keys("a")
+		}
+	case events.PromptYesNo:
+		if c := confirmOf(evs, "attack_port"); c != nil && a.fought == 0 {
+			return keys("y")
+		}
+	case events.PromptNumber:
+		if c := confirmOf(evs, "attack_port"); c != nil {
+			if a.fought >= a.rounds {
+				return keys("0\r")
+			}
+			a.fought++
+			return keys(fmt.Sprint(fighters(a.fighters, c), "\r"))
+		}
+	case events.PromptPause:
+		return keys("\r")
+	case events.PromptCommand:
+		if a.fought == 0 {
+			return fail(events.ReasonRefused, said(t))
+		}
+		s := ok()
+		s.Done.Sector = events.Ptr(a.st.sector)
+		return s
+	}
+	return unexpected(t)
+}

@@ -3,9 +3,11 @@
 //
 // TWDATA.DAT holds 126-byte records: a game record at 0, another at 126,
 // players from 252 (player N at N*126, up to 19152), then sectors
-// (sector N at 19026 + N*126) and ports. Only the logged-in player's own
-// record is decoded: everything else in the file is hidden from the
-// player, and decoding it would break fog of war.
+// (sector N at 19026 + N*126) and ports. SHIPFILE.DAT holds a 115-byte
+// record per player, at the same index: the ship's name and its
+// equipment. Only the logged-in player's own records are decoded:
+// everything else in the files is hidden from the player, and decoding
+// it would break fog of war.
 package tw103d
 
 import (
@@ -37,6 +39,7 @@ const (
 	offName       = 0   // String[41]: the trader name (maybe an alias)
 	offBBSName    = 42  // String[41]: the BBS user name
 	offTurns      = 88  // word
+	offShields    = 90  // word
 	offSector     = 92  // word
 	offFighters   = 94  // word
 	offHolds      = 96  // word
@@ -52,21 +55,47 @@ const (
 	offCredits    = 120 // Real48
 )
 
+// Ship record fields (SHIPFILE.DAT), mapped by buying each item at the
+// StarDock's Hardware Emporium and diffing the record.
+const (
+	shipLen         = 115
+	offShipPorted   = 77  // word: times docked (unused)
+	offShipKills    = 79  // word (unused)
+	offShipCloaks   = 87  // word
+	offShipScanner  = 89  // word: 1 density, 2 holographic
+	offShipGenesis  = 91  // word
+	offShipMines    = 93  // word
+	offShipBeacons  = 97  // word
+	offShipAtomic   = 101 // word
+	offShipCorbo    = 103 // word
+	offShipProbes   = 105 // word
+	offShipDisrupt  = 107 // word
+	offShipPsychic  = 109 // word: 1 when installed
+	offShipPlanScan = 111 // word: 1 when installed
+)
+
 // Decoder is the 1.03d decoder.
 type Decoder struct {
 	twtext.Decoder
 	player string
 	off    int64  // the player's record, once seen; 0 before
 	rec    []byte // the player's record as last read or written
+	ship   []byte // the player's ship record, nil before it is seen
 	sent   *events.Status
 }
 
 // New returns a decoder for the BBS user player.
 func New(player string) *Decoder { return &Decoder{player: player} }
 
-// File watches TWDATA.DAT for the player's record.
+// File watches TWDATA.DAT for the player's record, and SHIPFILE.DAT
+// for their ship's.
 func (d *Decoder) File(op events.FileOp) {
-	if !strings.EqualFold(baseName(op.Name), "TWDATA.DAT") {
+	name := baseName(op.Name)
+	if strings.EqualFold(name, "SHIPFILE.DAT") {
+		d.shipFile(op)
+		return
+	}
+	if !strings.EqualFold(name, "TWDATA.DAT") {
 		return
 	}
 	// Reads may span many records (the game scans all players at
@@ -86,6 +115,18 @@ func (d *Decoder) File(op events.FileOp) {
 	}
 }
 
+// shipFile keeps the player's ship record, once the player's record
+// says which it is.
+func (d *Decoder) shipFile(op events.FileOp) {
+	if d.off == 0 {
+		return
+	}
+	o := d.off / recLen * shipLen
+	if op.Off <= o && o+shipLen <= op.Off+int64(len(op.Data)) {
+		d.ship = append(d.ship[:0], op.Data[o-op.Off:o-op.Off+shipLen]...)
+	}
+}
+
 // Turn adds a status event when the player's record has changed.
 func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	out := d.Decoder.Turn(t)
@@ -93,6 +134,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 		return out
 	}
 	s := Status(d.rec)
+	if d.ship != nil {
+		s.Gear = Gear(d.ship)
+	}
 	if *s.Sector == 0 { // a new player's record, not yet in the game
 		return out
 	}
@@ -120,6 +164,7 @@ func Status(rec []byte) *events.Status {
 		Cargo:        &cargo,
 		Colonists:    &col,
 		Fighters:     events.Ptr(w(offFighters)),
+		Shields:      events.Ptr(w(offShields)),
 		Alignment:    events.Ptr(int(int16(w(offAlignment)))),
 		Experience:   events.Ptr(w(offExperience)),
 		Corp:         events.Ptr(w(offCorp)),
@@ -127,6 +172,30 @@ func Status(rec []byte) *events.Status {
 	}
 	s.Source = events.SourceFile
 	return s
+}
+
+// Gear decodes a ship record's equipment.
+func Gear(rec []byte) *events.Gear {
+	w := func(off int) int { return int(binary.LittleEndian.Uint16(rec[off:])) }
+	g := &events.Gear{
+		Mines:            w(offShipMines),
+		Beacons:          w(offShipBeacons),
+		GenesisTorpedoes: w(offShipGenesis),
+		EtherProbes:      w(offShipProbes),
+		AtomicDetonators: w(offShipAtomic),
+		Corbomite:        w(offShipCorbo),
+		Cloaks:           w(offShipCloaks),
+		MineDisruptors:   w(offShipDisrupt),
+		PsychicProbe:     w(offShipPsychic) != 0,
+		PlanetScanner:    w(offShipPlanScan) != 0,
+	}
+	switch w(offShipScanner) {
+	case 1:
+		g.Scanner = "density"
+	case 2:
+		g.Scanner = "holo"
+	}
+	return g
 }
 
 func baseName(name string) string {

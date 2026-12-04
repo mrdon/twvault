@@ -12,9 +12,12 @@ import (
 
 // records returns testdata/player_records.hex: a game record, then the
 // player Tester's record as it changed through a real session.
-func records(t *testing.T) [][]byte {
+func records(t *testing.T) [][]byte { return hexRecords(t, "player_records.hex", recLen) }
+
+// hexRecords reads a testdata file of records in hex, one to a line.
+func hexRecords(t *testing.T, name string, size int) [][]byte {
 	t.Helper()
-	f, err := os.Open("testdata/player_records.hex")
+	f, err := os.Open("testdata/" + name)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -25,7 +28,7 @@ func records(t *testing.T) [][]byte {
 	for sc.Scan() {
 		if l := sc.Text(); l != "" && !strings.HasPrefix(l, "#") {
 			b, err := hex.DecodeString(l)
-			if err != nil || len(b) != recLen {
+			if err != nil || len(b) != size {
 				t.Fatalf("bad record %q", l)
 			}
 			out = append(out, b)
@@ -106,5 +109,41 @@ func TestFindsOwnRecordOnly(t *testing.T) {
 	d.File(events.FileOp{Write: true, Name: "TWDATA.DAT", Off: 252, Data: recs[2]})
 	if evs := d.Turn(&events.Turn{}); len(evs) != 1 || *evs[0].(*events.Status).Sector != 9 {
 		t.Errorf("moved: events = %+v", evs)
+	}
+}
+
+func TestGear(t *testing.T) {
+	ships := hexRecords(t, "ship_records.hex", shipLen)
+	// What the info display showed after the last purchase.
+	want := events.Gear{Mines: 3, Beacons: 2, GenesisTorpedoes: 1, EtherProbes: 4,
+		AtomicDetonators: 1, Corbomite: 1, Cloaks: 1, MineDisruptors: 2, Scanner: "holo",
+		PsychicProbe: true, PlanetScanner: true}
+	if g := Gear(ships[len(ships)-1]); *g != want {
+		t.Errorf("gear = %+v, want %+v", *g, want)
+	}
+	if g := Gear(ships[0]); g.Scanner != "density" || g.Cloaks != 0 {
+		t.Errorf("first gear = %+v", *g)
+	}
+}
+
+func TestOwnShipOnly(t *testing.T) {
+	recs, ships := records(t), hexRecords(t, "ship_records.hex", shipLen)
+	d := New("tester")
+	// Ship records before the player's record is known are not theirs
+	// to keep.
+	d.File(events.FileOp{Name: "SHIPFILE.DAT", Off: 230, Data: ships[0]})
+	d.File(events.FileOp{Name: "TWDATA.DAT", Off: 252, Data: recs[1]})
+	if s := d.Turn(&events.Turn{})[0].(*events.Status); s.Gear != nil {
+		t.Errorf("gear before the ship was read: %+v", s.Gear)
+	}
+	// The player at 252 (index 2) has the ship at 2*115; the next ship
+	// is another player's.
+	other := append([]byte(nil), ships[0]...)
+	other[offShipMines] = 99
+	file := append(append(make([]byte, 230), ships[len(ships)-1]...), other...)
+	d.File(events.FileOp{Name: "SHIPFILE.DAT", Off: 0, Data: file})
+	s := d.Turn(&events.Turn{})[0].(*events.Status)
+	if s.Gear == nil || s.Gear.Mines != 3 || *s.Shields != 0 {
+		t.Errorf("status = %+v, gear %+v", s, s.Gear)
 	}
 }

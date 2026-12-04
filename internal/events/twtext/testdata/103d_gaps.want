@@ -27,8 +27,8 @@
 {"fighters":100,"mode":"toll","own":2499,"sector":501,"seq":24,"toll":500,"type":"encounter","who":"Bob"}
 {"count":500,"kind":"toll_paid","sector":501,"seq":25,"text":"These fighters will let you pass for a toll of 500 credits.","type":"notice","who":"Bob"}
 {"left":2294,"lost":205,"sector":501,"sent":1000,"seq":28,"text":"You lost 205 fighter(s), 2294 remain.","type":"combat","who":"Bob"}
-{"kind":"destroyed_ship","seq":29,"text":"└┌┐┘└TARGET DESTROYED\nYou find Bob's credits worth 100,000!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","who":"Bob"}
-{"kind":"left_sector","seq":29,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"An Escape Pod"}
+{"count":100000,"kind":"destroyed_ship","seq":29,"text":"└┌┐┘└TARGET DESTROYED\nYou find Bob's credits worth 100,000!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","who":"Bob"}
+{"kind":"left_sector","seq":29,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"Bob"}
 {"kind":"entered_sector","seq":40,"text":"Captain Zyrain warps into the sector.","type":"notice","who":"Captain Zyrain"}
 # 103d_toll_mail.jsonl
 {"kind":"entered_sector","sector":501,"seq":4,"text":"Report Sector 501: Cat's Merchant Cruiser entered sector.","type":"notice","who":"Cat"}
@@ -38,7 +38,7 @@
 {"kind":"ship_destroyed","seq":4,"text":"Cat destroyed your *** Escape Pod ***!!!","type":"notice","who":"Cat"}
 {"kind":"escape_pod","sector":254,"seq":4,"text":"You fled in your Escape Pod to sector 254","type":"notice"}
 # 103d_reward.jsonl
-{"kind":"destroyed_ship","seq":14,"text":"└┌┐┘└TARGET DESTROYED\nYou find Bob's credits worth 25!","type":"notice","who":"Bob"}
+{"count":25,"kind":"destroyed_ship","seq":14,"text":"└┌┐┘└TARGET DESTROYED\nYou find Bob's credits worth 25!","type":"notice","who":"Bob"}
 {"kind":"left_sector","seq":17,"text":"Captain Zyrain warps out of the sector.","type":"notice","who":"Captain Zyrain"}
 {"count":23500,"kind":"reward_claimed","seq":24,"text":"Well, I guess you're right!  Here's your reward of 23,500 credits!","type":"notice","who":"BOB"}
 # 103d_port_destroyed.jsonl

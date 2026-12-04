@@ -30,6 +30,11 @@ var (
 	holdsRe   = regexp.MustCompile(`^([\d,]+)`)
 	// "You have 263 credits and 15 empty cargo holds." (port trading)
 	creditsRe = regexp.MustCompile(`^You have ([\d,]+) credits and ([\d,]+) empty cargo holds\.`)
+	// Equipment lines of the info display, two to a line at most:
+	// "Mines          : 3                Marker Beacons : 2",
+	// "LongRange Scan : Holographic Scanner". 1.03d lists only what the
+	// ship has.
+	gearRe = regexp.MustCompile(`(Mines|Marker Beacons|Genesis Torps|Atomic Detn\.|Corbomite Level|Cloaking Device|Ether Probes|Mine Disruptors|LongRange Scan|Psychic Probe|Planet Scanner) *: ([\d,]+|Yes|Density Scanner|Holographic Scanner)`)
 	// "One turn deducted, 56 turns left." / "You have 59 turns this Stardate."
 	turnsRe = regexp.MustCompile(`(?:turns? deducted, |^You have )([\d,]+) turns (?:left|this Stardate)`)
 )
@@ -57,18 +62,28 @@ func ParseStatus(text string) *events.Status {
 			found = true
 			continue
 		}
+		if info {
+			for _, g := range gearRe.FindAllStringSubmatch(l, -1) {
+				gear(s.Gear, g[1], g[2])
+			}
+		}
 		m := infoRe.FindStringSubmatch(l)
 		if m == nil {
 			continue
 		}
 		if m[1] == "Trader Name" {
+			// The display leaves out what the ship has none of.
 			info = true
+			s.Gear, s.Shields = &events.Gear{}, events.Ptr(0)
 		}
 		if !info { // the labels are only trusted inside an info display
 			continue
 		}
 		found = true
 		infoField(s, m[1], strings.TrimSpace(m[2]))
+		if m[1] == "Credits" {
+			info = false // the display's last line: a sector's "Mines" is not the ship's
+		}
 	}
 	if !found {
 		return nil
@@ -118,6 +133,38 @@ func infoField(s *events.Status, label, v string) {
 		}
 	case "Total Holds":
 		holds(s, v)
+	}
+}
+
+// gear sets one equipment line's value.
+func gear(g *events.Gear, label, v string) {
+	n, _ := atoi(v)
+	switch label {
+	case "Mines":
+		g.Mines = n
+	case "Marker Beacons":
+		g.Beacons = n
+	case "Genesis Torps":
+		g.GenesisTorpedoes = n
+	case "Atomic Detn.":
+		g.AtomicDetonators = n
+	case "Corbomite Level":
+		g.Corbomite = n
+	case "Cloaking Device":
+		g.Cloaks = n
+	case "Ether Probes":
+		g.EtherProbes = n
+	case "Mine Disruptors":
+		g.MineDisruptors = n
+	case "Psychic Probe":
+		g.PsychicProbe = v == "Yes"
+	case "Planet Scanner":
+		g.PlanetScanner = v == "Yes"
+	case "LongRange Scan":
+		g.Scanner = "density"
+		if v == "Holographic Scanner" {
+			g.Scanner = "holo"
+		}
 	}
 }
 

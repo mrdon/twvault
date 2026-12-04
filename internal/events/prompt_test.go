@@ -21,6 +21,7 @@ func TestClassifyPrompt(t *testing.T) {
 		"Do you mean TESTER?":                                                   PromptYesNo,
 		"Confirmed? (Y/N)?":                                                     PromptYesNo,
 		"Display Menu?":                                                         PromptYesNo,
+		"I can let you have one for 30,000 credits, interested?":                PromptYesNo,
 		"To which Sector [2] ?":                                                 PromptNumber,
 		"What sector is the port in? [83]":                                      PromptNumber,
 		"How many fighters do you want defending this sector?":                  PromptNumber,

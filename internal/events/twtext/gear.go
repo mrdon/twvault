@@ -21,20 +21,31 @@ var (
 	// The Emporium's scanners: "Which would you like? (H/D/Quit) D".
 	scannerRe   = regexp.MustCompile(`^Which would you like\? \(H/D/Quit\)\s*([HhDd]?)$`)
 	installedRe = regexp.MustCompile(`^Ok!  We'll get that sent over to your ship`)
+	// The Emporium's one-off gadgets: "I can let you have one for 30,000
+	// credits, interested?", then "Ok!  We'll get that installed in your
+	// ship right away!". The key that chose it names it.
+	gadgetRe    = regexp.MustCompile(`^I can let you have one for [\d,]+ credits, interested\?`)
+	gadgetOKRe  = regexp.MustCompile(`^Ok!  We'll get that installed in your ship`)
+	gadgetItems = map[string]string{"f": "planet_scanner", "y": "psychic_probe"}
 )
 
 // buyItems names the Emporium's and class 0 ports' wares as their
 // prompts call them.
 var buyItems = map[string]string{
-	"genesis torpedoes":   "genesis_torpedoes",
-	"probes":              "ether_probes",
-	"mines":               "mines",
-	"beacons":             "beacons",
-	"shield armor points": "shields",
-	"fighters":            "fighters",
-	"cargo holds":         "holds",
-	"h":                   "holo_scanner",
-	"d":                   "density_scanner",
+	"genesis torpedoes":     "genesis_torpedoes",
+	"probes":                "ether_probes",
+	"mines":                 "mines",
+	"beacons":               "beacons",
+	"shield armor points":   "shields",
+	"fighters":              "fighters",
+	"k-3a fighters":         "fighters",
+	"atomic detonators":     "atomic_detonators",
+	"corbomite transducers": "corbomite",
+	"cloaking units":        "cloaks",
+	"mine disruptors":       "mine_disruptors",
+	"cargo holds":           "holds",
+	"h":                     "holo_scanner",
+	"d":                     "density_scanner",
 }
 
 // item names a ware for events.
@@ -67,7 +78,11 @@ func (d *Decoder) buy(t *events.Turn, prev *events.Turn, credits *int64) *events
 		b = &events.Buy{Item: item(promptMatch(prev, buyPromptRe)[1]), Count: n}
 	case promptMatch(prev, stillRe) != nil && d.holds > 0 && strings.EqualFold(strings.TrimSpace(t.Keys), "y"):
 		b = &events.Buy{Item: "holds", Count: d.holds}
-	case d.scanner != "" && installedRe.MatchString(firstLine(t.Text)):
+	case promptMatch(prev, gadgetRe) != nil && gadgetItems[strings.ToLower(strings.TrimSpace(prev.Keys))] != "" &&
+		gadgetOKRe.MatchString(firstLine(t.Text)):
+		b = &events.Buy{Item: gadgetItems[strings.ToLower(strings.TrimSpace(prev.Keys))], Count: 1}
+	case d.scanner != "" && hasLine(t.Text, installedRe):
+		// The choice and Enter typed together echo the choice first.
 		b = &events.Buy{Item: d.scanner, Count: 1}
 		d.scanner = ""
 	default:
@@ -85,6 +100,11 @@ func (d *Decoder) buy(t *events.Turn, prev *events.Turn, credits *int64) *events
 	}
 	b.Source = events.SourceText
 	return b
+}
+
+func hasLine(text string, re *regexp.Regexp) bool {
+	_, m := findLine(text, re)
+	return m != nil
 }
 
 // firstLine is text's first line that is not blank.

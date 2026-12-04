@@ -1,6 +1,6 @@
 {"count":15,"kind":"attacked","sector":174,"seq":24,"text":"Fighter Attack!\nCombat computer reports damages of 15 battle points!\n15 K3-A Fighters destroyed by the attack!","type":"notice","who":"Tester"}
-{"kind":"destroyed_ship","seq":28,"text":"└┌┐┘└TARGET DESTROYED\nFor eliminating this do-gooder you receive 5 experience point(s).\nYou find Tester's credits worth 2,989!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","who":"Tester"}
-{"kind":"left_sector","seq":28,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"An Escape Pod"}
+{"count":2989,"kind":"destroyed_ship","seq":28,"text":"└┌┐┘└TARGET DESTROYED\nFor eliminating this do-gooder you receive 5 experience point(s).\nYou find Tester's credits worth 2,989!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","who":"Tester"}
+{"kind":"left_sector","seq":28,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"Tester"}
 {"kind":"no_turns","seq":4,"text":"You don't have any turns left today. You will be not be allowed to move.","type":"notice"}
 {"kind":"entered_sector","sector":174,"seq":4,"text":"Report Sector 174: Tester2's Merchant Cruiser entered sector.","type":"notice","who":"Tester2"}
 {"count":26,"kind":"fighters_lost","sector":174,"seq":4,"text":"Your fighters in sector 174 lost 26 attacking Tester2","type":"notice","who":"Tester2"}

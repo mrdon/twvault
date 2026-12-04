@@ -35,3 +35,15 @@ func TestHostile(t *testing.T) {
 	}
 	golden(t, "103d_hostile.want", got)
 }
+
+// Everything else 1.03d's Sol and Emporium sell: fighters at Sol;
+// atomic detonators, Corbomite, cloaks, a planet scanner, a psychic
+// probe, mine disruptors and a holographic scanner at the Emporium;
+// TransWarp drives and photon missiles refused.
+func TestMoreGear(t *testing.T) {
+	var got string
+	for _, f := range []string{"103d_sol_fighters.jsonl", "103d_emporium.jsonl", "103d_emporium_gadgets.jsonl"} {
+		got += decodeSession(t, f, events.TypeBuy)
+	}
+	golden(t, "103d_more_gear.want", got)
+}

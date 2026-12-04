@@ -36,7 +36,17 @@ func wantOK(t *testing.T, what string, d map[string]any) {
 func TestActions103d(t *testing.T) {
 	p := newPlay(t, "Tester")
 
-	d := p.do("plot", map[string]any{"to": 500})
+	// A new trader starts at Sol with 300 credits: a shield point is
+	// 180 or so.
+	d := p.do("buy", map[string]any{"items": map[string]any{"shields": 1}})
+	if bought, _ := d["bought"].([]any); d["ok"] != true || len(bought) != 1 {
+		t.Fatalf("buy at Sol: %v", d)
+	}
+	if p.prompt.Kind != events.PromptCommand {
+		t.Errorf("buy ended at a %s prompt", p.prompt.Kind)
+	}
+
+	d = p.do("plot", map[string]any{"to": 500})
 	wantOK(t, "plot", d)
 	course := path(d)
 	if len(course) < 3 || course[0] != 1 || course[len(course)-1] != 500 {
@@ -95,6 +105,20 @@ func TestActions103d(t *testing.T) {
 		tr, _ := d["trades"].([]any)
 		if len(tr) != 1 || tr[0].(map[string]any)["product"] != product || tr[0].(map[string]any)["side"] != "buy" {
 			t.Errorf("trades = %v, want a buy of %s", d["trades"], product)
+		}
+
+		// A new trader's port menu has no Rob; one with experience is
+		// often caught. Either way the action ends at the command prompt.
+		d = p.do("steal", map[string]any{"product": product, "count": "max"})
+		if d["ok"] != true && d["reason"] != events.ReasonBusted && d["reason"] != events.ReasonRefused {
+			t.Errorf("steal: %v", d)
+		}
+		d = p.do("rob", map[string]any{"credits": "max"})
+		if d["ok"] != true && d["reason"] != events.ReasonBusted && d["reason"] != events.ReasonRefused {
+			t.Errorf("rob: %v", d)
+		}
+		if p.prompt.Kind != events.PromptCommand {
+			t.Errorf("rob ended at a %s prompt", p.prompt.Kind)
 		}
 	}
 

@@ -177,6 +177,22 @@ type Status struct {
 	Experience   *int   `json:"experience,omitempty"`
 	Corp         *int   `json:"corp,omitempty"`
 	TimesBlownUp *int   `json:"times_blown_up,omitempty"`
+	Gear         *Gear  `json:"gear,omitempty"`
+}
+
+// Gear is the ship's equipment beyond holds, fighters and shields.
+type Gear struct {
+	Mines            int    `json:"mines"`
+	Beacons          int    `json:"beacons"`
+	GenesisTorpedoes int    `json:"genesis_torpedoes"`
+	EtherProbes      int    `json:"ether_probes"`
+	AtomicDetonators int    `json:"atomic_detonators"`
+	Corbomite        int    `json:"corbomite"`
+	Cloaks           int    `json:"cloaks"`
+	MineDisruptors   int    `json:"mine_disruptors"`
+	Scanner          string `json:"scanner,omitempty"` // long range: density, holo
+	PsychicProbe     bool   `json:"psychic_probe"`
+	PlanetScanner    bool   `json:"planet_scanner"`
 }
 
 // Cargo is holds of each product.

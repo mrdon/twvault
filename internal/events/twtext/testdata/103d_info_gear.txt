@@ -1,0 +1,23 @@
+I
+<Info>
+
+Trader Name    : Lance Corporal Tester
+Rank and Exp   : 4 points, Alignment=2230 Princely
+Ship Name      : Hauler
+Ship Info      : Kvertoo Merchant Cruiser Ported=9 Kills=0
+Date Built     : 11:56:42 PM Mon Dec 03, 2038
+Current Sector : 569
+Turns left     : 4973
+Total Holds    : 23 - Empty=23
+Fighters       : 40
+Shield points  : 12
+Mines          : 3                Marker Beacons : 2
+Genesis Torps  : 1
+Atomic Detn.   : 1                Corbomite Level: 1
+Cloaking Device: 1                Ether Probes   : 4
+Mine Disruptors: 2
+Psychic Probe  : Yes              Planet Scanner : Yes
+LongRange Scan : Holographic Scanner
+Credits        : 3,531,100
+
+Command [TL=01:59:56] (?=Help)? 

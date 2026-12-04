@@ -74,9 +74,18 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	for _, m := range ParseMessages(t.Text) {
 		out = append(out, m)
 	}
-	shooter := "" // who attacked the ship this turn
+	shooter := ""   // who attacked the ship this turn
+	destroyed := "" // whose ship the player destroyed this turn
 	for _, n := range ParseNotices(t.Text) {
 		switch n.Kind {
+		case "destroyed_ship":
+			destroyed = n.Who
+		case "left_sector":
+			// "An Escape Pod warps out of this sector!" just after
+			// destroying a ship is its owner's.
+			if n.Who == "An Escape Pod" && destroyed != "" {
+				n.Who = destroyed
+			}
 		case "attacked":
 			attacker(n, sectors, before)
 			if n.Sector == nil {

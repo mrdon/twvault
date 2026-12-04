@@ -27,6 +27,14 @@ type Done struct {
 	Path   []int         `json:"path,omitempty"`
 	Planet *int          `json:"planet,omitempty"`
 	Trades []TradeResult `json:"trades,omitempty"`
+	Bought []BuyResult   `json:"bought,omitempty"`
+}
+
+// BuyResult is equipment a named action bought.
+type BuyResult struct {
+	Item  string `json:"item"`
+	Count int    `json:"count"`
+	Price *int64 `json:"price,omitempty"`
 }
 
 // TradeResult is a trade a named action made.
@@ -44,6 +52,8 @@ const (
 	ReasonNoPort     = "no_port"
 	ReasonNoPlanet   = "no_planet"
 	ReasonNoRoute    = "no_route"
+	ReasonNoTarget   = "no_target"
+	ReasonBusted     = "busted"
 	ReasonRefused    = "refused"
 	ReasonCredits    = "credits"
 	ReasonStopped    = "stopped"
