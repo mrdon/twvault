@@ -16,6 +16,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/users"
 )
@@ -79,8 +80,9 @@ type Universe struct {
 	LastPlayedAt *time.Time
 	// Role is the asking user's role ("owner", "player"), "" if not a member.
 	Role string
-	// Helper is the asking member's chosen helper (a helpers key; "" for
-	// none). It applies only while the game allows helpers.
+	// Helper is the asking member's stored choice of helper: a helpers
+	// key, helpers.None, or "" if they haven't chosen (ChosenHelper).
+	// It applies only while the game allows helpers.
 	Helper string
 	// TurnsLeft is the asking member's turns left (the game's daily
 	// turns) as their last call ended; nil before a call has shown them.
@@ -89,13 +91,17 @@ type Universe struct {
 	Preset string
 }
 
+// ChosenHelper is the helper the asking member has chosen ("" for
+// none), with the default for one who hasn't (helpers.Chosen).
+func (u *Universe) ChosenHelper() string { return helpers.Chosen(u.Helper) }
+
 // PlayHelper is the helper the asking member plays through: their
 // choice, if the game allows helpers.
 func (u *Universe) PlayHelper() string {
 	if !u.AllowHelpers {
 		return ""
 	}
-	return u.Helper
+	return u.ChosenHelper()
 }
 
 // OwnedBy reports whether the user owns the universe.

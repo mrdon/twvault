@@ -28,6 +28,9 @@ func SetHelper(ctx context.Context, db users.DB, universeID, userID, key string)
 	if _, ok := helpers.Lookup(key); key != "" && !ok {
 		return ErrNoSuchHelper
 	}
+	if key == "" {
+		key = helpers.None // "" means not chosen yet, which plays through one
+	}
 	tag, err := db.Exec(ctx, `UPDATE universe_members SET helper = $3 WHERE universe_id = $1 AND user_id = $2`,
 		universeID, userID, key)
 	if err == nil && tag.RowsAffected() != 1 {

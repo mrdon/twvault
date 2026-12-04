@@ -64,7 +64,7 @@ func TestCreateShareAndJoinGame(t *testing.T) {
 	owner := st.browser(t)
 	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
 
-	if code, _, body := owner.get("/games/new"); code != 200 || !strings.Contains(body, `name="turns_per_day" value="60"`) ||
+	if code, _, body := owner.get("/games/new"); code != 200 || !strings.Contains(body, `name="turns_per_day" value="250"`) ||
 		!strings.Contains(body, "Galactic Bank") {
 		t.Fatalf("new game form: %d", code)
 	}
@@ -202,7 +202,7 @@ func TestCreateGameFromPreset(t *testing.T) {
 		t.Error("a preset with ship names left renaming off")
 	}
 	// An unknown preset is just the classic form.
-	if _, _, body := owner.get("/games/new?preset=nope"); !strings.Contains(body, `name="turns_per_day" value="60"`) {
+	if _, _, body := owner.get("/games/new?preset=nope"); !strings.Contains(body, `name="turns_per_day" value="250"`) {
 		t.Error("unknown preset changed the form")
 	}
 

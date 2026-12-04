@@ -12,7 +12,8 @@
 			<td>{{template "gamestatus" .}}</td>
 			<td>{{with .TurnsLeft}}{{.}} <span class="dim">at your last call</span>{{else}}<span class="dim">&ndash;</span>{{end}}</td>
 			<td>{{template "lastplayed" .}}</td>
-			<td class="r">{{if and $.Data.CanPlay (eq .Status "ready") (not .OnNow)}}<a class="btn sm primary" href="/games/{{.ID}}/play">&#9658; Play</a>{{end}}</td>
+			<td class="r">{{if and $.Data.CanPlay (eq .Status "ready") (not .OnNow)}}<a class="btn sm primary" href="/games/{{.ID}}/play">&#9658; Play</a>{{end}}
+				{{if eq .Role "owner"}}<form class="inline" method="post" action="/games/{{.ID}}/delete" data-confirm="Delete {{.Name}} for every player, with its replays and clips? This can't be undone.">{{template "csrf" $}}<button class="btn sm danger" type="submit">Delete</button></form>{{end}}</td>
 		</tr>
 		{{end}}
 		</tbody>

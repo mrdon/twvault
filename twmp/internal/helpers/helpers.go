@@ -29,14 +29,33 @@ type Helper struct {
 	// Connect says how to reach the game from the helper: the player
 	// starts at their PC, and the game answers once the helper calls.
 	Connect string
+	// Keys are its most used commands, shown beside the terminal.
+	Keys []Key
 }
+
+// Key is one of a helper's commands and what it does.
+type Key struct{ Keys, Does string }
 
 // offered is the catalogue: only each program's latest release, since
 // a player gains nothing from an older one.
 var offered = []Helper{
 	{Key: "twhelp", Release: "twhelp88",
 		Blurb:   "Maps the universe as you fly and finds trade pairs and routes.",
-		Connect: "It calls the game as it starts. /? shows its commands; /q quits it."},
+		Connect: "It calls the game as it starts. /? shows its commands; /q quits it.",
+		// From its COMMANDS.TXT.
+		Keys: []Key{
+			{"/?", "All commands"},
+			{"/t", "Trade at this port"},
+			{"/x", "Nearest cross-trading pairs"},
+			{"/p", "Nearest ports of a class"},
+			{"/a", "Adjacent sectors, three deep"},
+			{"/u", "Nearest unexplored sectors"},
+			{"/e", "Move to the nearest unexplored sector"},
+			{"/23g", "Go to sector 23"},
+			{"/23d", "Path to sector 23"},
+			{"Space", "Stop a running command at the next Command prompt"},
+			{"/q", "Quit the helper; the game carries on"},
+		}},
 }
 
 // List returns the helpers on offer, with twvault's names for them.
@@ -48,6 +67,26 @@ func List() []Helper {
 		}
 	}
 	return out
+}
+
+// None is stored when a player chooses to play without a helper.
+const None = "none"
+
+// Chosen is the helper key a player's stored choice stands for ("" for
+// none). A player who hasn't chosen ("") gets the first helper on
+// offer: a game that allows helpers plays through one unless the
+// player opts out.
+func Chosen(stored string) string {
+	switch stored {
+	case None:
+		return ""
+	case "":
+		if l := List(); len(l) > 0 {
+			return l[0].Key
+		}
+		return ""
+	}
+	return stored
 }
 
 // Lookup finds a helper by Key.

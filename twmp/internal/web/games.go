@@ -36,6 +36,7 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /games/{id}/retry", user(s.ownerOnly(s.retryBang)))
 	mux.Handle("POST /games/{id}/helpers", user(s.ownerOnly(s.setAllowHelpers)))
 	mux.Handle("POST /games/{id}/helper", user(s.chooseHelper))
+	mux.Handle("POST /games/{id}/delete", user(s.ownerOnly(s.deleteGame)))
 	mux.Handle("GET /join", user(s.joinInvitePage))
 	mux.Handle("POST /join", user(s.joinInvite))
 }
@@ -181,6 +182,15 @@ func has(list []string, s string) bool {
 	return false
 }
 
+// classicSettings start a game that isn't from a preset: BIGBANG's
+// defaults, except turns. BIGBANG's 60 a day ends a call just as it
+// gets going; 250 is what many BBSes ran.
+func classicSettings() settings.Values {
+	v := settings.Defaults()
+	v["turns_per_day"] = 250
+	return v
+}
+
 // newGameForm shows the form, filled from a preset when one is picked
 // (?preset=key). Preset cards are plain links, so picking one reloads
 // the form with that edit's settings, which the creator can still change.
@@ -188,8 +198,8 @@ func has(list []string, s string) bool {
 // the link, so picking a preset doesn't lose it.
 func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
-	spec := universes.Spec{Name: q.Get("name"), Description: q.Get("description"), Visibility: universes.Invite, Settings: settings.Defaults(), Mods: q["mod"],
-		AllowHelpers: q.Get("allow_helpers") != ""}
+	spec := universes.Spec{Name: q.Get("name"), Description: q.Get("description"), Visibility: universes.Invite, Settings: classicSettings(), Mods: q["mod"],
+		AllowHelpers: q.Get("allow_helpers") != "0"} // on unless switched off
 	if q.Get("visibility") == universes.Public {
 		spec.Visibility = universes.Public
 	}

@@ -5,6 +5,7 @@ import (
 	"net/http"
 
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/admin"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/universes"
@@ -31,6 +32,18 @@ func (s *Server) setAllowHelpers(w http.ResponseWriter, r *http.Request, u *univ
 		return
 	}
 	http.Redirect(w, r, "/games/"+u.ID+"?ok=helpers", http.StatusSeeOther)
+}
+
+// deleteGame lets the game's owner remove it, as a sysop can: the row
+// (members, turns and replays go with it), then its files.
+func (s *Server) deleteGame(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
+	if err := s.admin.DeleteUniverse(r.Context(), actorID(r), u.ID); err != nil && !errors.Is(err, admin.ErrNoGame) {
+		log.Error("twmp: delete game", "err", err)
+		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't delete the game. Please try again.")
+		return
+	}
+	s.games.RemoveFiles(r.Context(), u.ID)
+	http.Redirect(w, r, "/games?ok=gamegone", http.StatusSeeOther)
 }
 
 // chooseHelper records which helper (or none) the member plays through

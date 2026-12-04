@@ -26,7 +26,13 @@
 	<a class="btn" href="/games/{{$u.ID}}">Back to the game</a>
 </section>
 {{else}}
+<div class="playarea{{if .Data.Helper}} withkeys{{end}}">
 <div class="crt" id="play" data-ws="/games/{{$u.ID}}/play/ws"><div id="term"></div></div>
+{{with .Data.Helper}}<aside class="panel helperkeys">
+	<span class="ptitle">{{.Name}}</span>
+	<dl class="facts">{{range .Keys}}<dt>{{.Keys}}</dt><dd>{{.Does}}</dd>{{end}}</dl>
+</aside>{{end}}
+</div>
 <section class="panel playmsg mt" id="play-end" hidden>
 	<p class="lede" id="play-end-msg"></p>
 	<div class="row"><a class="btn primary" href="/games/{{$u.ID}}">Back to the game</a>

@@ -40,13 +40,16 @@ func TestPlayTurnWithHelper(t *testing.T) {
 	if err := universes.SetAllowHelpers(ctx, svc.Pool, id, true); err != nil {
 		t.Fatal(err)
 	}
-	// Allowed, but another player hasn't chosen one.
+	// Allowed, and another player chose to play without one.
+	if err := universes.SetHelper(ctx, svc.Pool, id, other, ""); err != nil {
+		t.Fatal(err)
+	}
 	turn, err = svc.OpenTurn(ctx, id, other)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if turn.LocalScreen() {
-		t.Error("a helper ran for a player who didn't choose one")
+		t.Error("a helper ran for a player who chose none")
 	}
 	turn.Hangup()
 	if err := turn.Wait(); err != nil {

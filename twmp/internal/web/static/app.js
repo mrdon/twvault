@@ -30,8 +30,8 @@ document.addEventListener("click", function (e) {
 	f.querySelectorAll("input[name=mod]:checked").forEach(function (m) {
 		u.searchParams.append("mod", m.value);
 	});
-	if (f.elements.allow_helpers && f.elements.allow_helpers.checked) {
-		u.searchParams.set("allow_helpers", "1");
+	if (f.elements.allow_helpers) {
+		u.searchParams.set("allow_helpers", f.elements.allow_helpers.checked ? "1" : "0");
 	}
 	a.href = u.toString();
 });

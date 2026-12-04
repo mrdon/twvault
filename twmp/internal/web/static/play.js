@@ -136,20 +136,19 @@
 		term.onData(sendKeys);
 		// An input method (ibus, fcitx) claims every key: keydown says only
 		// "Process", and xterm.js then guesses the text from its textarea
-		// on a timer, losing one of two keys typed close together. Take
-		// those keys from the textarea's input events instead, which carry
-		// exactly what was typed, and keep xterm.js out of them.
-		let imeKey = false;
-		term.attachCustomKeyEventHandler((e) => {
-			if (e.type !== "keydown") return true;
-			imeKey = e.key === "Process";
-			return !imeKey;
-		});
+		// on a timer, losing one of two keys typed close together. Keep
+		// xterm.js out of those keys and take what was typed from the
+		// textarea's input events, which can arrive after the next keydown.
+		// Keys xterm.js handles itself never reach the textarea, so it
+		// gets no input event to send twice.
+		term.attachCustomKeyEventHandler((e) => !(e.type === "keydown" && e.key === "Process"));
+		const typed = { insertText: null, insertLineBreak: "\r", deleteContentBackward: "\x7f" };
 		els.term.addEventListener("input", (e) => {
-			if (!imeKey || e.inputType !== "insertText" || !e.data) return;
+			if (!(e.inputType in typed)) return;
 			e.stopPropagation(); // capture phase: xterm.js's own listener never sees it
 			e.target.value = "";
-			sendKeys(e.data);
+			const keys = typed[e.inputType] ?? e.data;
+			if (keys) sendKeys(keys);
 		}, true);
 		window.twTerm = term; // for debugging and tests
 		fit();

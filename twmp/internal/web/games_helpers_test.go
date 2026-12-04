@@ -59,7 +59,13 @@ func TestHelperSettings(t *testing.T) {
 	if _, _, body := player.get(loc); !strings.Contains(body, `value="twhelp" selected`) || !strings.Contains(body, "It calls the game as it starts") {
 		t.Error("the player's choice isn't shown")
 	}
-	if _, _, body := owner.get(loc); strings.Contains(body, `value="twhelp" selected`) {
+	if code, _, _ := player.post(loc+"/helper", url.Values{"helper": {""}}); code != http.StatusSeeOther {
+		t.Fatalf("choose none: %d", code)
+	}
+	if _, _, body := player.get(loc); strings.Contains(body, `value="twhelp" selected`) {
+		t.Error("choosing no helper didn't stick")
+	}
+	if _, _, body := owner.get(loc); !strings.Contains(body, `value="twhelp" selected`) {
 		t.Error("one player's choice shows for another")
 	}
 

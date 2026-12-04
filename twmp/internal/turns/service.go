@@ -184,7 +184,7 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	}, s.maxCatchUp(ctx))
 	sess.userID = userID
 	// A helper since withdrawn from the catalogue is simply not used.
-	if h, ok := helpers.Lookup(u.helper); ok {
+	if h, ok := helpers.Lookup(helpers.Chosen(u.helper)); ok {
 		sess.helper = &helperRun{h: h, dir: dir + "-helper", game: u.name}
 		sess.keys = &keyFeed{in: sess.in}
 	}

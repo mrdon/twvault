@@ -43,8 +43,9 @@ func TestHelperChoices(t *testing.T) {
 		}
 		return u
 	}
-	if u := get(player); !u.AllowHelpers || u.Helper != "" || u.PlayHelper() != "" {
-		t.Fatalf("a new player has a helper: %+v", u)
+	// Until they choose, a player plays through the first helper on offer.
+	if u := get(player); !u.AllowHelpers || u.Helper != "" || u.PlayHelper() != "twhelp" {
+		t.Fatalf("a new player doesn't default to TW Helper: %+v", u)
 	}
 	if err := universes.SetHelper(ctx, s.Pool, id, player, "twhelp"); err != nil {
 		t.Fatal(err)

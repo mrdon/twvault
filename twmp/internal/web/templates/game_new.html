@@ -5,7 +5,7 @@
 	<span class="ptitle">Start from</span>
 	<div class="presets">
 		<a class="preset{{if not .Data.Preset}} on{{end}}" href="/games/new"{{if not .Data.Preset}} aria-current="true"{{end}}>
-			<b>Classic</b><small>BIGBANG's defaults: 60 turns a day, 300 credits.</small></a>
+			<b>Classic</b><small>250 turns a day, 300 credits.</small></a>
 		{{range .Data.Presets}}
 		<a class="preset{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} on{{end}}" href="/games/new?preset={{.Key}}"{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} aria-current="true"{{end}}>
 			<b>{{.Name}}</b><span class="by">Adapted from {{.Author}}&rsquo;s {{.Year}} edit</span><small>{{.Blurb}}</small></a>

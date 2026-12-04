@@ -20,11 +20,11 @@
 		<form method="post" action="/games/{{$u.ID}}/helper">{{template "csrf" $}}
 			<label class="field"><span>Play through</span><select name="helper">
 				<option value="">No helper</option>
-				{{range .Data.Helpers}}<option value="{{.Key}}"{{if eq .Key $u.Helper}} selected{{end}}>{{.Name}} ({{.Year}})</option>{{end}}
+				{{range .Data.Helpers}}<option value="{{.Key}}"{{if eq .Key $u.ChosenHelper}} selected{{end}}>{{.Name}} ({{.Year}})</option>{{end}}
 			</select></label>
 			<button class="btn sm" type="submit">Save</button>
 		</form>
-		{{range .Data.Helpers}}{{if eq .Key $u.Helper}}<p class="hint">{{.Blurb}} {{.Connect}}</p>{{end}}{{end}}
+		{{range .Data.Helpers}}{{if eq .Key $u.ChosenHelper}}<p class="hint">{{.Blurb}} {{.Connect}}</p>{{end}}{{end}}
 	</section>
 	{{end}}
 	{{end}}
@@ -118,4 +118,9 @@
 		{{end}}
 	</section>
 </details>
+{{if .Data.Owner}}
+<form class="mt" method="post" action="/games/{{$u.ID}}/delete" data-confirm="Delete {{$u.Name}} for every player, with its replays and clips? This can't be undone.">{{template "csrf" $}}
+	<button class="btn sm danger" type="submit">Delete game</button>
+</form>
+{{end}}
 {{end}}

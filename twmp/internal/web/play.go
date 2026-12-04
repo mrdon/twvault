@@ -16,6 +16,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
@@ -59,8 +60,9 @@ func (s *Server) playRoutes(mux *http.ServeMux) {
 
 type playData struct {
 	U       *universes.Universe
-	Problem string    // why the caller can't play; shown instead of the terminal
-	Wait    *waitData // someone else is on: shown instead of the terminal
+	Helper  *helpers.Helper // the helper the call goes through, if any
+	Problem string          // why the caller can't play; shown instead of the terminal
+	Wait    *waitData       // someone else is on: shown instead of the terminal
 }
 
 func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
@@ -69,6 +71,9 @@ func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := playData{U: u}
+	if h, ok := helpers.Lookup(u.PlayHelper()); ok {
+		d.Helper = &h
+	}
 	status := http.StatusOK
 	switch {
 	case u.Status != universes.StatusReady:
