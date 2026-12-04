@@ -139,7 +139,7 @@ func (l *Log) flushTurn() {
 		Cursor: [2]int{row, col},
 		Prompt: Prompt{Kind: ClassifyPrompt(line), Line: line},
 	}
-	l.prompt = t.Prompt.Kind
+	l.prompt, l.promptLine = t.Prompt.Kind, t.Prompt.Line
 	if l.inFlight {
 		t.InReplyTo, l.inFlight, l.replyTo = l.replyTo, false, ""
 	}
@@ -203,6 +203,12 @@ func typeOf(e Semantic) string {
 		return TypeNews
 	case *Rankings:
 		return TypeRankings
+	case *Explored:
+		return TypeExplored
+	case *DeployedList:
+		return TypeDeployed
+	case *Avoids:
+		return TypeAvoids
 	}
 	panic("events: unknown semantic event")
 }

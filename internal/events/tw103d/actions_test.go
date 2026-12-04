@@ -127,6 +127,21 @@ func TestActions103d(t *testing.T) {
 	if d = p.do("trade", map[string]any{"sell": map[string]any{"fuel_ore": "all"}}); d["reason"] != events.ReasonNoPort {
 		t.Errorf("trade at Sol: %v", d)
 	}
+	// Left at the computer: a scan asked to fail says so at once; asked
+	// to escape, it gets out and scans.
+	p.send("c")
+	d = p.do("scan", map[string]any{"elsewhere": "fail"})
+	if d["reason"] != events.ReasonWrongPrompt || !strings.Contains(fmt.Sprint(d["error"]), "computer") {
+		t.Errorf("scan at the computer: %v", d)
+	}
+	d = p.do("scan", map[string]any{"elsewhere": "escape"})
+	if d["ok"] != true && d["reason"] != events.ReasonRefused {
+		t.Errorf("scan after escape: %v", d)
+	}
+	if p.prompt.Kind != events.PromptCommand {
+		t.Errorf("scan ended at a %s prompt", p.prompt.Kind)
+	}
+
 	wantOK(t, "land on Terra", p.do("land", nil))
 	// Colonists, if the trading left a hold empty; Terra lifts off after.
 	d = p.do("planet", map[string]any{"take": map[string]any{"colonists": 1}})

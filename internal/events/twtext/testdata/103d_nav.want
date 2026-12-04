@@ -1,0 +1,8 @@
+{"item":"fighters","sectors":[{"count":1,"mode":"defensive","owner":"personal","sector":211}],"seq":6,"type":"deployed"}
+{"name":"Lewis","products":[{"amount":2710,"on_board":0,"percent":100,"product":"fuel_ore","status":"buying"},{"amount":2610,"on_board":0,"percent":100,"product":"organics","status":"selling"},{"amount":1860,"on_board":0,"percent":100,"product":"equipment","status":"buying"}],"sector":276,"seq":9,"type":"port"}
+{"sectors":[1,2,6,7,8,71,104,122,133,144,172,182,194,209,211,263,276,342,379,432,438,458,488,515,520,526,532,557,569,606,661,690,736,751,906,924,955,958,987],"seq":9,"type":"explored"}
+{"sectors":[],"seq":10,"type":"avoids"}
+{"sectors":[276],"seq":13,"type":"avoids"}
+{"sectors":[276],"seq":16,"type":"avoids"}
+{"sectors":[],"seq":13,"type":"avoids"}
+{"sector":276,"seq":8,"type":"sector","warps":[955,122,569]}

@@ -33,7 +33,7 @@ Schema version: **1**.
 |-------|--------|---------|
 | L0 raw | `open` `close` `read` `write` `lock` `unlock`; a turn's `keys`/`out` | file events only with `--events-raw` |
 | L1 turns | `turn`, `turn_end` | on |
-| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` | on |
+| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` `explored` `deployed` `avoids` | on |
 | session | `start` `exit` | on |
 | input channel | `error`, `done` | with `--events-in` |
 
@@ -175,7 +175,9 @@ with the fields above.
 
 ### sector
 
-A sector display the player was shown.
+A sector display the player was shown, or a sector's warps alone: the
+computer's inter-sector warps (1.03d's `C`, `I`) give a `sector` event
+with only `sector` and `warps`, for a sector the player has visited.
 
 | field | type | |
 |-------|------|-|
@@ -395,6 +397,36 @@ The player's account at the StarDock's Galactic Bank.
 | `amount` | int | `deposit`, `withdraw`: credits moved |
 | `balance` | int | credits in the account, when the game said |
 
+### explored
+
+The sectors the player has explored, as the game lists them: in 1.03d,
+the computer's known universe (`C`, `K`, `E`). With the warps of each
+(the computer's `I`, a `sector` event with `warps`) it is the player's
+map.
+
+| field | type | |
+|-------|------|-|
+| `sectors` | list | sector numbers, in the game's order |
+
+### deployed
+
+The player's fighters (or mines) in space, as the game lists them: in
+1.03d, `G` at the command prompt.
+
+| field | type | |
+|-------|------|-|
+| `item` | string | `fighters` (`mines` later) |
+| `sectors` | list | `{sector, count, owner, mode, tolls}`: `owner` `personal` or `corp`; `mode` `defensive`, `offensive` or `toll`; `tolls` the tolls they took, when shown |
+
+### avoids
+
+The sectors the player's course plotter avoids: in 1.03d, the
+computer's `X`. Empty when none are.
+
+| field | type | |
+|-------|------|-|
+| `sectors` | list | sector numbers |
+
 ### msg
 
 A message: `channel` (`fedcomm`, `subspace`, `hail`, `private`,
@@ -593,6 +625,9 @@ it acts at a turn's `turn_end`, once the turn's L2 events are all in
 prompt's answer at a time, each with `wait_for` the prompt kind it
 expects.
 
+A bot can rebuild its map from the game itself: `explored` for the
+sectors, `warps` for each one's warps, `port_report` for each port seen.
+
 What else events cover for a bot, in 1.03d: buying holds, fighters and
 shields at Sol and equipment at the StarDock (`buy`), the ship's gear
 (`status.gear`), scanning
@@ -624,12 +659,15 @@ every version; which actions a version has is listed below.
 | `action` | the action's name (below) |
 | `id` | optional; echoed in the `done` event and as `in_reply_to` of each turn the action's keys led to |
 | `timeout_ms` | optional: the whole action, from when it was accepted; default 120000. A queued action that times out never starts; a running one stops where it is (`done`, reason `timeout`) |
+| `elsewhere` | optional: when the game waits, idle, at a prompt the action cannot start from: `wait` (default: stay queued, as below), `fail` (end now, reason `wrong_prompt`, the error naming the prompt) or `escape` (run `escape` to the command prompt first, then the action; `wrong_prompt` if the action does not start there either, and `escape`'s own failure, its error prefixed `escape:`, if it cannot get out) |
 | others | the action's arguments |
 
 Delivery follows `send`'s rules. Actions and sends share one queue and
 run in order. An action starts once the game waits with nothing
 pending at a prompt it can start from (its "starts at" below; at any
-other prompt it waits, as `wait_for` does). While it runs, sends and
+other prompt it waits, as `wait_for` does, unless `elsewhere` says
+otherwise: waiting suits a helper beside a player, who will get the
+game back there; a bot playing alone wants `fail` or `escape`). While it runs, sends and
 actions queued behind it wait. The player can still type; the action
 sees the turns that come of it, and may stop with an `unexpected`
 prompt. `abort` stops a running action too (`done`, reason
@@ -666,7 +704,8 @@ Reasons: `no_turns`, `blocked` (enemy fighters stopped the ship: the
 game waits at the `encounter` prompt), `no_port`, `no_planet`,
 `no_route`, `no_target` (no ship of the trader to attack here),
 `busted` (caught stealing or robbing: the port took holds and cargo),
-`refused` (the port broke off, a product asked for was not traded, an
+`wrong_prompt` (`elsewhere` `fail` or `escape`: the game waits where the
+action cannot start), `refused` (the port broke off, a product asked for was not traded, an
 item is not sold here), `credits` (not enough credits), `stopped` (back at the
 command prompt short of the goal), `unexpected` (a prompt the action
 does not know; the game waits there), `timeout`, `aborted`, `exited`
@@ -691,6 +730,13 @@ Actions (1.03d):
 | `scan` | `command` | optional `kind`: `density` (default) or `holo` (with a holo scanner) | a long range scan (`S`); a `scan` event carries it; ends at the command prompt. Not ok (`refused`) when no scan of that kind was shown (no scanner, or no holo scanner) |
 | `probe` | `command` | `sector` | sends an ether probe (`E`); a `scan` event (`probe`) carries the sectors it saw; ends at the command prompt, `sector` in `done` the destination. Not ok (`refused`) when none was sent (none aboard, or a sector that does not exist: "Launch aborted") |
 | `bank` | `command` (at the StarDock), `stardock` | `deposit` or `withdraw`: credits or `"all"` (a deposit of all aboard, up to the account's 100,000 limit; a withdrawal of the balance); neither shows the balance | docks, uses the Galactic Bank, leaves; `bank` events carry the amounts and balance; ends at the command prompt. Not ok: `no_port` away from the StarDock, `refused` (with the game's reason) when nothing moved |
+| `look` | `command` | | redisplays the sector (`D`): a `sector` event. Ends at the command prompt |
+| `info` | `command` | | the ship's information (`I`): a `status` event from the text, with `gear`. Ends at the command prompt |
+| `deployed` | `command` | | lists the player's deployed fighters (`G`): a `deployed` event. Ends at the command prompt |
+| `port_report` | `command`, `computer` | `sector` | the computer's report on a port the player has seen (`C`, `R`): a `port` event with its `sector`. Ends at the command prompt. Not ok (`refused`, the game's words) for a sector never visited |
+| `warps` | `command`, `computer` | `sector` | the computer's warps of a sector the player has visited (`C`, `I`): a `sector` event with only `sector` and `warps`. Ends at the command prompt; `refused` for a sector never visited |
+| `explored` | `command`, `computer` | | the sectors the player has explored (`C`, `K`, `E`): an `explored` event. Ends at the command prompt |
+| `avoid` | `command`, `computer` | `sector` (add it to the avoided sectors) or `clear: true` (avoid none); neither only lists them | sets the course plotter's avoided sectors (`C`, `V`), then lists them (`X`): an `avoids` event. Ends at the command prompt |
 | `escape` | any | | gets back to the command prompt: answers no, nothing, 0 or quit at each prompt (trying the next when the game asks again), never a key that spends turns, credits or cargo. Not ok (`unexpected`) at a fighter encounter (retreating, attacking and paying cost something: the caller's choice) or when 20 keys did not get out |
 | `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event. Fighters in Federation space (Sol and the sectors around it) are shot down: not ok (`refused`), after a `fed_attacked` notice |
 | `retreat` | `menu` (the `encounter` prompt) | | flees back to the sector the ship came from |

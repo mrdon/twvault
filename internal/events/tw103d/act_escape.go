@@ -25,6 +25,13 @@ var escapeKeys = map[string][]string{
 	events.PromptUnknown:    {"\r", "q", "n", "0\r"},
 }
 
+// mustChoose are menus with no way back but a choice: a product (the
+// count after it is answered 0), the explored sectors (a list, paged).
+var mustChoose = map[string]string{
+	"(1)Ore, (2)Org or (3)Equipment":                      "1",
+	"Do you want to list your (E)xplored or (U)nexplored": "e",
+}
+
 // escapeSteps bounds the keys typed: a prompt that none of its keys
 // leaves ends the action rather than loop.
 const escapeSteps = 20
@@ -57,9 +64,16 @@ func (e *escape) Step(t *events.Turn, _ []events.Semantic) events.Step {
 		return fail(events.ReasonUnexpected, "no way out of "+p.Kind+" prompt "+strings.TrimSpace(p.Line))
 	}
 	ks := escapeKeys[p.Kind]
-	if strings.HasPrefix(strings.TrimSpace(p.Line), "(1)Ore, (2)Org or (3)Equipment") {
-		// Only a product will do; the count after it is answered 0.
-		ks = []string{"1"}
+	// Menus that take only their choices: the harmless one, then out.
+	for prefix, k := range mustChoose {
+		line := strings.TrimSpace(p.Line)
+		switch {
+		case !strings.HasPrefix(line, prefix):
+		case strings.HasSuffix(line, " "+strings.ToUpper(k)):
+			ks = []string{"\r"} // the choice echoed, waiting for Enter
+		default:
+			ks = []string{k}
+		}
 	}
 	if len(ks) == 0 {
 		ks = escapeKeys[events.PromptUnknown]

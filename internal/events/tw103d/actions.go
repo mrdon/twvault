@@ -104,6 +104,7 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		Kind     string          `json:"kind"`
 		Ship     string          `json:"ship"`
 		Alias    string          `json:"alias"`
+		Clear    bool            `json:"clear"`
 		Deposit  json.RawMessage `json:"deposit"`
 		Withdraw json.RawMessage `json:"withdraw"`
 		Fighters json.RawMessage `json:"fighters"`
@@ -193,6 +194,24 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		return newBank(st, args.Deposit, args.Withdraw)
 	case "login":
 		return newLogin(st, args.Ship, args.Alias)
+	case "look":
+		return &display{st: st, key: "d", want: isSector}, nil
+	case "info":
+		return &display{st: st, key: "i", want: isStatus}, nil
+	case "deployed":
+		return &display{st: st, key: "g", want: isDeployed}, nil
+	case "port_report", "warps":
+		if args.Sector == nil || *args.Sector <= 0 {
+			return nil, fmt.Errorf("%s needs sector", action)
+		}
+		if action == "warps" {
+			return warps(st, *args.Sector), nil
+		}
+		return portReport(st, *args.Sector), nil
+	case "explored":
+		return explored(st), nil
+	case "avoid":
+		return avoid(st, args.Sector, args.Clear)
 	case "escape":
 		return &escape{st: st}, nil
 	case "planet":

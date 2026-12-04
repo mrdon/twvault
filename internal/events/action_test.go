@@ -14,6 +14,9 @@ type fakeActions struct{ turns int }
 func (f *fakeActions) Turn(*Turn, []Semantic) { f.turns++ }
 
 func (f *fakeActions) New(name string, line []byte) (Actor, error) {
+	if name == "escape" {
+		return &quitActor{}, nil
+	}
 	if name != "go" {
 		return nil, errors.New("unknown action " + name)
 	}
@@ -25,6 +28,18 @@ func (f *fakeActions) New(name string, line []byte) (Actor, error) {
 type goActor struct {
 	to    string
 	asked bool
+}
+
+// quitActor is a fake escape: q until the command prompt.
+type quitActor struct{}
+
+func (quitActor) Start() []string { return nil }
+
+func (quitActor) Step(t *Turn, _ []Semantic) Step {
+	if t != nil && t.Prompt.Kind == PromptCommand {
+		return Step{Done: &Done{OK: true}}
+	}
+	return Step{Keys: "q"}
 }
 
 func (g *goActor) Start() []string { return []string{PromptCommand} }

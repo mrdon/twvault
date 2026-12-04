@@ -3,6 +3,7 @@ package events
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 	"time"
@@ -107,6 +108,8 @@ func (l *Log) Do(d Do, line []byte) error {
 		err = fmt.Errorf("do without an action")
 	case d.TimeoutMS < 0:
 		err = fmt.Errorf("timeout_ms is negative")
+	case d.Elsewhere != "" && d.Elsewhere != ElsewhereWait && d.Elsewhere != ElsewhereFail && d.Elsewhere != ElsewhereEscape:
+		err = fmt.Errorf("elsewhere: want wait, fail or escape, not %q", d.Elsewhere)
 	case l.acts == nil:
 		err = fmt.Errorf("this game version has no named actions")
 	case len(l.sends) >= MaxSends:
@@ -122,9 +125,59 @@ func (l *Log) Do(d Do, line []byte) error {
 	if d.TimeoutMS > 0 {
 		timeout = time.Duration(d.TimeoutMS) * time.Millisecond
 	}
-	l.sends = append(l.sends, queued{id: d.ID, act: act, action: d.Action,
-		waitFor: act.Start(), deadline: l.now().Add(timeout)})
+	q := queued{id: d.ID, act: act, action: d.Action, waitFor: act.Start(),
+		deadline: l.now().Add(timeout), elsewhere: d.Elsewhere}
+	if d.Elsewhere == ElsewhereEscape {
+		q.esc, err = l.acts.New("escape", []byte(`{}`))
+		if err != nil {
+			err = fmt.Errorf("elsewhere escape: %v", err)
+			l.emit(TypeError, &CmdError{ID: d.ID, Error: err.Error()})
+			return err
+		}
+	}
+	l.sends = append(l.sends, q)
 	return nil
+}
+
+// wrongPrompt says where the game waits, for an action that starts
+// elsewhere.
+func (l *Log) wrongPrompt(start []string) string {
+	return fmt.Sprintf("the game waits at a %s prompt (%q); the action starts at %s",
+		l.prompt, strings.TrimSpace(l.promptLine), strings.Join(start, " or "))
+}
+
+// escapeThen runs the version's escape action to the command prompt,
+// then the action: Do.Elsewhere "escape".
+type escapeThen struct {
+	esc, act     Actor
+	escaped      bool
+	prompt, line string // where the game waited when it began
+	log          *Log
+}
+
+func (e *escapeThen) Start() []string { return nil }
+
+func (e *escapeThen) Step(t *Turn, evs []Semantic) Step {
+	if e.escaped {
+		return e.act.Step(t, evs)
+	}
+	s := e.esc.Step(t, evs)
+	if s.Done == nil {
+		return s
+	}
+	if !s.Done.OK {
+		s.Done.Error = "escape: " + s.Done.Error
+		return s
+	}
+	e.escaped = true
+	if t != nil {
+		e.prompt, e.line = t.Prompt.Kind, t.Prompt.Line
+	}
+	if !slices.Contains(e.act.Start(), e.prompt) {
+		e.log.promptLine = e.line
+		return Step{Done: &Done{Reason: ReasonWrongPrompt, Error: e.log.wrongPrompt(e.act.Start())}}
+	}
+	return e.act.Step(nil, nil)
 }
 
 // begin starts the queued action q. Called with the lock held, when the

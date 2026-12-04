@@ -28,6 +28,10 @@ type queued struct {
 	deadline time.Time // zero: no timeout
 	act      Actor     // a named action instead of keys
 	action   string    // its name
+	// elsewhere: the action's Do.Elsewhere; esc, the escape that
+	// ElsewhereEscape runs first.
+	elsewhere string
+	esc       Actor
 }
 
 // SetInput has the log type keys into the game with f (the session's
@@ -226,6 +230,27 @@ func (l *Log) nextSend() ([]byte, func([]byte)) {
 			return keys, l.input
 		}
 		return nil, nil
+	}
+	if len(l.sends) == 0 {
+		return nil, nil
+	}
+	// An action asked to fail away from its start prompts ends now, and
+	// one asked to escape first gets there itself.
+	for len(l.sends) > 0 {
+		q := &l.sends[0]
+		if q.act == nil || len(q.waitFor) == 0 || slices.Contains(q.waitFor, l.prompt) {
+			break
+		}
+		switch q.elsewhere {
+		case ElsewhereFail:
+			l.endQueued(*q, ReasonWrongPrompt, l.wrongPrompt(q.waitFor))
+			l.sends = l.sends[1:]
+			continue
+		case ElsewhereEscape:
+			q.act = &escapeThen{esc: q.esc, act: q.act, prompt: l.prompt, line: l.promptLine, log: l}
+			q.waitFor = nil
+		}
+		break
 	}
 	if len(l.sends) == 0 {
 		return nil, nil

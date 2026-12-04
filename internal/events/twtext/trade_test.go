@@ -97,6 +97,12 @@ func typeName(e events.Semantic) string {
 		return events.TypeNews
 	case *events.Rankings:
 		return events.TypeRankings
+	case *events.Explored:
+		return events.TypeExplored
+	case *events.Avoids:
+		return events.TypeAvoids
+	case *events.DeployedList:
+		return events.TypeDeployed
 	}
 	return events.TypeStatus
 }

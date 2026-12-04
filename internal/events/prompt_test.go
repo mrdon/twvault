@@ -21,6 +21,8 @@ func TestClassifyPrompt(t *testing.T) {
 		"Do you mean TESTER?":                                                   PromptYesNo,
 		"Confirmed? (Y/N)?":                                                     PromptYesNo,
 		"Land on which planet <Q to abort> ?":                                   PromptNumber,
+		"Which sector do you want to avoid? [0 clears all voids]":               PromptNumber,
+		"What sector do you wish to examine? [569]":                             PromptNumber,
 		"Sysop: Is this a message FROM Tester?":                                 PromptYesNo,
 		"Enter your general announcement now [160 chars]":                       PromptText,
 		"Display Menu?":                                                         PromptYesNo,

@@ -17,6 +17,7 @@ type Decoder struct {
 	sector *events.Sector // the last sector displayed
 	port   *events.Port   // the last port report
 	trades Trades
+	list   *navList // a navigation list being gathered (nav.go)
 
 	// What the turns before showed, for the ones that answer them.
 	prev      *events.Turn       // the previous turn
@@ -47,6 +48,7 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 		d.sector = s
 		out = append(out, s)
 	}
+	out = append(out, d.nav(t)...)
 	if c := ParseCourse(t.Text); c != nil {
 		out = append(out, c)
 	}
@@ -59,6 +61,13 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	}
 	if p := ParsePort(t.Text); p != nil {
 		d.portSector(p, t)
+		// The sector typed at "What sector is the port in? [569]" (or
+		// its default): the screen may not have it.
+		if p.Sector == nil && promptMatch(prev, portAskRe) != nil {
+			if n, ok := answer(prev, t.Keys); ok {
+				p.Sector = &n
+			}
+		}
 		d.port = p
 		out = append(out, p)
 	}
@@ -181,6 +190,8 @@ func attacker(n *events.Notice, sectors []*events.Sector, before *events.Sector)
 }
 
 // "What sector is the port in? [83] 83": the default, then the answer.
+var portAskRe = regexp.MustCompile(`^What sector is the port in\?`)
+
 var portSectorRe = regexp.MustCompile(`^What sector is the port in\? \[(\d+)\] ?(\d*)$`)
 
 // portSector fills in where a port report's port is: the sector asked
@@ -191,9 +202,14 @@ func (d *Decoder) portSector(p *events.Port, t *events.Turn) {
 	for i := len(t.Screen) - 1; i >= 0 && p.Sector == nil; i-- {
 		l := strings.TrimSpace(t.Screen[i])
 		if strings.HasPrefix(l, "Commerce report for "+p.Name+":") {
-			// the prompt, if any, is just above the report
-			if i > 0 {
-				if m := portSectorRe.FindStringSubmatch(strings.TrimSpace(t.Screen[i-1])); m != nil {
+			// the prompt, if any, is just above the report, maybe with
+			// a blank line between
+			j := i - 1
+			for j > 0 && strings.TrimSpace(t.Screen[j]) == "" {
+				j--
+			}
+			if j >= 0 {
+				if m := portSectorRe.FindStringSubmatch(strings.TrimSpace(t.Screen[j])); m != nil {
 					n, _ := atoi(m[1])
 					if m[2] != "" {
 						n, _ = atoi(m[2])

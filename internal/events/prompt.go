@@ -27,7 +27,7 @@ var promptRules = []struct {
 	{PromptYesNo, regexp.MustCompile(`(?i)\(y/n[/)]|\(yes/no\)|^Display (Menu|Planet)\?|are you sure .*\?$`)},
 	// "(A,B,C,Q,?)", "(H/D/Quit)": a choice of keys.
 	{PromptMenu, regexp.MustCompile(`(?i)^Enter your choice|\([A-Z0-9]\)\w.*(\[[A-Z0-9]\]|\([A-Z0-9]\)\w)|\((?:[A-Z?],)+[A-Z?]\)|\([A-Z](?:/[A-Z]\w*)+\)|^Planetary Attack Command`)},
-	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)|^What is the destination sector|^Land on which planet`)},
+	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)|^What is the destination sector|^Land on which planet|^Which sector do you want to avoid\?`)},
 	// "[-----]" is the field a planet's name is typed into.
 	{PromptText, regexp.MustCompile(`(?i)\(\d+ (letters|characters|chars)\)|\[\d+ chars\]|^Enter .*(name|message)|alias|full or partial name|^\[-+\]$`)},
 	// Last resort: a question the game takes Y or N for. "I can let you

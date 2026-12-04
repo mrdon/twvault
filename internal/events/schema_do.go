@@ -12,7 +12,17 @@ type Do struct {
 	// TimeoutMS bounds the whole action, from when it was accepted;
 	// 0 means DefaultDoTimeout.
 	TimeoutMS int `json:"timeout_ms,omitempty"`
+	// Elsewhere says what to do when the game waits, idle, at a prompt
+	// the action cannot start at: wait (the default), fail or escape.
+	Elsewhere string `json:"elsewhere,omitempty"`
 }
+
+// Do's Elsewhere values.
+const (
+	ElsewhereWait   = "wait"
+	ElsewhereFail   = "fail"
+	ElsewhereEscape = "escape"
+)
 
 // Done ends a named action.
 type Done struct {
@@ -57,18 +67,19 @@ type TradeResult struct {
 
 // Reasons a named action was not ok.
 const (
-	ReasonNoTurns    = "no_turns"
-	ReasonBlocked    = "blocked"
-	ReasonNoPort     = "no_port"
-	ReasonNoPlanet   = "no_planet"
-	ReasonNoRoute    = "no_route"
-	ReasonNoTarget   = "no_target"
-	ReasonBusted     = "busted"
-	ReasonRefused    = "refused"
-	ReasonCredits    = "credits"
-	ReasonStopped    = "stopped"
-	ReasonUnexpected = "unexpected"
-	ReasonTimeout    = "timeout"
-	ReasonAborted    = "aborted"
-	ReasonExited     = "exited"
+	ReasonNoTurns     = "no_turns"
+	ReasonBlocked     = "blocked"
+	ReasonNoPort      = "no_port"
+	ReasonNoPlanet    = "no_planet"
+	ReasonNoRoute     = "no_route"
+	ReasonNoTarget    = "no_target"
+	ReasonBusted      = "busted"
+	ReasonRefused     = "refused"
+	ReasonCredits     = "credits"
+	ReasonStopped     = "stopped"
+	ReasonUnexpected  = "unexpected"
+	ReasonWrongPrompt = "wrong_prompt"
+	ReasonTimeout     = "timeout"
+	ReasonAborted     = "aborted"
+	ReasonExited      = "exited"
 )

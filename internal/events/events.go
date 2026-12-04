@@ -55,13 +55,14 @@ type Log struct {
 	now               func() time.Time
 
 	// The input channel (commands.go).
-	input    func([]byte) // types keys into the game
-	sends    []queued     // accepted, not yet typed
-	inFlight bool         // a send was typed and its turn is not yet cut
-	replyTo  string       // that send's id
-	prompt   string       // the last turn's prompt kind
-	exited   bool
-	done     chan struct{} // closed by Close, stops Follow
+	input      func([]byte) // types keys into the game
+	sends      []queued     // accepted, not yet typed
+	inFlight   bool         // a send was typed and its turn is not yet cut
+	replyTo    string       // that send's id
+	prompt     string       // the last turn's prompt kind
+	promptLine string       // and its line
+	exited     bool
+	done       chan struct{} // closed by Close, stops Follow
 
 	// Named actions (action.go).
 	acts   Actions  // the version's, or nil
