@@ -7,16 +7,20 @@
 // record per player, at the same index: the ship's name and its
 // equipment. Only the logged-in player's own records are decoded:
 // everything else in the files is hidden from the player, and decoding
-// it would break fog of war.
+// it would break fog of war. SHIPSTAT.DAT, the ship classes' stats, is
+// the shipyard's public catalog; the status carries the player's
+// class's limits from it.
 package tw103d
 
 import (
+	"bytes"
 	"encoding/binary"
 	"reflect"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/events/twtext"
+	"github.com/mrdon/twvault/internal/tw103d/ships"
 )
 
 // Versions this decoder handles.
@@ -61,6 +65,7 @@ const (
 	shipLen         = 115
 	offShipPorted   = 77  // word: times docked (unused)
 	offShipKills    = 79  // word (unused)
+	offShipClass    = 81  // word: the class, SHIPSTAT.DAT's record
 	offShipCloaks   = 87  // word
 	offShipScanner  = 89  // word: 1 density, 2 holographic
 	offShipGenesis  = 91  // word
@@ -78,10 +83,14 @@ const (
 type Decoder struct {
 	twtext.Decoder
 	player string
-	off    int64  // the player's record, once seen; 0 before
-	rec    []byte // the player's record as last read or written
-	ship   []byte // the player's ship record, nil before it is seen
-	sent   *events.Status
+	off    int64                       // the player's record, once seen; 0 before
+	rec    []byte                      // the player's record as last read or written
+	ship   []byte                      // the player's ship record, nil before it is seen
+	stats  *[ships.Classes]ships.Stats // SHIPSTAT.DAT, once read whole
+	// statBuf gathers SHIPSTAT.DAT: the game reads it a record at a
+	// time. statHave marks the bytes read so far.
+	statBuf, statHave []byte
+	sent              *events.Status
 }
 
 // New returns a decoder for the BBS user player.
@@ -91,6 +100,10 @@ func New(player string) *Decoder { return &Decoder{player: player} }
 // for their ship's.
 func (d *Decoder) File(op events.FileOp) {
 	name := baseName(op.Name)
+	if strings.EqualFold(name, ships.StatsFile) {
+		d.statFile(op)
+		return
+	}
 	if strings.EqualFold(name, "SHIPFILE.DAT") {
 		d.shipFile(op)
 		return
@@ -111,6 +124,25 @@ func (d *Decoder) File(op events.FileOp) {
 		}
 		if o == d.off {
 			d.rec = append(d.rec[:0], rec...)
+		}
+	}
+}
+
+// statFile gathers SHIPSTAT.DAT's reads, and decodes it once every
+// byte has been read (or written: a sysop's edit).
+func (d *Decoder) statFile(op events.FileOp) {
+	size := int64(ships.StatsSize)
+	if d.statBuf == nil {
+		d.statBuf, d.statHave = make([]byte, size), make([]byte, size)
+	}
+	for i, b := range op.Data {
+		if o := op.Off + int64(i); o >= 0 && o < size {
+			d.statBuf[o], d.statHave[o] = b, 1
+		}
+	}
+	if !bytes.Contains(d.statHave, []byte{0}) {
+		if st, err := ships.DecodeStats(d.statBuf); err == nil {
+			d.stats = &st
 		}
 	}
 }
@@ -136,6 +168,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	s := Status(d.rec)
 	if d.ship != nil {
 		s.Gear = Gear(d.ship)
+		if c := int(binary.LittleEndian.Uint16(d.ship[offShipClass:])); d.stats != nil && c < ships.Classes {
+			s.ShipLimits = Limits(d.stats[c])
+		}
 	}
 	if *s.Sector == 0 { // a new player's record, not yet in the game
 		return out
@@ -196,6 +231,14 @@ func Gear(rec []byte) *events.Gear {
 		g.Scanner = "holo"
 	}
 	return g
+}
+
+// Limits are a ship class's, from its SHIPSTAT.DAT record.
+func Limits(c ships.Stats) *events.ShipLimits {
+	return &events.ShipLimits{Holds: c.MaxHolds, Fighters: c.MaxFighters, Shields: c.MaxShields,
+		Mines: c.MaxMines, Beacons: c.MaxBeacons, GenesisTorpedoes: c.MaxGenesis,
+		FightersPerAttack: c.MaxAttack, HoloScanner: c.LongRange, PlanetScanner: c.PlanetScan,
+		TransWarp: c.TransWarp}
 }
 
 func baseName(name string) string {

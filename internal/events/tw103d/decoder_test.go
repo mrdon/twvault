@@ -8,6 +8,7 @@ import (
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/internal/tw103d/ships"
 )
 
 // records returns testdata/player_records.hex: a game record, then the
@@ -145,5 +146,30 @@ func TestOwnShipOnly(t *testing.T) {
 	s := d.Turn(&events.Turn{})[0].(*events.Status)
 	if s.Gear == nil || s.Gear.Mines != 3 || *s.Shields != 0 {
 		t.Errorf("status = %+v, gear %+v", s, s.Gear)
+	}
+}
+
+// The status carries the limits of the player's class: the ship record
+// says the class, SHIPSTAT.DAT (read whole when the game starts) its
+// stats. A Merchant Cruiser's are what its prompts said: "can support
+// up to 2,500 Fighters", shields "(Max 400)", "(0 to 1000)" fighters an
+// attack.
+func TestShipLimits(t *testing.T) {
+	stat, err := ships.EncodeStats(ships.Stock())
+	if err != nil {
+		t.Fatal(err)
+	}
+	d := New("tester")
+	// A record at a time, as the game reads it.
+	for o := 0; o < len(stat); o += 45 {
+		d.File(events.FileOp{Name: `C:\TW\SHIPSTAT.DAT`, Off: int64(o), Data: stat[o : o+45]})
+	}
+	d.File(events.FileOp{Name: "TWDATA.DAT", Off: 252, Data: records(t)[1]})
+	d.File(events.FileOp{Name: "SHIPFILE.DAT", Off: 230, Data: hexRecords(t, "ship_records.hex", shipLen)[0]})
+	s := d.Turn(&events.Turn{})[0].(*events.Status)
+	want := events.ShipLimits{Holds: 75, Fighters: 2500, Shields: 400, Mines: 50, Beacons: 50,
+		GenesisTorpedoes: 5, FightersPerAttack: 1000, HoloScanner: true, PlanetScanner: true}
+	if s.ShipLimits == nil || *s.ShipLimits != want {
+		t.Errorf("limits = %+v, want %+v", s.ShipLimits, want)
 	}
 }

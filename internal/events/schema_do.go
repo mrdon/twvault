@@ -28,6 +28,16 @@ type Done struct {
 	Planet *int          `json:"planet,omitempty"`
 	Trades []TradeResult `json:"trades,omitempty"`
 	Bought []BuyResult   `json:"bought,omitempty"`
+	Moved  []MoveResult  `json:"moved,omitempty"`
+}
+
+// MoveResult is cargo, colonists or fighters a named action moved
+// between the ship and a planet.
+type MoveResult struct {
+	Product string `json:"product"` // fuel_ore, organics, equipment, colonists, fighters
+	Side    string `json:"side"`    // the player's: take (onto the ship), leave
+	Count   int    `json:"count"`
+	Group   string `json:"group,omitempty"` // colonists on a planet: the production they work
 }
 
 // BuyResult is equipment a named action bought.

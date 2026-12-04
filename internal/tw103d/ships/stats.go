@@ -31,6 +31,9 @@ const Classes = 16
 
 const statsRecord = 45
 
+// StatsSize is SHIPSTAT.DAT's size: a record per class.
+const StatsSize = Classes * statsRecord
+
 // Stats is one class's record in SHIPSTAT.DAT. Integers are
 // little-endian 16-bit, as Turbo Pascal stored them.
 type Stats struct {

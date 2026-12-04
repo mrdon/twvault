@@ -27,13 +27,14 @@ var promptRules = []struct {
 	{PromptYesNo, regexp.MustCompile(`(?i)\(y/n[/)]|\(yes/no\)|^Display (Menu|Planet)\?|are you sure .*\?$`)},
 	// "(A,B,C,Q,?)", "(H/D/Quit)": a choice of keys.
 	{PromptMenu, regexp.MustCompile(`(?i)^Enter your choice|\([A-Z0-9]\)\w.*(\[[A-Z0-9]\]|\([A-Z0-9]\)\w)|\((?:[A-Z?],)+[A-Z?]\)|\([A-Z](?:/[A-Z]\w*)+\)|^Planetary Attack Command`)},
-	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)|^What is the destination sector`)},
+	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)|^What is the destination sector|^Land on which planet`)},
 	// "[-----]" is the field a planet's name is typed into.
 	{PromptText, regexp.MustCompile(`(?i)\(\d+ (letters|characters|chars)\)|\[\d+ chars\]|^Enter .*(name|message)|alias|full or partial name|^\[-+\]$`)},
 	// Last resort: a question the game takes Y or N for. "I can let you
-	// have one for 30,000 credits, interested?" is the Emporium's
-	// (1.03d).
-	{PromptYesNo, regexp.MustCompile(`^(Is|Are|Do|Does|Did|Should|Will|Would|Shall|Can)\b.*\?$|is what you want\?$|, interested\?$`)},
+	// have one for 30,000 credits, interested?" is the Emporium's;
+	// "Sysop: Is this a message FROM Tester?" asks the sysop, sending
+	// mail (1.03d).
+	{PromptYesNo, regexp.MustCompile(`^(Is|Are|Do|Does|Did|Should|Will|Would|Shall|Can)\b.*\?$|is what you want\?$|, interested\?$|^Sysop: Is this .*\?$`)},
 }
 
 // ClassifyPrompt returns the prompt kind of the line a game is waiting

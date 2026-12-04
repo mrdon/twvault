@@ -67,7 +67,7 @@ var (
 	terraRe    = regexp.MustCompile(`<Land on (.+)>`)
 	planetOpRe = regexp.MustCompile(`^How many (?:(Fighters)|groups of (Colonists)|holds of (.+?)) do you want to (leave|take)\b`)
 	// What the game says when the transfer went through.
-	planetDoneRe = regexp.MustCompile(`^Done!|^The Colonists disembark|^The Colonists file aboard your ship|^You load the |^You unload the `)
+	planetDoneRe = regexp.MustCompile(`^Done!|^The Colonists disembark|^The Colonists file aboard your ship|^You load the |^You unload the |^The Fighters join your battle force`)
 	// <Take all>: "You took 30 holds of equipment."
 	tookRe = regexp.MustCompile(`^You took ([\d,]+) holds of (.+)\.$`)
 )

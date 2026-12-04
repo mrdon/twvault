@@ -160,24 +160,39 @@ type Semantic interface {
 // source does not know them (a version may not have the concept).
 type Status struct {
 	L2
-	Trader       string `json:"trader,omitempty"`
-	Rank         string `json:"rank,omitempty"`
-	Ship         string `json:"ship,omitempty"`
-	ShipType     string `json:"ship_type,omitempty"`
-	Sector       *int   `json:"sector,omitempty"`
-	Turns        *int   `json:"turns,omitempty"`
-	Credits      *int64 `json:"credits,omitempty"`
-	Holds        *int   `json:"holds,omitempty"`
-	HoldsEmpty   *int   `json:"holds_empty,omitempty"`
-	Cargo        *Cargo `json:"cargo,omitempty"`
-	Colonists    *int   `json:"colonists,omitempty"`
-	Fighters     *int   `json:"fighters,omitempty"`
-	Shields      *int   `json:"shields,omitempty"`
-	Alignment    *int   `json:"alignment,omitempty"`
-	Experience   *int   `json:"experience,omitempty"`
-	Corp         *int   `json:"corp,omitempty"`
-	TimesBlownUp *int   `json:"times_blown_up,omitempty"`
-	Gear         *Gear  `json:"gear,omitempty"`
+	Trader       string      `json:"trader,omitempty"`
+	Rank         string      `json:"rank,omitempty"`
+	Ship         string      `json:"ship,omitempty"`
+	ShipType     string      `json:"ship_type,omitempty"`
+	Sector       *int        `json:"sector,omitempty"`
+	Turns        *int        `json:"turns,omitempty"`
+	Credits      *int64      `json:"credits,omitempty"`
+	Holds        *int        `json:"holds,omitempty"`
+	HoldsEmpty   *int        `json:"holds_empty,omitempty"`
+	Cargo        *Cargo      `json:"cargo,omitempty"`
+	Colonists    *int        `json:"colonists,omitempty"`
+	Fighters     *int        `json:"fighters,omitempty"`
+	Shields      *int        `json:"shields,omitempty"`
+	Alignment    *int        `json:"alignment,omitempty"`
+	Experience   *int        `json:"experience,omitempty"`
+	Corp         *int        `json:"corp,omitempty"`
+	TimesBlownUp *int        `json:"times_blown_up,omitempty"`
+	Gear         *Gear       `json:"gear,omitempty"`
+	ShipLimits   *ShipLimits `json:"ship_limits,omitempty"`
+}
+
+// ShipLimits is what the player's class of ship can carry.
+type ShipLimits struct {
+	Holds             int  `json:"holds"`
+	Fighters          int  `json:"fighters"`
+	Shields           int  `json:"shields"`
+	Mines             int  `json:"mines"`
+	Beacons           int  `json:"beacons"`
+	GenesisTorpedoes  int  `json:"genesis_torpedoes"`
+	FightersPerAttack int  `json:"fighters_per_attack"`
+	HoloScanner       bool `json:"holo_scanner"`
+	PlanetScanner     bool `json:"planet_scanner"`
+	TransWarp         bool `json:"transwarp"`
 }
 
 // Gear is the ship's equipment beyond holds, fighters and shields.

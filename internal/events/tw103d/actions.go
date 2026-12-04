@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -20,8 +21,9 @@ func init() {
 
 // state is what the session's turns have shown, shared by its actors.
 type state struct {
-	sector  int            // where the ship is, 0 before it is known
-	view    *events.Sector // the last sector display
+	sector  int                // where the ship is, 0 before it is known
+	view    *events.Sector     // the last sector display
+	planet  *events.PlanetInfo // the last planet display, while landed
 	credits *int64
 	prompt  events.Prompt // the prompt the game waits at
 	// prices are the last price per unit paid for a product at a port,
@@ -45,6 +47,9 @@ func newActions() *Actions {
 func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 	st := a.st
 	st.prompt = t.Prompt
+	if t.Prompt.Kind == events.PromptCommand {
+		st.planet = nil // back in space
+	}
 	for _, e := range evs {
 		switch e := e.(type) {
 		case *events.Status:
@@ -56,6 +61,17 @@ func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 			}
 		case *events.Sector:
 			st.view, st.sector = e, e.Sector
+		case *events.PlanetInfo:
+			// A copy: planetMoved changes its amounts.
+			pl := *e
+			pl.Products = slices.Clone(e.Products)
+			if e.Fighters != nil {
+				f := *e.Fighters
+				pl.Fighters = &f
+			}
+			st.planet = &pl
+		case *events.Notice:
+			st.planetMoved(e)
 		case *events.Trade:
 			if e.Step == events.TradeDone && e.Side == "buy" && e.Sector != nil &&
 				e.Quantity != nil && *e.Quantity > 0 && e.Price != nil {
@@ -82,9 +98,19 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		Product  string          `json:"product"`
 		Credits  json.RawMessage `json:"credits"`
 		Who      string          `json:"who"`
+		Body     string          `json:"body"`
+		Name     string          `json:"name"`
+		By       string          `json:"by"`
+		Kind     string          `json:"kind"`
+		Ship     string          `json:"ship"`
+		Alias    string          `json:"alias"`
+		Deposit  json.RawMessage `json:"deposit"`
+		Withdraw json.RawMessage `json:"withdraw"`
 		Fighters json.RawMessage `json:"fighters"`
 		Rounds   *int            `json:"rounds"`
 		Items    json.RawMessage `json:"items"`
+		Take     json.RawMessage `json:"take"`
+		Leave    json.RawMessage `json:"leave"`
 	}
 	if err := json.Unmarshal(line, &args); err != nil {
 		return nil, fmt.Errorf("bad arguments: %v", err)
@@ -106,7 +132,9 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 	case "land":
 		return &land{st: st, planet: args.Planet}, nil
 	case "liftoff":
-		return &keyed{st: st, start: []string{events.PromptPlanet, events.PromptMenu}, keys: "q"}, nil
+		// L leaves a planet; Q leaves Terra's colonists menu.
+		return &keyed{st: st, start: []string{events.PromptPlanet, events.PromptMenu}, keys: "q",
+			planetKeys: "l"}, nil
 	case "deploy":
 		// 0 is a count (take every fighter back); absent is not.
 		var n *int
@@ -144,6 +172,31 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		return &attackPort{st: st, fighters: n, rounds: rounds}, nil
 	case "buy":
 		return newBuy(st, args.Items)
+	case "mail":
+		return newMail(st, args.Who, args.Body)
+	case "announce":
+		return newAnnounce(st, args.Body)
+	case "genesis":
+		return newGenesis(st, args.Name)
+	case "claim":
+		return &claim{st: st}, nil
+	case "rankings":
+		return newRankings(st, args.By)
+	case "scan":
+		return newScan(st, args.Kind)
+	case "probe":
+		if args.Sector == nil || *args.Sector <= 0 {
+			return nil, fmt.Errorf("probe needs sector")
+		}
+		return &probe{st: st, sector: *args.Sector}, nil
+	case "bank":
+		return newBank(st, args.Deposit, args.Withdraw)
+	case "login":
+		return newLogin(st, args.Ship, args.Alias)
+	case "escape":
+		return &escape{st: st}, nil
+	case "planet":
+		return newPlanet(st, args.Take, args.Leave)
 	case "retreat":
 		return &keyed{st: st, start: []string{events.PromptMenu}, keys: "r", standoff: true}, nil
 	case "pay_toll":
@@ -223,7 +276,9 @@ type keyed struct {
 	start    []string
 	keys     string
 	standoff bool // only at the encounter prompt
-	typed    bool
+	// planetKeys, if set, are typed instead of keys at the planet prompt.
+	planetKeys string
+	typed      bool
 }
 
 func (k *keyed) Start() []string { return k.start }
@@ -234,6 +289,9 @@ func (k *keyed) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		return fail(events.ReasonUnexpected, "not stopped by fighters")
 	case t == nil:
 		k.typed = true
+		if k.planetKeys != "" && k.st.prompt.Kind == events.PromptPlanet {
+			return keys(k.planetKeys)
+		}
 		return keys(k.keys)
 	case t.Prompt.Kind == events.PromptCommand:
 		s := ok()
@@ -243,4 +301,25 @@ func (k *keyed) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		return keys("\r")
 	}
 	return unexpected(t)
+}
+
+// planetMoved keeps the planet's amounts up to date as products and
+// fighters are taken and left, between its displays.
+func (st *state) planetMoved(n *events.Notice) {
+	pl := st.planet
+	if pl == nil || n.Count == nil || (n.Kind != "planet_take" && n.Kind != "planet_leave") {
+		return
+	}
+	d := *n.Count
+	if n.Kind == "planet_take" {
+		d = -d
+	}
+	if n.Product == "fighters" && pl.Fighters != nil {
+		pl.Fighters.Amount += d
+	}
+	for i := range pl.Products {
+		if pl.Products[i].Product == n.Product {
+			pl.Products[i].Amount += d
+		}
+	}
 }

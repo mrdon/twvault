@@ -54,7 +54,7 @@ func replay(t *testing.T, name string, start int64, action string, args string) 
 	if err != nil {
 		t.Fatal(err)
 	}
-	if k := acts.st.prompt.Kind; !contains(act.Start(), k) {
+	if k := acts.st.prompt.Kind; len(act.Start()) > 0 && !contains(act.Start(), k) {
 		t.Fatalf("%s cannot start at a %s prompt", action, k)
 	}
 	s := act.Step(nil, nil)

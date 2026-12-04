@@ -128,9 +128,20 @@ func TestActions103d(t *testing.T) {
 		t.Errorf("trade at Sol: %v", d)
 	}
 	wantOK(t, "land on Terra", p.do("land", nil))
-	wantOK(t, "liftoff", p.do("liftoff", nil))
+	// Colonists, if the trading left a hold empty; Terra lifts off after.
+	d = p.do("planet", map[string]any{"take": map[string]any{"colonists": 1}})
+	switch {
+	case d["ok"] == true:
+		if mv, _ := d["moved"].([]any); len(mv) != 1 {
+			t.Errorf("colonists: %v", d)
+		}
+	case d["reason"] == events.ReasonRefused:
+		wantOK(t, "liftoff", p.do("liftoff", nil))
+	default:
+		t.Errorf("colonists: %v", d)
+	}
 	if p.prompt.Kind != events.PromptCommand {
-		t.Errorf("liftoff ended at a %s prompt", p.prompt.Kind)
+		t.Errorf("leaving Terra ended at a %s prompt", p.prompt.Kind)
 	}
 
 	// At Sol the Federation shoots deployed fighters down.

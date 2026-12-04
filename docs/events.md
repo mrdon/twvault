@@ -155,6 +155,7 @@ empty cargo holds.").
 | `corp` | int | corp number, 0 when on none |
 | `times_blown_up` | int | |
 | `gear` | object | the ship's other equipment, below |
+| `ship_limits` | object | what the ship's class can carry, below |
 
 `gear` has every field, zero or false when the ship has none: `mines`,
 `beacons`, `genesis_torpedoes`, `ether_probes`, `atomic_detonators`,
@@ -164,6 +165,13 @@ or `holo`, absent when the ship has none); `psychic_probe`,
 `planet_scanner` (bools). The names are those of `buy`'s items. The
 info display lists only what the ship has, so a `text` status's `gear`
 comes from a whole info display.
+
+`ship_limits` has every field: the most the class takes of `holds`,
+`fighters`, `shields`, `mines`, `beacons` and `genesis_torpedoes`;
+`fighters_per_attack` (the most one attack sends); and whether it can
+carry a `holo_scanner`, a `planet_scanner` and a `transwarp` drive
+(bools). These are the class's, not what is left to buy: compare them
+with the fields above.
 
 ### sector
 
@@ -652,6 +660,7 @@ typing anything).
 | `planet` | int | `land`: the planet's number |
 | `trades` | list | `trade`: `{product, side, quantity, price}` for each trade that went through |
 | `bought` | list | `buy`: `{item, count, price}` for each item bought (`price` when shown) |
+| `moved` | list | `planet`: `{product, side, count, group}` for each move made; `side` is `take` (onto the ship) or `leave`; `group` is the production colonists left or taken work |
 
 Reasons: `no_turns`, `blocked` (enemy fighters stopped the ship: the
 game waits at the `encounter` prompt), `no_port`, `no_planet`,
@@ -670,8 +679,19 @@ Actions (1.03d):
 | `move` | `command` | `sector` | warps there: next door with `M`, farther by the autopilot in express mode. Answers "Do you really want to warp there?" (a sector marked to avoid) and pauses with yes. Ends at the command prompt in `sector`. Stops with `blocked` at enemy fighters, `no_turns` |
 | `plot` | `command`, `computer` | `to`, optional `from` (default: here) | the computer's course plotter; `path` in `done` and a `course` event. Ends at the prompt it started from |
 | `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices per port and product are remembered for the session, so `"max"` buys no more than the credits cover; when the first price for a buy is more than the player has (1.03d would ask it again forever), it offers 0, which ends the haggling (an offer of the credits far below the price only gets insults), then docks again, up to 3 times, for fewer than that (`credits` if none goes through) |
-| `land` | `command` | optional `planet`: the number to pick when the sector has several | lands; ends at the planet prompt, or on Terra at its colonists `menu`. `planet` in `done` is the planet's number, from its display |
+| `land` | `command` | optional `planet`: the number to pick when the sector has several | lands (the game may list a lone planet and ask for it: its number is given); ends at the planet prompt, or on Terra at its colonists `menu`. `planet` in `done` is the planet's number, from its display |
 | `liftoff` | `planet`, `menu` (Terra's) | | leaves the planet; ends at the command prompt |
+| `planet` | `planet`, `menu` (Terra's) | `take`, `leave`: `{good: amount}`, goods `fuel_ore`, `organics`, `equipment`, `fighters`, `colonists`; amount a number or `"max"`/`"all"` (the most the game offers). On a planet, colonists are by production: `{"colonists": {"organics": 10}}`; on Terra a plain amount, alone | leaves first (to free holds), then takes, in the order of the goods above; takes no more than the planet's last display showed. Ends at the planet prompt, or (Terra, which lifts off) the command prompt; `moved` in `done`. Not ok (`refused`) when a move asked for did not happen; `no_planet` when not landed |
+| `claim` | `planet` | | takes ownership of the planet landed on (`O`); ends at the planet prompt. Not ok (`refused`) when the game does not say `Done!` |
+| `genesis` | `command` | `name`: the new planet's (one line, at most 39 characters) | launches a Genesis torpedo (`U`) and names the planet; ends at the command prompt. Not ok (`refused`) when no planet was made, e.g. with no torpedoes aboard |
+| `mail` | `command`, `computer` | `who`: the trader's whole name (any case); `body`: one line of at most 160 characters (line breaks become spaces) | sends it from the computer (`C`, `S`; as the player, when the sysop is asked whom from) for the trader's next login; ends at the command prompt. `no_target` when no trader has that name: a partial name the game offers to complete is declined |
+| `announce` | `command`, `computer` | `body`: as `mail`'s | posts it to the daily log every trader reads (`C`, `A`); ends at the command prompt |
+| `login` | any (the title screens' pauses) | optional `ship` (a new trader's ship name, default `Merchant`) and `alias` (a new trader's name instead of the BBS's); each one line, at most 30 characters | pages through the news and answers a new trader's questions; ends at the command prompt, or the encounter prompt when fighters stop the ship where it was left (`ok`: the encounter is the caller's). Not ok (`refused`) when the game asks for a name again (e.g. the alias is taken): the game still waits for one, so `login` again with another |
+| `rankings` | `command`, `computer` | optional `by`: `values` (default) or `titles` | lists the traders (`C`, `L`); a `rankings` event carries them; ends at the command prompt |
+| `scan` | `command` | optional `kind`: `density` (default) or `holo` (with a holo scanner) | a long range scan (`S`); a `scan` event carries it; ends at the command prompt. Not ok (`refused`) when no scan of that kind was shown (no scanner, or no holo scanner) |
+| `probe` | `command` | `sector` | sends an ether probe (`E`); a `scan` event (`probe`) carries the sectors it saw; ends at the command prompt, `sector` in `done` the destination. Not ok (`refused`) when none was sent (none aboard, or a sector that does not exist: "Launch aborted") |
+| `bank` | `command` (at the StarDock), `stardock` | `deposit` or `withdraw`: credits or `"all"` (a deposit of all aboard, up to the account's 100,000 limit; a withdrawal of the balance); neither shows the balance | docks, uses the Galactic Bank, leaves; `bank` events carry the amounts and balance; ends at the command prompt. Not ok: `no_port` away from the StarDock, `refused` (with the game's reason) when nothing moved |
+| `escape` | any | | gets back to the command prompt: answers no, nothing, 0 or quit at each prompt (trying the next when the game asks again), never a key that spends turns, credits or cargo. Not ok (`unexpected`) at a fighter encounter (retreating, attacking and paying cost something: the caller's choice) or when 20 keys did not get out |
 | `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event. Fighters in Federation space (Sol and the sectors around it) are shot down: not ok (`refused`), after a `fed_attacked` notice |
 | `retreat` | `menu` (the `encounter` prompt) | | flees back to the sector the ship came from |
 | `pay_toll` | `menu` (the `encounter` prompt) | | pays the toll; ends at the command prompt in the sector. `credits` if the player cannot pay |

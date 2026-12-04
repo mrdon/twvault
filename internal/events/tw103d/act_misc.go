@@ -2,6 +2,7 @@ package tw103d
 
 import (
 	"fmt"
+	"regexp"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -39,10 +40,17 @@ func (l *land) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			return ok() // Terra
 		}
 	case events.PromptNumber:
-		// Several planets: the game asks which.
-		if l.planet != nil && !l.picked {
-			l.picked = true
+		// The game lists the planets and asks which: when there are
+		// several, and sometimes for one (Terra, seen at Sol).
+		if l.picked {
+			break
+		}
+		l.picked = true
+		if l.planet != nil {
 			return keys(fmt.Sprint(*l.planet, "\r"))
+		}
+		if ns := registryRe.FindAllStringSubmatch(t.Text, -1); len(ns) == 1 {
+			return keys(ns[0][1] + "\r")
 		}
 		return fail(events.ReasonUnexpected, "several planets here: give planet")
 	case events.PromptPause:
@@ -52,6 +60,10 @@ func (l *land) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	}
 	return unexpected(t)
 }
+
+// registryRe finds the planets the game lists to land on: "    <  1>
+// Terra".
+var registryRe = regexp.MustCompile(`(?m)^\s*<\s*(\d+)>\s`)
 
 // deploy leaves fighters (F) or mines (H) in the sector.
 type deploy struct {
