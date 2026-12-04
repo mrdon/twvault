@@ -27,6 +27,14 @@ func (m *Machine) TypeWhenIdle(keys string) {
 // a pending scripted key is typed at once.
 func (t *idleTracker) blocked(in *Input) bool {
 	t.waiting = true
+	if t.onWait != nil {
+		t.onWait()
+		if in != nil {
+			if _, ok := in.peek(); ok {
+				return true // the event log typed a queued command
+			}
+		}
+	}
 	return in != nil && t.typeScripted(in)
 }
 

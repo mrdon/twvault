@@ -127,6 +127,12 @@ func New(root string, con Console) *Machine {
 	// A booted PC's BIOS leaves unused IRQs (3, 4, 5, 7) masked; Protect!
 	// EXE (used by TW2002 v2 betas 5-8) checks the mask isn't all clear.
 	m.pic.imr = 0xB8
+	// Tell the event log the moment the program is seen waiting for
+	// input, not at the next timer tick: it cuts the turn and types the
+	// next queued command then. A program driven through the input
+	// channel otherwise sits idle for up to a tick at every prompt. The
+	// moment is counted in polls, so a replay sees it at the same point.
+	m.idle.onWait = func() { m.Events.Waiting() }
 	return m
 }
 

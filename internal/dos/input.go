@@ -360,6 +360,9 @@ type idleTracker struct {
 	// asleep is the total time the host slept for the program, which
 	// the throttle doesn't count as busy.
 	asleep time.Duration
+	// onWait, if set, is called each time the program is seen waiting
+	// for input (Machine.New sets it to tell the event log).
+	onWait func()
 }
 
 // active records that the program did real work.
@@ -391,6 +394,12 @@ func (t *idleTracker) poll(in *Input) {
 		return
 	}
 	t.waiting = true
+	if t.onWait != nil {
+		t.onWait()
+		if _, ok := in.peek(); ok {
+			return // the event log typed a queued command
+		}
+	}
 	if t.typeScripted(in) || t.batch || t.replay {
 		return
 	}
