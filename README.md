@@ -60,12 +60,13 @@ between them and the modem, mapping the universe as they flew and
 typing routine commands for them. twvault can put you at such a PC:
 
 ```bash
-twvault --mode 1.03d --helper twhelp88   # Trade Wars Helper 8.8 (1995)
+twvault --mode 1.03d --helper twhelp90   # Trade Wars Helper 9.0 (1995)
 ```
 
-Six releases of Trade Wars Helper are included, from 4.0 (February 1993)
-to 8.8 (May 1995): `twvault --list` shows them. The 1993 releases before
-7.2 know only TW 1.03; 7.2 onward also read the 2.0 betas.
+Seven releases of Trade Wars Helper are included, from 4.0 (February
+1993) to 9.0 (November 1995): `twvault --list` shows them. The 1993
+releases before 7.2 know only TW 1.03; 7.2 onward also read the 2.0
+betas.
 
 The helper runs on its own emulated PC, its modem port (COM2) wired to
 the game's COM1 like a null-modem cable, and you see that PC's screen.

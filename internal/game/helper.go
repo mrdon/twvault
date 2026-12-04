@@ -53,6 +53,7 @@ var (
 )
 
 var helpers = []Helper{
+	twhelp90(),
 	twhelp88(twhelp("88", 1995, "d678eeaf9c084d55f977ea760bb5dd3abd55a6db3673ade27d19e5132e0617ed", twhelp88Setup, tw2betaGames)),
 	twhelp("83", 1994, "f55c197f305e2bfde5769702fe736c37a4da760021adfe4440b274c40b7aa6ad", twhelp83Setup, tw2betaGames),
 	twhelp("72", 1993, "6270ace825e3e6dbdf71bd560462a78b9694d262d154d89d9776e68ec137bd61", twhelp72Setup, tw2betaGames[:3]),
@@ -87,6 +88,15 @@ func twhelp(rel string, year int, sha string, setup []Answer, tw2 []string) Help
 			Until:   "to use for this game",
 		}}
 	}
+	return h
+}
+
+// twhelp90 is Trade Wars Helper 9.0, whose archive wraps the shareware
+// release in TWHSW90.ZIP (beside the GUI build, which needs registering).
+func twhelp90() Helper {
+	// 9.0 asks 8.8's questions, at install and per game.
+	h := twhelp88(twhelp("90", 1995, "23d0310c08c470ce6c701757e45b41d3a96bb35daab35554275bdfaaa67eb16d", twhelp88Setup, tw2betaGames))
+	h.Archives[0].Nested = []string{"TWHSW90.ZIP"}
 	return h
 }
 
@@ -299,7 +309,8 @@ var (
 	}
 )
 
-// 8.8 shows the data file menu first, since the mouse question.
+// 8.8 shows the data file menu first, since the mouse question. 9.0
+// asks the same questions.
 var twhelp88Setup = answers(
 	[]Answer{
 		{"Mouse not active", " "},

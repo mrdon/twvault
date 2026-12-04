@@ -72,7 +72,7 @@ func run() error {
 	record := flag.String("record", "", "record the game session into this file, to replay it exactly (see docs/replay.md)")
 	eventsRaw := flag.Bool("events-raw", os.Getenv("TW_EVENTS_RAW") != "", "include the game's file I/O in the event stream (reveals hidden game data)")
 	showVersion := flag.Bool("version", false, "print version and exit")
-	helperID := flag.String("helper", "", "play through a period DOS helper program, e.g. twhelp88 (see --list)")
+	helperID := flag.String("helper", "", "play through a period DOS helper program, e.g. twhelp90 (see --list)")
 	modIDs := flag.String("mods", "", `sysop add-ons to run on this game from now on, comma-separated, e.g. roamsd,twbank ("none" turns them off; see --list)`)
 	flag.Parse()
 	if *showVersion {

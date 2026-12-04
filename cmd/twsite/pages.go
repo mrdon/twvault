@@ -121,7 +121,7 @@ type helperPage struct {
 
 // featured is the release the helpers index quotes and whose
 // introductory commands it lists: the newest one the vault ships.
-const featured = "twhelp88"
+const featured = "twhelp90"
 
 func (g *generator) helperRows() []helperRow {
 	var rows []helperRow

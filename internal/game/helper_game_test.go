@@ -27,8 +27,14 @@ func TestHelperReadyForGame(t *testing.T) {
 	if testing.Short() {
 		t.Skip("sets up a helper and plays a session through it")
 	}
+	for _, id := range []string{"twhelp88", "twhelp90"} {
+		t.Run(id, func(t *testing.T) { testHelperReadyForGame(t, id) })
+	}
+}
+
+func testHelperReadyForGame(t *testing.T, id string) {
 	v, _ := Lookup("1.03d")
-	h, err := LookupHelper("twhelp88")
+	h, err := LookupHelper(id)
 	if err != nil {
 		t.Fatal(err)
 	}
