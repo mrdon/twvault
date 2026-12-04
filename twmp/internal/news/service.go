@@ -20,11 +20,11 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
-	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/turns"
+	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
 // Service reads the news after each turn. It is a turns.Recorder: it is
@@ -82,7 +82,7 @@ func (s *Service) Read(ctx context.Context, universeID, userID, snapshotKey stri
 		Scan(&version, &handle); err != nil {
 		return err
 	}
-	v, err := game.Lookup(version)
+	v, err := universes.GameVersion(version)
 	if err != nil {
 		return err
 	}

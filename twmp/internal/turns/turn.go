@@ -22,9 +22,12 @@ import (
 // door writes it (ANSI, CP437), Write types keys, and Hangup drops the
 // carrier. Read returns io.EOF once the game has ended and been saved.
 type Turn struct {
-	svc        *Service
-	lease      *lease
-	userID     string
+	svc    *Service
+	lease  *lease
+	userID string
+	// version is the universe's game as stored (universes.Version): its
+	// snapshots are of that install, whether or not it runs registered.
+	version    string
 	gs         *game.Session
 	in         *dos.Input
 	out        *outBuf
@@ -290,7 +293,7 @@ func (t *Turn) save() error {
 	}
 	ctx := context.Background()
 	svc := t.svc
-	base, err := svc.Bases.Ensure(ctx, t.gs.Version.ID)
+	base, err := svc.Bases.Ensure(ctx, t.version)
 	if err != nil {
 		return err
 	}

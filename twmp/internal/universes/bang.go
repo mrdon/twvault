@@ -23,7 +23,8 @@ type Edits struct {
 // package snapshot). Tests swap in a fast fake; Bang is the real thing.
 type BangFunc func(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, status func(string)) ([]byte, error)
 
-// Bang starts from a pristine install of TradeWars 2002 v1.03d, runs its
+// Bang starts from a pristine install of TradeWars 2002 v1.03d
+// (registered when the server has the code: see GameVersion), runs its
 // first-use setup (BIGBANG, then the first EXTERN) on the emulator,
 // applies the settings to TWDATA.DAT as TEDIT would and the ship edits,
 // and packs what that changed as a snapshot of the install: the
@@ -36,7 +37,7 @@ type BangFunc func(ctx context.Context, bases *snapshot.Bases, workDir string, e
 // those (a recording's dir_sha256 covers them); other universes keep
 // the stock programs from the shared install.
 func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, status func(string)) ([]byte, error) {
-	v, err := game.Lookup(Version)
+	v, err := GameVersion(Version)
 	if err != nil {
 		return nil, err
 	}
@@ -45,7 +46,7 @@ func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, s
 	if err != nil {
 		return nil, err
 	}
-	gameDir := filepath.Join(workDir, v.ID)
+	gameDir := filepath.Join(workDir, Version) // the same whether registered or not
 	if err := base.CopyTo(gameDir); err != nil {
 		return nil, err
 	}

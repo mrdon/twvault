@@ -161,7 +161,7 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	if err != nil {
 		return nil, err
 	}
-	v, err := game.Lookup(u.version)
+	v, err := universes.GameVersion(u.version)
 	if err != nil {
 		return nil, err
 	}
@@ -183,6 +183,7 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 		Caller:  game.Caller{Name: u.handle, Node: 1, Minutes: int(s.MaxTurn / time.Minute)},
 	}, s.maxCatchUp(ctx))
 	sess.userID = userID
+	sess.version = u.version
 	// A helper since withdrawn from the catalogue is simply not used.
 	if h, ok := helpers.Lookup(helpers.Chosen(u.helper)); ok {
 		sess.helper = &helperRun{h: h, dir: dir + "-helper", game: u.name}

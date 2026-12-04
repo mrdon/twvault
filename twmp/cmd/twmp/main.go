@@ -100,6 +100,9 @@ func serve(args []string) error {
 	// Universe files: write-once blobs, plus scratch game directories
 	// for Big Bangs in progress and unpacked pristine installs (caches;
 	// safe to delete when stopped).
+	if !universes.Registered() {
+		log.Warn("twmp: TW_1X_KEY is not set; games run unregistered (no ships, citadels or photon missiles)")
+	}
 	blobs := blob.FS{Dir: filepath.Join(*data, "blobs")}
 	games := &universes.Service{Pool: pool, Blobs: blobs, WorkDir: filepath.Join(*data, "work"),
 		Bases: &snapshot.Bases{Dir: filepath.Join(*data, "bases"), Blobs: blobs},

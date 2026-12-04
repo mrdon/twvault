@@ -62,6 +62,7 @@ from the repository root using `twmp/Dockerfile` and `twmp/app.json`
     dokku domains:set twkelvin twkelvin.twdata.org
     dokku config:set twkelvin TWMP_BASE_URL=https://twkelvin.twdata.org ...
     dokku letsencrypt:enable twkelvin     # once DNS points at the host
+    dokku config:set --encoded twkelvin TW_1X_KEY=...  # plays 1.03d registered
 
 Keep it a separate app from twweb and kit, so a flood or crash in twmp
 can't take them down.
