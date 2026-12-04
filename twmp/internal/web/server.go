@@ -144,8 +144,11 @@ func securityHeaders(https bool, next http.Handler) http.Handler {
 		h.Set("Content-Security-Policy", csp)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
-		// no-referrer keeps sign-in tokens in URLs from leaking to other sites.
-		h.Set("Referrer-Policy", "no-referrer")
+		// same-origin keeps sign-in tokens in URLs from leaking to other
+		// sites. Not no-referrer: that makes browsers send "Origin: null"
+		// on form posts, which CrossOriginProtection rejects wherever
+		// Sec-Fetch-Site isn't sent (plain http off localhost).
+		h.Set("Referrer-Policy", "same-origin")
 		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		if https {

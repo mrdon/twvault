@@ -86,7 +86,15 @@ func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
 // site could open a game in a visitor's name.
 func (s *Server) sameOrigin(r *http.Request) bool {
 	o, err := url.Parse(r.Header.Get("Origin"))
-	return err == nil && o.Scheme == s.cfg.BaseURL.Scheme && o.Host == s.cfg.BaseURL.Host
+	if err != nil {
+		return false
+	}
+	if s.cfg.Dev && o.Host == r.Host {
+		// Dev's base URL must be localhost, but a dev server may be opened
+		// by another address (a LAN or VPN IP) to test from another machine.
+		return true
+	}
+	return o.Scheme == s.cfg.BaseURL.Scheme && o.Host == s.cfg.BaseURL.Host
 }
 
 func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {

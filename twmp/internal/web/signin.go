@@ -53,6 +53,10 @@ func (s *Server) showSignin(w http.ResponseWriter, r *http.Request, status int, 
 // not the address has an account, so the form can't be used to find out
 // who plays here.
 func (s *Server) signinEmail(w http.ResponseWriter, r *http.Request) {
+	if s.cfg.Dev && s.cfg.SMTP.Host == "" {
+		s.devLogin(w, r) // no mail to send: sign straight in
+		return
+	}
 	email := r.PostFormValue("email")
 	next := r.PostFormValue("next")
 	raw, err := s.auth.IssueMagicLink(r.Context(), email, auth.ClientIP(r), next)

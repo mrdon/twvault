@@ -134,6 +134,23 @@
 		term.loadAddon(new window.CanvasAddon.CanvasAddon());
 		term.open(els.term);
 		term.onData(sendKeys);
+		// An input method (ibus, fcitx) claims every key: keydown says only
+		// "Process", and xterm.js then guesses the text from its textarea
+		// on a timer, losing one of two keys typed close together. Take
+		// those keys from the textarea's input events instead, which carry
+		// exactly what was typed, and keep xterm.js out of them.
+		let imeKey = false;
+		term.attachCustomKeyEventHandler((e) => {
+			if (e.type !== "keydown") return true;
+			imeKey = e.key === "Process";
+			return !imeKey;
+		});
+		els.term.addEventListener("input", (e) => {
+			if (!imeKey || e.inputType !== "insertText" || !e.data) return;
+			e.stopPropagation(); // capture phase: xterm.js's own listener never sees it
+			e.target.value = "";
+			sendKeys(e.data);
+		}, true);
 		window.twTerm = term; // for debugging and tests
 		fit();
 		addEventListener("resize", fit);
