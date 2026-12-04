@@ -57,10 +57,25 @@ func RegisterDefault(f Factory) {
 	regMu.Unlock()
 }
 
+// registeredAs is the key a version's decoder or actions are under in
+// reg: its ID, or for a registered copy ("1.03d-reg", see twvault's
+// internal/game/versions_registered.go) without its own entry, the ID
+// of the copy it registers. Registering unlocks features of the same
+// program; the game's screens and prompts are the same.
+func registeredAs[F any](version string, reg map[string]F) string {
+	id := strings.ToLower(version)
+	if _, ok := reg[id]; !ok {
+		if base, ok := strings.CutSuffix(id, "-reg"); ok {
+			return base
+		}
+	}
+	return id
+}
+
 // decoderFor returns a decoder for the session, or nil.
 func decoderFor(s Session) Decoder {
 	regMu.Lock()
-	f, ok := registry[strings.ToLower(s.Version)]
+	f, ok := registry[registeredAs(s.Version, registry)]
 	if !ok {
 		f = fallback
 	}

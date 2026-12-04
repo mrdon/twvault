@@ -758,7 +758,9 @@ Adding a version: write a decoder (implementing `events.Decoder`) in
 `internal/events/<version>`, register it for its version IDs, add it to
 `internal/events/decoders`, and test it on captured real output. Named
 actions are registered the same way (`events.RegisterActions`), in the
-version's package.
+version's package. A registered copy (`1.03d-reg`) uses its game's
+decoder and actions unless it registers its own: registering unlocks
+features of the same program.
 
 1.03d has no computer interrogation mode to use: its program holds the
 strings of one ("ENDINTERROG", "Invalid interrogation mode", the sysop

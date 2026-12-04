@@ -106,3 +106,24 @@ func TestLogRaw(t *testing.T) {
 		t.Errorf("write = %v", w)
 	}
 }
+
+// A registered copy ("1.03d-reg") plays the same program, so it gets
+// its game's decoder and actions unless it has its own.
+func TestRegisteredCopyUsesItsGamesDecoder(t *testing.T) {
+	Register(func(Session) Decoder { return &fakeDecoder{} }, "reg-test")
+	RegisterActions(func(Session) Actions { return nil }, "reg-test")
+	if decoderFor(Session{Version: "reg-test-reg"}) == nil {
+		t.Error("no decoder for the registered copy")
+	}
+	actMu.Lock()
+	_, ok := actRegistry[registeredAs("reg-test-reg", actRegistry)]
+	actMu.Unlock()
+	if !ok {
+		t.Error("no actions for the registered copy")
+	}
+	own := &fakeDecoder{}
+	Register(func(Session) Decoder { return own }, "reg-test-reg")
+	if decoderFor(Session{Version: "reg-test-reg"}) != own {
+		t.Error("a registered copy's own decoder was not used")
+	}
+}

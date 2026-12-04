@@ -74,7 +74,7 @@ func RegisterActions(f ActionsFactory, versions ...string) {
 // has none.
 func actionsFor(s Session) Actions {
 	actMu.Lock()
-	f := actRegistry[strings.ToLower(s.Version)]
+	f := actRegistry[registeredAs(s.Version, actRegistry)]
 	actMu.Unlock()
 	if f == nil {
 		return nil
