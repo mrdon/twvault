@@ -37,6 +37,17 @@
 		</section>
 	</details>
 
+	<details class="advanced mt">
+		<summary>Bug fixes</summary>
+		<section class="panel">
+		<p class="hint">1.03d shipped with exploits that broke games. These are AEDIT's fixes, which period sysops patched in: each changes a few bytes in this game's own copy of the game program. Switch one off to play it as it shipped.</p>
+		{{range .Data.Fixes}}
+		<label class="toggle"><input type="checkbox" name="fix" value="{{.ID}}"{{if .Checked}} checked{{end}}><span class="sw"></span>
+			<span><b>{{.Name}}</b><small>{{.About}}</small></span></label>
+		{{end}}
+		</section>
+	</details>
+
 	<details class="advanced mt"{{if .Data.AllowHelpers}} open{{end}}>
 		<summary>Helpers</summary>
 		<section class="panel">

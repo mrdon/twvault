@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/mods"
@@ -60,6 +61,9 @@ type Universe struct {
 	Settings    settings.Values
 	Ships       Ships
 	Mods        []string
+	// Fixes are the 1.03d bug fixes (internal/tw103d/fixes IDs) patched
+	// into the universe's copy of the game.
+	Fixes []string
 	// AllowHelpers: the creator lets players play through a helper.
 	AllowHelpers bool
 	Status       string
@@ -117,6 +121,9 @@ type Spec struct {
 	Settings    settings.Values
 	Ships       Ships
 	Mods        []string
+	// Fixes are the bug fixes to patch into the game (fixes.IDs()
+	// for all of them, as the form starts).
+	Fixes []string
 	// AllowHelpers lets players play through a period helper.
 	AllowHelpers bool
 	// Preset is the presets key the settings started from, if any: kept
@@ -140,6 +147,9 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 		return err
 	}
 	if err := s.Ships.Check(); err != nil {
+		return err
+	}
+	if err := fixes.Check(s.Fixes); err != nil {
 		return err
 	}
 	for _, m := range s.Mods {
@@ -173,11 +183,11 @@ func checkLimits(ctx context.Context, db users.DB, ownerID string, perUser, tota
 func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, error) {
 	var id string
 	err := db.QueryRow(ctx, `WITH u AS (
-			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset)
-			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10) RETURNING id)
+			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset, fixes)
+			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
-		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset).Scan(&id)
+		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset, s.Fixes).Scan(&id)
 	return id, err
 }
 
@@ -191,7 +201,7 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
-		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset
+		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
 	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
@@ -202,7 +212,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
-		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset)
+		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes)
 	return u, err
 }
 

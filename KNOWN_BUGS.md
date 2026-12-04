@@ -17,6 +17,31 @@ running them here. TradeWars 2.x bugs found in its Pascal source are in
   uninitialised memory with a non-zero byte (`Version.StaleRAM`) to
   match old PCs.
 
+## TradeWars 2002 1.03d exploits
+
+Players found over a hundred bugs in 1.03(d) (Joel Downer's count); the
+ones that broke games, from period sources: Iago's War Manual 1.1
+(`iagowm11.zip`, with Downer's "Top 14 Bugs"), TWUNBUG 2.1 and Overseer
+(sysop tools that penalised bug use), and the TWTIPS files, all in The
+Cave BBS's TW2002 area (<http://cd.textfiles.com/cavebbsfiles/tw2002/>).
+1.03d itself fixed planet cloning, the % aliens bug, disappearing
+citadels and repeated colonist dumps (`103DNOTE.TXT`).
+
+| Bug | What players did | Fix |
+|---|---|---|
+| Fighter/shield overload | Gave a corp mate, or a planet's shield bank, a negative number of fighters or shields: up to 32,767 of each on any ship ("MegaScout"), enough to destroy StarDock | `negatives` |
+| Holds bug | As an evil trader, tried to steal 365 equipment or 660 organics and got busted: the fine is a 16-bit product that wraps, so they were fined -32 holds | `steal-holds` |
+| Colonist (classic and super) megaholds | Carried colonists through busts, which don't confiscate them, to keep more cargo than holds | `colonists` |
+| Corporate megaholds (CMH) | Swapped corp ships in a citadel and loaded with the planet's (A) Take all, which skips the ship checks: up to 32,767 holds and goods from nothing, then port rejuvenation through 16-bit wrap | `take-all` |
+| Invincible planet | 1,639+ planetary shields can't be invaded | none; period players counted it as strategy |
+| 6666 | Landing with 26,215+ fighters makes all of a planet's fighters attack and die | none yet |
+| Heir to the throne, cloaked exchange, player #2 | Records a deleted player or a left citadel leave behind (TWUNBUG's checks) | none yet: data, not code |
+
+The fixes are AEDIT's four code patches, found again on the emulator;
+see [docs/tw103d-edits.md](docs/tw103d-edits.md#bug-fixes-built).
+`internal/tw103d/fixes` plays each bug on stock 1.03d and shows it gone
+when fixed (`TestBugsInGame`).
+
 ## Mods
 
 - **rmsg and romulan both ship SYSOP.DOC.** Installing both into one

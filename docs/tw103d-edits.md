@@ -58,6 +58,35 @@ stacking, nothing else touched), keeps each class's colour, and refuses
 names with `~` (colour codes) or `(`, `)` and `,`, which the sector
 display puts around ship types.
 
+### Bug fixes (built)
+
+AEDIT (Jason Boyd, 1992-93) patched four code bugs out of 1.03d. Its
+patched release is lost (the 1992 AEDIT on shareware CDs predates
+them), so `internal/tw103d/fixes` makes the same fixes from what AEDIT's
+docs and Iago's War Manual say they did, found in the programs with a
+Turbo Pascal overlay map (stubs in TW2002.EXE give each overlay
+segment's offset in TW2002.OVR) and a disassembler:
+
+| Fix | Where | Change |
+|---|---|---|
+| `negatives` | TW2002.EXE, resident unit 0x5E2: `IntVal` at +0x695 (122 callers) and `InputReal` at +0x577C (17 callers), the two routines every typed number goes through | Integers come back as their absolute value (0 for -32768); Reals get their sign bit cleared before `Int` |
+| `steal-holds` | TW2002.OVR, port overlay (0x5E3F) +0xCCA: the steal prompt's input length | 3 → 2 digits, as AEDIT |
+| `colonists` | TW2002.OVR, busted routine (0x4B752) +0x5724: zeroes ore, organics, equipment | Also zeroes colonists (player +108) |
+| `take-all` | TW2002.EXE image +0x4709: the planet menu's `cmp al,'A'; jnz` | Always jumps, so (A) shows the menu; MENUFILE.TXT still lists it, as under AEDIT |
+
+Each is a same-length change inside one routine, touching no EXE
+relocation or overlay fixup. A fix checks the bytes it replaces, not the
+file's hash, so fixes stack with each other and with ship renames (which
+must go first: `PatchNames` wants stock files).
+
+TW Kelvin (twmp) applies every fix to a new universe by default; the
+creator can switch any off, and `universes.fixes` keeps the list. To add
+a fix: append it to `fixes.All` with a new ID (IDs are stored, so never
+rename one or change what it patches), and add the bug, stock and fixed,
+to `TestBugsInGame`. A fix that isn't a byte patch (a text or data file)
+is a new `patch` kind. TWUNBUG-style repairs of bad records would run at
+maintenance instead, and aren't built.
+
 ### Other limits (not built; proposals)
 
 | Limit | Where | Patchable? |
@@ -70,9 +99,9 @@ display puts around ship types.
 
 ## Design: patched programs as an engine feature
 
-* A patch set is data plus the stock hashes it applies to, applied to a
-  copy of the programs once, before a universe is first saved
-  (`ships.PatchNames` is the only one so far). The stock install is
+* A patch set is data plus the bytes or stock hashes it applies to,
+  applied to a copy of the programs once, before a universe is first
+  saved (`ships.PatchNames` and `fixes.Apply`). The stock install is
   never changed; unpatched stays the default.
 * The universe keeps the patch set's inputs (twmp stores the renames in
   `universes.ships`) and, because twmp zips the whole game directory as

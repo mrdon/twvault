@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 
 	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 )
@@ -14,6 +15,7 @@ type Edits struct {
 	Settings settings.Values
 	Ships    Ships
 	Mods     []string // add-on ids, installed into the game directory
+	Fixes    []string // bug fixes (internal/tw103d/fixes IDs) to patch in
 }
 
 // BangFunc makes a new universe's files in workDir (a fresh, empty
@@ -28,11 +30,11 @@ type BangFunc func(ctx context.Context, bases *snapshot.Bases, workDir string, e
 // universe's initial state. Restore it to get a game directory the
 // emulator can run.
 //
-// A universe with renamed ship classes has patched game programs. They
-// differ from the install, so its snapshot holds its own copies, and
-// every session, replay and fork of it runs exactly those (a
-// recording's dir_sha256 covers them); other universes keep the stock
-// programs from the shared install.
+// A universe with renamed ship classes or bug fixes has patched game
+// programs. They differ from the install, so its snapshot holds its
+// own copies, and every session, replay and fork of it runs exactly
+// those (a recording's dir_sha256 covers them); other universes keep
+// the stock programs from the shared install.
 func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, status func(string)) ([]byte, error) {
 	v, err := game.Lookup(Version)
 	if err != nil {
@@ -57,6 +59,11 @@ func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, s
 		return nil, err
 	}
 	if err := e.Ships.apply(s.GameDir); err != nil {
+		return nil, err
+	}
+	// After the ship names: renaming needs the stock programs, while the
+	// fixes check only the bytes they change.
+	if err := fixes.Apply(s.GameDir, e.Fixes); err != nil {
 		return nil, err
 	}
 	// The add-ons' programs go in the game directory, so the snapshot

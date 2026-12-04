@@ -106,6 +106,9 @@ func (s *Service) Create(ctx context.Context, ownerID string, spec Spec) (string
 	if spec.Mods == nil {
 		spec.Mods = []string{}
 	}
+	if spec.Fixes == nil {
+		spec.Fixes = []string{}
+	}
 	if spec.Settings == nil {
 		spec.Settings = settings.Values{}
 	}
@@ -235,7 +238,7 @@ func (s *Service) bang(ctx context.Context, id string) error {
 			log.Error("twmp: big bang status", "universe", id, "err", err)
 		}
 	}
-	data, err := s.Bang(ctx, s.Bases, dir, Edits{Settings: u.Settings, Ships: u.Ships, Mods: u.Mods}, status)
+	data, err := s.Bang(ctx, s.Bases, dir, Edits{Settings: u.Settings, Ships: u.Ships, Mods: u.Mods, Fixes: u.Fixes}, status)
 	if err != nil {
 		return fmt.Errorf("big bang: %w", err)
 	}

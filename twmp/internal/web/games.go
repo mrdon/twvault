@@ -8,6 +8,7 @@ import (
 	"strings"
 
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/internal/tw103d/ships"
 	"github.com/mrdon/twvault/twmp/internal/auth"
@@ -101,12 +102,18 @@ type modRow struct {
 	Checked bool
 }
 
+type fixRow struct {
+	fixes.Fix
+	Checked bool
+}
+
 type newGameData struct {
 	Name        string
 	Description string
 	Visibility  string
 	Settings    []settingRow
 	Mods        []modRow
+	Fixes       []fixRow
 	Presets     []presets.Preset
 	Preset      *presets.Preset // the edit the settings started from, if any
 	// Advanced opens the settings, e.g. to show a problem with one.
@@ -170,6 +177,9 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 		d.Mods = append(d.Mods, modRow{Mod: m, Checked: has(spec.Mods, m.Key)})
 		d.ModsOpen = d.ModsOpen || has(spec.Mods, m.Key)
 	}
+	for _, f := range fixes.All {
+		d.Fixes = append(d.Fixes, fixRow{Fix: f, Checked: has(spec.Fixes, f.ID)})
+	}
 	return d
 }
 
@@ -202,6 +212,12 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 		AllowHelpers: q.Get("allow_helpers") != "0"} // on unless switched off
 	if q.Get("visibility") == universes.Public {
 		spec.Visibility = universes.Public
+	}
+	// Every bug fix starts on; app.js carries the creator's choice
+	// (fixes=1 and a fix= per one left on) across presets.
+	spec.Fixes = fixes.IDs()
+	if q.Has("fixes") {
+		spec.Fixes = q["fix"]
 	}
 	key := q.Get("preset")
 	if p, ok := presets.Lookup(key); ok {
@@ -240,6 +256,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		spec.Settings[f.Key] = n
 	}
 	spec.Mods = r.PostForm["mod"]
+	spec.Fixes = append([]string{}, r.PostForm["fix"]...)
 	if p, ok := presets.Lookup(r.PostFormValue("preset")); ok {
 		spec.Preset = p.Key
 	}
@@ -306,7 +323,8 @@ type gameData struct {
 	Owner     bool
 	Settings  []settingRow
 	Mods      []mods.Mod
-	Renamed   []shipRow // ship classes renamed by patching the game
+	Fixes     []fixes.Fix // bug fixes patched into the game
+	Renamed   []shipRow   // ship classes renamed by patching the game
 	ShipStats []changedStat
 	Players   []universes.Player
 	InviteURL string // the owner's: the current invite link, if any
@@ -383,6 +401,11 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	for _, k := range u.Mods {
 		if m, ok := s.games.Mods.Lookup(k); ok {
 			d.Mods = append(d.Mods, m)
+		}
+	}
+	for _, id := range u.Fixes {
+		if f, ok := fixes.Lookup(id); ok {
+			d.Fixes = append(d.Fixes, f)
 		}
 	}
 	for c, stock := range ships.StockNames {

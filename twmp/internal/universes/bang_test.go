@@ -6,10 +6,12 @@ import (
 	"io/fs"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
 	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/internal/tw103d/ships"
 	"github.com/mrdon/twvault/twmp/internal/blob"
@@ -141,8 +143,8 @@ func readTree(t *testing.T, dir string) map[string][]byte {
 	return out
 }
 
-// Ship edits patch the game programs, so the snapshot carries the
-// universe's own copies and a restore runs exactly those.
+// Ship edits and bug fixes patch the game programs, so the snapshot
+// carries the universe's own copies and a restore runs exactly those.
 func TestRealBangShips(t *testing.T) {
 	if testing.Short() {
 		t.Skip("runs BIGBANG on the emulator")
@@ -156,7 +158,8 @@ func TestRealBangShips(t *testing.T) {
 	stats[1].ComputerCost, stats[1].InitHolds, stats[1].MaxFighters, stats[1].MaxAttack = 20300, 30, 4000, 1250
 	stats[2].TransWarp = true
 	edits := universes.Edits{Settings: settings.Values{"turns_per_day": 150},
-		Ships: universes.Ships{Stats: &stats, PricePercent: 50, Names: ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan"}}}
+		Ships: universes.Ships{Stats: &stats, PricePercent: 50, Names: ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan"}},
+		Fixes: fixes.IDs()}
 	data, err := universes.Bang(ctx, bases, t.TempDir(), edits, func(string) {})
 	if err != nil {
 		t.Fatal(err)
@@ -186,6 +189,9 @@ func TestRealBangShips(t *testing.T) {
 	}
 	if names[0] != "*** Parachute ***" || names[1] != "AT-6 Texan" || names[2] != "Scout Marauder" {
 		t.Errorf("ship names %q", names)
+	}
+	if got, err := fixes.Applied(out); err != nil || !slices.Equal(got, fixes.IDs()) {
+		t.Errorf("bug fixes %v, %v", got, err)
 	}
 }
 
