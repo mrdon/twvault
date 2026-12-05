@@ -934,5 +934,6 @@ prints ENDINTERROG) should produce `sector` (warps only) and `port`
 events with source `cim`. Data: twsect.dat (150-byte records),
 twuser.dat (500), twship.dat (153), twport.dat (126, by port id), the
 current sector in TWINDEX.NDX, credits as Turbo Pascal Real48
-(`events.Real48`). The 3.x sector display brackets unexplored warps,
-`(2)`, which `twtext` already handles.
+(`Real48` in internal/tw103d/twdata, 1.03d's layout). The 3.x sector
+display brackets unexplored warps, `(2)`, which `twtext` already
+handles.

@@ -22,12 +22,17 @@ type Standing struct {
 	Fighters map[int]int
 	// Sectors is the universe's size.
 	Sectors int
+	// Census and Trader are what the standing was taken from, for a win
+	// that measures more than the fields above (nil in one made by
+	// hand, as tests do).
+	Census *census.Census
+	Trader census.Player
 }
 
 // StandingOf is player's standing in c.
 func StandingOf(c *census.Census, p census.Player) Standing {
 	s := Standing{Credits: p.Credits, Bank: p.Bank, Experience: p.Experience,
-		Fighters: map[int]int{}, Sectors: census.Sectors}
+		Fighters: map[int]int{}, Sectors: census.Sectors, Census: c, Trader: p}
 	mine := census.Owner{Player: p.Index}
 	for _, pl := range c.Planets {
 		if pl.Owner == mine {

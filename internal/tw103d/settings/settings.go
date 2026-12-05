@@ -3,36 +3,28 @@
 // in the general record at the start of TWDATA.DAT.
 //
 // TEDIT is an interactive full-screen program, so tools that set up a
-// game unattended write the record directly instead. Only fields whose
-// offsets were checked against TEDIT are listed (see Fields): the 1993
-// "TWFiles Version Two" layout was the lead, but it is wrong elsewhere,
-// so nothing here relies on it alone. testdata holds the general records
-// the checks used.
+// game unattended write the record directly instead, through package
+// twdata, which knows where each field is. Only fields checked against
+// TEDIT are listed (see Fields; twdata.Game says how). testdata holds
+// the general records the checks used.
 package settings
 
 import (
-	"encoding/binary"
 	"fmt"
-	"io"
-	"os"
-	"path/filepath"
+
+	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
 
 // DataFile is the game data file holding the general record.
-const DataFile = "TWDATA.DAT"
+const DataFile = twdata.DataFile
 
-// recordSize is the part of TWDATA.DAT read and written here: the
-// general record (players start at byte 252, per TWFiles).
-const recordSize = 248
-
-// Field is one setting in the general record. All are little-endian
-// 16-bit integers, as Turbo Pascal stored them.
+// Field is one setting in the general record (twdata.Game).
 type Field struct {
 	Key  string // stable name, e.g. "turns_per_day"
 	Name string // plain words for a form
 	Help string // a short explanation, "" if the name says it all
-	// Offset is the byte offset in TWDATA.DAT.
-	Offset   int
+	// Of is the field in the general record.
+	Of       func(*twdata.Game) *int
 	Min, Max int
 	// Bool fields are yes/no: 0 or 1.
 	Bool bool
@@ -41,48 +33,31 @@ type Field struct {
 	ZeroMeans int
 }
 
-// How each offset was checked, against TWDATA.DAT from a fresh BIGBANG
-// -LOCL in the emulator:
-//
-//   - TEDIT's "General information, screen one" (unregistered copies
-//     may edit it) was used to change each value, and TWDATA.DAT diffed:
-//     testdata/bigbang.gen became testdata/tedit-screen1.gen.
-//   - Screen two can't be edited by an unregistered TEDIT, so values
-//     were written at the offsets instead and TEDIT's screen two showed
-//     them (testdata/screen2-patched.gen: Ferrengi 1 in 12, aliens 1 in
-//     17, aliases locked out, StarDock shown). TEDIT's save from screen
-//     one also wrote its defaults (30, 30) at the two move-odds offsets.
-//   - The corp, planet, colonist, FedSpace and photon fields were found
-//     the same way: distinct values written at candidate offsets, and
-//     TEDIT's screens one and two showed each where expected
-//     (testdata/more-patched.gen: 7 traders per corp, 9 planets per
-//     sector, 751 colonists a day, FedSpace limit 17, photon wave 13
-//     seconds; 803 at 242 was the daily log limit, and 11, 19 and 23 at
-//     106, 114 and 116 showed nowhere). The game's own status screen (V)
-//     then showed the same values to a player.
+// Fields are the settings TEDIT shows, as checked against it (see
+// twdata.Game for how).
 var Fields = []Field{
-	{Key: "turns_per_day", Name: "Turns per day", Offset: 214, Min: 1, Max: 9999,
+	{Key: "turns_per_day", Name: "Turns per day", Of: func(g *twdata.Game) *int { return &g.TurnsPerDay }, Min: 1, Max: 9999,
 		Help: "Base moves each trader gets a day (ships multiply it)."},
-	{Key: "initial_credits", Name: "Starting credits", Offset: 224, Min: 0, Max: 32767},
-	{Key: "initial_fighters", Name: "Starting fighters", Offset: 222, Min: 0, Max: 2500},
-	{Key: "initial_holds", Name: "Starting cargo holds", Offset: 226, Min: 1, Max: 75},
-	{Key: "inactive_days", Name: "Days before an idle trader is deleted", Offset: 228, Min: 1, Max: 999},
-	{Key: "ferrengi_regen", Name: "Ferrengi regeneration (percent)", Offset: 232, Min: 0, Max: 100,
+	{Key: "initial_credits", Name: "Starting credits", Of: func(g *twdata.Game) *int { return &g.InitialCredits }, Min: 0, Max: 32767},
+	{Key: "initial_fighters", Name: "Starting fighters", Of: func(g *twdata.Game) *int { return &g.InitialFighters }, Min: 0, Max: 2500},
+	{Key: "initial_holds", Name: "Starting cargo holds", Of: func(g *twdata.Game) *int { return &g.InitialHolds }, Min: 1, Max: 75},
+	{Key: "inactive_days", Name: "Days before an idle trader is deleted", Of: func(g *twdata.Game) *int { return &g.InactiveDays }, Min: 1, Max: 999},
+	{Key: "ferrengi_regen", Name: "Ferrengi regeneration (percent)", Of: func(g *twdata.Game) *int { return &g.FerrengiRegen }, Min: 0, Max: 100,
 		Help: "How much of their strength the Ferrengi win back each night."},
-	{Key: "ferrengi_move", Name: "Ferrengi move odds (1 in N)", Offset: 96, Min: 1, Max: 1000, ZeroMeans: 30,
+	{Key: "ferrengi_move", Name: "Ferrengi move odds (1 in N)", Of: func(g *twdata.Game) *int { return &g.FerrengiMove }, Min: 1, Max: 1000, ZeroMeans: 30,
 		Help: "Each time a trader moves, a Ferrengi moves with a chance of 1 in N. Smaller is busier."},
-	{Key: "alien_move", Name: "Alien move odds (1 in N)", Offset: 98, Min: 1, Max: 1000, ZeroMeans: 30},
-	{Key: "lock_aliases", Name: "Make traders use their real names", Offset: 104, Bool: true, Max: 1,
+	{Key: "alien_move", Name: "Alien move odds (1 in N)", Of: func(g *twdata.Game) *int { return &g.AlienMove }, Min: 1, Max: 1000, ZeroMeans: 30},
+	{Key: "lock_aliases", Name: "Make traders use their real names", Of: func(g *twdata.Game) *int { return &g.LockAliases }, Bool: true, Max: 1,
 		Help: "TEDIT's \"Lock out aliases\"."},
-	{Key: "show_stardock", Name: "Show where the StarDock is", Offset: 110, Bool: true, Max: 1,
+	{Key: "show_stardock", Name: "Show where the StarDock is", Of: func(g *twdata.Game) *int { return &g.ShowStarDock }, Bool: true, Max: 1,
 		Help: "Lists the StarDock's sector in the game status."},
-	{Key: "max_corp_members", Name: "Traders allowed on a corp", Offset: 218, Min: 0, Max: 150,
+	{Key: "max_corp_members", Name: "Traders allowed on a corp", Of: func(g *twdata.Game) *int { return &g.MaxCorpMembers }, Min: 0, Max: 150,
 		Help: "0 means no limit."},
-	{Key: "max_planets_sector", Name: "Planets allowed in one sector", Offset: 236, Min: 1, Max: 150},
-	{Key: "colonist_regen", Name: "Colonists born on Terra each day", Offset: 240, Min: 0, Max: 32767},
-	{Key: "fedspace_ship_limit", Name: "Ships that may stay in FedSpace overnight", Offset: 112, Min: 0, Max: 151,
+	{Key: "max_planets_sector", Name: "Planets allowed in one sector", Of: func(g *twdata.Game) *int { return &g.MaxPlanetsSector }, Min: 1, Max: 150},
+	{Key: "colonist_regen", Name: "Colonists born on Terra each day", Of: func(g *twdata.Game) *int { return &g.ColonistRegen }, Min: 0, Max: 32767},
+	{Key: "fedspace_ship_limit", Name: "Ships that may stay in FedSpace overnight", Of: func(g *twdata.Game) *int { return &g.FedSpaceShipLimit }, Min: 0, Max: 151,
 		Help: "0 evicts everyone; 151 turns the limit off."},
-	{Key: "photon_duration", Name: "Photon wave length (seconds)", Offset: 108, Min: 0, Max: 60,
+	{Key: "photon_duration", Name: "Photon wave length (seconds)", Of: func(g *twdata.Game) *int { return &g.PhotonDuration }, Min: 0, Max: 60,
 		Help: "0 turns Photon Missiles off."},
 }
 
@@ -127,23 +102,20 @@ func (v Values) Validate() error {
 
 // Read returns every field's value from the game in gameDir.
 func Read(gameDir string) (Values, error) {
-	f, err := os.Open(filepath.Join(gameDir, DataFile))
+	g, err := twdata.ReadGame(gameDir)
 	if err != nil {
 		return nil, err
 	}
-	defer f.Close()
-	rec := make([]byte, recordSize)
-	if _, err := io.ReadFull(f, rec); err != nil {
-		return nil, fmt.Errorf("%s: %w", DataFile, err)
-	}
-	return Decode(rec), nil
+	return values(g), nil
 }
 
 // Decode reads the fields from a general record (at least 248 bytes).
-func Decode(rec []byte) Values {
+func Decode(rec []byte) Values { return values(twdata.DecodeGame(rec)) }
+
+func values(g twdata.Game) Values {
 	out := Values{}
 	for _, f := range Fields {
-		n := int(int16(binary.LittleEndian.Uint16(rec[f.Offset:])))
+		n := *f.Of(&g)
 		if n == 0 && f.ZeroMeans != 0 {
 			n = f.ZeroMeans
 		}
@@ -152,40 +124,49 @@ func Decode(rec []byte) Values {
 	return out
 }
 
+// set puts the given values in g; fields not in v are left alone.
+func set(g *twdata.Game, v Values) error {
+	if err := v.Validate(); err != nil {
+		return err
+	}
+	for _, f := range Fields {
+		if n, ok := v[f.Key]; ok {
+			*f.Of(g) = n
+		}
+	}
+	return nil
+}
+
 // Encode writes the given values into a general record in place; fields
 // not in v are left alone.
 func Encode(rec []byte, v Values) error {
 	if err := v.Validate(); err != nil {
 		return err
 	}
-	if len(rec) < recordSize {
-		return fmt.Errorf("general record is %d bytes, want %d", len(rec), recordSize)
+	if len(rec) < twdata.GameSize {
+		return fmt.Errorf("general record is %d bytes, want %d", len(rec), twdata.GameSize)
 	}
-	for _, f := range Fields {
-		if n, ok := v[f.Key]; ok {
-			binary.LittleEndian.PutUint16(rec[f.Offset:], uint16(int16(n)))
-		}
+	g := twdata.DecodeGame(rec)
+	if err := set(&g, v); err != nil {
+		return err
 	}
+	b, err := g.Encode()
+	if err != nil {
+		return err
+	}
+	copy(rec, b)
 	return nil
 }
 
 // Write sets the given values in the game in gameDir. Run it only while
 // no game program has the files open.
 func Write(gameDir string, v Values) error {
-	f, err := os.OpenFile(filepath.Join(gameDir, DataFile), os.O_RDWR, 0)
+	g, err := twdata.ReadGame(gameDir)
 	if err != nil {
 		return err
 	}
-	defer f.Close()
-	rec := make([]byte, recordSize)
-	if _, err := io.ReadFull(f, rec); err != nil {
-		return fmt.Errorf("%s: %w", DataFile, err)
-	}
-	if err := Encode(rec, v); err != nil {
+	if err := set(&g, v); err != nil {
 		return err
 	}
-	if _, err := f.WriteAt(rec, 0); err != nil {
-		return err
-	}
-	return f.Close()
+	return twdata.WriteGame(gameDir, g)
 }

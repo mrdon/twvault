@@ -3,6 +3,8 @@ package ships
 import (
 	_ "embed"
 	"fmt"
+
+	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
 
 // stock.dat is SHIPSTAT.DAT as 1.03d writes it after BIGBANG and EXTERN.
@@ -19,9 +21,8 @@ func Stock() [Classes]Stats {
 	return all
 }
 
-// MaxStat is the most any number in SHIPSTAT.DAT holds (a signed 16-bit
-// integer).
-const MaxStat = 32767
+// MaxStat is the most any number in SHIPSTAT.DAT holds.
+const MaxStat = twdata.MaxStat
 
 // ClassStats is a class's stats as a sysop edits them: every field of
 // Stats except turns per warp, a Pascal real whose effect on play hasn't

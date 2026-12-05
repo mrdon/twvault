@@ -1,4 +1,4 @@
-package referee
+package victory
 
 import (
 	"context"
@@ -8,7 +8,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/mrdon/twvault/internal/log"
-	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // StartSettling settles games whose end date has passed, now and then
@@ -66,7 +65,7 @@ func (r *Referee) settle(ctx context.Context, universeID string, now time.Time) 
 		return false, err
 	}
 	defer tx.Rollback(ctx)
-	var rules victory.Rules
+	var rules Rules
 	err = tx.QueryRow(ctx, `SELECT victory FROM universes WHERE id = $1 AND ended_at IS NULL
 		FOR UPDATE SKIP LOCKED`, universeID).Scan(&rules)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -88,25 +87,25 @@ func (r *Referee) settle(ctx context.Context, universeID string, now time.Time) 
 	if err != nil {
 		return false, err
 	}
-	var scores []victory.Score
-	var sc victory.Score
+	var scores []Score
+	var sc Score
 	var win string
 	_, err = pgx.ForEachRow(rows, []any{&sc.UserID, &win, &sc.Best.Share, &sc.Wealth}, func() error {
-		sc.Best.Win = victory.Win(win)
+		sc.Best.Win = Win(win)
 		scores = append(scores, sc)
 		return nil
 	})
 	if err != nil {
 		return false, err
 	}
-	lead, ok := victory.Leader(scores)
-	text := victory.NoWinner
+	lead, ok := Leader(scores)
+	text := NoWinner
 	if ok {
 		who, err := handle(ctx, tx, lead.UserID)
 		if err != nil {
 			return false, err
 		}
-		text = victory.Settled(who, lead.Best)
+		text = Settled(who, lead.Best)
 	}
 	if err := bulletin(ctx, tx, universeID, lead.UserID, lead.Best.Win, "settled", text); err != nil {
 		return false, err
@@ -118,7 +117,7 @@ func (r *Referee) settle(ctx context.Context, universeID string, now time.Time) 
 }
 
 // onWins are the wins that are on, as stored.
-func onWins(r victory.Rules) []string {
+func onWins(r Rules) []string {
 	var out []string
 	for _, t := range r.Targets {
 		out = append(out, string(t.Win))

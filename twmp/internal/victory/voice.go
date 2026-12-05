@@ -10,52 +10,27 @@ import (
 
 // Bulletin is the line everyone reads for ev about who.
 func Bulletin(ev Event, who string) string {
-	t := ev.Target
+	c, ok := Lookup(ev.Target.Win)
+	if !ok {
+		return ""
+	}
 	switch ev.Kind {
 	case Warn:
-		switch t.Win {
-		case Money:
-			return "Galactic Bank auditors report " + who + "'s fortune nearing " + Credits(t.Amount) + " credits."
-		case Experience:
-			return "Federation records show " + who + " closing in on " + Comma(t.Amount) + " experience points."
-		case Bases:
-			return "Long-range sensors report " + who + "'s fortifications nearing completion."
-		case Area:
-			return "Fleet observers report " + who + "'s fighters spreading across much of the galaxy."
-		}
+		return c.Warn(ev.Target, who)
 	case Complete:
 		// Everyone has the hold time to stop it.
-		switch t.Win {
-		case Money:
-			return fmt.Sprintf("Galactic Bank auditors report %s's fortune past %s credits. If it lasts %s, %s wins.",
-				who, Credits(t.Amount), days(t.Hold), who)
-		case Experience:
-			return fmt.Sprintf("Federation records show %s past %s experience points. If it lasts %s, %s wins.",
-				who, Comma(t.Amount), days(t.Hold), who)
-		case Area:
-			return fmt.Sprintf("Fleet observers report %s's fighters guarding %d%% of the galaxy. If they hold %s, %s wins.",
-				who, t.Amount, days(t.Hold), who)
-		}
-		return fmt.Sprintf("Long-range sensors report %s's fortifications complete. If they stand %s, %s wins.",
-			who, days(t.Hold), who)
+		return c.Complete(ev.Target, who)
 	case Won:
-		return who + " wins by " + t.Win.Label() + ": " + Describe(t) + "."
+		return who + " wins by " + c.Label() + ": " + Describe(ev.Target) + "."
 	}
 	return ""
 }
 
-// Describe is a target in words: "1,500,000 credits".
+// Describe is a target in words: "1,500,000 credits, held 2 days".
 func Describe(t Target) string {
 	var s string
-	switch t.Win {
-	case Money:
-		s = Credits(t.Amount) + " credits"
-	case Experience:
-		s = Comma(t.Amount) + " experience points"
-	case Bases:
-		s = plural(int(t.Amount), "planet") + " with level " + strconv.Itoa(t.Level) + " citadels"
-	case Area:
-		s = fmt.Sprintf("fighters in %d%% of sectors, at least %s in each", t.Amount, Comma(int64(t.Fighters)))
+	if c, ok := Lookup(t.Win); ok {
+		s = c.Describe(t)
 	}
 	if t.Hold > 0 {
 		s += ", held " + days(t.Hold)

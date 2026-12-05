@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mrdon/twvault/internal/tw103d/census"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
@@ -330,17 +331,28 @@ func TestShutdown(t *testing.T) {
 	}
 }
 
-// referee keeps the censuses it is asked to judge.
+// referee keeps a census of each look it is asked to judge.
 type referee struct {
 	mu   sync.Mutex
 	ends []Count
 }
 
-func (r *referee) Counted(_ context.Context, c Count) error {
-	r.mu.Lock()
-	defer r.mu.Unlock()
-	r.ends = append(r.ends, c)
-	return nil
+// Count is a census the referee was shown, as the real one (package
+// victory) takes it.
+type Count struct {
+	UniverseID, UserID string
+	Census             *census.Census
+	At                 time.Time
+}
+
+func (r *referee) Look(dir, universeID, userID string, at time.Time) Judgement {
+	c, _ := census.Read(dir)
+	return func(context.Context) error {
+		r.mu.Lock()
+		defer r.mu.Unlock()
+		r.ends = append(r.ends, Count{UniverseID: universeID, UserID: userID, Census: c, At: at})
+		return nil
+	}
 }
 
 func (r *referee) got() []Count {

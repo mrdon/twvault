@@ -13,7 +13,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/news"
 	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/universes"
-	"github.com/mrdon/twvault/twmp/internal/victory/referee"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // The game's feed: what a player may see while others take their turns.
@@ -178,7 +178,7 @@ type feedItem struct {
 	At       time.Time
 	News     *news.Item
 	HL       *replays.Highlight
-	Bulletin *referee.Bulletin // a warning, a win or the end date's result
+	Bulletin *victory.Told // a warning, a win or the end date's result
 }
 
 type feedData struct {
@@ -204,7 +204,7 @@ func (s *Server) feed(ctx context.Context, u *universes.Universe, me string) (fe
 	for _, h := range pub {
 		d.Feed = append(d.Feed, feedItem{At: h.PublishedAt, HL: h})
 	}
-	bs, err := referee.Bulletins(ctx, s.auth.Pool, u.ID, 50)
+	bs, err := victory.Bulletins(ctx, s.auth.Pool, u.ID, 50)
 	if err != nil {
 		return d, err
 	}

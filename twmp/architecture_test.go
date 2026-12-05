@@ -55,12 +55,14 @@ func TestNothingImportsTwmp(t *testing.T) {
 }
 
 // TestOnlyTheRefereeReadsTheCensus: the census reads every trader's
-// records, so only the win checks (and turns, which take it for them)
-// may use it; a player's screen, the event stream and rivals must not
-// (docs/events.md, fog of war). Tests may.
+// records, so only the win checks may use it; a player's screen, the
+// event stream and rivals must not (docs/events.md, fog of war). Tests
+// may. Nothing in twmp reads the data files' layout (twdata) directly
+// either: it could read anyone's records the same way.
 func TestOnlyTheRefereeReadsTheCensus(t *testing.T) {
 	const census = "github.com/mrdon/twvault/internal/tw103d/census"
-	allowed := []string{"twmp/internal/victory", "twmp/internal/turns", "internal/tw103d/census"}
+	const twdata = "github.com/mrdon/twvault/internal/tw103d/twdata"
+	allowed := []string{"twmp/internal/victory", "internal/tw103d/census"}
 	root, err := filepath.Abs("..")
 	if err != nil {
 		t.Fatal(err)
@@ -85,7 +87,11 @@ func TestOnlyTheRefereeReadsTheCensus(t *testing.T) {
 			return err
 		}
 		for _, imp := range f.Imports {
-			if p, _ := strconv.Unquote(imp.Path.Value); p != census {
+			p, _ := strconv.Unquote(imp.Path.Value)
+			if p == twdata && strings.HasPrefix(filepath.ToSlash(rel), "twmp/") {
+				t.Errorf("%s reads the data files' layout: only the census and twvault's packages may", rel)
+			}
+			if p != census {
 				continue
 			}
 			ok := false

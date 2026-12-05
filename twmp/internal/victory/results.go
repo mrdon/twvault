@@ -1,4 +1,4 @@
-package referee
+package victory
 
 import (
 	"context"
@@ -7,30 +7,31 @@ import (
 
 	"github.com/jackc/pgx/v5"
 
+	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/users"
 )
 
-// Bulletin is a line everyone in the game was told.
-type Bulletin struct {
+// Told is a bulletin as stored: a line everyone in the game was told.
+type Told struct {
 	Kind string
 	Text string
 	At   time.Time
 }
 
 // Bulletins are the game's latest bulletins, newest first.
-func Bulletins(ctx context.Context, db users.DB, universeID string, limit int) ([]Bulletin, error) {
+func Bulletins(ctx context.Context, db users.DB, universeID string, limit int) ([]Told, error) {
 	rows, err := db.Query(ctx, `SELECT kind, text, created_at FROM game_bulletins
 		WHERE universe_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2`, universeID, limit)
 	if err != nil {
 		return nil, err
 	}
-	return pgx.CollectRows(rows, pgx.RowToStructByPos[Bulletin])
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Told])
 }
 
 // Result is how a game ended.
 type Result struct {
 	Winner string // the winner's handle, "" if nobody
-	Win    string // victory.Win
+	Win    string // Win
 	How    string // "won", or "end_date"
 	Text   string
 	At     time.Time
@@ -47,4 +48,31 @@ func GameResult(ctx context.Context, db users.DB, universeID string) (*Result, e
 		return nil, nil
 	}
 	return &r, err
+}
+
+// Summary is the game page's section: the end date, what wins, and how
+// it ended.
+type Summary struct {
+	EndsAt *time.Time
+	Over   bool
+	Wins   []string // "Most money: 2,000,000 credits"
+	Result *Result
+}
+
+// SummaryOf is the section for a game with rules r (nil: a game without
+// wins, which has none), its end date and whether it is over.
+func SummaryOf(ctx context.Context, db users.DB, universeID string, r *Rules, endsAt *time.Time, over bool) *Summary {
+	if r == nil {
+		return nil
+	}
+	s := &Summary{EndsAt: endsAt, Over: over}
+	for _, t := range r.Targets {
+		s.Wins = append(s.Wins, t.Win.Label()+": "+Describe(t))
+	}
+	res, err := GameResult(ctx, db, universeID)
+	if err != nil {
+		log.Error("twmp: game result", "universe", universeID, "err", err)
+	}
+	s.Result = res
+	return s
 }

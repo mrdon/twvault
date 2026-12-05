@@ -16,120 +16,94 @@
 package ships
 
 import (
-	"encoding/binary"
 	"fmt"
 	"os"
 	"path/filepath"
+
+	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
 
 // StatsFile is the data file holding the ship classes' stats.
-const StatsFile = "SHIPSTAT.DAT"
+const StatsFile = twdata.StatsFile
 
 // Classes is how many ship classes 1.03d has: the Escape Pod (0) and
 // fifteen ships.
-const Classes = 16
-
-const statsRecord = 45
+const Classes = twdata.Classes
 
 // StatsSize is SHIPSTAT.DAT's size: a record per class.
-const StatsSize = Classes * statsRecord
+const StatsSize = twdata.StatsSize
 
-// Stats is one class's record in SHIPSTAT.DAT. Integers are
-// little-endian 16-bit, as Turbo Pascal stored them.
+// Stats is one class's record in SHIPSTAT.DAT (twdata.ShipClass, which
+// says where each field is), plus the bytes it was read from.
 type Stats struct {
-	HoldCost     int // offset 0: credits per hold, in the shipyard's price
-	DriveCost    int // 2
-	ComputerCost int // 4
-	HullCost     int // 6
-	MaxHolds     int // 8
-	InitHolds    int // 10: holds a newly bought ship comes with
-	// TurnsPerWarp is the 6-byte Turbo Pascal real at 12, kept as stored:
-	// it scales how many moves a day the ship's owner gets.
+	HoldCost     int // credits per hold, in the shipyard's price
+	DriveCost    int
+	ComputerCost int
+	HullCost     int
+	MaxHolds     int
+	InitHolds    int // holds a newly bought ship comes with
+	// TurnsPerWarp is a Pascal real, kept as stored: it scales how many
+	// moves a day the ship's owner gets.
 	TurnsPerWarp [6]byte
-	MaxFighters  int  // 18
-	MaxShields   int  // 20
-	OffenseOdds  int  // 22: combat odds times 10
-	MaxMines     int  // 24
-	MaxBeacons   int  // 26
-	MaxGenesis   int  // 28
-	LongRange    bool // 30: can carry a holographic scanner
-	TransWarp    bool // 31
-	PlanetScan   bool // 32
-	MaxPhotons   int  // 37
-	MaxAttack    int  // 39: fighters per attack wave
+	MaxFighters  int
+	MaxShields   int
+	OffenseOdds  int // combat odds times 10
+	MaxMines     int
+	MaxBeacons   int
+	MaxGenesis   int
+	LongRange    bool // can carry a holographic scanner
+	TransWarp    bool
+	PlanetScan   bool
+	MaxPhotons   int
+	MaxAttack    int // fighters per attack wave
 
-	raw [statsRecord]byte // the bytes TWFiles doesn't name, kept as read
+	raw [twdata.ShipClassSize]byte // the record as read: its unnamed bytes are kept
 }
 
 // Price is the ship's base cost in the shipyard: its four costs added up,
 // as the game's ship catalog shows it.
 func (s Stats) Price() int { return s.HoldCost + s.DriveCost + s.ComputerCost + s.HullCost }
 
-type intField struct {
-	off int
-	get func(*Stats) *int
+func fromRecord(c twdata.ShipClass, b []byte) Stats {
+	s := Stats{c.HoldCost, c.DriveCost, c.ComputerCost, c.HullCost, c.MaxHolds, c.InitHolds, c.TurnsPerWarp,
+		c.MaxFighters, c.MaxShields, c.OffenseOdds, c.MaxMines, c.MaxBeacons, c.MaxGenesis, c.LongRange,
+		c.TransWarp, c.PlanetScan, c.MaxPhotons, c.MaxAttack, [twdata.ShipClassSize]byte{}}
+	copy(s.raw[:], b)
+	return s
 }
 
-var intFields = []intField{
-	{0, func(s *Stats) *int { return &s.HoldCost }},
-	{2, func(s *Stats) *int { return &s.DriveCost }},
-	{4, func(s *Stats) *int { return &s.ComputerCost }},
-	{6, func(s *Stats) *int { return &s.HullCost }},
-	{8, func(s *Stats) *int { return &s.MaxHolds }},
-	{10, func(s *Stats) *int { return &s.InitHolds }},
-	{18, func(s *Stats) *int { return &s.MaxFighters }},
-	{20, func(s *Stats) *int { return &s.MaxShields }},
-	{22, func(s *Stats) *int { return &s.OffenseOdds }},
-	{24, func(s *Stats) *int { return &s.MaxMines }},
-	{26, func(s *Stats) *int { return &s.MaxBeacons }},
-	{28, func(s *Stats) *int { return &s.MaxGenesis }},
-	{37, func(s *Stats) *int { return &s.MaxPhotons }},
-	{39, func(s *Stats) *int { return &s.MaxAttack }},
+// record is s as a SHIPSTAT.DAT record over the bytes it was read from.
+func (s Stats) record() twdata.ShipClass {
+	c := twdata.DecodeShipClass(s.raw[:])
+	c.HoldCost, c.DriveCost, c.ComputerCost, c.HullCost = s.HoldCost, s.DriveCost, s.ComputerCost, s.HullCost
+	c.MaxHolds, c.InitHolds, c.TurnsPerWarp = s.MaxHolds, s.InitHolds, s.TurnsPerWarp
+	c.MaxFighters, c.MaxShields, c.OffenseOdds = s.MaxFighters, s.MaxShields, s.OffenseOdds
+	c.MaxMines, c.MaxBeacons, c.MaxGenesis = s.MaxMines, s.MaxBeacons, s.MaxGenesis
+	c.LongRange, c.TransWarp, c.PlanetScan = s.LongRange, s.TransWarp, s.PlanetScan
+	c.MaxPhotons, c.MaxAttack = s.MaxPhotons, s.MaxAttack
+	return c
 }
 
 // DecodeStats reads every class from SHIPSTAT.DAT's bytes.
 func DecodeStats(b []byte) ([Classes]Stats, error) {
 	var out [Classes]Stats
-	if len(b) < Classes*statsRecord {
-		return out, fmt.Errorf("%s is %d bytes, want %d", StatsFile, len(b), Classes*statsRecord)
+	all, err := twdata.DecodeStats(b)
+	if err != nil {
+		return out, err
 	}
-	for i := range out {
-		s := &out[i]
-		copy(s.raw[:], b[i*statsRecord:])
-		for _, f := range intFields {
-			*f.get(s) = int(int16(binary.LittleEndian.Uint16(s.raw[f.off:])))
-		}
-		copy(s.TurnsPerWarp[:], s.raw[12:18])
-		s.LongRange, s.TransWarp, s.PlanetScan = s.raw[30] != 0, s.raw[31] != 0, s.raw[32] != 0
+	for i, c := range all {
+		out[i] = fromRecord(c, twdata.ShipClasses.Bytes(b, i))
 	}
 	return out, nil
 }
 
 // EncodeStats writes the classes back, leaving unnamed bytes as read.
 func EncodeStats(all [Classes]Stats) ([]byte, error) {
-	out := make([]byte, 0, Classes*statsRecord)
-	for i := range all {
-		s := all[i]
-		rec := s.raw
-		for _, f := range intFields {
-			n := *f.get(&s)
-			if n < 0 || n > 32767 {
-				return nil, fmt.Errorf("ship class %d: %d is out of range 0-32767 at offset %d", i, n, f.off)
-			}
-			binary.LittleEndian.PutUint16(rec[f.off:], uint16(n))
-		}
-		copy(rec[12:18], s.TurnsPerWarp[:])
-		rec[30], rec[31], rec[32] = flag(s.LongRange), flag(s.TransWarp), flag(s.PlanetScan)
-		out = append(out, rec[:]...)
+	var recs [Classes]twdata.ShipClass
+	for i, s := range all {
+		recs[i] = s.record()
 	}
-	return out, nil
-}
-
-func flag(b bool) byte {
-	if b {
-		return 1
-	}
-	return 0
+	return twdata.EncodeStats(recs)
 }
 
 // ReadStats reads the classes of the game in gameDir.

@@ -39,7 +39,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/turns"
 	"github.com/mrdon/twvault/twmp/internal/universes"
-	"github.com/mrdon/twvault/twmp/internal/victory/referee"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 	"github.com/mrdon/twvault/twmp/internal/waiting"
 	"github.com/mrdon/twvault/twmp/internal/web"
 )
@@ -125,10 +125,9 @@ func serve(args []string) error {
 	// After each turn, the game's news and rankings are read from a
 	// throwaway copy of the saved state, for the feed.
 	feed := &news.Service{Pool: pool, Blobs: blobs, Bases: games.Bases, WorkDir: filepath.Join(*data, "news")}
-	// After each turn, its player's own events are checked for the
-	// game's wins; games past their end date are settled.
-	judge := &referee.Referee{Pool: pool}
-	judge.StartSettling(ctx, 5*time.Minute)
+	// After each turn, a census of the game's files judges everyone
+	// for the game's wins; games past their end date are settled.
+	judge := victory.Start(ctx, pool)
 	plays := &turns.Service{Pool: pool, Blobs: blobs, Bases: games.Bases,
 		WorkDir: filepath.Join(*data, "turns"), Limits: games.Limits, Recorder: turns.Recorders{recs, feed},
 		Referee: judge}

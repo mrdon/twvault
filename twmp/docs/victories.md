@@ -106,29 +106,60 @@ end date settles it.
 
 ### Built
 
-* `internal/tw103d/census` (twvault): reads TWDATA.DAT and
-  GALABANK.DAT: per player name, BBS name, corp, credits, bank and
-  experience; per sector its fighters (count, owner, mode); per planet
-  its number, name, sector, owner, citadel and treasury. Mapped on the
-  emulator; testdata is a universe made that way.
-* `twmp/internal/victory` (pure): `Rules` and `Defaults` (every default
-  number, marked as placeholders to calibrate from 30-day rival
-  seasons), `Standing` (a trader at a census), `Check`, `Step`
-  (warnings at 75%, re-armed below 50%; holds: two passing checks at
-  least the hold apart with no failing check between, days without a
-  census don't break it) and the Daily Log voice.
-* `twmp/internal/victory/referee` (DB): judges every member at each
-  census (`turns.Referee.Counted`) by matching their handle to the
-  player record's BBS name, writes bulletins, ends a won game (new
-  turns get `ErrGameOver`), and settles games past their end date
-  every few minutes from each member's last measured progress.
-* Migration 00016 (progress with wealth, bulletins, results); the
-  new-game form's "How to win" (Area of control: on/off, %, fighters
-  each, days held); the game page's end date, wins and result;
-  bulletins in What happened's Daily Log.
+* `internal/tw103d/census` (twvault): a thin read of everything over
+  `internal/tw103d/twdata`, 1.03d's data file layout: per player name,
+  BBS name, corp, credits, bank (GALABANK.DAT) and experience; per
+  sector its fighters (count, owner, mode); per planet its number,
+  name, sector, owner, citadel and treasury. Mapped on the emulator;
+  testdata is a universe made that way.
+* `twmp/internal/victory` owns the rest, as one package:
+  * **Each win is one file** (`money.go`, `bases.go`, `experience.go`,
+    `area.go`) implementing `Condition`: its stored `Win` ID, label,
+    unit and largest target, its own parameters for the form
+    (`Params`: citadel level, fighters each) and their `Check`, its
+    `Default` at a game's pace (every default number, marked as a
+    placeholder to calibrate from 30-day rival seasons), `Measure` (a
+    `Standing` to `Progress`), `Describe`, and its `Warn` and `Complete`
+    bulletins in the Daily Log's voice. Each registers itself in its
+    `init` with its place on the page.
+  * **Generic over the registry:** `Rules` (stored as
+    `universes.victory`) and `Rules.Check`, `Defaults`, `Standing` (a
+    trader at a census, with the census itself for wins that need
+    more), `Check` and `Step` (warnings at 75%, re-armed below 50%;
+    holds: two passing checks at least the hold apart with no failing
+    check between, days without a census don't break it), the won,
+    settled and no-winner lines, and storage.
+  * **The referee** (`Start`, `Referee`): turns shows it a game's files
+    through `turns.Referee.Look(dir, universe, user, time)` after the
+    night's maintenance and once the turn is saved; it takes the
+    census then, and judges it only once the turn is saved. It judges
+    every member by matching their handle to the player record's BBS
+    name, writes bulletins, ends a won game (new turns get
+    `ErrGameOver`), and settles games past their end date every few
+    minutes from each member's last measured progress.
+  * **Pages:** `FormFor` and `ParseForm` are the new-game form's "How
+    to win" as generic rows (the template renders any win's inputs),
+    `SummaryOf` the game page's end date, wins and result, and
+    `Bulletins` What happened's Daily Log.
+* Migration 00016 (progress with wealth, bulletins, results).
 * `TestSeasonVictory` (rivals, gated by `TWMP_RIVALS_VICTORY=1`) judges
   rivals from a census of the season's files after each rival's day:
   the calibration hook.
+
+#### Adding or changing a win
+
+1. Add a file in `twmp/internal/victory` with a `Win` ID constant (it is
+   stored, so never rename or reuse one) and a type implementing
+   `Condition`, registered in the file's `init` with its place on the
+   page. Changing a win means changing its file.
+2. If it needs a number no win has yet, add a field to `Target` (the
+   rules are JSON, so no migration) and list it in `Params`; the form
+   and its parsing pick it up.
+3. If it measures something `Standing` doesn't hold, read it from
+   `Standing.Census` and `Standing.Trader`; if the census doesn't
+   read it, add it to `internal/tw103d/census` from `twdata`.
+4. Test it in `check_test.go`; `TestEveryWinRoundTripsTheForm` covers
+   its form and voice.
 
 Not yet: rivals reacting to bulletins (rivals don't run in production;
 `rivals.Day` would carry bulletins and targets), a rival that spreads

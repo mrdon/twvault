@@ -1,9 +1,17 @@
-// Package victory is how a TW Kelvin game is won (docs/victories.md):
-// the rules a creator picks, a trader's Standing at a census of the
-// game's files (internal/tw103d/census), and Check, which turns it into
-// progress, warnings and wins. It is pure: storage and timing are the
-// referee's (victory/referee). Standings see everything in the files,
-// so they decide wins only and are never shown to players or rivals.
+// Package victory is how a TW Kelvin game is won (docs/victories.md),
+// all of it: the wins (one file each: money.go, bases.go,
+// experience.go, area.go, behind the Condition interface), the rules a
+// creator picks and their form, a trader's Standing at a census of the
+// game's files (internal/tw103d/census), Check, which turns it into
+// progress, warnings and wins, and the Referee, which takes the census
+// when turns shows it a game, keeps score in the database, ends a won
+// game and settles one past its end date.
+//
+// The rest of twmp sees a small surface: Rules (a universe's stored
+// rules), Start (the referee, for turns), FormFor and ParseForm (the
+// new-game form), SummaryOf (the game page) and Bulletins (What
+// happened). Standings see everything in the files, so they decide
+// wins only and are never shown to players or rivals.
 package victory
 
 import (
@@ -12,34 +20,6 @@ import (
 	"math"
 	"slices"
 )
-
-// Win is a way to win.
-type Win string
-
-const (
-	Money      Win = "money"
-	Bases      Win = "bases"
-	Experience Win = "experience"
-	Area       Win = "area"
-)
-
-// Wins are the wins built so far, in the order pages list them.
-var Wins = []Win{Money, Bases, Experience, Area}
-
-// Label is the win's name as players see it.
-func (w Win) Label() string {
-	switch w {
-	case Money:
-		return "Most money"
-	case Bases:
-		return "Planet bases"
-	case Experience:
-		return "Most experience"
-	case Area:
-		return "Area of control"
-	}
-	return string(w)
-}
 
 // Lengths are the game lengths a creator may pick, in days.
 var Lengths = []int{5, 7, 10, 14, 21, 30, 60}
@@ -56,12 +36,11 @@ type Rules struct {
 }
 
 // Target is one win that is on, with every parameter the creator may
-// tune. Wins to come (Capitals) add their own fields here; the rules
-// are stored as JSON, so that needs no migration.
+// tune. A win with a parameter none has yet adds a field here; the
+// rules are stored as JSON, so that needs no migration.
 type Target struct {
 	Win Win `json:"win"`
-	// Amount is credits (Money), experience points (Experience),
-	// planets (Bases), or the percent of all sectors to guard (Area).
+	// Amount is the target's number, in the win's Unit.
 	Amount int64 `json:"amount"`
 	// Level is the citadel level each planet needs (Bases).
 	Level int `json:"level,omitempty"`
@@ -102,18 +81,6 @@ func (r Rules) Without(w Win) Rules {
 	return out
 }
 
-// Limits on what a creator may type: past these a target is a typo.
-const (
-	MaxMoney      = 1_000_000_000
-	MaxExperience = 10_000_000
-	MaxPlanets    = 20
-	MaxLevel      = 5 // 1.03d's top citadel
-	MaxPercent    = 100
-	// MaxGuard is fighters a sector: more than 1.03d's largest ship
-	// carries, so a typo.
-	MaxGuard = 100_000
-)
-
 // Check validates the rules.
 func (r *Rules) Check() error {
 	if !slices.Contains(Lengths, r.Days) {
@@ -128,30 +95,18 @@ func (r *Rules) Check() error {
 			return fmt.Errorf("%s is on twice", t.Win.Label())
 		}
 		seen[t.Win] = true
-		var max int64
-		switch t.Win {
-		case Money:
-			max = MaxMoney
-		case Experience:
-			max = MaxExperience
-		case Bases:
-			max = MaxPlanets
-			if t.Level < 1 || t.Level > MaxLevel {
-				return fmt.Errorf("planet bases need a citadel level from 1 to %d", MaxLevel)
-			}
-		case Area:
-			max = MaxPercent
-			if t.Fighters < 1 || t.Fighters > MaxGuard {
-				return fmt.Errorf("area of control needs from 1 to %d fighters a sector", MaxGuard)
-			}
-		default:
+		c, ok := Lookup(t.Win)
+		if !ok {
 			return fmt.Errorf("unknown win %q", t.Win)
 		}
-		if t.Amount < 1 || t.Amount > max {
-			return fmt.Errorf("%s needs a target from 1 to %d", t.Win.Label(), max)
+		if err := c.Check(t); err != nil {
+			return err
+		}
+		if t.Amount < 1 || t.Amount > c.Most() {
+			return fmt.Errorf("%s needs a target from 1 to %d", c.Label(), c.Most())
 		}
 		if t.Hold < 0 || t.Hold > r.Days {
-			return fmt.Errorf("%s can't be held longer than the game", t.Win.Label())
+			return fmt.Errorf("%s can't be held longer than the game", c.Label())
 		}
 	}
 	return nil
@@ -161,79 +116,47 @@ func (r *Rules) Check() error {
 // the others, so each target is what the matching rival persona reaches
 // unhindered by its finish day: the game's last day, or day 30 in longer
 // games (FinishDay), so an unhindered rival wins in about a month and a
-// human has that pace to beat, or rivals to slow down. Money and
-// experience follow merchant rivals, planet bases baron rivals.
-//
-// PLACEHOLDERS, to calibrate from 30-day rival seasons (TestSeason in
-// twmp/internal/rivals, TWMP_RIVALS_DAYS=30; the season-style victory
-// test reads its streams). Days 5-21 are the medians of merchant
-// rivals' wealth (credits, bank and treasuries) and experience over
-// ~600 rival-days of 250-turn seasons, December 2026; day 30 is
-// extrapolated. Bases: barons had 2 planets at level 2 citadels by
-// day 20 and none finished by day 10.
-//
-// Area of control is a pure placeholder: no rival persona spreads
-// fighters yet (pirates and raiders deploy them only to guard where
-// they park), so nothing measured it. The intent is that an unhindered
-// raider-type rival guards areaPercent of the sectors, areaFighters in
-// each, by day 30; shorter games scale the percent down with the
-// finish day, never below areaMinPercent.
-var (
-	curveDays    = []int{5, 7, 10, 14, 21, 30}
-	merchantGold = []float64{873_000, 1_128_000, 1_406_000, 1_593_000, 1_813_000, 2_000_000}
-	merchantExp  = []float64{1_087, 1_502, 2_065, 2_734, 4_175, 6_000}
-)
+// human has that pace to beat, or rivals to slow down. Each win's file
+// holds its numbers, all PLACEHOLDERS to calibrate from 30-day rival
+// seasons (TestSeason in twmp/internal/rivals, TWMP_RIVALS_DAYS=30; the
+// season-style victory test reads its streams).
 
-// baronBases is the planets and citadel level a baron rival has by a
-// finish day (the first row at or past it).
-var baronBases = []struct{ upTo, planets, level int }{
-	{10, 1, 1}, // level 2 takes 8 days to build after the colonists
-	{20, 2, 2},
-	{30, 3, 2}, // level 2: a combat computer, so nobody can land
-}
+// curveDays are the finish days the rival seasons measured.
+var curveDays = []int{5, 7, 10, 14, 21, 30}
 
 const (
 	// FinishDay is the day an unhindered rival should reach a target in
 	// games as long as it or longer.
 	FinishDay   = 30
-	seasonTurns = 250 // turns a day in the seasons above
-	// DefaultHold is the days planet bases and area of control must
-	// be held.
+	seasonTurns = 250 // turns a day in the seasons measured
+	// DefaultHold is the days a target that must be held is held by
+	// default.
 	DefaultHold = 2
-
-	areaPercent    = 20
-	areaMinPercent = 5
-	areaFighters   = 50
 )
+
+// Pace is what a default target scales with.
+type Pace struct {
+	Days int // the game's length
+	// Finish is the day an unhindered rival should reach the target.
+	Finish int
+	// Scale is the turns a player has a day, against the seasons'.
+	Scale float64
+}
 
 // Defaults are the targets the form starts from for a game of days at
 // turnsPerDay, at the one difficulty there is: rivals win in about a
-// month. A difficulty setting would scale these numbers. Money and
-// experience scale with the turns a player has; bases need colonists
-// and build days more than turns, and area of control fighters, bought
-// with money, though its placeholder doesn't scale with turns yet.
+// month. A difficulty setting would scale these numbers.
 func Defaults(days, turnsPerDay int) Rules {
 	if turnsPerDay <= 0 {
 		turnsPerDay = seasonTurns
 	}
-	finish := min(days, FinishDay)
-	scale := float64(turnsPerDay) / seasonTurns
-	money := roundTo(interp(finish, merchantGold)*scale, 50_000)
-	exp := roundTo(interp(finish, merchantExp)*scale, 50)
-	b := baronBases[len(baronBases)-1]
-	for _, row := range baronBases {
-		if finish <= row.upTo {
-			b = row
-			break
-		}
+	p := Pace{Days: days, Finish: min(days, FinishDay), Scale: float64(turnsPerDay) / seasonTurns}
+	r := Rules{Days: days}
+	for _, w := range Wins {
+		c, _ := Lookup(w)
+		r.Targets = append(r.Targets, c.Default(p))
 	}
-	return Rules{Days: days, Targets: []Target{
-		{Win: Money, Amount: money},
-		{Win: Bases, Amount: int64(b.planets), Level: b.level, Hold: DefaultHold},
-		{Win: Experience, Amount: exp},
-		{Win: Area, Amount: max(int64(math.Round(areaPercent*float64(finish)/FinishDay)), areaMinPercent),
-			Fighters: areaFighters, Hold: DefaultHold},
-	}}
+	return r
 }
 
 // interp reads a curve at days, straight between the measured days and

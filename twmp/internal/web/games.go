@@ -132,7 +132,7 @@ type newGameData struct {
 	// ones on offer.
 	AllowHelpers bool
 	Helpers      []helpers.Helper
-	Victory      victoryForm // how the game is won (games_victory.go)
+	Victory      victory.Form // how the game is won
 }
 
 // shipRow is one ship class on the form: its stock name, the name
@@ -182,9 +182,13 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	for _, f := range fixes.All {
 		d.Fixes = append(d.Fixes, fixRow{Fix: f, Checked: has(spec.Fixes, f.ID)})
 	}
-	d.Victory = victoryFormFor(spec.Victory, turnsPerDay(spec.Settings))
+	d.Victory = victory.FormFor(spec.Victory, turnsPerDay(spec.Settings))
 	return d
 }
+
+// turnsPerDay is the game's turns a day, which the wins' defaults
+// scale with.
+func turnsPerDay(v settings.Values) int { return v["turns_per_day"] }
 
 func has(list []string, s string) bool {
 	for _, x := range list {
@@ -289,7 +293,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 			spec.Ships.PricePercent = n
 		}
 	}
-	rules, bad := victoryFromForm(r.PostForm, turnsPerDay(spec.Settings))
+	rules, bad := victory.ParseForm(r.PostForm, turnsPerDay(spec.Settings))
 	spec.Victory = rules
 	if problem == "" {
 		problem = bad
@@ -341,7 +345,7 @@ type gameData struct {
 	CanPlay   bool   // the Play page is on
 	Helpers   []helpers.Helper
 	Published []*replays.Highlight // highlights its players chose to show (feed.go)
-	Victory   *gameVictory         // how the game is won; nil for games without wins
+	Victory   *victory.Summary     // how the game is won; nil for games without wins
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -425,7 +429,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 		}
 	}
 	d.ShipStats = changedStats(u.Ships)
-	d.Victory = s.gameVictory(r.Context(), u)
+	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
 }
 

@@ -1,26 +1,23 @@
 // Package tw103d decodes TradeWars 2002 v1.03d's data file I/O into
 // events, on top of the text parsers every version shares.
 //
-// TWDATA.DAT holds 126-byte records: a game record at 0, another at 126,
-// players from 252 (player N at N*126, up to 19152), then sectors
-// (sector N at 19026 + N*126) and ports. SHIPFILE.DAT holds a 115-byte
-// record per player, at the same index: the ship's name and its
-// equipment. Only the logged-in player's own records are decoded:
-// everything else in the files is hidden from the player, and decoding
-// it would break fog of war. SHIPSTAT.DAT, the ship classes' stats, is
-// the shipyard's public catalog; the status carries the player's
-// class's limits from it.
+// The files' layout is package twdata's. The decoder watches TWDATA.DAT
+// for the player's record and SHIPFILE.DAT for their ship's, at the
+// same record number. Only the logged-in player's own records are
+// decoded: everything else in the files is hidden from the player, and
+// decoding it would break fog of war. SHIPSTAT.DAT, the ship classes'
+// stats, is the shipyard's public catalog; the status carries the
+// player's class's limits from it.
 package tw103d
 
 import (
 	"bytes"
-	"encoding/binary"
 	"reflect"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/events/twtext"
-	"github.com/mrdon/twvault/internal/tw103d/ships"
+	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
 
 // Versions this decoder handles.
@@ -30,63 +27,14 @@ func init() {
 	events.Register(func(s events.Session) events.Decoder { return New(s.Player) }, Versions...)
 }
 
-const (
-	recLen     = 126
-	playersOff = 126   // records before this are game records
-	playersEnd = 19152 // sector 1's record; players come before
-)
-
-// Player record fields, as offsets into the record. Mapped by comparing
-// records with the info (I) display while moving, trading and patching
-// single fields; unlisted bytes are unknown.
-const (
-	offName       = 0   // String[41]: the trader name (maybe an alias)
-	offBBSName    = 42  // String[41]: the BBS user name
-	offTurns      = 88  // word
-	offShields    = 90  // word
-	offSector     = 92  // word
-	offFighters   = 94  // word
-	offHolds      = 96  // word
-	offFuelOre    = 98  // word
-	offOrganics   = 100 // word
-	offEquipment  = 102 // word
-	offBlownUp    = 104 // word
-	offCorp       = 106 // word: 0 when on no corp
-	offColonists  = 108 // word
-	offLastSector = 114 // word: the sector moved from (unused)
-	offAlignment  = 116 // int16
-	offExperience = 118 // word
-	offCredits    = 120 // Real48
-)
-
-// Ship record fields (SHIPFILE.DAT), mapped by buying each item at the
-// StarDock's Hardware Emporium and diffing the record.
-const (
-	shipLen         = 115
-	offShipPorted   = 77  // word: times docked (unused)
-	offShipKills    = 79  // word (unused)
-	offShipClass    = 81  // word: the class, SHIPSTAT.DAT's record
-	offShipCloaks   = 87  // word
-	offShipScanner  = 89  // word: 1 density, 2 holographic
-	offShipGenesis  = 91  // word
-	offShipMines    = 93  // word
-	offShipBeacons  = 97  // word
-	offShipAtomic   = 101 // word
-	offShipCorbo    = 103 // word
-	offShipProbes   = 105 // word
-	offShipDisrupt  = 107 // word
-	offShipPsychic  = 109 // word: 1 when installed
-	offShipPlanScan = 111 // word: 1 when installed
-)
-
 // Decoder is the 1.03d decoder.
 type Decoder struct {
 	twtext.Decoder
 	player string
-	off    int64                       // the player's record, once seen; 0 before
-	rec    []byte                      // the player's record as last read or written
-	ship   []byte                      // the player's ship record, nil before it is seen
-	stats  *[ships.Classes]ships.Stats // SHIPSTAT.DAT, once read whole
+	n      int                // the player's record number, once seen; 0 before
+	rec    []byte             // the player's record as last read or written
+	ship   []byte             // the player's ship record, nil before it is seen
+	stats  []twdata.ShipClass // SHIPSTAT.DAT, once read whole
 	// statBuf gathers SHIPSTAT.DAT: the game reads it a record at a
 	// time. statHave marks the bytes read so far.
 	statBuf, statHave []byte
@@ -100,29 +48,31 @@ func New(player string) *Decoder { return &Decoder{player: player} }
 // for their ship's.
 func (d *Decoder) File(op events.FileOp) {
 	name := baseName(op.Name)
-	if strings.EqualFold(name, ships.StatsFile) {
+	switch {
+	case strings.EqualFold(name, twdata.StatsFile):
 		d.statFile(op)
-		return
-	}
-	if strings.EqualFold(name, "SHIPFILE.DAT") {
+	case strings.EqualFold(name, twdata.ShipFile):
 		d.shipFile(op)
-		return
+	case strings.EqualFold(name, twdata.DataFile):
+		d.dataFile(op)
 	}
-	if !strings.EqualFold(name, "TWDATA.DAT") {
-		return
-	}
-	// Reads may span many records (the game scans all players at
-	// login); look at each whole player record in range.
-	first := max(op.Off, playersOff)
-	if r := first % recLen; r != 0 {
-		first += recLen - r
-	}
-	for o := first; o+recLen <= min(op.Off+int64(len(op.Data)), playersEnd); o += recLen {
-		rec := op.Data[o-op.Off : o-op.Off+recLen]
-		if d.off == 0 && strings.EqualFold(events.PString(rec[offBBSName:offBBSName+42]), d.player) {
-			d.off = o
+}
+
+// dataFile keeps the player's record. Reads may span many records (the
+// game scans all players at login); it looks at each whole player
+// record in range.
+func (d *Decoder) dataFile(op events.FileOp) {
+	t := twdata.Players.Table
+	size := int64(t.Size)
+	first := max(int((op.Off-t.Base+size-1)/size), t.First)
+	last := min(int((op.Off+int64(len(op.Data))-t.Base)/size)-1, t.Last)
+	for n := first; n <= last; n++ {
+		o := t.Offset(n) - op.Off
+		rec := op.Data[o : o+size]
+		if d.n == 0 && strings.EqualFold(twdata.DecodePlayer(rec).BBSName, d.player) {
+			d.n = n
 		}
-		if o == d.off {
+		if n == d.n {
 			d.rec = append(d.rec[:0], rec...)
 		}
 	}
@@ -131,7 +81,7 @@ func (d *Decoder) File(op events.FileOp) {
 // statFile gathers SHIPSTAT.DAT's reads, and decodes it once every
 // byte has been read (or written: a sysop's edit).
 func (d *Decoder) statFile(op events.FileOp) {
-	size := int64(ships.StatsSize)
+	size := int64(twdata.StatsSize)
 	if d.statBuf == nil {
 		d.statBuf, d.statHave = make([]byte, size), make([]byte, size)
 	}
@@ -141,21 +91,19 @@ func (d *Decoder) statFile(op events.FileOp) {
 		}
 	}
 	if !bytes.Contains(d.statHave, []byte{0}) {
-		if st, err := ships.DecodeStats(d.statBuf); err == nil {
-			d.stats = &st
-		}
+		d.stats = twdata.ShipClasses.All(d.statBuf)
 	}
 }
 
 // shipFile keeps the player's ship record, once the player's record
 // says which it is.
 func (d *Decoder) shipFile(op events.FileOp) {
-	if d.off == 0 {
+	if d.n == 0 {
 		return
 	}
-	o := d.off / recLen * shipLen
-	if op.Off <= o && o+shipLen <= op.Off+int64(len(op.Data)) {
-		d.ship = append(d.ship[:0], op.Data[o-op.Off:o-op.Off+shipLen]...)
+	o, size := twdata.Ships.Offset(d.n), int64(twdata.Ships.Size)
+	if op.Off <= o && o+size <= op.Off+int64(len(op.Data)) {
+		d.ship = append(d.ship[:0], op.Data[o-op.Off:o-op.Off+size]...)
 	}
 }
 
@@ -168,7 +116,7 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	s := Status(d.rec)
 	if d.ship != nil {
 		s.Gear = Gear(d.ship)
-		if c := int(binary.LittleEndian.Uint16(d.ship[offShipClass:])); d.stats != nil && c < ships.Classes {
+		if c := twdata.DecodeShip(d.ship).Class; c < len(d.stats) {
 			s.ShipLimits = Limits(d.stats[c])
 		}
 	}
@@ -185,68 +133,55 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 
 // Status decodes a player record.
 func Status(rec []byte) *events.Status {
-	w := func(off int) int { return int(binary.LittleEndian.Uint16(rec[off:])) }
-	cargo := events.Cargo{FuelOre: w(offFuelOre), Organics: w(offOrganics),
-		Equipment: w(offEquipment)}
-	holds, col := w(offHolds), w(offColonists)
+	p := twdata.DecodePlayer(rec)
+	cargo := events.Cargo{FuelOre: p.FuelOre, Organics: p.Organics, Equipment: p.Equipment}
+	holds, col := p.Holds, p.Colonists
 	s := &events.Status{
-		Trader:       events.PString(rec[offName : offName+42]),
-		Sector:       events.Ptr(sector(w(offSector))),
-		Turns:        events.Ptr(w(offTurns)),
-		Credits:      events.Ptr(int64(events.Real48(rec[offCredits:]))),
+		Trader:       p.Name,
+		Sector:       events.Ptr(p.InSector()),
+		Turns:        events.Ptr(p.Turns),
+		Credits:      events.Ptr(int64(p.Credits)),
 		Holds:        &holds,
 		HoldsEmpty:   events.Ptr(holds - cargo.FuelOre - cargo.Organics - cargo.Equipment - col),
 		Cargo:        &cargo,
 		Colonists:    &col,
-		Fighters:     events.Ptr(w(offFighters)),
-		Shields:      events.Ptr(w(offShields)),
-		Alignment:    events.Ptr(int(int16(w(offAlignment)))),
-		Experience:   events.Ptr(w(offExperience)),
-		Corp:         events.Ptr(w(offCorp)),
-		TimesBlownUp: events.Ptr(w(offBlownUp)),
+		Fighters:     events.Ptr(p.Fighters),
+		Shields:      events.Ptr(p.Shields),
+		Alignment:    events.Ptr(p.Alignment),
+		Experience:   events.Ptr(p.Experience),
+		Corp:         events.Ptr(p.Corp),
+		TimesBlownUp: events.Ptr(p.BlownUp),
 	}
 	s.Source = events.SourceFile
 	return s
 }
 
-// sector is the sector a record's sector word stands for. A ship left
-// overnight in a citadel (R, "Remain here overnight") is recorded at its
-// planet's sector plus 1,000 until the next login (registered 1.03d,
-// December 2026 probes: 1400 for sector 400; 1117 once the planet
-// jumped to 117). 1.03d's universes have at most 1,000 sectors.
-func sector(w int) int {
-	if w > 1000 {
-		return w - 1000
-	}
-	return w
-}
-
 // Gear decodes a ship record's equipment.
 func Gear(rec []byte) *events.Gear {
-	w := func(off int) int { return int(binary.LittleEndian.Uint16(rec[off:])) }
+	sh := twdata.DecodeShip(rec)
 	g := &events.Gear{
-		Mines:            w(offShipMines),
-		Beacons:          w(offShipBeacons),
-		GenesisTorpedoes: w(offShipGenesis),
-		EtherProbes:      w(offShipProbes),
-		AtomicDetonators: w(offShipAtomic),
-		Corbomite:        w(offShipCorbo),
-		Cloaks:           w(offShipCloaks),
-		MineDisruptors:   w(offShipDisrupt),
-		PsychicProbe:     w(offShipPsychic) != 0,
-		PlanetScanner:    w(offShipPlanScan) != 0,
+		Mines:            sh.Mines,
+		Beacons:          sh.Beacons,
+		GenesisTorpedoes: sh.Genesis,
+		EtherProbes:      sh.Probes,
+		AtomicDetonators: sh.Atomic,
+		Corbomite:        sh.Corbomite,
+		Cloaks:           sh.Cloaks,
+		MineDisruptors:   sh.Disruptors,
+		PsychicProbe:     sh.PsychicProbe != 0,
+		PlanetScanner:    sh.PlanetScanner != 0,
 	}
-	switch w(offShipScanner) {
-	case 1:
+	switch sh.Scanner {
+	case twdata.ScannerDensity:
 		g.Scanner = "density"
-	case 2:
+	case twdata.ScannerHolo:
 		g.Scanner = "holo"
 	}
 	return g
 }
 
 // Limits are a ship class's, from its SHIPSTAT.DAT record.
-func Limits(c ships.Stats) *events.ShipLimits {
+func Limits(c twdata.ShipClass) *events.ShipLimits {
 	return &events.ShipLimits{Holds: c.MaxHolds, Fighters: c.MaxFighters, Shields: c.MaxShields,
 		Mines: c.MaxMines, Beacons: c.MaxBeacons, GenesisTorpedoes: c.MaxGenesis,
 		FightersPerAttack: c.MaxAttack, HoloScanner: c.LongRange, PlanetScanner: c.PlanetScan,

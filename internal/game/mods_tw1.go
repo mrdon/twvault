@@ -1,6 +1,10 @@
 package game
 
-import "net/url"
+import (
+	"net/url"
+
+	"github.com/mrdon/twvault/internal/tw103d/twdata"
+)
 
 // The add-ons sysops ran on TradeWars 2002 1.03 and 1.03d, from The Cave
 // BBS's TW2002 file area (cd.textfiles.com/cavebbsfiles/tw2002). They
@@ -38,7 +42,7 @@ var mods = []Mod{
 		// unpack: its program and docs are kept as they are.
 		Archives: []Archive{{File: "tw2002/mods/twbank1", Files: []string{"BANK.EXE", "BANK.DOC"}}},
 		Files:    []string{"BANK.EXE", "BANK.DOC"},
-		Daily:    []ModStep{{Step: Step{Exe: "BANK.EXE", Tail: " 1 5"}, Needs: "GALABANK.DAT"}},
+		Daily:    []ModStep{{Step: Step{Exe: "BANK.EXE", Tail: " 1 5"}, Needs: twdata.BankFile}},
 	},
 	{
 		ID: "fedfite", Name: "Federation Fighters", Author: "Jerry Woody", Year: 1993,

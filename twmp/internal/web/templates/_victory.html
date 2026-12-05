@@ -10,11 +10,10 @@
 		{{range .Rows}}
 		<tr><td><input type="checkbox" name="win_{{.Win}}" value="1"{{if .On}} checked{{end}} aria-label="{{.Label}}"></td>
 			<th scope="row">{{.Label}}</th>
-			<td><input type="number" name="amount_{{.Win}}" value="{{.Amount}}" min="1" required aria-label="{{.Label}}: {{.Unit}}"></td>
+			<td>{{template "victoryinput" .Amount}}</td>
 			<td class="dim">{{.Unit}}</td>
-			<td>{{if .Bases}}<input type="number" name="level_{{.Win}}" value="{{.Level}}" min="1" max="5" required aria-label="{{.Label}}: citadel level"> <span class="dim">citadel level</span>{{end}}
-				{{- if .Area}}<input type="number" name="fighters_{{.Win}}" value="{{.Fighters}}" min="1" required aria-label="{{.Label}}: fighters each"> <span class="dim">fighters</span>{{end}}</td>
-			<td><input type="number" name="hold_{{.Win}}" value="{{.Hold}}" min="0" required aria-label="{{.Label}}: days held"></td></tr>
+			<td>{{range .Params}}{{template "victoryinput" .}} <span class="dim">{{.Unit}}</span>{{end}}</td>
+			<td>{{template "victoryinput" .Hold}}</td></tr>
 		{{end}}
 		</tbody>
 	</table>
@@ -30,3 +29,5 @@
 	<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>
 </section>
 {{end}}
+
+{{define "victoryinput"}}<input type="number" name="{{.Name}}" value="{{.Value}}" min="{{.Min}}"{{with .Max}} max="{{.}}"{{end}} required aria-label="{{.Aria}}">{{end}}

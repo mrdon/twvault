@@ -1,11 +1,9 @@
-package referee
+package victory
 
 import (
 	"context"
 
 	"github.com/jackc/pgx/v5"
-
-	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // Storage for the referee: one game's members and their progress, read
@@ -36,24 +34,24 @@ func members(ctx context.Context, tx pgx.Tx, universeID, actor string) ([]member
 	})
 }
 
-func loadStates(ctx context.Context, tx pgx.Tx, universeID, userID string) (map[victory.Win]victory.State, error) {
+func loadStates(ctx context.Context, tx pgx.Tx, universeID, userID string) (map[Win]State, error) {
 	rows, err := tx.Query(ctx, `SELECT win, state FROM victory_progress WHERE universe_id = $1 AND user_id = $2`,
 		universeID, userID)
 	if err != nil {
 		return nil, err
 	}
-	out := map[victory.Win]victory.State{}
+	out := map[Win]State{}
 	var win string
-	var st victory.State
+	var st State
 	_, err = pgx.ForEachRow(rows, []any{&win, &st}, func() error {
-		out[victory.Win(win)] = st
-		st = victory.State{}
+		out[Win(win)] = st
+		st = State{}
 		return nil
 	})
 	return out, err
 }
 
-func saveProgress(ctx context.Context, tx pgx.Tx, universeID, userID string, p victory.Progress, st victory.State,
+func saveProgress(ctx context.Context, tx pgx.Tx, universeID, userID string, p Progress, st State,
 	wealth int64) error {
 	_, err := tx.Exec(ctx, `INSERT INTO victory_progress (universe_id, user_id, win, share, state, wealth)
 		VALUES ($1, $2, $3, $4, $5, $6)
@@ -72,7 +70,7 @@ func handle(ctx context.Context, tx pgx.Tx, userID string) (string, error) {
 	return h, err
 }
 
-func bulletin(ctx context.Context, tx pgx.Tx, universeID, userID string, win victory.Win, kind, text string) error {
+func bulletin(ctx context.Context, tx pgx.Tx, universeID, userID string, win Win, kind, text string) error {
 	var uid any
 	if userID != "" {
 		uid = userID
@@ -83,7 +81,7 @@ func bulletin(ctx context.Context, tx pgx.Tx, universeID, userID string, win vic
 }
 
 // end records how the game ended and closes it to new turns.
-func end(ctx context.Context, tx pgx.Tx, universeID, winnerID string, win victory.Win, how string, share float64, text string) error {
+func end(ctx context.Context, tx pgx.Tx, universeID, winnerID string, win Win, how string, share float64, text string) error {
 	var uid any
 	if winnerID != "" {
 		uid = winnerID

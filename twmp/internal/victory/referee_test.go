@@ -1,4 +1,4 @@
-package referee
+package victory_test
 
 import (
 	"context"
@@ -21,7 +21,7 @@ import (
 type game struct {
 	t    *testing.T
 	pool *pgxpool.Pool
-	ref  *Referee
+	ref  *victory.Referee
 	id   string
 	h    map[string]string // handles by user ID
 }
@@ -45,7 +45,7 @@ func newGame(t *testing.T, rules victory.Rules, n int) (*game, []string) {
 		ids = append(ids, u.ID)
 		handles[u.ID] = h
 	}
-	g := &game{t: t, pool: pool, ref: &Referee{Pool: pool}, h: handles}
+	g := &game{t: t, pool: pool, ref: &victory.Referee{Pool: pool}, h: handles}
 	if err := pool.QueryRow(ctx, `INSERT INTO universes (name, owner_id, created_by, status, victory, ends_at)
 		VALUES ('Referee test', $1, $1, 'ready', $2, now() + interval '30 days') RETURNING id::text`,
 		ids[0], rules).Scan(&g.id); err != nil {
@@ -83,7 +83,7 @@ func (g *game) count(actor string, at time.Time, traders map[string]trader) {
 		}
 		i++
 	}
-	if err := g.ref.Counted(context.Background(), turns.Count{UniverseID: g.id, UserID: actor, Census: c, At: at}); err != nil {
+	if err := g.ref.Counted(context.Background(), victory.Count{UniverseID: g.id, UserID: actor, Census: c, At: at}); err != nil {
 		g.t.Fatal(err)
 	}
 }
@@ -95,9 +95,9 @@ type trader struct {
 	fighters           map[int]int // sector: fighters
 }
 
-func (g *game) bulletins() []Bulletin {
+func (g *game) bulletins() []victory.Told {
 	g.t.Helper()
-	bs, err := Bulletins(context.Background(), g.pool, g.id, 50)
+	bs, err := victory.Bulletins(context.Background(), g.pool, g.id, 50)
 	if err != nil {
 		g.t.Fatal(err)
 	}
@@ -160,7 +160,7 @@ func TestOutrightWinEndsTheGame(t *testing.T) {
 	if bs[0].Kind != victory.Won || !strings.Contains(bs[0].Text, a+" wins by Most money") {
 		t.Errorf("win bulletin = %+v", bs[0])
 	}
-	res, err := GameResult(context.Background(), g.pool, g.id)
+	res, err := victory.GameResult(context.Background(), g.pool, g.id)
 	if err != nil || res == nil || res.How != "won" || res.Win != string(victory.Money) || res.Winner != a {
 		t.Fatalf("result = %+v %v", res, err)
 	}
@@ -208,12 +208,12 @@ func TestCapturedPlanetStopsCounting(t *testing.T) {
 // corporation's 65 in 26 don't count. Krell's personal 64 in 25 count,
 // his corporation's 63 in 24 don't.
 func TestAreaFromCapturedCensus(t *testing.T) {
-	f, err := os.Open("../../../../internal/tw103d/census/testdata/TWDATA.DAT.gz")
+	f, err := os.Open("../../../internal/tw103d/census/testdata/TWDATA.DAT.gz")
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer f.Close()
-	bank, _ := os.ReadFile("../../../../internal/tw103d/census/testdata/GALABANK.DAT")
+	bank, _ := os.ReadFile("../../../internal/tw103d/census/testdata/GALABANK.DAT")
 	c, err := census.ReadGzip(f, bank)
 	if err != nil {
 		t.Fatal(err)
@@ -275,7 +275,7 @@ func TestAreaOfControl(t *testing.T) {
 	if !g.ended() {
 		t.Fatal("held two days and not won")
 	}
-	if res, _ := GameResult(context.Background(), g.pool, g.id); res == nil || res.Win != string(victory.Area) ||
+	if res, _ := victory.GameResult(context.Background(), g.pool, g.id); res == nil || res.Win != string(victory.Area) ||
 		!strings.Contains(res.Text, "fighters in 1% of sectors, at least 50 in each, held 2 days") {
 		t.Errorf("result = %+v", res)
 	}
@@ -306,7 +306,7 @@ func TestSettleOnEndDate(t *testing.T) {
 	if _, err := g.ref.Settle(ctx, t0.AddDate(0, 0, 30)); err != nil {
 		t.Fatal(err)
 	}
-	res, err := GameResult(ctx, g.pool, g.id)
+	res, err := victory.GameResult(ctx, g.pool, g.id)
 	if err != nil || res == nil || res.How != "end_date" || res.Win != string(victory.Money) {
 		t.Fatalf("result = %+v %v", res, err)
 	}

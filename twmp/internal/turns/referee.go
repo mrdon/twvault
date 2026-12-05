@@ -6,56 +6,47 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/log"
-	"github.com/mrdon/twvault/internal/tw103d/census"
 )
 
 // ErrGameOver: the game has been won, or its end date has passed.
 var ErrGameOver = errors.New("this game is over")
 
-// Referee judges the game's win conditions (victory/referee) at each
-// census of its files: once a turn's game is saved, and after the
-// nightly maintenance a turn ran on waking.
+// Referee keeps score of the game's wins (package victory). A turn
+// shows it the game's files at two moments: after the nightly
+// maintenance the turn ran on waking, and once the turn's game is
+// saved. turns knows nothing of how games are won.
 type Referee interface {
-	Counted(ctx context.Context, c Count) error
+	// Look reads what it needs from the game in dir now, as the files
+	// change after. The judgement it returns runs only once the turn is
+	// saved, so a state that was never kept decides nothing; nil means
+	// nothing to judge.
+	Look(dir, universeID, userID string, at time.Time) Judgement
 }
 
-// Count is a census of a universe's files, for the referee. It sees
-// every trader's records, so only the referee may read it.
-type Count struct {
-	UniverseID string
-	// UserID is the member whose turn took it.
-	UserID string
-	Census *census.Census
-	At     time.Time
-}
+// Judgement is what a Referee makes of one look at the game's files.
+type Judgement = func(context.Context) error
 
-// takeCensus reads the game's files for the referee, if there is one.
-// Its failing loses only the check, never the turn.
-func (t *Turn) takeCensus() *Count {
+// look shows the referee the game's files, if there is one.
+func (t *Turn) look() Judgement {
 	if t.svc.Referee == nil {
 		return nil
 	}
-	c, err := census.Read(t.gs.GameDir)
-	if err != nil {
-		log.Error("twmp: census", "universe", t.lease.universeID, "err", err)
-		return nil
-	}
-	return &Count{UniverseID: t.lease.universeID, UserID: t.userID, Census: c, At: time.Now()}
+	return t.svc.Referee.Look(t.gs.GameDir, t.lease.universeID, t.userID, time.Now())
 }
 
-// judge hands the saved turn's censuses to the referee: the night's, if
-// maintenance ran, then the turn's end. Only a saved turn counts, so
-// a census of a state that was never kept never decides anything.
-func (t *Turn) judge(night, end *Count) {
-	if t.svc.Referee == nil || t.SavedKey() == "" {
+// judge runs the saved turn's judgements: the night's, if maintenance
+// ran, then the turn's end. Its failing loses only the check, never the
+// turn.
+func (t *Turn) judge(night, end Judgement) {
+	if t.SavedKey() == "" {
 		return
 	}
-	for _, c := range []*Count{night, end} {
-		if c == nil {
+	for _, j := range []Judgement{night, end} {
+		if j == nil {
 			continue
 		}
-		if err := t.svc.Referee.Counted(context.Background(), *c); err != nil {
-			log.Error("twmp: judging the census", "universe", t.lease.universeID, "err", err)
+		if err := j(context.Background()); err != nil {
+			log.Error("twmp: judging the game", "universe", t.lease.universeID, "err", err)
 		}
 	}
 }

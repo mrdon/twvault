@@ -1,12 +1,6 @@
 package victory
 
-import (
-	"math"
-	"slices"
-	"time"
-
-	"github.com/mrdon/twvault/internal/tw103d/census"
-)
+import "time"
 
 // Warnings: everyone is told when a player passes WarnAt of a target,
 // once, until they fall below RearmAt (so hovering near the line doesn't
@@ -19,64 +13,28 @@ const (
 // Progress is how far a player is toward one win.
 type Progress struct {
 	Win Win
-	// Value is credits (Money), experience points (Experience),
-	// planets at the citadel level (Bases), or sectors guarded (Area).
+	// Value is what the win counts: credits (Money), experience points
+	// (Experience), planets at the citadel level (Bases), sectors
+	// guarded (Area).
 	Value int64
 	// Share is the part of the target reached: 1 or more is reached.
 	Share float64
 	Met   bool
 }
 
-// Measure is a trader's progress toward t.
+// Measure is a trader's progress toward t: nothing toward a win that
+// isn't built.
 func Measure(t Target, s Standing) Progress {
-	p := Progress{Win: t.Win}
-	switch t.Win {
-	case Money:
-		p.Value = s.Wealth()
-	case Experience:
-		p.Value = s.Experience
-	case Area:
-		// Sectors short of the fighters count for nothing: the share is
-		// of the sectors needed, so the warning means most of them.
-		p.Value = s.Guarded(t.Fighters)
-		need := areaNeed(t.Amount, s.Sectors)
-		p.Share = float64(p.Value) / float64(need)
-		p.Met = p.Value >= need
-		return p
-	case Bases:
-		// Lower citadels count in part, so the warning and the end
-		// date's share move as bases are built, not only at the end.
-		var parts []float64
-		for _, lv := range s.Citadels {
-			if lv >= t.Level {
-				p.Value++
-			}
-			parts = append(parts, min(float64(lv)/float64(t.Level), 1))
-		}
-		slices.Sort(parts)
-		slices.Reverse(parts)
-		var sum float64
-		for i, f := range parts {
-			if int64(i) < t.Amount {
-				sum += f
-			}
-		}
-		p.Share = sum / float64(t.Amount)
-		p.Met = p.Value >= t.Amount
-		return p
+	c, ok := Lookup(t.Win)
+	if !ok {
+		return Progress{Win: t.Win}
 	}
-	p.Share = float64(p.Value) / float64(t.Amount)
-	p.Met = p.Value >= t.Amount
-	return p
+	return c.Measure(t, s)
 }
 
-// areaNeed is the sectors that make pct percent of a universe of
-// sectors: at least one.
-func areaNeed(pct int64, sectors int) int64 {
-	if sectors <= 0 {
-		sectors = census.Sectors
-	}
-	return max(int64(math.Ceil(float64(pct)*float64(sectors)/100)), 1)
+// reached is progress toward t of value against need.
+func reached(t Target, value, need int64) Progress {
+	return Progress{Win: t.Win, Value: value, Share: float64(value) / float64(need), Met: value >= need}
 }
 
 // State is what a player's checks remember for one win between turns.
