@@ -45,6 +45,28 @@ func (l *Log) SetInput(f func([]byte)) {
 	l.mu.Unlock()
 }
 
+// SetWake has the log call f when it queues a send, so a machine asleep
+// waiting for input looks again at once rather than at the end of its
+// sleep; a send is typed only at a wait (Waiting). Without it a helper
+// that answers each turn loses the rest of an idle sleep every time.
+func (l *Log) SetWake(f func()) {
+	if l == nil {
+		return
+	}
+	l.mu.Lock()
+	l.wake = f
+	l.mu.Unlock()
+}
+
+// queue adds a send to the queue and wakes the machine to type it.
+// Called with the lock held.
+func (l *Log) queue(q queued) {
+	l.sends = append(l.sends, q)
+	if l.wake != nil {
+		l.wake()
+	}
+}
+
 // Command takes one line of the input channel (a JSON command, see
 // docs/events.md). A line that is not a valid command gets an error
 // event. Blank lines are ignored.
@@ -144,7 +166,7 @@ func (l *Log) Send(s Send) error {
 	if s.TimeoutMS > 0 {
 		q.deadline = l.now().Add(time.Duration(s.TimeoutMS) * time.Millisecond)
 	}
-	l.sends = append(l.sends, q)
+	l.queue(q)
 	return nil
 }
 

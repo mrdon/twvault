@@ -74,8 +74,10 @@ type CPU struct {
 	S     [6]uint16
 	IP    uint16
 	Flags uint16
-	Mem   []byte
-	Bus   Bus
+	// Mem is an array, not a slice, so an address masked to 20 bits
+	// (Linear, lin) needs no bounds check: the interpreter's hottest path.
+	Mem *[MemSize]byte
+	Bus Bus
 	// Model selects the instruction set; see Model186/Model386.
 	Model int
 	// FPU is the numeric coprocessor, or nil if none is fitted.
@@ -104,7 +106,7 @@ type CPU struct {
 
 // New returns a CPU with zeroed memory.
 func New(bus Bus) *CPU {
-	return &CPU{Mem: make([]byte, MemSize), Bus: bus, Flags: 0xF002}
+	return &CPU{Mem: new([MemSize]byte), Bus: bus, Flags: 0xF002}
 }
 
 // Enable386 switches the CPU to the 80386 real-mode instruction set and,

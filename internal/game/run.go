@@ -200,6 +200,8 @@ func (s *Session) runDOS(l launch, setup func(*dos.Machine)) error {
 		in := s.In
 		ev.SetInput(func(p []byte) { in.Write(p) })
 		defer ev.SetInput(nil)
+		ev.SetWake(in.Wake)
+		defer ev.SetWake(nil)
 		inner := started
 		started = func(m *dos.Machine) {
 			m.Events = ev

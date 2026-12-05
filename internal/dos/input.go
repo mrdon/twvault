@@ -224,6 +224,12 @@ func (in *Input) TakeBytes() []byte {
 	return out
 }
 
+// Wake ends a host sleep of the program waiting for input without
+// queueing a key, for a helper that has something for the machine to
+// pick up at its next wait (an event log's queued send). The program
+// sees nothing: the sleep is the host's, and it polls as it would have.
+func (in *Input) Wake() { in.signal() }
+
 func (in *Input) signal() {
 	select {
 	case in.notify <- struct{}{}:

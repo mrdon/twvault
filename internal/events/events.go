@@ -56,6 +56,7 @@ type Log struct {
 
 	// The input channel (commands.go).
 	input      func([]byte) // types keys into the game
+	wake       func()       // ends the machine's idle sleep (SetWake)
 	sends      []queued     // accepted, not yet typed
 	inFlight   bool         // a send was typed and its turn is not yet cut
 	replyTo    string       // that send's id

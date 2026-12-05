@@ -135,7 +135,7 @@ func (l *Log) Do(d Do, line []byte) error {
 			return err
 		}
 	}
-	l.sends = append(l.sends, q)
+	l.queue(q)
 	return nil
 }
 

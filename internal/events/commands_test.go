@@ -171,3 +171,22 @@ func TestFollow(t *testing.T) {
 		t.Errorf("no error for the bad line: %s", buf.String())
 	}
 }
+
+// A queued send or action wakes the machine, so it types the keys at
+// its next wait instead of sleeping out an idle poll first; a rejected
+// one does not.
+func TestQueueWakes(t *testing.T) {
+	l, _, _ := newTestLog()
+	g := &game{l: l}
+	l.SetInput(g.input)
+	wakes := 0
+	l.SetWake(func() { wakes++ })
+	l.Command([]byte(`{"type":"send","id":"a1","keys":"m83\r"}`))
+	if wakes != 1 {
+		t.Fatalf("wakes after a send = %d, want 1", wakes)
+	}
+	l.Command([]byte(`{"type":"send","id":"a2","keys":""}`))
+	if wakes != 1 {
+		t.Fatalf("wakes after a rejected send = %d, want 1", wakes)
+	}
+}
