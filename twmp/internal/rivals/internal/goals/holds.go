@@ -115,12 +115,20 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 		// StarMaster would sink a million into filling its 5,000.
 		maxF = min(maxF, army)
 	}
+	maxS := lim.Shields
+	if starShipStage(p) {
+		// A builder's money is for its planets: the ISS takes 30,000
+		// fighters and 2,000 shields, and filling them from a fat
+		// purse cost 600,000 (worth half that) on the day it was
+		// bought.
+		maxF, maxS = min(maxF, knobs.K.BuilderGear), min(maxS, knobs.K.BuilderGear)
+	}
 	for _, g := range []struct {
 		item  string
 		have  *int
 		max   int
 		share int
-	}{{"fighters", w.Status.Fighters, maxF, fs}, {"shields", w.Status.Shields, lim.Shields, ss}} {
+	}{{"fighters", w.Status.Fighters, maxF, fs}, {"shields", w.Status.Shields, maxS, ss}} {
 		if g.have == nil || g.max <= *g.have {
 			continue
 		}

@@ -134,6 +134,20 @@ type Knobs struct {
 	TreasuryCap   int
 	RestTurns     int // turns a builder plays on a day it only waits on a citadel (0: never rests)
 	StarShipSpare int // wealth kept beyond the Imperial StarShip's price before buying one
+	// The builder's ISS stage (goals/transwarp.go): 0 turns it off,
+	// leaving builders on the Taurean Mule as before.
+	StarShipStage  int
+	BeaconFighters int // fighters left at each TransWarp beacon
+	JumpHops       int // fewest hops worth a jump (3 fuel ore a hop, one turn)
+	// With the drive a builder grows its planets for what they make:
+	// colonists (thousands) wanted on each, trips a day at most.
+	ColonistGoalISS, ColonizeTripsISS int
+	SellMin                           int // units of a planet's surplus product worth a trip to sell
+	BuilderGear                       int // most fighters, and shields, a builder in the ISS stage buys with spare credits
+	// CitadelSleep 1: vault-minded rivals sleep in a citadel of level
+	// 2 or more when one is in reach (goals/remain.go); 0: they park
+	// or cloak as everyone else.
+	CitadelSleep int
 
 	// The evil path (goals/evil.go): only rivals whose persona is Evil.
 	StealExp    int // experience a Boldness-5 thief wants before it steals (bolder: less)
@@ -165,8 +179,9 @@ var Default = Knobs{
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
 	GenesisAt: 150000, VaultAt: 400000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 1000000, RestTurns: 100,
-	StarShipSpare: 300000,
-	StealExp:      1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
+	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
+	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
+	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,
 }
 

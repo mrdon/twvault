@@ -105,10 +105,18 @@ type Report struct {
 	// The evil path today: alignment at the day's end, steals that
 	// worked and holds stolen, busts, planets blown up.
 	Alignment, Steals, Stolen, Busts, PlanetsBusted int
-	Cloaked                                         bool          // it quit with its cloak engaged
-	Wall                                            time.Duration // the whole session, start to exit
-	CPU                                             time.Duration // the emulator's busy time
-	Instructions                                    uint64        // emulated instructions
+	Cloaked                                         bool // it quit with its cloak engaged
+	Slept                                           bool // it ended the day asleep in its citadel
+	// The builder's ISS stage: commissioned, flying an Imperial
+	// StarShip with a TransWarp drive; today's jumps and turns spent
+	// on its planets' errands; and, all season, what its planets'
+	// products sold for and the treasuries' interest.
+	Commissioned, Drive          bool
+	Jumps, EstateTurns           int
+	ProductSales, InterestEarned int64
+	Wall                         time.Duration // the whole session, start to exit
+	CPU                          time.Duration // the emulator's busy time
+	Instructions                 uint64        // emulated instructions
 }
 
 // PlayDay plays one rival's day in the game directory. The caller holds
@@ -203,7 +211,7 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	rep.Persona, rep.Kills, rep.Loot, rep.KilledBy = r.P, w.Fights.Kills, w.Fights.Loot, w.Fights.KilledBy
 	rep.Focus, rep.Ambition, rep.Ports = string(r.Focus), w.Ambition, portsTraded(w)
 	rep.Planets, rep.Treasury = len(w.Estate.Planets), w.Treasuries()
-	rep.Cloaked = w.Cloaked
+	rep.Cloaked, rep.Slept = w.Cloaked, w.Estate.Slept
 	for _, p := range w.Estate.Planets {
 		n := w.Now(p)
 		rep.Citadel, rep.Colonists = max(rep.Citadel, n.Citadel), rep.Colonists+n.Population()
@@ -223,6 +231,11 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	if p := w.LastPair; p != nil {
 		rep.Pair = fmt.Sprintf("%d<->%d %s", p.Buy, p.Sell, p.Product)
 	}
+	// Tonight's interest on the treasuries, counted as it is earned.
+	w.Estate.Interest += int64(float64(w.Treasuries()) * world.TreasuryRate)
+	rep.Commissioned, rep.Drive = w.Estate.Commissioned, w.HasDrive()
+	rep.Jumps, rep.EstateTurns = w.Jumps, w.EstateTurns()
+	rep.ProductSales, rep.InterestEarned = w.Estate.Sales, w.Estate.Interest
 	if serr := w.Save(d.Memory); serr != nil && err == nil {
 		err = fmt.Errorf("saving memory: %w", serr)
 	}

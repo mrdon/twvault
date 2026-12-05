@@ -556,3 +556,75 @@ rolled once a day on its own seeded stream. A 1.03d cloak can't be
 broken, so without lapses a rich rival is never caught asleep; it is
 meant as a difficulty dial (higher is easier for hunters, human or
 rival). The seasons above were measured before it.
+++ twmp/docs/bots.md	2026-12-05 01:44:15.678276219 -0700
+
+### The baron's Imperial StarShip stage, December 2026
+
+A veteran's builder arc: trade pairs until there are planets, a
+citadel and a commission, then buy the Imperial StarShip (ISS) and a
+TransWarp drive and live more off the planets: colonists from Terra
+and the planets' goods to market at a turn a jump (`goals/transwarp.go`,
+`goals/sell.go`, `world/transwarp.go`). Builders (`Build` 6+, not
+hunters) take it; careful vault keepers and merchants don't.
+`StarShipStage: 0` turns it off.
+
+Measured on the emulator (1.03d):
+
+* The drive is the Emporium's `W` (50,000; the `buy` item
+  `transwarp`), ISS only. A jump costs 3 fuel ore a hop and one turn,
+  and locks only on to the player's own fighters deployed in the
+  sector: a planet's own fighters give no lock.
+* **No TransWarp into FedSpace**, commission or not: a commissioned ISS
+  got "No locating beam found" for sectors 1, 7 and 10, and fighters
+  can't be deployed in FedSpace (1-10) or the StarDock's sector, which
+  the Federation shoots down even for the commissioned. So every rival
+  jumps to a gate: its own fighters in the sector outside FedSpace
+  nearest Sol, off the lanes, then warps the last hops.
+* **A blind jump destroyed the ship** ("YOUR SHIP MATERIALIZED IN A
+  SOLID MASS!", 5 hops, into Sol): the rival never takes one; the
+  `move` action declines it.
+* Production per thousand colonists a day on class M: fuel ore 1/3,
+  organics 1/7, equipment 1/13, flat up to about 1,000k colonists in a
+  group, then falling (1/5, 1/12, 1/24 at 1,250k; equipment none at
+  2,000k, where the game takes no more). So a planet holds about 3,000k
+  useful colonists; a builder with the drive makes another planet when
+  all are full (up to 4). Goods sold for about 49 (fuel ore), 72
+  (organics) and 128 (equipment) a unit.
+* Alignment for the commission (500) came from tax and Genesis by day
+  12-23; there is no action to post bounties yet.
+
+What the rival does: commission as soon as alignment allows; the ISS
+once it has the planets it wants, a citadel it trusts, and the ship,
+drive, holds and `StarShipSpare` counting its treasury (drawn from the
+treasury when the price isn't at hand); the drive; beacons
+(`BeaconFighters`) at each planet and the gate, charting the lanes
+first and dropping a gate whose fighters vanish; then each day up to
+`ColonizeTripsISS` colonist trips (fuel ore for the round trip taken
+off the planet, which keeps `jumpStock`), sell trips with the planets'
+surplus (most valuable first), and trading with the turns left. Gear
+for the ISS is capped at `BuilderGear`: filling its 30,000 fighters and
+2,000 shields cost 600,000 on the day it was bought.
+
+### Sleeping in the citadel, December 2026
+
+Barons and careful rivals (`VaultMinded`) with a planet whose citadel
+is level 2 or more end the day asleep in it (`remain`, ship trading
+off; `goals/remain.go`) instead of parking or cloaking, when the trip
+there fits in the turns left: they head there when the turns are down
+to the trip plus `BankTurns`, put the surplus in the treasury and
+sleep. The ship is in no sector display and costs nothing; a raider
+must first destroy all the planet's fighters to land (and face the
+quasar cannon at level 3), then evict it. At level 1 anyone may land
+and evict the sleeper, so there the rival parks or cloaks as before,
+and so it does on a night the citadel is out of reach or anything on
+the way fails. A rival with such a citadel buys no cloaks. It wakes on
+the planet and lifts off first. `CitadelSleep: 0` turns it off.
+
+Seasons (rival lab, baron and two merchants, 40 days, seeds 7 11 13 17
+19, net worth counting treasuries): the baron slept in its citadel on
+120 of its 127 nights with one of level 2 or more (from day 14-19);
+the other nights the citadel was out of reach and it parked or
+cloaked. Its money was unchanged (3.19M with `CitadelSleep: 1`, 3.19M
+with 0); it cloaked 20 nights instead of 94. An Imperial StarShip is
+never asked whether to allow ship trading: the game exits straight
+after yes.

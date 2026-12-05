@@ -45,16 +45,21 @@ func WantBank(w *world.World) bool {
 	if dock == 0 || w.Credits() < taxedFrom || toBank(w) <= 0 {
 		return false
 	}
-	moves := 0
-	if dock != w.Here {
-		p := w.Path(func(s int) bool { return s == dock })
-		if p == nil {
-			moves = 15 // the autopilot knows a way the rival doesn't
-		} else {
-			moves = len(p)
-		}
+	return w.Turns() >= 0 && w.Turns() <= turnsTo(w, dock)+knobs.K.BankTurns
+}
+
+// turnsTo is the turns a trip to sector s is taken to cost, for an
+// errand that must end the day there (the bank, the treasury, the
+// night's citadel): turnsPerMove a move, and a way the rival doesn't
+// know counted as 15 moves (the autopilot may know one).
+func turnsTo(w *world.World, s int) int {
+	if s == w.Here {
+		return 0
 	}
-	return w.Turns() >= 0 && w.Turns() <= moves*turnsPerMove+knobs.K.BankTurns
+	if p := w.Path(func(n int) bool { return n == s }); p != nil {
+		return len(p) * turnsPerMove
+	}
+	return 15 * turnsPerMove
 }
 
 // Bank goes to the StarDock and deposits what toBank says.

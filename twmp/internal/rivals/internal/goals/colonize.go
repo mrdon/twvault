@@ -20,6 +20,31 @@ const terra = 1
 // most hands and the three come out about together.
 var colonistShare = [3]int{20, 25, 55}
 
+// marketShare is the spread in the ISS stage, when the planets work
+// for market: a thousand colonists make a day about 17 credits of fuel
+// ore (1/3 a unit at ~50 a unit, as sold in the seasons), 10 of
+// organics (1/7 at ~70) and 8 of equipment (1/13 at ~110), so fuel ore
+// gets the most hands, and the jumps burn it too.
+var marketShare = [3]int{45, 35, 20}
+
+// perUnit is the colonists (thousands) that make a unit of each product
+// a day on a class M planet (measured: 1/3, 1/7, 1/13).
+var perUnit = [3]int{3, 7, 13}
+
+// crowded says whether a production group has outgrown the planet: in
+// the seasons a class M planet's 1,619k equipment colonists made 29 a
+// day (a quarter of their 1/13), 2,000k made none, and the game took
+// no more. Under 70% of the rate, the group gets no more hands.
+func crowded(p world.Planet, g int) bool {
+	c := p.Colonists[g]
+	return c >= 300 && p.Daily[g]*perUnit[g]*10 < c*7
+}
+
+// roomy says whether a planet has a production group to grow.
+func roomy(p world.Planet) bool {
+	return !crowded(p, 0) || !crowded(p, 1) || !crowded(p, 2)
+}
+
 // WantColonize is the planet to take colonists to, or nil: the first of
 // the rival's planets short of knobs.K.ColonistGoal, once its number is
 // known. A ship with few empty holds isn't worth the trip.
@@ -27,10 +52,19 @@ func WantColonize(w *world.World) *world.Planet {
 	if w.InPod() || w.Status.HoldsEmpty == nil || *w.Status.HoldsEmpty+colonistsAboard(w) < 15 {
 		return nil
 	}
+	goal := knobs.K.ColonistGoal
+	if w.HasDrive() {
+		goal = max(goal, knobs.K.ColonistGoalISS) // colonists are what the planets make goods with
+	}
 	for _, p := range w.Estate.Planets {
-		if p.Number > 0 && w.Now(p).Population() < knobs.K.ColonistGoal {
+		if n := w.Now(p); p.Number > 0 && n.Population() < goal && roomy(n) {
 			return p
 		}
+	}
+	// Colonists aboard with every planet crowded go to the capital all
+	// the same (spread), not stay in the holds.
+	if colonistsAboard(w) > 0 && len(w.Estate.Planets) > 0 && w.Estate.Planets[0].Number > 0 {
+		return w.Estate.Planets[0]
 	}
 	return nil
 }
@@ -47,12 +81,19 @@ func colonistsAboard(w *world.World) int {
 type Colonize struct {
 	Planet *world.Planet
 	left   bool
+	steps  int
 }
 
 func (*Colonize) Name() string { return "colonize" }
 
 func (c *Colonize) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w, p := r.W, c.Planet
+	if c.steps++; c.steps > maxTripSteps {
+		// A trip is a dozen steps; a move that keeps stopping short
+		// (interruptions don't count as failures) must not eat the day.
+		r.Logf("colonize: gave up after %d steps in %d", c.steps-1, w.Here)
+		return agent.Done, nil
+	}
 	if c.left {
 		if w.Landed() != nil {
 			_, err := r.Do(ctx, "liftoff", nil)
@@ -81,7 +122,15 @@ func (c *Colonize) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 		return agent.Running, landOn(ctx, r, p)
 	}
 	n := colonistsAboard(w)
-	split := spread(w.Now(p), n)
+	share := colonistShare
+	if w.HasDrive() {
+		share = marketShare
+	}
+	split := spread(w.Now(p), n, share)
+	if split == [3]int{} { // nothing aboard to leave
+		r.Logf("colonize: %s is full", p.Name)
+		return agent.Running, liftoff(ctx, r, &c.left)
+	}
 	groups := map[string]any{}
 	for g, k := range split {
 		if k > 0 {
@@ -91,10 +140,19 @@ func (c *Colonize) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 	c.left = true
 	d, err := r.Do(ctx, "planet", map[string]any{"leave": map[string]any{"colonists": groups}})
 	if d != nil {
-		r.Logf("colonize: %d colonists to %s: %v (had %d)", n, p.Name, split, w.Now(p).Population()-n)
+		moved := 0
+		for _, m := range d.Moved {
+			if m.Product == "colonists" && m.Side == "leave" {
+				moved += m.Count
+			}
+		}
+		r.Logf("colonize: %d colonists to %s: %v (had %d), %d moved", n, p.Name, split, w.Now(p).Population()-n, moved)
 	}
 	if unsafe(err) {
 		err = nil
+	}
+	if err == nil {
+		err = refuel(ctx, r, p) // for the next trip's jumps
 	}
 	return agent.Running, err
 }
@@ -108,20 +166,51 @@ func (c *Colonize) stuck(r *agent.Rival, err error) (agent.Status, error) {
 	return agent.Running, err
 }
 
-// spread splits n colonists over the groups toward colonistShare of the
-// planet's population after they land.
-func spread(p world.Planet, n int) [3]int {
+// spread splits n colonists over the groups toward share of the
+// planet's population after they land, leaving out crowded groups; the
+// rest go to the first group with room. All zero: no room anywhere.
+func spread(p world.Planet, n int, share [3]int) [3]int {
 	total := p.Population() + n
 	var out [3]int
 	left := n
 	for g := range out {
-		want := max(0, total*colonistShare[g]/100-p.Colonists[g])
+		if crowded(p, g) {
+			continue
+		}
+		want := max(0, total*share[g]/100-p.Colonists[g])
 		out[g] = min(want, left)
 		left -= out[g]
 	}
-	out[2] += left
+	for _, g := range []int{2, 0, 1} {
+		if left > 0 && !crowded(p, g) {
+			out[g] += left
+			left = 0
+		}
+	}
+	if left == n && n > 0 {
+		// Every group is crowded, but these are aboard: colonists in the
+		// holds would block trading for good. The smallest group takes
+		// them (the game refuses only far past crowded: 2,000k).
+		g := 0
+		for i := range p.Colonists {
+			if p.Colonists[i] < p.Colonists[g] {
+				g = i
+			}
+		}
+		out[g] = n
+	}
 	return out
 }
+
+// liftoff marks a trip's planet work done and leaves the planet.
+func liftoff(ctx context.Context, r *agent.Rival, done *bool) error {
+	*done = true
+	_, err := r.Do(ctx, "liftoff", nil)
+	return err
+}
+
+// maxTripSteps bounds an estate trip's steps.
+const maxTripSteps = 40
 
 // starShipPrice is the Imperial StarShip's (1.03d): only the
 // commissioned may buy it (from alignment 500, the commission action).
@@ -135,9 +224,17 @@ func starShip(s events.ShipSpec) bool { return strings.Contains(s.Class, "Imperi
 // Imperial StarShip only with a commission, and with
 // knobs.K.StarShipSpare to spare (its holds carry colonists; the rest is
 // a builder's money to keep working).
-func mayBuy(w *world.World, s events.ShipSpec) bool {
+func mayBuy(w *world.World, p agent.Persona, s events.ShipSpec) bool {
+	if w.Refused[s.Class] {
+		return false
+	}
 	if !starShip(s) {
 		return true
+	}
+	if knobs.K.StarShipStage > 0 {
+		// The ISS stage's own test (the planets first, the treasury
+		// counted), with the price at hand (WantDraw brings it aboard).
+		return wantStarShip(w, p) && w.Wealth() >= starShipCash(w)
 	}
 	return w.Estate.Commissioned && w.Wealth() >= int64(s.Cost+knobs.K.StarShipSpare)
 }
@@ -150,4 +247,15 @@ const builderHolds = 150
 // Imperial StarShip (150 holds, 208 moves) beats the Merchant Freighter
 // (60, 375) once it may buy one; the Colonial Transport's 250 holds
 // don't make up for its 146 moves.
-func builderScore(s events.ShipSpec) int { return min(s.MaxHolds, builderHolds) * s.MovesPerDay }
+//
+// The Taurean Mule (150 holds, 208 moves) scores the same as the ISS on
+// that count, so a builder kept its Mule for good; but the ISS's
+// TransWarp drive makes a planet's errands a turn a jump, so in the ISS
+// stage it counts half again.
+func builderScore(s events.ShipSpec) int {
+	n := min(s.MaxHolds, builderHolds) * s.MovesPerDay
+	if s.TransWarp && knobs.K.StarShipStage > 0 {
+		n += n / 2
+	}
+	return n
+}

@@ -74,7 +74,8 @@ func Wary(r *agent.Rival) bool {
 // and its turns are down to the trip to a parking spot.
 func WantPark(r *agent.Rival) bool {
 	w := r.W
-	return w.Turns() >= 0 && w.Turns() <= parkHops(r.P)*turnsPerHop+knobs.K.ParkSlack && Wary(r)
+	return w.Turns() >= 0 && w.Turns() <= parkHops(r.P)*turnsPerHop+knobs.K.ParkSlack && Wary(r) &&
+		Bed(w, r.P) == nil // a citadel in reach beats parking (remain.go)
 }
 
 // Park charts the space lanes it can (hide.go), picks a hiding place
@@ -144,6 +145,9 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		return agent.Done, nil
 	}
 	n := guardsToLeave(r)
+	if b := w.Beacon(w.Here); n > 0 && b > 0 {
+		n += b // deploy sets the sector's total: the beacon stays out
+	}
 	if n == 0 || w.InPod() || w.FedSpace(w.Here) || w.Here == w.StarDock() || w.Lane(w.Here) {
 		r.Logf("park: in %d, no guards (%d fighters aboard)", w.Here, w.Fighters())
 		return agent.Done, nil
@@ -184,7 +188,8 @@ func (*Unpark) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		return agent.Done, nil
 	}
 	before := w.Fighters()
-	if _, err := r.Do(ctx, "deploy", map[string]any{"item": "fighters", "count": 0}); err != nil {
+	// A TransWarp beacon parked beside stays (transwarp.go).
+	if _, err := r.Do(ctx, "deploy", map[string]any{"item": "fighters", "count": w.Beacon(at)}); err != nil {
 		r.Logf("unpark: recall: %v", err)
 		return agent.Done, nil
 	}

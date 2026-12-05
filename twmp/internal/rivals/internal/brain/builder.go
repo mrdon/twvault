@@ -19,13 +19,22 @@ func Builder() Planner { return plan(nil) }
 // estate is the day's planet errands, counted so none runs twice.
 type estate struct {
 	genesis, citadel, commission, stash, colonize, haul int
-	parked                                              bool
+	draw, drive, beacon, sell                           int
+	parked, logged                                      bool
 }
 
 func (s *estate) next(r *agent.Rival) agent.Goal {
 	w, p := r.W, r.P
 	if !goals.VaultMinded(p) || w.InPod() {
 		return nil
+	}
+	if !s.logged {
+		s.logged = true
+		for _, pl := range w.Estate.Planets {
+			n := w.Now(pl)
+			r.Logf("estate: %s in %d: citadel %d, colonists %dk %v, daily %v, on it %v, treasury %d",
+				n.Name, n.Sector, n.Citadel, n.Population(), n.Colonists, n.Daily, n.Amount, n.Treasury)
+		}
 	}
 	switch {
 	case s.genesis < 1 && goals.WantGenesis(w, p):
@@ -37,6 +46,15 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	case s.commission < 1 && goals.WantCommission(w, p):
 		s.commission++
 		return &goals.Commission{}
+	case s.draw < 1 && goals.WantDraw(w, p) > 0:
+		s.draw++
+		return &goals.Stash{Draw: goals.WantDraw(w, p)}
+	case s.drive < 1 && goals.WantDrive(w, p):
+		s.drive++
+		return &goals.Drive{}
+	case s.beacon < 4 && goals.WantBeacon(w):
+		s.beacon++
+		return &goals.Beacon{}
 	case s.stash < 2 && goals.WantStash(w, p):
 		s.stash++
 		return &goals.Stash{}
@@ -44,13 +62,25 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	// A build day's turns go to the estate first; any other day spares
 	// it a trip or two, so a planet kept for its treasury still grows to
 	// the citadel that makes it safe.
-	trips, hauls := 2, 1
+	trips, hauls, sells := 2, 1, 0
 	if r.Focus == agent.Build {
 		trips, hauls = knobs.K.ColonizeTrips, 3
+	}
+	if w.HasDrive() {
+		// The ISS stage: the planets are the day's work, whatever its
+		// focus; a strong trader keeps half the day for its pairs.
+		trips, hauls, sells = knobs.K.ColonizeTripsISS, 3, 6
+		if p.Trade >= 8 {
+			trips, sells = trips/2, 3
+		}
 	}
 	if pl := goals.WantColonize(w); pl != nil && s.colonize < trips {
 		s.colonize++
 		return &goals.Colonize{Planet: pl}
+	}
+	if s.sell < sells && goals.WantSell(w, p) {
+		s.sell++
+		return &goals.Sell{}
 	}
 	if s.haul < hauls && goals.WantHaul(w) {
 		s.haul++
@@ -58,10 +88,11 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	}
 	if r.Focus == agent.Build && goals.Waiting(w) && knobs.K.RestTurns > 0 && w.TurnsUsed() >= knobs.K.RestTurns {
 		// Nothing to do for the estate but wait on a citadel: a builder
-		// plays a short day, as players do, after parking if it would.
-		if !s.parked && goals.Wary(r) {
+		// plays a short day, as players do, after parking or going to its
+		// citadel's bed if it would.
+		if g := goals.Night(r); !s.parked && g != nil {
 			s.parked = true
-			return &goals.Park{}
+			return g // in a citadel when it can (remain.go), or parked
 		}
 		w.Estate.Resting = true
 		r.Logf("rest: waiting on a citadel, %d turns played", w.TurnsUsed())

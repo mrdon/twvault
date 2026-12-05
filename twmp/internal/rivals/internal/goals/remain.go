@@ -1,0 +1,156 @@
+package goals
+
+import (
+	"context"
+
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+)
+
+// A rival whose planet has a citadel of level 2 or more sleeps in it
+// (the `remain` action, docs/events.md): the ship is in no sector, so
+// nobody sees or attacks it, and it costs nothing. To reach it a raider
+// must first destroy every fighter on the planet, land (under the
+// quasar cannon from level 3) and evict it. At level 1 anyone may land
+// and evict the sleeper, so there it parks or cloaks as before. It is
+// preferred over both, but only when the planet is in reach of the
+// day's turns; it wakes on the planet the next morning (brain/day.go
+// lifts off first).
+
+// bedLevel is the citadel level a rival sleeps in: from level 2 a
+// lander must destroy the planet's fighters first.
+const bedLevel = 2
+
+// Bed is the planet the rival sleeps in tonight, nil for none: a
+// vault-minded rival's (builders and careful ones, VaultMinded) nearest
+// planet with a citadel of bedLevel or more, the trip there in reach
+// of the turns left. Not when the night's bed failed today (NoBed).
+func Bed(w *world.World, p agent.Persona) *world.Planet {
+	if knobs.K.CitadelSleep <= 0 || !VaultMinded(p) || w.InPod() || w.Estate.NoBed {
+		return nil
+	}
+	var bed *world.Planet
+	best := 0
+	for _, pl := range w.Estate.Planets {
+		if pl.Number == 0 || w.Now(pl).Citadel < bedLevel {
+			continue
+		}
+		if t := turnsTo(w, pl.Sector); t <= w.Turns() && (bed == nil || t < best) {
+			bed, best = pl, t
+		}
+	}
+	return bed
+}
+
+// WantRemain says whether to head for the night's citadel now: there
+// is one, and the turns are down to the trip there.
+func WantRemain(r *agent.Rival) bool {
+	w := r.W
+	if w.Parked || w.Turns() < 0 {
+		return false
+	}
+	bed := Bed(w, r.P)
+	return bed != nil && w.Turns() <= turnsTo(w, bed.Sector)+knobs.K.BankTurns
+}
+
+// Night is the goal that ends a day early (trading ran out, a builder's
+// rest): the citadel when there is one in reach, else parking when the
+// rival is Wary, else nil.
+func Night(r *agent.Rival) agent.Goal {
+	switch {
+	case r.W.Parked:
+		return nil
+	case Bed(r.W, r.P) != nil:
+		return &Remain{}
+	case Wary(r):
+		return &Park{}
+	}
+	return nil
+}
+
+// Remain goes to the night's citadel, lands, settles the treasury as Stash
+// would (credits aboard are taxed at login, sleeper or not) and
+// sleeps there with ship trading off. The game exits. Anything going
+// wrong marks the bed failed for today (NoBed), so the day ends as it
+// would have without one.
+type Remain struct {
+	bed     *world.Planet
+	lands   int
+	stashed bool
+}
+
+func (*Remain) Name() string { return "remain" }
+
+func (g *Remain) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
+	w := r.W
+	if g.bed == nil {
+		if g.bed = Bed(w, r.P); g.bed == nil {
+			return agent.Done, nil
+		}
+		r.Logf("remain: heading for the citadel on %s in %d (%d turns left)", g.bed.Name, g.bed.Sector, w.Turns())
+	}
+	if w.Landed() == nil {
+		if here, err := travel(ctx, r, g.bed.Sector); !here {
+			if agent.NoRoute(err) || unsafe(err) {
+				return g.noBed(ctx, r, "no way there")
+			}
+			return agent.Running, err
+		}
+		if g.lands++; g.lands > 2 {
+			return g.noBed(ctx, r, "could not land")
+		}
+		return agent.Running, landOn(ctx, r, g.bed)
+	}
+	if w.Landed() != g.bed {
+		_, err := r.Do(ctx, "liftoff", nil) // on another of its planets
+		return agent.Running, err
+	}
+	if w.Now(g.bed).Citadel < bedLevel {
+		// The display corrected the projection: the citadel is not
+		// (or no longer) one to sleep in.
+		return g.noBed(ctx, r, "citadel below level 2")
+	}
+	if !g.stashed {
+		g.stashed = true
+		if n := toStash(w); max(n, -n) >= int64(knobs.K.StashMin) {
+			if err := settle(ctx, r, g.bed, "remain"); err != nil {
+				return agent.Running, err
+			}
+		}
+	}
+	d, err := r.Do(ctx, "remain", map[string]any{"trade": false})
+	if err != nil || d == nil || !d.OK {
+		r.Logf("remain: %v", err)
+		return g.noBed(ctx, r, "the game refused")
+	}
+	w.Parked, w.Estate.Slept = true, true
+	r.Logf("remain: sleeping in the citadel on %s in %d, %d credits aboard", g.bed.Name, g.bed.Sector, w.Credits())
+	return agent.Done, nil
+}
+
+// noBed gives up tonight's citadel: lifts off if landed and lets the
+// day end as before (Park, cloak).
+func (g *Remain) noBed(ctx context.Context, r *agent.Rival, why string) (agent.Status, error) {
+	r.W.Estate.NoBed = true
+	r.Logf("remain: %s: not sleeping in a citadel tonight", why)
+	if r.W.Landed() != nil {
+		_, err := r.Do(ctx, "liftoff", nil)
+		return agent.Done, err
+	}
+	return agent.Done, nil
+}
+
+// hasBed says whether the rival has a citadel it sleeps in, in reach or
+// not: it buys no cloaks.
+func hasBed(w *world.World, p agent.Persona) bool {
+	if knobs.K.CitadelSleep <= 0 || !VaultMinded(p) {
+		return false
+	}
+	for _, pl := range w.Estate.Planets {
+		if pl.Number > 0 && w.Now(pl).Citadel >= bedLevel {
+			return true
+		}
+	}
+	return false
+}

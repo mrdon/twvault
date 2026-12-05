@@ -110,3 +110,12 @@ func TestRegistryNames(t *testing.T) {
 		t.Errorf("rows: %q", ns)
 	}
 }
+
+// The TransWarp drive at the Emporium, a gadget like the planet
+// scanner: one, installed in the Imperial StarShip just bought.
+func TestReplayBuyTransWarp(t *testing.T) {
+	d := replay(t, "103d_citadel.jsonl", 45, "buy", `{"items":{"transwarp":1}}`)
+	if !d.OK || len(d.Bought) != 1 || d.Bought[0].Item != "transwarp" || d.Bought[0].Price == nil || *d.Bought[0].Price != 50000 {
+		t.Errorf("transwarp: %+v", d)
+	}
+}

@@ -26,7 +26,7 @@ var (
 	// ship right away!". The key that chose it names it.
 	gadgetRe    = regexp.MustCompile(`^I can let you have one for [\d,]+ credits, interested\?`)
 	gadgetOKRe  = regexp.MustCompile(`^Ok!  We'll get that installed in your ship`)
-	gadgetItems = map[string]string{"f": "planet_scanner", "y": "psychic_probe"}
+	gadgetItems = map[string]string{"f": "planet_scanner", "y": "psychic_probe", "w": "transwarp"}
 )
 
 // buyItems names the Emporium's and class 0 ports' wares as their

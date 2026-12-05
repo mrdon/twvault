@@ -45,7 +45,7 @@ func Day(ctx context.Context, r *agent.Rival, next Planner, b Budget) (Outcome, 
 		return out, err
 	}
 	out.Stopped = play(ctx, r, next, b, &out)
-	r.Logf("day over: %s", out.Stopped)
+	r.Logf("day over: %s; turns by goal %v, %d jumps", out.Stopped, r.W.TurnsBy, r.W.Jumps)
 	// Quitting is a few keys; past quitTime something is stuck, and the
 	// caller drops carrier instead (the game saves and exits).
 	qctx, cancel := context.WithTimeout(ctx, quitTime)
@@ -77,7 +77,14 @@ func play(ctx context.Context, r *agent.Rival, next Planner, b Budget, out *Outc
 		}
 		relist(ctx, r)
 		avoidDanger(ctx, r)
+		before := r.W.Turns()
 		st, err := g.Step(ctx, r)
+		if spent := before - r.W.Turns(); spent > 0 {
+			if r.W.TurnsBy == nil {
+				r.W.TurnsBy = map[string]int{}
+			}
+			r.W.TurnsBy[g.Name()] += spent
+		}
 		if err != nil {
 			out.Failures++
 			if !interrupted(err) {
@@ -224,6 +231,13 @@ func login(ctx context.Context, r *agent.Rival) error {
 	}
 	if atEncounter(r) { // a Ferrengi waiting where the ship was left
 		settle(ctx, r)
+	}
+	if r.D.Prompt() == events.PromptPlanet {
+		// It slept in its citadel (goals/remain.go) and wakes on the
+		// planet: the day's work starts in space.
+		if _, err := r.Do(ctx, "liftoff", nil); err != nil {
+			r.Logf("liftoff: %v", err)
+		}
 	}
 	if _, err := r.Do(ctx, "info", nil); err != nil { // the full status: turns, holds, credits
 		unstick(ctx, r)

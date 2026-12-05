@@ -135,6 +135,7 @@ type remain struct {
 	trade    bool
 	asked    bool // R typed
 	answered bool // the trade question answered
+	stayed   bool // yes to remaining
 	why      string
 }
 
@@ -150,9 +151,10 @@ func (r *remain) Step(t *events.Turn, _ []events.Semantic) events.Step {
 		}
 		return keys("c")
 	}
-	if r.answered {
+	if r.answered || r.stayed && t.Prompt.Kind == events.PromptUnknown {
 		// The game shows the trader retiring to the quarters and exits:
-		// this turn is its last.
+		// this turn is its last. An Imperial StarShip is never asked
+		// about trading ships: the game exits straight after yes.
 		s := ok()
 		s.Done.Sector = events.Ptr(r.st.sector)
 		return s
@@ -172,6 +174,7 @@ func (r *remain) Step(t *events.Turn, _ []events.Semantic) events.Step {
 	case events.PromptYesNo:
 		switch {
 		case strings.HasPrefix(line, "Do you wish to end your turn now and remain here?"):
+			r.stayed = true
 			return keys("y")
 		case strings.HasPrefix(line, "Do you want to allow teammates to trade ships"):
 			r.answered = true

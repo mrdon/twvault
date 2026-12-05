@@ -36,6 +36,8 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 	case e.banks < knobs.K.BankTrips && goals.WantBank(r.W):
 		e.banks++
 		return &goals.Bank{}
+	case goals.WantRemain(r):
+		return &goals.Remain{} // a citadel in reach: before parking
 	case goals.WantPark(r):
 		return &goals.Park{}
 	case e.outfits < knobs.K.OutfitTrips && goals.WantOutfit(r.W, r.P):
@@ -68,7 +70,7 @@ func plan(extra func(r *agent.Rival) agent.Goal) Planner {
 	trade := &goals.Trade{Until: func(r *agent.Rival) bool {
 		pending = e.next(r)
 		return pending != nil
-	}, Urgent: func(r *agent.Rival) bool { return goals.WantPark(r) }}
+	}, Urgent: func(r *agent.Rival) bool { return goals.WantPark(r) || goals.WantRemain(r) }}
 	var last agent.Goal
 	return func(r *agent.Rival) agent.Goal {
 		if r.W.Parked || r.W.Estate.Resting {
@@ -85,12 +87,12 @@ func plan(extra func(r *agent.Rival) agent.Goal) Planner {
 		switch {
 		case g != nil:
 			last = g
-		case last == trade && goals.Wary(r):
-			// Trading ran out of pairs and places to look with turns
-			// to spare: the day still ends parked.
-			last = &goals.Park{}
 		case last == trade:
-			return nil // trading ran out of pairs and places to look
+			// Trading ran out of pairs and places to look with turns
+			// to spare: the day still ends in a citadel, or parked.
+			if last = goals.Night(r); last == nil {
+				return nil
+			}
 		default:
 			last = trade
 		}

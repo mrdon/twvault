@@ -117,3 +117,20 @@ func TestPlanetDestroyed(t *testing.T) {
 		t.Errorf("after the news: %+v", w.Estate)
 	}
 }
+
+// Waking in its citadel, the rival sees its planet before anything
+// names it (capture 103d_citadel_wake): the planet is its own, landed
+// on, not lost.
+func TestEstateWake(t *testing.T) {
+	w := New()
+	w.Estate.Planets = []*Planet{{Number: 3, Sector: 117, Name: "Wes Home", Citadel: 2}}
+	w.Apply(events.TypePlanet, []byte(`{"type":"planet","number":3,"sector":117,"name":"Wes Home","owner":"Wes Warp","class":"M","citadel":4}`))
+	if p := w.Landed(); p == nil || len(w.Estate.Planets) != 1 || len(w.Estate.Lost) != 0 || p.Citadel != 4 {
+		t.Errorf("landed %+v, estate %+v", p, w.Estate)
+	}
+	// One it doesn't know is still not taken for its own.
+	w.Apply(events.TypePlanet, []byte(`{"type":"planet","number":5,"sector":117,"name":"Other","owner":"Rex Raider"}`))
+	if len(w.Estate.Planets) != 1 || w.Landed() != nil {
+		t.Errorf("another's planet: %+v", w.Estate.Planets)
+	}
+}

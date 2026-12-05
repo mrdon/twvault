@@ -17,6 +17,14 @@ import (
 // product and how many; nil when nothing is short or colonists are
 // what it waits for (products bought before they are would sit idle).
 func Shortage(w *world.World) (*world.Planet, string, int) {
+	if w.HasDrive() {
+		// The capital keeps fuel ore for the jumps (refuel).
+		for _, p := range w.Estate.Planets {
+			if n := w.Now(p); p.Number > 0 && n.Amount[0] < jumpStock {
+				return p, "fuel_ore", jumpStock - n.Amount[0]
+			}
+		}
+	}
 	for _, p := range w.Estate.Planets {
 		n := w.Now(p)
 		need, ok := citadelNeed[n.Citadel+1]
@@ -31,6 +39,10 @@ func Shortage(w *world.World) (*world.Planet, string, int) {
 	}
 	return nil, "", 0
 }
+
+// jumpStock is the fuel ore a builder with the drive keeps on each
+// planet for its jumps: a day of colonist trips at 3 a hop.
+const jumpStock = 300
 
 // Waiting says whether the estate only waits: a citadel level under
 // construction, and no colonists or products wanted.
@@ -59,6 +71,7 @@ func WantHaul(w *world.World) bool {
 // Haul buys the short product at the nearest port that sells it and
 // leaves it on the planet.
 type Haul struct {
+	steps  int
 	planet *world.Planet
 	prod   string
 	bought bool
@@ -69,6 +82,10 @@ func (*Haul) Name() string { return "haul" }
 
 func (h *Haul) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
+	if h.steps++; h.steps > maxTripSteps {
+		r.Logf("haul: gave up after %d steps in %d", h.steps-1, w.Here)
+		return agent.Done, nil
+	}
 	if h.left {
 		if w.Landed() != nil {
 			_, err := r.Do(ctx, "liftoff", nil)

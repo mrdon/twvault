@@ -41,6 +41,11 @@ func TestReplayRemain(t *testing.T) {
 	if !d.OK || *d.Sector != 300 {
 		t.Errorf("remain: %+v", d)
 	}
+	// An Imperial StarShip: no question about trading ships.
+	d = replay(t, "103d_citadel_remain_iss.jsonl", 12, "remain", `{}`)
+	if !d.OK || *d.Sector != 300 {
+		t.Errorf("remain in an ISS: %+v", d)
+	}
 	d = replay(t, "103d_citadel_wake.jsonl", 1, "login", `{}`)
 	if !d.OK || *d.Sector != 117 || d.Planet == nil || *d.Planet != 3 {
 		t.Errorf("wake: %+v", d)

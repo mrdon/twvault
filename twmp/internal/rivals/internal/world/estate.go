@@ -25,11 +25,30 @@ type Estate struct {
 	Site int `json:"site,omitempty"`
 	// Lost is planets that showed another owner when landed on.
 	Lost []string `json:"lost,omitempty"`
+	// Drive: the ship flown has a TransWarp drive (transwarp.go);
+	// Beacons the rival's fighters left as TransWarp beacons, by
+	// sector.
+	Drive   bool        `json:"drive,omitempty"`
+	Beacons map[int]int `json:"beacons,omitempty"`
+	// Gate is the sector by Terra with its beacon, once set (Gate);
+	// Vanished the beacons that were gone when it jumped to them.
+	Gate     int          `json:"gate,omitempty"`
+	Vanished map[int]bool `json:"vanished,omitempty"`
+	// Sales is the credits its planets' products sold for, ever, and
+	// Interest its treasuries' nightly interest as it reckons it: the
+	// season's income split (goals/sell.go).
+	Sales    int64 `json:"sales,omitempty"`
+	Interest int64 `json:"interest,omitempty"`
 
 	landed *Planet // the planet the rival is on now, if any
 	// Resting: the rival chose a short day (brain/builder.go); like
 	// parking, it ends the day. Not remembered.
 	Resting bool `json:"-"`
+	// Slept: it ended today asleep in a citadel (goals/remain.go);
+	// NoBed: tonight's citadel failed, so the day ends as without one.
+	// Not remembered.
+	Slept bool `json:"-"`
+	NoBed bool `json:"-"`
 }
 
 // Planet is one of the rival's planets, as last displayed, on Seen.
@@ -132,7 +151,11 @@ func (w *World) planet(p *events.PlanetInfo) {
 	if p.Owner == "" && i < 0 {
 		return // no owner shown: not known to be the rival's
 	}
-	if p.Owner != "" && p.Owner != w.Status.Trader || w.Status.Trader == "" {
+	if w.Status.Trader == "" && i >= 0 {
+		// Waking in its citadel (goals/remain.go), the game shows the
+		// planet before anything names the trader: a planet it knows
+		// by number and sector is its own, and not lost.
+	} else if p.Owner != "" && p.Owner != w.Status.Trader || w.Status.Trader == "" {
 		if i >= 0 {
 			e.Lost = append(e.Lost, e.Planets[i].Name)
 			e.Planets = slices.Delete(e.Planets, i, i+1)

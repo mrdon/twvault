@@ -10,11 +10,20 @@ import (
 
 // Colonists go where the planet is short of its 20/25/55 split.
 func TestSpread(t *testing.T) {
-	if got := spread(world.Planet{}, 100); got != [3]int{20, 25, 55} {
+	if got := spread(world.Planet{}, 100, colonistShare); got != [3]int{20, 25, 55} {
 		t.Errorf("empty planet: %v", got)
 	}
-	if got := spread(world.Planet{Colonists: [3]int{0, 0, 300}}, 100); got != [3]int{80, 20, 0} {
+	if got := spread(world.Planet{Colonists: [3]int{0, 0, 300}, Daily: [3]int{0, 0, 23}}, 100, colonistShare); got != [3]int{80, 20, 0} {
 		t.Errorf("equipment-heavy planet: %v", got)
+	}
+	// Measured in a season: 1,619k equipment colonists made 29 a day.
+	crowd := world.Planet{Colonists: [3]int{588, 735, 1619}, Daily: [3]int{196, 105, 29}}
+	if got := spread(crowd, 100, marketShare); got != [3]int{100, 0, 0} {
+		t.Errorf("equipment crowded: %v", got)
+	}
+	crowd.Daily = [3]int{50, 20, 29}
+	if got := spread(crowd, 100, marketShare); got != [3]int{100, 0, 0} {
+		t.Errorf("all crowded: %v, want the smallest group", got)
 	}
 }
 

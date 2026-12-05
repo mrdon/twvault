@@ -62,12 +62,29 @@ func safeLevel(p agent.Persona) int {
 
 // maxPlanets is how many planets the rival wants: a second for a
 // devoted builder, once the first is safe.
+//
+// In the ISS stage the planets are its income, and a class M planet
+// fills up (crowded, colonize.go): a builder with the drive makes
+// another once every planet it has is full, up to maxEstate.
 func maxPlanets(w *world.World, p agent.Persona) int {
+	n := 1
 	if p.Build >= 8 && len(w.Estate.Planets) > 0 && w.Now(w.Estate.Planets[0]).Citadel >= 2 {
-		return 2
+		n = 2
 	}
-	return 1
+	if starShipStage(p) && w.HasDrive() && len(w.Estate.Planets) >= n && len(w.Estate.Planets) < maxEstate {
+		full := true
+		for _, pl := range w.Estate.Planets {
+			full = full && pl.Number > 0 && !roomy(w.Now(pl))
+		}
+		if full {
+			n = len(w.Estate.Planets) + 1
+		}
+	}
+	return n
 }
+
+// maxEstate is the most planets a builder makes.
+const maxEstate = 4
 
 // WantGenesis says whether to make a planet now.
 func WantGenesis(w *world.World, p agent.Persona) bool {
@@ -81,12 +98,27 @@ func WantGenesis(w *world.World, p agent.Persona) bool {
 	return w.Wealth() >= int64(at)
 }
 
-// travel moves toward a sector; it reports whether the rival is there.
+// travel moves toward a sector, by TransWarp when a jump pays
+// (transwarp.go); it reports whether the rival is there.
 func travel(ctx context.Context, r *agent.Rival, s int) (bool, error) {
 	if r.W.Here == s {
 		return true, nil
 	}
+	if ok, err := jump(ctx, r, s); ok || err != nil {
+		return r.W.Here == s, err
+	}
+	from := r.W.Here
 	_, err := r.Do(ctx, "move", map[string]any{"sector": s})
+	var f *agent.Failed
+	if errors.As(err, &f) && f.Done.Reason == events.ReasonStopped && r.W.Here == from && r.W.HasDrive() {
+		// Seen in seasons, not yet in a probe: an ISS at its gate
+		// whose course to Sol stops at once ("No"), every time. A
+		// step next door asks the drive and the autopilot nothing.
+		if p := r.W.Path(func(n int) bool { return n == s }); len(p) > 1 {
+			r.Logf("travel: stopped in %d: stepping to %d", from, p[0])
+			_, err = r.Do(ctx, "move", map[string]any{"sector": p[0]})
+		}
+	}
 	return false, err
 }
 
@@ -300,20 +332,16 @@ func WantStash(w *world.World, p agent.Persona) bool {
 	if n := toStash(w); n < int64(knobs.K.StashMin) && -n < int64(knobs.K.StashMin) {
 		return false
 	}
-	moves := 0
-	if v.Sector != w.Here {
-		if path := w.Path(func(s int) bool { return s == v.Sector }); path == nil {
-			moves = 15
-		} else {
-			moves = len(path)
-		}
-	}
-	return w.Turns() >= 0 && w.Turns() <= moves*turnsPerMove+knobs.K.BankTurns
+	return w.Turns() >= 0 && w.Turns() <= turnsTo(w, v.Sector)+knobs.K.BankTurns
 }
 
 // Stash takes credits to the planet's treasury, or draws working
-// capital from it.
-type Stash struct{ done bool }
+// capital from it; with Draw, that much more (the ISS's price,
+// WantDraw).
+type Stash struct {
+	Draw int64
+	done bool
+}
 
 func (*Stash) Name() string { return "stash" }
 
@@ -337,20 +365,43 @@ func (s *Stash) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 		return agent.Running, landOn(ctx, r, v)
 	}
 	s.done = true
-	args := map[string]any{"deposit": toStash(w)}
-	switch n := toStash(w); {
-	case n < 0: // short of working capital, or over the cap
-		args = map[string]any{"withdraw": min(w.Now(v).Treasury, -n)}
-	case n == 0:
-		s.done = true
-		return agent.Running, nil
+	if s.Draw > 0 {
+		args := map[string]any{"withdraw": min(w.Now(v).Treasury, s.Draw)}
+		d, err := r.Do(ctx, "treasury", args)
+		if d != nil {
+			r.Logf("stash: drawing %d for the Imperial StarShip at %s: ok %v %s", s.Draw, v.Name, d.OK, d.Error)
+		}
+		if unsafe(err) {
+			err = nil
+		}
+		return agent.Running, err
+	}
+	return agent.Running, settle(ctx, r, v, "stash")
+}
+
+// settle moves credits between the ship and the treasury of the planet
+// landed on, v, as toStash says: the surplus in, or back out what the
+// ship is short of working capital or the treasuries are over the cap.
+// Shared by Stash and Remain.
+func settle(ctx context.Context, r *agent.Rival, v *world.Planet, who string) error {
+	w := r.W
+	n := toStash(w)
+	if n < 0 { // short of working capital, or over the cap
+		n = -min(w.Now(v).Treasury, -n) // no more than the treasury holds
+	}
+	if n == 0 {
+		return nil
+	}
+	args := map[string]any{"deposit": n}
+	if n < 0 {
+		args = map[string]any{"withdraw": -n}
 	}
 	d, err := r.Do(ctx, "treasury", args)
 	if d != nil {
-		r.Logf("stash: %v at %s: ok %v %s, treasury %d", args, v.Name, d.OK, d.Error, v.Treasury)
+		r.Logf("%s: %v at %s: ok %v %s, treasury %d", who, args, v.Name, d.OK, d.Error, v.Treasury)
 	}
 	if unsafe(err) {
 		err = nil
 	}
-	return agent.Running, err
+	return err
 }

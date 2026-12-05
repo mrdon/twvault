@@ -43,6 +43,10 @@ type World struct {
 	Ships map[int]events.ShipSpec
 	// NoShipyards: the Shipyards are closed (an unregistered game).
 	NoShipyards bool
+	// Refused is the ship classes the Shipyards wouldn't sell it today
+	// (the Corporate FlagShip to a trader on no corporation): a
+	// refusal isn't retried until tomorrow. Not remembered.
+	Refused map[string]bool
 	// Avoids is the sectors the game's course plotter avoids, as last
 	// listed: the game adds the sector where the ship was destroyed.
 	Avoids map[int]bool
@@ -148,6 +152,10 @@ type World struct {
 
 	// Estate is the rival's planets (estate.go).
 	Estate Estate
+	// Jumps is today's TransWarp jumps; TurnsBy today's turns by the
+	// goal that spent them (brain.play), for the season's report.
+	Jumps   int
+	TurnsBy map[string]int
 
 	// Crime is today's evil path: steals, busts, planets blown up
 	// (evil.go).
@@ -182,6 +190,7 @@ func New() *World {
 // know are ignored, so new kinds in the stream break nothing.
 func (w *World) Apply(typ string, line []byte) {
 	w.applyEstate(typ, line)
+	w.applyDrive(typ, line)
 	switch typ {
 	case events.TypeStatus:
 		var s events.Status

@@ -21,11 +21,11 @@ var (
 		"atomic_detonators": "a", "beacons": "b", "corbomite": "c", "cloaks": "d",
 		"ether_probes": "e", "planet_scanner": "f", "mines": "m", "mine_disruptors": "s",
 		"genesis_torpedoes": "t", "density_scanner": "r", "holo_scanner": "r",
-		"psychic_probe": "y", "photon_missiles": "p",
+		"psychic_probe": "y", "photon_missiles": "p", "transwarp": "w",
 	}
 	// One of each at most: the Emporium installs them.
 	oneOff = map[string]bool{"planet_scanner": true, "psychic_probe": true,
-		"density_scanner": true, "holo_scanner": true}
+		"density_scanner": true, "holo_scanner": true, "transwarp": true}
 )
 
 // buy buys ship equipment at the sector's class 0 port or the StarDock's

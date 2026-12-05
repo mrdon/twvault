@@ -18,8 +18,12 @@ const commissionAt = 500
 // colonists, with the alignment for it.
 func WantCommission(w *world.World, p agent.Persona) bool {
 	a := w.Status.Alignment
-	return Builder(p) && !w.Estate.Commissioned && a != nil && *a >= commissionAt && w.StarDock() != 0 &&
-		w.Wealth() >= starShipPrice+int64(knobs.K.StarShipSpare) && !w.InPod()
+	if !Builder(p) || w.Estate.Commissioned || a == nil || *a < commissionAt || w.StarDock() == 0 || w.InPod() {
+		return false
+	}
+	// The commission is free: a rival going for the ISS applies as soon
+	// as its alignment allows, so the ship waits only on money.
+	return starShipStage(p) || w.Wealth() >= starShipPrice+int64(knobs.K.StarShipSpare)
 }
 
 // Commission applies for one at the StarDock's police.

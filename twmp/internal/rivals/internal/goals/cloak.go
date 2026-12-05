@@ -88,8 +88,8 @@ func CloakTonight(w *world.World, p agent.Persona) bool {
 // crossed the line doesn't stock nights it may not need.
 func cloaksToBuy(w *world.World, p agent.Persona, left int64) int {
 	g := w.Status.Gear
-	if g == nil || g.Cloaks > 0 || !WantCloak(w, p) {
-		return 0
+	if g == nil || g.Cloaks > 0 || !WantCloak(w, p) || hasBed(w, p) {
+		return 0 // a citadel to sleep in (remain.go) needs no cloak
 	}
 	n := int(min(int64(cloaksCarried), max(1, AtRisk(w)/(10*cloakPrice)), left/cloakPrice))
 	return max(0, n)
