@@ -20,6 +20,7 @@ var (
 	ferrengi    = regexp.MustCompile(`^The Ferrengi moved at `)
 	attackedBy  = regexp.MustCompile(`^(.+?) was attacked by `)
 	destroyedBy = regexp.MustCompile(`^(.+?) DESTROYED `)
+	planetBy    = regexp.MustCompile(`^(.+?) DESTROYED the planet (.+)$`)
 	wasDestroy  = regexp.MustCompile(`^(.+?)(?:'s .+)? was destroyed\b|^(.+?) blundered into `)
 	// The game breaks a long entry before its date ("... at 02:37:29 PM
 	// on" then "12/03/38"): the line ends on a word that needs the next.
@@ -113,6 +114,9 @@ func (j *journal) start(line string) {
 		n.Kind = "ferrengi"
 	case attackedBy.MatchString(line):
 		n.Kind, n.Who = "attacked", attackedBy.FindStringSubmatch(line)[1]
+	case planetBy.MatchString(line):
+		m := planetBy.FindStringSubmatch(line)
+		n.Kind, n.Who, n.Planet = "planet_destroyed", m[1], strings.TrimSpace(m[2])
 	case destroyedBy.MatchString(line):
 		n.Kind, n.Who = "destroyed", destroyedBy.FindStringSubmatch(line)[1]
 	case wasDestroy.MatchString(line):

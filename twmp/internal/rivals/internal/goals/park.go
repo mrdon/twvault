@@ -67,21 +67,29 @@ func WantPark(r *agent.Rival) bool {
 	return w.Turns() >= 0 && w.Turns() <= parkHops(r.P)*turnsPerHop+knobs.K.ParkSlack && Wary(r)
 }
 
-// Park moves to a quiet sector near by (world.ParkSpot) and deploys
-// every fighter aboard to guard it overnight. It ends the day.
+// Park charts the space lanes it can (hide.go), picks a hiding place
+// near by by the night's style (world.ParkSpotStyled), checks a bubble
+// or corridor for a back door the first time, moves there, and then
+// sleeps cloaked, or leaves guards. It ends the day.
 type Park struct {
 	spot            int
+	style           world.ParkStyle
 	chosen, retried bool
+	tested          bool
 }
 
 func (*Park) Name() string { return "park" }
 
 func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
+	if route, ok := w.NextLaneRoute(); ok {
+		return agent.Running, chartLane(ctx, r, route)
+	}
 	if !g.chosen {
 		g.chosen = true
 		hops := min(parkHops(r.P), max(0, (w.Turns()-4)/turnsPerHop))
-		spot, path := w.ParkSpot(hops)
+		g.style = parkStyle(r)
+		spot, path := w.ParkSpotStyled(hops, g.style)
 		if spot == 0 {
 			spot = w.Here
 		}
@@ -90,7 +98,14 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		if why == "" {
 			why = "nobody (a defend day)"
 		}
-		r.Logf("park: wary of %s: parking in %d, %d moves (%d turns left, %d hops allowed)", why, spot, len(path), w.Turns(), hops)
+		r.Logf("park: wary of %s: parking in %d (%s), %d moves (%d turns left, %d hops allowed)", why, spot, styleName(g.style), len(path), w.Turns(), hops)
+	}
+	if !g.tested {
+		g.tested = true
+		if ok, err := backdoorTest(ctx, r, g.spot); !ok {
+			g.chosen = false // a back door: choose again, without it
+			return agent.Running, err
+		}
 	}
 	if w.Here != g.spot {
 		_, err := r.Do(ctx, "move", map[string]any{"sector": g.spot})
@@ -103,14 +118,21 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		// Someone is in the spot (or was in the one it settled for):
 		// guards wouldn't stop a ship already inside. Look once more
 		// from here with the turns left.
-		g.retried, g.chosen = true, false
+		g.retried, g.chosen, g.tested = true, false, false
 		r.Logf("park: someone is in %d: looking again", w.Here)
 		return agent.Running, nil
 	}
 	w.Parked = true
-	n := w.Fighters()
-	if n < minGuards || w.InPod() || w.FedSpace(w.Here) || w.Here == w.StarDock() {
-		r.Logf("park: in %d, no guards", w.Here)
+	if g := w.Status.Gear; g != nil && g.Cloaks > 0 && WantCloak(w, r.P) {
+		// Hidden completely: guards would only show someone is here.
+		w.Cloaked = true
+		w.ParkedAt, w.ParkedWith = w.Here, 0
+		r.Logf("park: sleeping cloaked in %d", w.Here)
+		return agent.Done, nil
+	}
+	n := guardsToLeave(r)
+	if n == 0 || w.InPod() || w.FedSpace(w.Here) || w.Here == w.StarDock() || w.Lane(w.Here) {
+		r.Logf("park: in %d, no guards (%d fighters aboard)", w.Here, w.Fighters())
 		return agent.Done, nil
 	}
 	if _, err := r.Do(ctx, "deploy", map[string]any{"item": "fighters", "count": n}); err != nil {
@@ -118,7 +140,7 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		return agent.Done, nil // the ship still rests out of the way
 	}
 	w.ParkedAt, w.ParkedWith = w.Here, n
-	r.Logf("park: %d fighters guard the ship in %d", n, w.Here)
+	r.Logf("park: %d fighters guard the ship in %d, %d aboard", n, w.Here, w.Fighters())
 	return agent.Done, nil
 }
 
@@ -136,8 +158,16 @@ func (*Unpark) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
 	at := w.ParkedAt
 	w.ParkedAt = 0
-	if w.Here != at || w.InPod() {
-		r.Logf("unpark: the ship is in %d, not %d: guards left behind", w.Here, at)
+	if w.InPod() {
+		// Found where it hid: in a bubble, there is a way in it
+		// didn't know of (or the hunter came through the entrance);
+		// either way, not trusted again.
+		w.MarkBackdoor(at)
+	}
+	if w.Here != at || w.InPod() || w.ParkedWith == 0 {
+		if w.ParkedWith > 0 {
+			r.Logf("unpark: the ship is in %d, not %d: guards left behind", w.Here, at)
+		}
 		return agent.Done, nil
 	}
 	before := w.Fighters()
@@ -148,25 +178,10 @@ func (*Unpark) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	_, err := r.Do(ctx, "info", nil)
 	got := w.Fighters() - before
 	r.Logf("unpark: recalled %d fighters from %d", got, at)
-	if got < w.ParkedWith/2 && !foughtToday(w) {
-		// Gone with no one reported fighting them: the sector loses
-		// guards overnight (some do, every night).
-		if w.Vanished == nil {
-			w.Vanished = map[int]bool{}
-		}
-		w.Vanished[at] = true
-		r.Logf("unpark: %d of %d guards vanished from %d overnight: not parking there again", w.ParkedWith-got, w.ParkedWith, at)
+	if w.LaneLost > 0 {
+		// Should not happen: lanes are charted before parking. The
+		// Federation's mail named the sector, so it is a lane now.
+		r.Logf("unpark: the Federation destroyed %d guards in %d, a space lane", w.LaneLost, at)
 	}
 	return agent.Done, err
-}
-
-// foughtToday says whether the login's notices told of someone fighting
-// the rival's fighters or ship since it last played.
-func foughtToday(w *world.World) bool {
-	for _, g := range w.Grudges {
-		if w.Age(g.Date) == 0 {
-			return true
-		}
-	}
-	return false
 }

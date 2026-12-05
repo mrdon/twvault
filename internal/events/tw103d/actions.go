@@ -84,16 +84,17 @@ func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 // New makes the actor for a do command.
 func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 	var args struct {
-		Sector *int            `json:"sector"`
-		To     *int            `json:"to"`
-		From   *int            `json:"from"`
-		Planet *int            `json:"planet"`
-		Item   string          `json:"item"`
-		Count  json.RawMessage `json:"count"`
-		Mode   string          `json:"mode"`
-		Buy    json.RawMessage `json:"buy"`
-		Sell   json.RawMessage `json:"sell"`
-		Haggle string          `json:"haggle"`
+		Sector    *int            `json:"sector"`
+		Transwarp bool            `json:"transwarp"`
+		To        *int            `json:"to"`
+		From      *int            `json:"from"`
+		Planet    *int            `json:"planet"`
+		Item      string          `json:"item"`
+		Count     json.RawMessage `json:"count"`
+		Mode      string          `json:"mode"`
+		Buy       json.RawMessage `json:"buy"`
+		Sell      json.RawMessage `json:"sell"`
+		Haggle    string          `json:"haggle"`
 		// Thievery, combat and equipment.
 		Product  string          `json:"product"`
 		Credits  json.RawMessage `json:"credits"`
@@ -122,7 +123,7 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		if args.Sector == nil || *args.Sector <= 0 {
 			return nil, errors.New("move needs a sector")
 		}
-		return &move{st: st, to: *args.Sector}, nil
+		return &move{st: st, to: *args.Sector, transwarp: args.Transwarp}, nil
 	case "plot":
 		if args.To == nil || *args.To <= 0 {
 			return nil, errors.New("plot needs to")
@@ -131,7 +132,7 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 	case "trade":
 		return newTrade(st, args.Buy, args.Sell, args.Haggle)
 	case "land":
-		return &land{st: st, planet: args.Planet}, nil
+		return &land{st: st, planet: args.Planet, name: args.Name}, nil
 	case "liftoff":
 		// L leaves a planet; Q leaves Terra's colonists menu.
 		return &keyed{st: st, start: []string{events.PromptPlanet, events.PromptMenu}, keys: "q",
@@ -190,6 +191,11 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 			return nil, fmt.Errorf("probe needs sector")
 		}
 		return &probe{st: st, sector: *args.Sector}, nil
+	case "photon":
+		if args.Sector == nil || *args.Sector <= 0 {
+			return nil, fmt.Errorf("photon needs sector")
+		}
+		return &photon{st: st, sector: *args.Sector}, nil
 	case "bank":
 		return newBank(st, args.Deposit, args.Withdraw)
 	case "ship_specs":
@@ -228,6 +234,13 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		return &keyed{st: st, start: []string{events.PromptMenu}, hailKeys: "s", hailOnly: true}, nil
 	case "pay_toll":
 		return &payToll{st: st}, nil
+	case "jettison":
+		return &jettison{}, nil
+	case "destroy_planet":
+		return &destroyPlanet{}, nil
+	}
+	if f := moreActions[action]; f != nil {
+		return f(st, line)
 	}
 	return nil, fmt.Errorf("unknown action %q", action)
 }

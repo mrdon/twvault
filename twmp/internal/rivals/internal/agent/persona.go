@@ -27,6 +27,10 @@ type Persona struct {
 	Explore int `json:"explore"`
 	// Hoard is how much it saves rather than spends on gear.
 	Hoard int `json:"hoard"`
+	// Villainy is how ready it is to turn evil: from EvilFrom it
+	// kills colonists and busts planets to get below the alignment
+	// ports' thieves need, then steals for a living (brain/thief.go).
+	Villainy int `json:"villainy,omitempty"`
 
 	// Dials.
 
@@ -75,7 +79,20 @@ var Presets = map[string]Persona{
 		Boldness: 9, Forgiveness: 2, Loyalty: 3, Chattiness: 7},
 	"baron": {Trade: 5, Raid: 1, Build: 10, Defend: 9, Explore: 4, Hoard: 6,
 		Boldness: 4, Forgiveness: 4, Loyalty: 8, Chattiness: 3},
+	// A thief trades its way to a ship and experience, then goes evil
+	// and lives by sell-steal (brain/thief.go). Pirates stay good: their
+	// trade is other ships, not ports.
+	"thief": {Trade: 7, Raid: 2, Build: 1, Defend: 4, Explore: 5, Hoard: 4,
+		Boldness: 6, Forgiveness: 4, Loyalty: 3, Chattiness: 5, Villainy: 9},
 }
+
+// EvilFrom is the Villainy from which a rival takes the evil path.
+// Presets are at most 4 below it or at 9, so jitter never turns a
+// merchant evil or a thief good.
+const EvilFrom = 6
+
+// Evil says whether the rival takes the evil path.
+func (p Persona) Evil() bool { return p.Villainy >= EvilFrom }
 
 // Caution is how strongly the rival answers threats: armed traders
 // seen, its fighters or ship destroyed. A cautious trader carries more
@@ -108,6 +125,11 @@ func (p Persona) Jitter(r *rand.Rand) Persona {
 	}
 	if p.Ambition == "" {
 		p.Ambition = Ambition(Pick(p.AmbitionScores(nil), r).Name)
+	}
+	// Last, so the draws above are the ones every rival had before
+	// Villainy came. A preset without any keeps none.
+	if p.Villainy > 0 {
+		p.Villainy = min(10, max(0, p.Villainy+r.IntN(3)-1))
 	}
 	return p
 }

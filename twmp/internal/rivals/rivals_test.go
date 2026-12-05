@@ -47,6 +47,8 @@ func newUniverse(t testing.TB) (game.Version, string) {
 	// The StarDock's sector in the game status (V): rivals find it at
 	// once, so a season turns less on luck.
 	vals["show_stardock"] = envInt("TWMP_RIVALS_SHOW_STARDOCK", 1)
+	// Photon missiles' wave in seconds: off by default, as in 1.03d.
+	vals["photon_duration"] = envInt("TWMP_RIVALS_PHOTON", 0)
 	if err := settings.Write(s.GameDir, vals); err != nil {
 		t.Fatal(err)
 	}

@@ -39,3 +39,18 @@ func TestRankingsColumns(t *testing.T) {
 		{"rank":1,"name":"Admiral Ann of the Rim","experience":1204,"alignment":-310,"corp":3,"ship":"Ship Destroyed"},
 		{"rank":2,"name":"Zed","experience":20,"alignment":0,"ship":"Merchant Cruiser"}]}`)
 }
+
+// An evil trader's title is split from its name like any other: a
+// rival season showed "Galactic Scourge Madame Oro" in a sector.
+func TestEvilRanks(t *testing.T) {
+	for v, want := range map[string][2]string{
+		"Galactic Scourge Madame Oro": {"Galactic Scourge", "Madame Oro"},
+		"Dread Pirate Rex":            {"Dread Pirate", "Rex"},
+		"Pirate Rex":                  {"Pirate", "Rex"},
+		"Enemy of the State Vic":      {"Enemy of the State", "Vic"},
+	} {
+		if r, n := splitRank(v); r != want[0] || n != want[1] {
+			t.Errorf("%q: %q %q", v, r, n)
+		}
+	}
+}

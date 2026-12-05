@@ -9,17 +9,33 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
-// prowl looks for ships where traders work: the ports of the pairs the
-// hunter knows. Ether probes go first (they cost no turns and report
+// prowl looks for ships where traders work: first where each was seen
+// in the last few days (stale), then the ports of the pairs the hunter
+// knows. Ether probes go first (they cost no turns and report
 // every sector on their way), then long autopilot trips from lane to
 // lane (the autopilot shows every sector it passes, traders and all),
 // with a holo scan at each stop when the ship has a scanner. It stops
 // after knobs.K.ProwlTurns, so looking never eats the day.
 type prowl struct {
-	start  int
-	probes int
-	dest   int
-	looked map[int]bool // lane sectors probed, visited or scanned from today
+	start   int
+	probes  int
+	dest    int
+	looked  map[int]bool // lane sectors probed, visited or scanned from today
+	dense   map[int]bool // sectors density-scanned from today
+	bubbles int          // bubbles looked in today
+}
+
+// blip is a sector next door a density scan hinted holds a ship, not
+// yet looked at and safe to enter, or 0.
+func (p *prowl) blip(r *agent.Rival) int {
+	w := r.W
+	for _, s := range w.Neighbours(w.Here) {
+		if w.Blip(s) && !p.looked[s] && !w.Unsafe(s) && !w.FedSpace(s) {
+			p.looked[s] = true
+			return s
+		}
+	}
+	return 0
 }
 
 // step takes one step; ok false: done looking for today.
@@ -31,7 +47,7 @@ func (p *prowl) step(ctx context.Context, r *agent.Rival) (ok bool, err error) {
 	if p.start-w.Turns() >= knobs.K.ProwlTurns {
 		return false, nil
 	}
-	if w.Probes() > 0 && p.probes < knobs.K.HuntProbes {
+	if w.Probes() > 0 && p.probes < huntProbes(w) {
 		if s := p.lane(r, 5); s != 0 {
 			p.probes++
 			p.looked[s] = true
@@ -40,13 +56,32 @@ func (p *prowl) step(ctx context.Context, r *agent.Rival) (ok bool, err error) {
 				r.Logf("hunt: probe to %d", s)
 				w.Status.Gear.EtherProbes--
 			} else {
-				p.probes = knobs.K.HuntProbes // out of probes: stop asking
+				p.probes = huntProbes(w) // out of probes: stop asking
 			}
 			return true, err
 		}
 	}
 	if w.Here == p.dest || p.dest == 0 {
 		p.looked[w.Here] = true
+		if w.Scanner() != "" && !p.dense[w.Here] {
+			// A density scan costs no turns: a blip next door is
+			// worth the move to see who it is.
+			if p.dense == nil {
+				p.dense = map[int]bool{}
+			}
+			p.dense[w.Here] = true
+			_, err := r.Do(ctx, "scan", map[string]any{"kind": "density"})
+			return true, err
+		}
+		if s := p.blip(r); s != 0 {
+			p.dest = s
+			r.Logf("hunt: a blip in %d: going to look", s)
+			d, err := r.Do(ctx, "move", map[string]any{"sector": s})
+			if d != nil && !d.OK {
+				p.looked[s] = true
+			}
+			return true, err
+		}
 		if w.Scanner() == "holo" && !p.looked[-w.Here] {
 			p.looked[-w.Here] = true // scanned from here
 			_, err := r.Do(ctx, "scan", map[string]any{"kind": "holo"})
@@ -71,6 +106,16 @@ func (p *prowl) step(ctx context.Context, r *agent.Rival) (ok bool, err error) {
 func (p *prowl) lane(r *agent.Rival, from int) int {
 	w := r.W
 	dist := w.Dist()
+	// Where traders were seen lately first: that is where they work.
+	if s := stale(r, p.looked, dist); s != 0 {
+		return s
+	}
+	if p.bubbles < 2 {
+		if s := bubbleLook(r, p.looked); s != 0 {
+			p.bubbles++
+			return s
+		}
+	}
 	var near, far []int
 	for _, pr := range w.Pairs() {
 		for _, s := range []int{pr.Buy, pr.Sell} {

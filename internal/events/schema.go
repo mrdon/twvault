@@ -366,6 +366,13 @@ type PlanetInfo struct {
 	Owner     string       `json:"owner,omitempty"`
 	Products  []PlanetItem `json:"products"`
 	Fighters  *PlanetItem  `json:"fighters,omitempty"`
+	// The citadel (registered games), when the display shows one:
+	// its level, the credits in its treasury, and what is under
+	// construction with the days left (schema_planet.go).
+	Citadel   *int   `json:"citadel,omitempty"`
+	Treasury  *int64 `json:"treasury,omitempty"`
+	Building  string `json:"building,omitempty"`
+	BuildDays *int   `json:"build_days,omitempty"`
 }
 
 // PlanetItem is a line of a planet display.
@@ -463,7 +470,9 @@ type News struct {
 	Kind string `json:"kind,omitempty"` // see docs/events.md; absent when not recognised
 	Date string `json:"date,omitempty"` // the day it is news for, as the game wrote it
 	Who  string `json:"who,omitempty"`  // the trader it is about, when known
-	Text string `json:"text"`
+	// Planet is the planet's name, for planet_destroyed.
+	Planet string `json:"planet,omitempty"`
+	Text   string `json:"text"`
 }
 
 // Rankings is the game's trader rankings, which any player can list.

@@ -17,11 +17,14 @@ import (
 //	Maximum players 150, sectors 1000, ports 400, planets 150.
 //	The Maximum number of Planets per sector: 5, Traders on a Corp: 5,
 //	        The StarDock is located in sector 123.
+//	        Photon Missiles are disabled.
 //	        This is a registered copy of TW2002.
 //	        This game has been running for 0 days.
 //
 // The StarDock line is there only when the sysop has turned it on; the
 // unregistered game says "This is an UNREGISTERED copy of the game."
+// With photon missiles on, their line is "Photon Missile Wave duration
+// is 10 seconds."
 const gameMarker = "Game Configuration and Status"
 
 var (
@@ -32,6 +35,7 @@ var (
 	gameDockRe     = regexp.MustCompile(`The StarDock is located in sector ([\d,]+)`)
 	gameRegRe      = regexp.MustCompile(`This is an? (registered|UNREGISTERED) copy`)
 	gameDaysRe     = regexp.MustCompile(`This game has been running for ([\d,]+) days?`)
+	gamePhotonRe   = regexp.MustCompile(`Photon Missile Wave duration is ([\d,]+) seconds?|Photon Missiles are (disabled)`)
 )
 
 // ParseGame returns the game's configuration and status in text, or nil
@@ -65,6 +69,12 @@ func ParseGame(text string) *events.Game {
 		}
 		if m := gameDaysRe.FindStringSubmatch(l); m != nil {
 			g.DaysRunning = atoiPtr(m[1])
+		}
+		if m := gamePhotonRe.FindStringSubmatch(l); m != nil {
+			g.PhotonWave = events.Ptr(0)
+			if m[2] == "" {
+				g.PhotonWave = atoiPtr(m[1])
+			}
 		}
 	}
 	return g

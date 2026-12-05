@@ -1,0 +1,43 @@
+{"count":826807,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 826,807 credits (10%)","type":"notice"}
+{"kind":"planet_created","planet":"Alpha","sector":230,"seq":17,"text":"For building this planet you receive 25 experience point(s).","type":"notice"}
+{"class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":0,"daily":0,"on_board":0},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":230,"seq":18,"type":"planet"}
+{"count":488221,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 488,221 credits (10%)","type":"notice"}
+{"class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":95,"daily":19,"on_board":0},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":500,"colonists":301,"daily":100,"on_board":0,"product":"fuel_ore"},{"amount":210,"colonists":301,"daily":42,"on_board":0,"product":"organics"},{"amount":250,"colonists":653,"daily":50,"on_board":0,"product":"equipment"}],"sector":230,"seq":12,"type":"planet"}
+{"count":4,"kind":"citadel_building","planet":"Alpha","sector":230,"seq":14,"text":"your Citadel will be completed in 4 days!","type":"notice"}
+{"count":320322,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 320,322 credits (10%)","type":"notice"}
+{"citadel":1,"class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":171,"daily":19,"on_board":0},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":600,"colonists":307,"daily":100,"on_board":0,"product":"fuel_ore"},{"amount":182,"colonists":307,"daily":43,"on_board":0,"product":"organics"},{"amount":200,"colonists":666,"daily":50,"on_board":0,"product":"equipment"}],"sector":230,"seq":12,"treasury":0,"type":"planet"}
+{"action":"balance","balance":0,"seq":13,"type":"treasury"}
+{"action":"deposit","amount":500000,"balance":500000,"credits":2382904,"seq":16,"type":"treasury"}
+{"action":"balance","balance":500000,"seq":16,"type":"treasury"}
+{"action":"balance","balance":500000,"seq":18,"type":"treasury"}
+{"action":"withdraw","amount":1000,"balance":499000,"credits":2383904,"seq":21,"type":"treasury"}
+{"action":"balance","balance":499000,"seq":21,"type":"treasury"}
+{"action":"balance","balance":499000,"seq":23,"type":"treasury"}
+{"action":"balance","balance":499000,"seq":26,"type":"treasury"}
+{"action":"balance","balance":499000,"seq":28,"type":"treasury"}
+{"action":"balance","balance":499000,"seq":30,"type":"treasury"}
+{"kind":"left_sector","seq":32,"text":"Ciqo Paojar warps out of the sector.","type":"notice","who":"Ciqo Paojar"}
+{"kind":"left_sector","seq":34,"text":"Zathe Shouboc warps out of the sector.","type":"notice","who":"Zathe Shouboc"}
+{"kind":"left_sector","seq":34,"text":"Thewu Beoseth warps out of the sector.","type":"notice","who":"Thewu Beoseth"}
+{"kind":"left_sector","seq":34,"text":"Dovo Seocok warps out of the sector.","type":"notice","who":"Dovo Seocok"}
+{"kind":"left_sector","seq":53,"text":"Suthi Meinuv warps out of the sector.","type":"notice","who":"Suthi Meinuv"}
+{"citadel":1,"class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":171,"daily":19,"on_board":15},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":600,"colonists":307,"daily":102,"on_board":0,"product":"fuel_ore"},{"amount":182,"colonists":307,"daily":43,"on_board":0,"product":"organics"},{"amount":200,"colonists":666,"daily":51,"on_board":0,"product":"equipment"}],"sector":230,"seq":70,"treasury":499000,"type":"planet"}
+{"count":40,"kind":"planet_take","planet":"Alpha","product":"fuel_ore","sector":230,"seq":75,"text":"You load the Fuel Ore aboard your ship.","type":"notice"}
+{"citadel":1,"class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":171,"daily":19,"on_board":15},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":560,"colonists":307,"daily":102,"on_board":13,"product":"fuel_ore"},{"amount":182,"colonists":307,"daily":43,"on_board":0,"product":"organics"},{"amount":200,"colonists":666,"daily":51,"on_board":0,"product":"equipment"}],"sector":230,"seq":92,"treasury":499000,"type":"planet"}
+{"action":"balance","balance":499000,"seq":93,"type":"treasury"}
+{"action":"balance","balance":499000,"seq":96,"type":"treasury"}
+{"action":"balance","balance":499000,"seq":98,"type":"treasury"}
+{"action":"withdraw","amount":499000,"balance":0,"credits":3299285,"seq":101,"type":"treasury"}
+{"action":"balance","balance":0,"seq":101,"type":"treasury"}
+{"action":"balance","balance":0,"seq":103,"type":"treasury"}
+{"action":"deposit","amount":3299285,"balance":3299285,"credits":0,"seq":106,"type":"treasury"}
+{"action":"balance","balance":3299285,"seq":106,"type":"treasury"}
+{"count":355913,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 355,913 credits (10%)","type":"notice"}
+{"build_days":2,"building":"Citadel","class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":152,"daily":19,"on_board":0},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":500,"colonists":301,"daily":100,"on_board":0,"product":"fuel_ore"},{"amount":136,"colonists":301,"daily":42,"on_board":0,"product":"organics"},{"amount":147,"colonists":653,"daily":50,"on_board":0,"product":"equipment"}],"sector":230,"seq":12,"type":"planet"}
+{"build_days":2,"building":"Citadel","class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":152,"daily":19,"on_board":0},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":500,"colonists":301,"daily":100,"on_board":0,"product":"fuel_ore"},{"amount":136,"colonists":301,"daily":43,"on_board":0,"product":"organics"},{"amount":147,"colonists":653,"daily":50,"on_board":0,"product":"equipment"}],"sector":230,"seq":13,"type":"planet"}
+{"count":185708,"kind":"taxed","seq":21,"text":"Tax time! You are being taxed 185,708 credits (10%)","type":"notice"}
+{"build_days":1,"building":"Combat Control Computer","citadel":1,"class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":266,"daily":19,"on_board":0},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":907,"colonists":312,"daily":103,"on_board":0,"product":"fuel_ore"},{"amount":345,"colonists":312,"daily":44,"on_board":0,"product":"organics"},{"amount":200,"colonists":680,"daily":51,"on_board":0,"product":"equipment"}],"sector":230,"seq":28,"treasury":44162,"type":"planet"}
+{"build_days":1,"building":"Combat Control Computer","citadel":1,"class":"M","class_name":"Earth Type","created_by":"Pat Builder","fighters":{"amount":266,"daily":20,"on_board":0},"name":"Alpha","number":3,"owner":"Pat Builder","products":[{"amount":907,"colonists":312,"daily":104,"on_board":0,"product":"fuel_ore"},{"amount":345,"colonists":312,"daily":44,"on_board":0,"product":"organics"},{"amount":200,"colonists":680,"daily":52,"on_board":0,"product":"equipment"}],"sector":230,"seq":29,"treasury":44162,"type":"planet"}
+{"action":"balance","balance":44162,"seq":30,"type":"treasury"}
+{"action":"balance","balance":44162,"seq":31,"type":"treasury"}
+{"action":"balance","balance":44162,"seq":32,"type":"treasury"}

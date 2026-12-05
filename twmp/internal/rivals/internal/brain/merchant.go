@@ -21,6 +21,7 @@ import (
 type errands struct {
 	shops, yards, outfits, banks int
 	scouted                      bool
+	estate                       estate
 }
 
 func (e *errands) next(r *agent.Rival) agent.Goal {
@@ -51,7 +52,7 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		}
 		return &goals.Scout{Turns: turns}
 	}
-	return nil
+	return e.estate.next(r) // builder.go
 }
 
 // Merchant is the trading rival's day: trade a pair, and leave it
@@ -70,8 +71,8 @@ func plan(extra func(r *agent.Rival) agent.Goal) Planner {
 	}, Urgent: func(r *agent.Rival) bool { return goals.WantPark(r) }}
 	var last agent.Goal
 	return func(r *agent.Rival) agent.Goal {
-		if r.W.Parked {
-			return nil // parked for the night, guards out: the day is over
+		if r.W.Parked || r.W.Estate.Resting {
+			return nil // parked for the night, guards out, or resting: the day is over
 		}
 		g := pending
 		pending = nil

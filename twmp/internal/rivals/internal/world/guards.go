@@ -14,9 +14,26 @@ import (
 // knobs.K.GuardDays; if the guards are still there, the next encounter
 // marks it again.
 
+// A handful of guards (fewer than knobs.K.TrickleGuards) is a flag,
+// often one fighter dropped to watch a sector: it doesn't wall the
+// sector off. A rival meeting them fights through or pays their toll
+// (brain/breach.go); one that can't marks the sector (MarkDanger).
+
+// Trickle says whether so few guards are a flag, not danger.
+func Trickle(count int) bool { return count < knobs.K.TrickleGuards }
+
+// MarkDanger walls a sector off: guards the rival couldn't get past.
+func (w *World) MarkDanger(s int) {
+	w.danger(s)
+	if w.GuardSeen == nil {
+		w.GuardSeen = map[int]string{}
+	}
+	w.GuardSeen[s] = dayKey(w)
+}
+
 // dangerFrom notes the danger a sector display (or scan) shows.
 func (w *World) dangerFrom(v *events.SectorView) {
-	mines, fighters := hostile(v.Mines), hostile(v.Fighters)
+	mines, fighters := hostile(v.Mines), hostile(v.Fighters) && !Trickle(v.Fighters.Count)
 	if !mines && !fighters {
 		return
 	}

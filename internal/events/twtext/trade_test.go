@@ -93,6 +93,8 @@ func typeName(e events.Semantic) string {
 		return events.TypeEncounter
 	case *events.Bank:
 		return events.TypeBank
+	case *events.Treasury:
+		return events.TypeTreasury
 	case *events.News:
 		return events.TypeNews
 	case *events.Rankings:

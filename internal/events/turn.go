@@ -213,6 +213,8 @@ func typeOf(e Semantic) string {
 		return TypeShipSpec
 	case *Game:
 		return TypeGame
+	case *Treasury:
+		return TypeTreasury
 	}
 	panic("events: unknown semantic event")
 }

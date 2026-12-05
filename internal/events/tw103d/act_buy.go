@@ -21,7 +21,7 @@ var (
 		"atomic_detonators": "a", "beacons": "b", "corbomite": "c", "cloaks": "d",
 		"ether_probes": "e", "planet_scanner": "f", "mines": "m", "mine_disruptors": "s",
 		"genesis_torpedoes": "t", "density_scanner": "r", "holo_scanner": "r",
-		"psychic_probe": "y",
+		"psychic_probe": "y", "photon_missiles": "p",
 	}
 	// One of each at most: the Emporium installs them.
 	oneOff = map[string]bool{"planet_scanner": true, "psychic_probe": true,

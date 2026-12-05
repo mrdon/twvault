@@ -398,8 +398,9 @@ and carries `HuntFrom` fighters, scored by Raid × ("prey" seen lately
   `HuntMargin`/10. Grudges first, then experience and holds, then
   distance. It attacks with all but `HuntKeep` fighters until the ship
   is destroyed, it is losing, or `HuntRounds`. A victim rests
-  `HuntRest` days. With no target it prowls: probes to the ports of
-  known pairs, then autopilot trips between them with a holo scan at
+  `HuntRest` days (7). With no target it prowls: probes and trips
+  first to where each trader was seen in the last `ThreatDays` (evil
+  traders first), then to the ports of known pairs, with a holo scan at
   each stop, for `ProwlTurns` at most. Guards are fair game with
   `GuardMargin`/10 × their number to spare: it dares the sector
   (`World.Dare`) and fights them at the encounter.
@@ -464,3 +465,49 @@ nine seasons' worth of rivals, reckless ones twelve times; the first
 kill comes unwarned. Spreads are wide (±30% on a three-seed mean).
 
 
+
+### Lanes, planets and the evil path, December 2026
+
+Three lab branches merged (lanes, planets, evil), on top of the fix for
+`World.Age` that made every evening season's hunters blind (dates
+compared as calendar dates, not a UTC midnight against local time).
+
+* **Lanes and hiding** (`world/lanes.go`, `world/bubbles.go`,
+  `goals/hide.go`, `brain/breach.go`): lanes charted with one plot per
+  course (never a sweep), bubbles and two-entrance spots believed from
+  the warps seen, one back-door test with the course plotter for both a
+  parking spot and a planet's site, cloaks for careful rivals with
+  credits aboard, photon play when the sysop turns photons on, guards
+  broken through or paid, density scans.
+* **Planets** (`goals/estate.go`, `brain/builder.go`): Genesis in a
+  base site (`world/sites.go`), colonists, citadels, the untaxed
+  treasury (`TreasuryCap` 1M is a stand-in limiter, not a game rule),
+  the commission, the Imperial StarShip, TransWarp.
+* **Evil path** (`brain/thief.go`, `goals/evil.go`): the steal focus
+  for an Evil persona (the `thief` preset): planet busts (the same
+  Genesis price and steps as building; a busted planet leaves the
+  estate), jettisoned colonists, then sell-steal. A port that busted it
+  is never worked again: 1.03d shows no other trader's bust.
+* **Hunting**: a prowl looks first where each trader was seen in the
+  last `ThreatDays` (evil traders first), then the pairs' ports. The
+  evil top titles ("Galactic Scourge" and up) are decoded, so a thief
+  can be attacked. Victims rest `HuntRest` 7 days.
+
+Seasons (rival lab, 20 days, seeds 7 11 13 17 19; mean net on the last
+day with treasuries, min-max in brackets):
+
+| rivals | hunter | careful | merchant | reckless | other | kills |
+|---|---|---|---|---|---|---|
+| 3 merchants | | | 2.02M (1.59-2.48) | | | 0 |
+| raider, careful, reckless | 2.39M (2.07-2.81) | 1.74M (1.11-2.08) | | 1.91M (1.70-2.19) | | 2 |
+| pirate, careful, merchant, reckless | 2.73M (2.32-3.53) | 1.50M (1.09-1.79) | 1.12M (0.65-1.36) | 0.80M (0.07-1.13) | | 16 |
+| thief, merchant, merchant | | | 1.98M | | thief 5.07M (4.74-5.42) | 0 |
+| thief, pirate, merchant | 5.63M (2.82-7.80) | | 0.91M (0.46-1.69) | | thief 0.63M (0.08-1.73) | 11 |
+| baron, merchant, merchant | | | 2.04M | | baron 2.09M (1.78-2.36) | 0 |
+| same, 40 days | | | 2.23M | | baron 3.31M (3.19-3.53) | 0 |
+
+A thief alone with merchants is the richest rival (no login tax below
+0 alignment), and the richest prey: with a pirate in the universe it
+was destroyed in every seed (6 times), each time with 3-5M aboard, and
+the pirate's loot made it the richest. Reckless traders were killed 9
+times in the four-rival seasons, careful ones twice, with no deaths.

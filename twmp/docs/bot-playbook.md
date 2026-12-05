@@ -76,6 +76,29 @@ remembers you for its 14-day cycle, or until someone else is busted
 there. In 1.03d you can sell equipment to a port and steal it back
 without moving; 2.x removed that.
 
+**Measured on the emulator (December 2026).** The thievery menu (Rob,
+Steal) opens at alignment -100. Each steal costs a turn, takes about 3
+alignment and gives 1-3 experience; sell-steal of equipment earns about
+120 credits a hold every two turns, and leaves the port's buying amount
+where it was. Bust odds a steal (a few dozen ports each): experience/20
+holds or fewer about 1-3%, /15 about 4%, /10 8-27%, /5 about 13%+. A
+bust takes 10% of experience, 1-7 holds, all cargo and 1-7 alignment;
+the port then busts every steal there, and sometimes a plain docking,
+for at least 3 days. A port remembers only its last bust, until another
+trader is busted there (a veteran player); 1.03d shows nobody else's
+bust, so rivals never work a port that busted them again. Jettisoning colonists (free at Terra) outside
+FedSpace costs one alignment a hold, only for the first jettison of the
+trader's first session of a day. A planet bust (Genesis 25,000, Atomic
+Detonator 15,000, no turns: make the planet, land, `Z`, `D`) gives 25 +
+50 experience and +10 - 50 alignment, and next day's news says `who
+DESTROYED the planet name`: not a kill. A trader below 0 alignment pays no login tax
+(seasons: none at -28, 10% at +21), the evil path's largest gain;
+alignment drifts back one point a day. In 1.03d a trader has one ship:
+the Shipyards only trade in, `W` tows another trader's fighterless ship
+(4 turns a sector), and there is no transporter, so SST (two ships) is
+not possible for one trader. The StarDock's Underground (`U`) asks for
+a password at any alignment.
+
 **Combat.** Fighters needed is about his fighters x his odds / your
 odds. Ship odds: Merchant Cruiser 1.0, Scout 2.0, StarMaster 1.4,
 Imperial StarShip 1.5. Ferrengi Assault Trader 1.0, BattleCruiser 1.2,
@@ -106,6 +129,50 @@ manual):
 
 Downer's buying rule: only switch ships when you can also afford max
 holds, a scanner and a cloak.
+
+**Probed in the emulator (1.03d registered, December 2026):**
+
+- Space lanes: each night the Federation destroys fighters and mines
+  on the plotter's shortest courses, both ways, between the StarDock
+  and each class 0 port (Sol included) and between class 0 ports other
+  than Sol; Sol's courses to the others are not lanes. The owner gets
+  mail (`lane_cleared`). Rivals chart these with one `plot` per course
+  and never park or guard on them.
+- FedSpace overnight: governed by the sysop's squatter limit
+  (`fedspace_ship_limit`, 0 by default: "FS-32.4b limits squatters to
+  0 per sector", shown at quit). At 0 every ship is towed out; at 5 a
+  0-experience ship with 30 fighters stayed, one with 130 was towed
+  ("limited armaments").
+- Photon missiles are off unless the sysop sets a wave
+  (`game.photon_wave`). With them on, a photon (40,000; Missile Frigate
+  and Imperial StarShip only) fired next door puts every guard out of
+  action for the wave: a hunter walked past 2,500 guards. The ship's
+  own fighters still fight.
+- A cloak (25,000, one night) hides the ship completely in 1.03d: not
+  in the sector display, the holo scan or the density reading (a lone
+  cloaked ship reads 0; 1.03d's density scan has no anomaly column),
+  and a photon doesn't uncover it: a hunter that fired one and moved in
+  within the wave, and again after it, was told "There are no other
+  ships in this sector". Careful rivals with credits aboard and a
+  threat sleep cloaked.
+- Planets: a Genesis torpedo (25,000; a Merchant Cruiser carries 5)
+  always makes a class M planet, +25 experience and +10 alignment.
+  Terra's colonists are free, 1,000 a hold. Per 1,000 colonists a class
+  M planet makes a day about 1/3 fuel ore, 1/7 organics, 1/13
+  equipment; fighters about colonists/70; growth about 1% a day.
+- Citadels take no credits: level 1 500k colonists and 300/200/250 of
+  fuel ore, organics, equipment, 4 days; level 2 (combat control
+  computer) 1M and 200/50/250, 4 days; level 3 (quasar cannon) 2M and
+  500/250/500, 5 days. The treasury pays 4% a night, compounded,
+  untaxed, with no limit measured (45.5M grew to 51.18M in 3 nights).
+  On level 1 anyone can land, claim the planet (no notice to the owner)
+  and empty the treasury; a trader parked on it blocks landing. From
+  level 2 the planet's fighters stop them.
+- A Federal commission (the police at the StarDock) is granted from
+  alignment 500 and sets it to 1,000; it unlocks the Imperial StarShip
+  (128,600). TransWarp (50,000, ISS only) costs 3 fuel a hop and a turn
+  a jump, and needs the player's own fighters at the target (else a
+  blind jump is offered).
 
 ## Skill, not omniscience
 

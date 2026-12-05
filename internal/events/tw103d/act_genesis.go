@@ -2,6 +2,7 @@ package tw103d
 
 import (
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -58,6 +59,13 @@ func (g *genesis) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		if g.made == nil {
 			// "You do not have any Genesis Torpedoes!", and the like.
 			return fail(events.ReasonRefused, said(t))
+		}
+		// The sector display is stale until looked at again: land
+		// would think there is no planet here.
+		if v := g.st.view; v != nil && v.Sector == g.st.sector {
+			nv := *v // the decoder's own: a copy
+			nv.Planets = append(slices.Clone(v.Planets), events.Planet{Name: g.made.Planet})
+			g.st.view = &nv
 		}
 		s := ok()
 		s.Done.Sector = events.Ptr(g.st.sector)

@@ -108,7 +108,7 @@ func TestParkSpot(t *testing.T) {
 // never.
 func TestForgiveGuards(t *testing.T) {
 	w := threatWorld()
-	one := 5
+	one := 50 // guards enough to be danger, not a flag
 	w.Date = w.Date.AddDate(0, 0, -2)
 	w.dangerFrom(&events.SectorView{Sector: 30, Fighters: &events.Deployed{Count: one, Owner: "Krell"}})
 	w.dangerFrom(&events.SectorView{Sector: 31, Mines: &events.Deployed{Count: one, Owner: "Krell"}})
@@ -150,5 +150,19 @@ func TestMenaceFromNews(t *testing.T) {
 	w.Date = w.Date.AddDate(0, 0, 11)
 	if m, _ := w.Menace(true); m != 0 {
 		t.Errorf("old news: menace %d, want 0", m)
+	}
+}
+
+// A handful of guards is a flag, not danger: one fighter must not wall
+// a sector off.
+func TestTrickleGuards(t *testing.T) {
+	w := threatWorld()
+	w.dangerFrom(&events.SectorView{Sector: 30, Fighters: &events.Deployed{Count: 1, Owner: "Krell"}})
+	if w.Danger[30] {
+		t.Error("one guard walled 30 off")
+	}
+	w.MarkDanger(30)
+	if !w.Danger[30] {
+		t.Error("MarkDanger didn't")
 	}
 }

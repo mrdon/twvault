@@ -24,4 +24,7 @@ type Game struct {
 	Stardock    *int  `json:"stardock,omitempty"`
 	Registered  *bool `json:"registered,omitempty"`
 	DaysRunning *int  `json:"days_running,omitempty"`
+	// PhotonWave is how long a photon missile's wave lasts, in seconds;
+	// 0 when the sysop has photon missiles off.
+	PhotonWave *int `json:"photon_wave,omitempty"`
 }

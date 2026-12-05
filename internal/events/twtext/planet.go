@@ -20,7 +20,8 @@ var (
 // ParsePlanet returns the planet display in text, or nil.
 func ParsePlanet(text string) *events.PlanetInfo {
 	var p *events.PlanetInfo
-	for _, l := range lines(text) {
+	ls := lines(text)
+	for i, l := range ls {
 		l = strings.TrimSpace(l)
 		if m := planetHeadRe.FindStringSubmatch(l); m != nil {
 			p = &events.PlanetInfo{Name: m[3], Products: []events.PlanetItem{}}
@@ -45,6 +46,7 @@ func ParsePlanet(text string) *events.PlanetInfo {
 			it.OnBoard, _ = atoi(m[5])
 			if m[1] == "Fighters" {
 				p.Fighters = &it
+				planetCitadel(p, ls[i+1:]) // the lines under the table
 				return p
 			}
 			it.Product = productName(m[1])

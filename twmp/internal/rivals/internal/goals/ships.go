@@ -75,7 +75,8 @@ func NextShip(w *world.World, p agent.Persona) (events.ShipSpec, bool) {
 	var best events.ShipSpec
 	for _, n := range sortedShips(w) {
 		s := w.Ships[n]
-		if s.Class == "" || int64(s.Cost+reserve) > w.Wealth() || worth(w, p, s)*10 <= cur*knobs.K.UpgradeGain {
+		if s.Class == "" || int64(s.Cost+reserve) > w.Wealth() || worth(w, p, s)*10 <= cur*knobs.K.UpgradeGain ||
+			!mayBuy(w, s) {
 			continue
 		}
 		if best.Class == "" || worth(w, p, s) > worth(w, p, best) {
@@ -94,7 +95,7 @@ func BestShip(w *world.World, p agent.Persona) bool {
 		return w.NoShipyards
 	}
 	for _, n := range sortedShips(w) {
-		if worth(w, p, w.Ships[n])*10 > worth(w, p, cur)*knobs.K.UpgradeGain {
+		if mayBuy(w, w.Ships[n]) && worth(w, p, w.Ships[n])*10 > worth(w, p, cur)*knobs.K.UpgradeGain {
 			return false
 		}
 	}

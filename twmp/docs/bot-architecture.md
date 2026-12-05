@@ -165,14 +165,17 @@ x Boldness 7 = 280; trade 190"), for tests, tuning, and a sysop's
 "why did it do that".
 
 As built (`brain/strategist.go`): the foci are trade, explore, raid,
-revenge, defend and build. Each scores its flavor (revenge: Boldness)
+revenge, defend, build and steal (an Evil persona's only). Each scores its flavor (revenge: Boldness)
 times the sum of a few considerations of 0-40 read from the World:
 trade "living" 20, "upgrade" 15 while the next better ship is out of
 reach, "pairs" 10 once enough good pairs are known; explore "no pairs"
 20 and "unmapped" up to 15; raid "prey" (traders seen lately it
 out-guns, or with no more fighters than a Freighter) and "armed";
 revenge the grudges still held (Forgiveness sets how long); defend
-"threat", "wronged" and credits aboard; build the funds for planets.
+"threat", "wronged" and credits aboard; build the funds for a first
+planet, a planet short of colonists (20) or of a citadel's products (10);
+steal (Villainy) a base 10, "evil" 15 once below -100 alignment, "next
+stage" 15 when a planet bust or a jettison is due.
 A turtle's defend gets +50%, the ambition's foci +25%. The focus is
 picked by a weighted roll among the best three, none under half the
 best (`agent.Pick`), on its own seeded source (`Rival.Plan`), so a
@@ -183,7 +186,7 @@ focus explore: Explore 8 × 37 (base 5, no pairs 20, unmapped 12) = 296; all: ex
 ```
 
 The focus picks the day's planner from `brain.Planners` (focus ->
-planner). A focus with no planner yet (revenge, build) is scored and
+planner). A focus with no planner yet (revenge) is scored and
 logged but can't be chosen, so the day falls back to the best focus
 that can. New work plugs a planner into the map and its focus starts
 competing. Every planner is built on the same day of errands and
@@ -199,6 +202,27 @@ focus:
 * defend runs the Merchant planner, and its day ends parked with the
   fighters on guard even with no threat in sight (goals/park.go). Any
   threatened cautious rival parks whatever its focus.
+* build runs the Builder planner (brain/builder.go): trips for
+  colonists from Terra and hauls of the next citadel level's products
+  first, then trade. A vault-minded rival (a builder, Build 6+, or a
+  careful non-hoarder) runs the estate's quick errands on any day:
+  Genesis once rich, in a base site from the warps it has seen
+  (world/sites.go on the hiding places' map, world/bubbles.go: a
+  bubble's deepest free sector or a two-entrance sector, picked by a
+  Defend vs Explore and Boldness weighted roll, believed from half
+  confidence and confirmed by the same back-door test as a parking
+  spot, goals/hide.go: entrances avoided, no course from Sol), a citadel
+  level when the planet holds what it takes, a Federal commission, and
+  the treasury (untaxed, 4% a night) once its citadel is the level the
+  rival trusts (2 for Caution 5+: anyone can land on level 1 and empty
+  it). knobs.K.TreasuryCap limits what it keeps there (a stand-in,
+  not a game rule).
+* steal runs the Thief planner (brain/thief.go): one evil stage a day
+  before trading, in the veterans' order: planet busts for experience
+  (Genesis torpedo, land, Atomic Detonator; the same Genesis price and
+  steps as building), colonists jettisoned for alignment, then
+  sell-steal at ports that buy equipment, never at a port that busted
+  it (World.Busted, permanent: 1.03d shows no other trader's bust).
 
 **Goals read the persona** through goals/persona.go: knobs stay the
 shared defaults and a persona leans them (`agent.Scale`: the knob at 5,

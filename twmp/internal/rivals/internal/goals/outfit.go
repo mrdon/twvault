@@ -44,9 +44,10 @@ func Outfitting(w *world.World, p agent.Persona) map[string]int {
 	}
 	// A hunter looks for ships along the trade lanes with probes: they
 	// cost no turns.
-	if n := knobs.K.HuntProbes - g.EtherProbes; p.Hunts() && n > out["ether_probes"] && left >= int64(n)*price {
+	if n := huntProbes(w) - g.EtherProbes; p.Hunts() && n > out["ether_probes"] && left >= int64(n)*price {
 		out["ether_probes"] = n
 	}
+	stealthGear(w, p, out, left)
 	return out
 }
 
@@ -81,7 +82,7 @@ func (*Outfit) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	for k, v := range want {
 		items[k] = v
 		names = append(names, fmt.Sprintf("%s %d", k, v))
-		cost += int64(v) * map[string]int64{"holo_scanner": holoPrice}[k]
+		cost += int64(v) * map[string]int64{"holo_scanner": holoPrice, "cloaks": cloakPrice, "photon_missiles": photonPrice}[k]
 		if k == "ether_probes" {
 			cost += int64(v) * probePrice
 		}

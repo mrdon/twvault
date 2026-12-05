@@ -49,7 +49,7 @@ func TestGameStatus(t *testing.T) {
 	want := events.Game{TurnsPerDay: p(60), InitialFighters: p(30), InitialCredits: p(300),
 		InitialHolds: p(20), InactiveDays: p(21), MaxPlayers: p(150), Sectors: p(1000), Ports: p(400),
 		Planets: p(150), MaxPlanetsSector: p(5), MaxCorpMembers: p(5), Stardock: p(123),
-		Registered: events.Ptr(true), DaysRunning: p(0)}
+		Registered: events.Ptr(true), DaysRunning: p(0), PhotonWave: p(0)}
 	if gs[0].Source != events.SourceText {
 		t.Errorf("source %q", gs[0].Source)
 	}

@@ -33,6 +33,10 @@ var Planners = map[agent.Focus]func() Planner{
 	// cautious rival parks on any day; this is for the days its
 	// Defend chose caution for an old grudge or the credits aboard.
 	agent.Defend: Merchant,
+	// Colonists and citadel products first, then trading (builder.go).
+	agent.Build: Builder,
+	// The evil path's stage for the day, then trading (thief.go).
+	agent.Steal: Thief,
 }
 
 // Strategist is the day's planner: at its first call, after login so
@@ -91,6 +95,12 @@ func FocusScores(p agent.Persona, w *world.World) []agent.Option {
 	if p.Hunts() && goals.Armed(w) {
 		raider = p.Raid
 	}
+	// Only an Evil persona takes the evil path; the rest never score
+	// it.
+	villain := 0
+	if p.Evil() {
+		villain = p.Villainy
+	}
 	type focus struct {
 		flavor string
 		by     int
@@ -107,7 +117,12 @@ func FocusScores(p agent.Persona, w *world.World) []agent.Option {
 		agent.Defend: {"Defend", p.Defend, []term{{"threat", f.threat},
 			{"wronged", on(f.grudge > 0, 15)}, {"credits aboard", on(w.Credits() >= 100000, 5)}}},
 		agent.Build: {"Build", p.Build, []term{{"base", 5},
-			{"funds", on(w.Wealth() >= 200000, 15)}}},
+			{"funds", on(len(w.Estate.Planets) == 0 && w.Wealth() >= int64(knobs.K.GenesisAt), 15)},
+			{"colonists", on(goals.WantColonize(w) != nil, 20)},
+			{"products", on(goals.WantHaul(w), 10)},
+			{"waiting", on(knobs.K.RestTurns > 0 && goals.Waiting(w), 15)}}},
+		agent.Steal: {"Villainy", villain, []term{{"base", 10}, {"evil", on(goals.Evil(w), 15)},
+			{"next stage", on(goals.WantPlanetBust(w, p) || goals.WantJettison(w, p), 15)}}},
 	}
 	ambition := agent.Ambition(w.Ambition)
 	var out []agent.Option

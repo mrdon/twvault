@@ -13,6 +13,7 @@ import (
 type land struct {
 	st     *state
 	planet *int
+	name   string // the planet to pick by name, when its number isn't known
 	picked bool
 }
 
@@ -49,7 +50,17 @@ func (l *land) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		if l.planet != nil {
 			return keys(fmt.Sprint(*l.planet, "\r"))
 		}
-		if ns := registryRe.FindAllStringSubmatch(t.Text, -1); len(ns) == 1 {
+		ns := registryRe.FindAllStringSubmatch(t.Text, -1)
+		if l.name != "" {
+			// A planet just made has a name but no number yet; two
+			// players' planets can share a sector.
+			for _, n := range ns {
+				if strings.TrimSpace(n[2]) == l.name {
+					return keys(n[1] + "\r")
+				}
+			}
+		}
+		if len(ns) == 1 {
 			return keys(ns[0][1] + "\r")
 		}
 		return fail(events.ReasonUnexpected, "several planets here: give planet")
@@ -62,8 +73,8 @@ func (l *land) Step(t *events.Turn, evs []events.Semantic) events.Step {
 }
 
 // registryRe finds the planets the game lists to land on: "    <  1>
-// Terra".
-var registryRe = regexp.MustCompile(`(?m)^\s*<\s*(\d+)>\s`)
+// Terra", the name ending at the citadel column's gap.
+var registryRe = regexp.MustCompile(`(?m)^\s*<\s*(\d+)>\s(.*?)(?:\s{2,}|$)`)
 
 // deploy leaves fighters (F) or mines (H) in the sector.
 type deploy struct {

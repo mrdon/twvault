@@ -8,8 +8,15 @@ import (
 )
 
 // Ranks are the titles printed before a trader's name, longest first so
-// "Lieutenant Commander" wins over "Lieutenant". From TW2002 1.03d.
+// "Lieutenant Commander" wins over "Lieutenant". From TW2002 1.03d; the
+// evil path's top titles (Notorious Pirate up) are TWGS's DEFEVIL.RNK
+// list, which matches the "Galactic Scourge" a 1.03d thief at -300
+// alignment showed in a rival season: without them a thief's title
+// was read as part of its name.
 var Ranks = []string{
+	"Enemy of the People", "Enemy of Humankind", "Enemy of the State",
+	"Galactic Scourge", "Notorious Pirate", "Heinous Overlord",
+	"Dread Pirate", "Prime Evil",
 	"Lieutenant Commander", "Chief Warrant Officer", "Nuisance 3rd Class",
 	"Nuisance 2nd Class", "Nuisance 1st Class", "Smuggler 3rd Class",
 	"Smuggler 2nd Class", "Smuggler 1st Class", "Private 1st Class",

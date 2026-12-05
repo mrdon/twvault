@@ -20,6 +20,15 @@ var noticeRules = []struct {
 	more *regexp.Regexp
 }{
 	{kind: "busted", re: regexp.MustCompile(`Suddenly you're Busted!`)},
+	// seen, in mail from The Federation at login, after the night's
+	// maintenance swept the space lanes: "We destroyed your 1 fighters
+	// in sector 396." then "DO NOT deploy fighters on the major Space
+	// Lanes!". Mines read "We destroyed your Corp's 5 mines in sector
+	// 396." (the program's strings; not seen yet).
+	{kind: "lane_cleared", re: regexp.MustCompile(`^We destroyed your (?:Corp's )?(?P<count>[\d,]+) (?P<product>fighters|mines) in sector (?P<sector>\d+)`)},
+	// seen: the launch, then the wave's length in the sector.
+	{kind: "photon_fired", re: regexp.MustCompile(`^Photon Missile launched into sector (?P<sector>\d+)`),
+		more: regexp.MustCompile(`^Photon Wave Duration : (?P<count>[\d,]+) seconds`)},
 	{kind: "probe_destroyed", re: regexp.MustCompile(`^Your fighters in sector (?P<sector>\d+) destroyed a Sub Space Ether Probe`)},
 	// seen, in mail: "Bob destroyed 1049 fighters.", "Bob destroyed 100
 	// shield points and 117 fighters.", and for fighters guarding a
@@ -141,6 +150,8 @@ func fillNotice(n *events.Notice, re *regexp.Regexp, m []string) {
 			if c, ok := atoi(m[i]); ok {
 				n.Sector = &c
 			}
+		case "product":
+			n.Product = productName(m[i])
 		}
 	}
 }

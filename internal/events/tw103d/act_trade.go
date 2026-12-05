@@ -109,6 +109,11 @@ func (t *trade) Step(tu *events.Turn, evs []events.Semantic) events.Step {
 	if noticeOf(evs, "no_turns") != nil {
 		return fail(events.ReasonNoTurns, "no turns left")
 	}
+	if noticeOf(evs, "busted") != nil {
+		// A port that caught the player stealing may bust them again
+		// for docking at all.
+		return fail(events.ReasonBusted, "busted: the port remembers the player stealing here")
+	}
 	var last *events.Trade
 	for _, e := range evs {
 		tr, ok := e.(*events.Trade)

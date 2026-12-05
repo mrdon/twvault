@@ -15,6 +15,9 @@ import (
 // scan folds in a holo scan or a probe's report. A density scan names
 // no ports, so it adds nothing.
 func (w *World) scan(s *events.Scan) {
+	if s.Kind == "density" {
+		w.density(s)
+	}
 	if s.Kind != "holo" && s.Kind != "probe" {
 		return
 	}

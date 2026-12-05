@@ -128,6 +128,13 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 			if s := before; s != nil && s.Port != nil {
 				n.Who, n.Sector = s.Port.Name, events.Ptr(s.Sector)
 			}
+		case "planet_destroyed":
+			// Landed there: the sector shown before, the planet last
+			// displayed.
+			n.Sector = sectorOf(before)
+			if d.planet != nil {
+				n.Planet = d.planet.Name
+			}
 		case "retreated", "fed_attacked":
 			// The sector shown before: the fighters held it, or were
 			// deployed there.
@@ -138,6 +145,7 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	for _, n := range d.planetNotices(t, prev) {
 		out = append(out, n)
 	}
+	out = append(out, d.citadel(t, prev)...)
 	for _, n := range d.crimes(t, prev) {
 		out = append(out, n)
 	}

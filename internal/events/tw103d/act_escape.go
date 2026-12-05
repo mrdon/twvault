@@ -21,7 +21,7 @@ var escapeKeys = map[string][]string{
 	events.PromptCIM:        {"q", "\r"},
 	events.PromptStardock:   {"q"},
 	events.PromptCorp:       {"q"},
-	events.PromptCitadel:    {"q"},
+	events.PromptCitadel:    {"l", "q"}, // L leaves the citadel; Q is its quasar cannon
 	events.PromptUnknown:    {"\r", "q", "n", "0\r"},
 }
 

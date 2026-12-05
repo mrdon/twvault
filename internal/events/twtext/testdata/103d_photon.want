@@ -1,0 +1,9 @@
+{"kind":"left_sector","seq":15,"text":"Thucha Zaathiz warps out of the sector.","type":"notice","who":"Thucha Zaathiz"}
+{"kind":"left_sector","seq":30,"text":"Admiral Nelson warps out of the sector.","type":"notice","who":"Admiral Nelson"}
+{"count":2,"credits":350312,"item":"photon_missiles","price":80000,"seq":36,"type":"buy"}
+{"count":2000,"credits":14169,"item":"fighters","price":336143,"seq":45,"type":"buy"}
+{"count":77,"credits":161,"item":"shields","price":14008,"seq":47,"type":"buy"}
+{"kind":"entered_sector","seq":52,"text":"Poro Duadoch warps into the sector.","type":"notice","who":"Poro Duadoch"}
+{"count":10,"kind":"photon_fired","sector":21,"seq":63,"text":"Photon Missile launched into sector 21\nPhoton Wave Duration : 10 seconds in sector 21","type":"notice"}
+{"count":32767,"kind":"destroyed_ship","seq":71,"text":"└┌┐┘└TARGET DESTROYED\nYou find Vic Target's credits worth 32,767!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","who":"Vic Target"}
+{"kind":"left_sector","seq":71,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"Vic Target"}

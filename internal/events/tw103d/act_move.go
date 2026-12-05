@@ -15,6 +15,10 @@ type move struct {
 	asked   bool  // the sector was typed
 	path    []int // the autopilot's course
 	noRoute bool  // the course plotter found none around the avoided sectors
+	// transwarp answers yes when a ship with a TransWarp drive offers
+	// to jump (the jump costs fuel ore); otherwise the autopilot warps.
+	transwarp bool
+	blind     bool // a transwarp jump was declined as blind
 }
 
 // clearAvoids is the course plotter's question when no route avoids the
@@ -41,6 +45,9 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		return fail(events.ReasonNoTurns, "no turns left")
 	}
 	line := strings.TrimSpace(t.Prompt.Line)
+	if strings.HasPrefix(line, "All Systems Ready, shall we engage?") && m.transwarp {
+		return keys("y") // the jump is locked on: go
+	}
 	switch t.Prompt.Kind {
 	case events.PromptNumber:
 		if strings.HasPrefix(line, "To which Sector") && !m.asked {
@@ -57,6 +64,16 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			// "Do you really want to warp there?": a sector marked to
 			// avoid; the move asked for it.
 			return keys("y")
+		case strings.HasPrefix(line, "Do you want to engage the TransWarp drive?"):
+			if m.transwarp {
+				return keys("y")
+			}
+			return keys("n")
+		case strings.HasPrefix(line, "Do you want to make this jump blind?"):
+			// No lock on the sector (it needs the player's fighters
+			// there): a blind jump can land anywhere.
+			m.blind = true
+			return keys("n")
 		case strings.HasPrefix(line, clearAvoids):
 			m.noRoute = true
 			return keys("n")
@@ -88,6 +105,9 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			return m.arrived()
 		}
 		reason := events.ReasonStopped
+		if m.blind {
+			reason = events.ReasonRefused
+		}
 		if m.path == nil && m.st.sector == 0 || m.noRoute {
 			reason = events.ReasonNoRoute
 		}

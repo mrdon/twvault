@@ -1,0 +1,226 @@
+package world
+
+import (
+	"encoding/json"
+	"math"
+	"slices"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// Estate is the rival's planets, as its own landings showed them
+// (planet and treasury events; fog of war: only its own), the capital
+// (its first Genesis planet, victories.md), and its standing with the
+// Federation. It survives the night in memory.
+type Estate struct {
+	Planets []*Planet `json:"planets,omitempty"`
+	// Capital is the name and sector of the first planet the rival made.
+	Capital       string `json:"capital,omitempty"`
+	CapitalSector int    `json:"capital_sector,omitempty"`
+	// Commissioned: the Federation granted the rival a commission (the
+	// Imperial StarShip's condition).
+	Commissioned bool `json:"commissioned,omitempty"`
+	// Site is the sector chosen for the next planet; the back-door test
+	// (World.Confirmed, World.Backdoor) is shared with hiding places.
+	Site int `json:"site,omitempty"`
+	// Lost is planets that showed another owner when landed on.
+	Lost []string `json:"lost,omitempty"`
+
+	landed *Planet // the planet the rival is on now, if any
+	// Resting: the rival chose a short day (brain/builder.go); like
+	// parking, it ends the day. Not remembered.
+	Resting bool `json:"-"`
+}
+
+// Planet is one of the rival's planets, as last displayed, on Seen.
+type Planet struct {
+	Number    int    `json:"number"`
+	Sector    int    `json:"sector"`
+	Name      string `json:"name"`
+	Class     string `json:"class,omitempty"`
+	Citadel   int    `json:"citadel,omitempty"`
+	Treasury  int64  `json:"treasury,omitempty"`
+	Building  string `json:"building,omitempty"`
+	BuildDays int    `json:"build_days,omitempty"`
+	Colonists [3]int `json:"colonists"` // thousands, by fuel ore, organics, equipment
+	Amount    [3]int `json:"amount"`
+	Daily     [3]int `json:"daily"`
+	Fighters  int    `json:"fighters,omitempty"`
+	Seen      string `json:"seen,omitempty"`
+}
+
+// applyEstate folds in the events about the rival's planets.
+func (w *World) applyEstate(typ string, line []byte) {
+	e := &w.Estate
+	switch typ {
+	case events.TypePlanet:
+		var p events.PlanetInfo
+		if json.Unmarshal(line, &p) == nil {
+			w.planet(&p)
+		}
+	case events.TypeTreasury:
+		var t events.Treasury
+		if json.Unmarshal(line, &t) == nil && e.landed != nil && t.Balance != nil {
+			e.landed.Treasury = *t.Balance
+		}
+	case events.TypeNotice:
+		var n events.Notice
+		if json.Unmarshal(line, &n) != nil {
+			break
+		}
+		switch {
+		case n.Kind == "planet_created" && n.Sector != nil:
+			e.Planets = append(e.Planets, &Planet{Sector: *n.Sector, Name: n.Planet, Seen: dayKey(w)})
+			if e.Capital == "" {
+				e.Capital, e.CapitalSector = n.Planet, *n.Sector
+			}
+		case n.Kind == "citadel_building" && e.landed != nil && n.Count != nil:
+			e.landed.BuildDays, e.landed.Building = *n.Count, n.Text
+		case n.Kind == "planet_destroyed":
+			// Its own planet bust (goals/evil.go): the planet is gone,
+			// and a planet made only to blow up is no capital.
+			w.dropPlanet(n.Planet, n.Sector, false)
+		}
+	case events.TypeNews:
+		// Someone blew up one of its planets: the news names the planet
+		// (fog of war: every player reads the news).
+		var n events.News
+		if json.Unmarshal(line, &n) == nil && n.Kind == "planet_destroyed" && n.Who != w.Status.Trader {
+			w.dropPlanet(n.Planet, nil, true)
+		}
+	case events.TypeDone:
+		var d events.Done
+		if json.Unmarshal(line, &d) == nil && (d.Action == "liftoff" || d.Action == "move") {
+			e.landed = nil
+		}
+	}
+}
+
+// dropPlanet forgets one of the rival's planets by name (and sector,
+// when known), counting it Lost when someone else destroyed it. A
+// planet it blew up itself was never its capital: the next one is.
+func (w *World) dropPlanet(name string, sector *int, lost bool) {
+	e := &w.Estate
+	i := slices.IndexFunc(e.Planets, func(p *Planet) bool {
+		return p.Name == name && (sector == nil || p.Sector == *sector)
+	})
+	if name == "" || i < 0 {
+		return
+	}
+	if lost {
+		e.Lost = append(e.Lost, name)
+	}
+	if e.Planets[i] == e.landed {
+		e.landed = nil
+	}
+	e.Planets = slices.Delete(e.Planets, i, i+1)
+	if e.Capital == name && !lost { // a capital lost to an enemy stays its capital, fallen
+		e.Capital, e.CapitalSector = "", 0
+		if len(e.Planets) > 0 {
+			e.Capital, e.CapitalSector = e.Planets[0].Name, e.Planets[0].Sector
+		}
+	}
+}
+
+func (w *World) planet(p *events.PlanetInfo) {
+	e := &w.Estate
+	e.landed = nil
+	i := slices.IndexFunc(e.Planets, func(x *Planet) bool {
+		// One made today has no number until landed on.
+		return p.Number > 0 && x.Number == p.Number || x.Number == 0 && x.Sector == p.Sector && x.Name == p.Name
+	})
+	if p.Owner == "" && i < 0 {
+		return // no owner shown: not known to be the rival's
+	}
+	if p.Owner != "" && p.Owner != w.Status.Trader || w.Status.Trader == "" {
+		if i >= 0 {
+			e.Lost = append(e.Lost, e.Planets[i].Name)
+			e.Planets = slices.Delete(e.Planets, i, i+1)
+		}
+		return
+	}
+	if i < 0 {
+		e.Planets = append(e.Planets, &Planet{})
+		i = len(e.Planets) - 1
+	}
+	pl := e.Planets[i]
+	// A display with citadel lines is the truth (no level line while
+	// the first is under construction: level 0); one without them (an
+	// action's redisplay, cut short) leaves the projection standing.
+	*pl = w.Now(pl)
+	pl.Number, pl.Sector, pl.Name, pl.Class, pl.Seen = p.Number, p.Sector, p.Name, p.Class, dayKey(w)
+	if p.Citadel != nil || p.BuildDays != nil {
+		pl.Citadel, pl.Building, pl.BuildDays = 0, p.Building, 0
+		if p.Citadel != nil {
+			pl.Citadel = *p.Citadel
+		}
+		if p.BuildDays != nil {
+			pl.BuildDays = *p.BuildDays
+		}
+	}
+	if p.Treasury != nil {
+		pl.Treasury = *p.Treasury
+	}
+	for _, it := range p.Products {
+		if g := slices.Index(Products, it.Product); g >= 0 {
+			pl.Amount[g], pl.Daily[g] = it.Amount, it.Daily
+			if it.Colonists != nil {
+				pl.Colonists[g] = *it.Colonists
+			}
+		}
+	}
+	if p.Fighters != nil {
+		pl.Fighters = p.Fighters.Amount
+	}
+	e.landed = pl
+}
+
+// Landed is the rival's planet it is on now, or nil.
+func (w *World) Landed() *Planet { return w.Estate.landed }
+
+// Age of a planet's display in days.
+func (w *World) planetAge(p *Planet) int {
+	if p.Seen == "" {
+		return 0
+	}
+	return max(0, w.Age(p.Seen))
+}
+
+// Now is the planet as it should be today, projected from its last
+// display: products grow by the day's production, the treasury by its
+// 4% a night, and a build counts down (and adds a level when done).
+// Only the rival's own numbers, so fog of war holds.
+func (w *World) Now(p *Planet) Planet {
+	n := *p
+	d := w.planetAge(p)
+	if d == 0 {
+		return n
+	}
+	for g := range n.Amount {
+		n.Amount[g] += n.Daily[g] * d
+	}
+	n.Treasury = int64(float64(n.Treasury) * math.Pow(1+TreasuryRate, float64(d)))
+	if n.BuildDays > 0 {
+		n.BuildDays = max(0, n.BuildDays-d)
+		if n.BuildDays == 0 {
+			n.Citadel++ // the level it was building is done
+			n.Building = ""
+		}
+	}
+	return n
+}
+
+// TreasuryRate is a citadel treasury's nightly interest (measured: 4%).
+const TreasuryRate = 0.04
+
+// Treasuries is the credits the rival believes are in its citadels now.
+func (w *World) Treasuries() int64 {
+	var t int64
+	for _, p := range w.Estate.Planets {
+		t += w.Now(p).Treasury
+	}
+	return t
+}
+
+// Population is a planet's colonists in thousands.
+func (p Planet) Population() int { return p.Colonists[0] + p.Colonists[1] + p.Colonists[2] }

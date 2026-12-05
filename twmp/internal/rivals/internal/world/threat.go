@@ -94,11 +94,15 @@ func (w *World) Warship(shipType string) bool {
 // from sightings, and traders are sighted where traders go: ports, and
 // above all the rival's own pair, which it works all day. So it prefers
 // a sector seen up close with no port, off its pair, where no one else
-// has been seen (never one with another ship in it, nor one where its
-// guards vanished overnight before), ideally a dead end (one way in, nobody passing
+// has been seen (never one with another ship in it, nor a space lane, where
+// the night's maintenance destroys guards: lanes.go), ideally a dead end (one way in, nobody passing
 // through); then fewer moves. Never FedSpace or the StarDock (towed
 // out, and fighters can't guard there), nor danger.
-func (w *World) ParkSpot(hops int) (int, []int) {
+func (w *World) ParkSpot(hops int) (int, []int) { return w.ParkSpotStyled(hops, "") }
+
+// ParkSpotStyled is ParkSpot leaning toward a style of hiding place
+// (parkstyle.go).
+func (w *World) ParkSpotStyled(hops int, style ParkStyle) (int, []int) {
 	type cand struct {
 		s, cost int
 		path    []int
@@ -123,7 +127,7 @@ func (w *World) ParkSpot(hops int) (int, []int) {
 	best := cand{s: -1}
 	consider := func(s int, path []int) {
 		sec := w.Sectors[s]
-		if w.FedSpace(s) || sec == nil || s == w.StarDock() || w.Unsafe(s) || w.Guards[s].Count > 0 || taken[s] || w.Vanished[s] {
+		if w.FedSpace(s) || sec == nil || s == w.StarDock() || w.Unsafe(s) || w.Guards[s].Count > 0 || taken[s] || w.Lane(s) {
 			return
 		}
 		cost := len(path)
@@ -139,6 +143,7 @@ func (w *World) ParkSpot(hops int) (int, []int) {
 		if n := len(w.warps(s)); n > 1 {
 			cost += min(n-1, 3)
 		}
+		cost -= w.styleBonus(style, s)
 		if best.s < 0 || cost < best.cost {
 			best = cand{s, cost, path}
 		}

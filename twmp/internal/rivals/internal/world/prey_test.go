@@ -32,6 +32,8 @@ func TestWorldFromAKill(t *testing.T) {
 // A hunter stopped by 15 of Vic Target's fighters guarding 21 fights
 // them off (30 sent, 29 lost); the target's ship is then seen there.
 func TestWorldFromGuards(t *testing.T) {
+	defer func(k int) { knobs.K.TrickleGuards = k }(knobs.K.TrickleGuards)
+	knobs.K.TrickleGuards = 10 // 15 guards: danger, not a flag
 	w := replay(t, "day_guards.jsonl")
 	w.Date = time.Now()
 	if e := w.Encounter; e == nil || e.Fighters == nil || *e.Fighters != 15 || e.Who != "Vic Target" {

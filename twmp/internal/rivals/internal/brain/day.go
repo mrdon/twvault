@@ -94,6 +94,9 @@ func play(ctx context.Context, r *agent.Rival, next Planner, b Budget, out *Outc
 	if r.W.Parked {
 		return "parked" // the planner's last errand: a good day's end
 	}
+	if r.W.Estate.Resting {
+		return "resting" // a short day by choice (builder.go)
+	}
 	return "agenda done"
 }
 
@@ -178,6 +181,9 @@ func unstick(ctx context.Context, r *agent.Rival) {
 // costs about what a hold of goods sells for. A Ferrengi on the way
 // hails again as the rival comes back: it is fled once a day, then paid.
 func settle(ctx context.Context, r *agent.Rival) {
+	if breach(ctx, r) {
+		return
+	}
 	answer := "retreat"
 	if e := r.W.Encounter; e.Kind == "ship" {
 		if !fleeable(r) || r.W.Fled[e.Who] {
@@ -335,8 +341,19 @@ func retire(ctx context.Context, r *agent.Rival) error {
 		return ignoreExit(err)
 	}
 	if t.Prompt.Kind == events.PromptYesNo {
-		if _, err := r.D.Send(ctx, "y", events.PromptYesNo); err != nil {
+		if t, err = r.D.Send(ctx, "y", events.PromptYesNo); err != nil {
 			return ignoreExit(err)
+		}
+		// A ship with a cloak aboard is asked once more whether to
+		// engage it (one night, then it is used up); park.go decided.
+		if t.Prompt.Kind == events.PromptYesNo {
+			answer := "n"
+			if r.W.Cloaked {
+				answer = "y"
+			}
+			if _, err := r.D.Send(ctx, answer, events.PromptYesNo); err != nil {
+				return ignoreExit(err)
+			}
 		}
 	}
 	return r.D.Wait(ctx)

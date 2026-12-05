@@ -25,16 +25,19 @@ func war(s events.ShipSpec) int {
 // shipScore is what a ship is worth to this rival. A merchant's is
 // score alone, so merchants choose as they always have.
 func shipScore(w *world.World, p agent.Persona, s events.ShipSpec) int {
+	if Builder(p) && !p.Hunts() {
+		return builderScore(s)
+	}
 	if !p.Hunts() {
 		return score(s)
 	}
 	bestEarn, bestWar := 1, 1
 	for _, n := range sortedShips(w) {
 		bestEarn = max(bestEarn, score(w.Ships[n]))
-		bestWar = max(bestWar, war(w.Ships[n]))
+		bestWar = max(bestWar, photonWar(w, w.Ships[n]))
 	}
 	earn := score(s) * 1000 / bestEarn
-	fight := war(s) * 1000 / bestWar
+	fight := photonWar(w, s) * 1000 / bestWar
 	return (p.Trade*earn + p.Raid*fight) / max(1, p.Trade+p.Raid)
 }
 

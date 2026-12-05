@@ -93,7 +93,45 @@ type Knobs struct {
 	ProwlTurns  int // turns a day spent looking for prey
 	HuntGrudge  int // the score a grudge's weight adds to a target
 	HuntArmy    int // fighters a Raid-10 hunter arms up to (less for less Raid)
-	HuntRest    int // days a trader whose ship the rival destroyed is left alone
+	// HuntRest is the days a trader whose ship the rival destroyed is
+	// left alone (unless it holds a grudge). 7 since hunters find prey
+	// (merge3): at 3 a pirate killed one merchant every few days and
+	// left it at a quarter of an unhunted merchant's worth.
+	HuntRest int
+
+	// Photons, cloaks and hiding (goals/gear.go, goals/park.go).
+	PhotonWar     int // tenths: a hunter's weight on a ship that carries photon missiles, in games with them on
+	HuntEvil      int // target score a trader below 0 alignment gets (cash aboard: no login tax)
+	PhotonWalled  int // times guards kept a hunter from a ship before it wants a photon ship
+	PhotonsKept   int // photon missiles a hunter carries
+	PhotonFrom    int // credits a target must look worth before a hunter spends a photon (40,000) on it
+	CloakFrom     int // Caution from which a threatened rival buys a cloak and sleeps cloaked
+	CloakAboard   int // credits aboard (after banking) from which a cloak (25,000 a night) is worth it
+	MineHit       int // shields a hunter allows per mine in a target's sector (a guess: not probed yet)
+	TrickleGuards int // fewer guards than this are a flag, not danger: a rival fights its way in
+
+	// Planets (goals/estate.go, goals/colonize.go).
+	GenesisAt     int // wealth before a builder makes its first planet
+	VaultAt       int // wealth before a vault-minded non-builder makes one to keep its money in
+	ColonistGoal  int // colonists (thousands) wanted on a planet: enough for a level 2 citadel
+	ColonizeTrips int // trips from Terra a build day makes at most
+	StashMin      int // credits worth a trip to the treasury
+	// TreasuryCap is the most a rival keeps in its treasuries (0: no
+	// limit). Not a fact of the game, which pays 4% a night on any
+	// balance (50,000,000 measured): a limiter, so that compounding
+	// doesn't make a planet the only way to play.
+	TreasuryCap   int
+	RestTurns     int // turns a builder plays on a day it only waits on a citadel (0: never rests)
+	StarShipSpare int // wealth kept beyond the Imperial StarShip's price before buying one
+
+	// The evil path (goals/evil.go): only rivals whose persona is Evil.
+	StealExp    int // experience a Boldness-5 thief wants before it steals (bolder: less)
+	StealDiv    int // a Boldness-5 thief steals experience/StealDiv holds at a time (bolder: more)
+	StealMin    int // fewest holds worth a steal
+	StealHolds  int // holds a thief's ship has before it busts planets or steals
+	StealShare  int // percent of a steal day's turns spent stealing, at Villainy 10 (scaled by Villainy)
+	StealBusts  int // busts a Boldness-5 thief takes in a day before it stops stealing
+	BustReserve int // credits a Hoard-5 thief keeps when it buys Genesis torpedoes to bust
 
 	// Exploring: what an unvisited sector promises, and a move's cost.
 	WorthPair, WorthPort, WorthUnknown, WorthEmpty, WorthMult, WorthStep int
@@ -112,8 +150,12 @@ var Default = Knobs{
 	ThreatDays: 3, GrudgeDays: 10,
 	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7,
 	WarFighters: 2000, HuntFrom: 500, HuntPerRaid: 6, HuntProbes: 4, HuntAge: 0,
-	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 3, HuntArmy: 2500,
+	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500,
+	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakFrom: 6, CloakAboard: 100000, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
+	GenesisAt: 150000, VaultAt: 400000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 1000000, RestTurns: 100,
+	StarShipSpare: 300000,
+	StealExp:      1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,
 }
 

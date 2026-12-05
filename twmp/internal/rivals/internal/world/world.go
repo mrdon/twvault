@@ -108,13 +108,46 @@ type World struct {
 	// morning. Parked says it parked today: the day is over.
 	ParkedAt int
 	Parked   bool
-	// ParkedWith is the guards left at ParkedAt. Vanished is the
-	// sectors where guards left overnight were gone in the morning
-	// with no one reported fighting them (probes: some sectors lose
-	// them at the night's maintenance every time): never parked in
-	// again.
+	// ParkedWith is the guards left at ParkedAt.
 	ParkedWith int
-	Vanished   map[int]bool
+	// Lanes is the sectors on the major space lanes, where the night's
+	// maintenance destroys fighters (lanes.go); Plotted the lane
+	// courses charted so far; LaneLost the guards the Federation's mail
+	// says it destroyed where the rival parked.
+	Lanes    map[int]bool
+	Plotted  map[string]bool
+	LaneLost int
+	// PhotonWave is how long a photon missile's wave lasts, in seconds,
+	// from the game status: 0 while unknown or with photons off.
+	// Photons is the photon missiles aboard, as the rival reckons them
+	// from buying and firing (status does not show them).
+	PhotonWave int
+	Photons    int
+
+	// Backdoor is the entrances of bubbles someone got into past the
+	// rival's guard (bubbles.go); bubbles and adj cache the believed
+	// bubbles and known warps both ways, as of bubblesAt sectors seen.
+	Backdoor map[int]bool
+	// Confirmed is the hiding places (a bubble's entrance, a corridor
+	// sector) the course plotter found no back door into.
+	Confirmed map[int]bool
+	// Walled counts the times guards kept the rival (a hunter) from a
+	// ship: the evidence that a photon ship would pay (goals/gear.go).
+	Walled int
+	// Blips are today's density readings that hint at a ship (density.go).
+	Blips map[int]bool
+	// Cloaked: the rival quits tonight with its cloak engaged.
+	Cloaked   bool
+	bubbles   []Bubble
+	adj       map[int][]int
+	bubblesAt int
+
+	// Estate is the rival's planets (estate.go).
+	Estate Estate
+
+	// Crime is today's evil path: steals, busts, planets blown up
+	// (evil.go).
+	Crime Crime
 
 	// Prices is the latest price of one of each item bought at a shop
 	// (holds, fighters, shields), by the buy event's item name.
@@ -144,6 +177,7 @@ func New() *World {
 // Apply folds in one event (its type and JSON line). Events it doesn't
 // know are ignored, so new kinds in the stream break nothing.
 func (w *World) Apply(typ string, line []byte) {
+	w.applyEstate(typ, line)
 	switch typ {
 	case events.TypeStatus:
 		var s events.Status
@@ -184,6 +218,9 @@ func (w *World) Apply(typ string, line []byte) {
 		if json.Unmarshal(line, &n) == nil {
 			w.Notices = append(w.Notices, n)
 			w.fight(&n)
+			w.laneNotice(&n)
+			w.photonNotice(&n)
+			w.crime(&n)
 			switch {
 			case n.Kind == "busted" && w.Here != 0:
 				w.Busted[w.Here] = true
@@ -212,6 +249,9 @@ func (w *World) Apply(typ string, line []byte) {
 		if b.Item == "fighters" && b.Count > 0 {
 			w.Fights.Bought += b.Count
 		}
+		if b.Item == "photon_missiles" {
+			w.Photons += b.Count
+		}
 		if b.Count > 0 && b.Price != nil && *b.Price > 0 {
 			if w.Prices == nil {
 				w.Prices = map[string]int{}
@@ -235,6 +275,9 @@ func (w *World) Apply(typ string, line []byte) {
 		var g events.Game
 		if json.Unmarshal(line, &g) == nil && g.Stardock != nil {
 			w.Dock = *g.Stardock
+		}
+		if g.PhotonWave != nil {
+			w.PhotonWave = *g.PhotonWave
 		}
 	case events.TypeBank:
 		var b events.Bank
@@ -266,6 +309,9 @@ func (w *World) Apply(typ string, line []byte) {
 		var d events.Done
 		if json.Unmarshal(line, &d) == nil && d.Sector != nil && d.Action == "move" {
 			w.Here = *d.Sector
+		}
+		if d.Action == "buy_ship" && d.OK {
+			w.Photons = 0 // the new ship comes with none
 		}
 	}
 }

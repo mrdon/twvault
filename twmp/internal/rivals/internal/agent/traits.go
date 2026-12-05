@@ -81,17 +81,21 @@ const (
 	Revenge Focus = "revenge"
 	Defend  Focus = "defend"
 	Build   Focus = "build"
+	// Steal is a day on the evil path: busting planets, killing
+	// colonists, sell-steal (brain/thief.go). Only an Evil persona.
+	Steal Focus = "steal"
 )
 
 // Foci is every focus, in a fixed order for scoring and seeded picks.
-var Foci = []Focus{Trade, Explore, Raid, Revenge, Defend, Build}
+// Steal comes last so the others keep their order.
+var Foci = []Focus{Trade, Explore, Raid, Revenge, Defend, Build, Steal}
 
 // leans is victories.md's table: the foci each ambition tilts toward.
 var leans = map[Ambition][]Focus{
 	AreaOfControl:  {Defend, Raid, Revenge},
 	PlanetBases:    {Build, Defend},
-	Capitals:       {Explore, Raid, Revenge, Defend},
-	MostMoney:      {Trade},
+	Capitals:       {Explore, Raid, Revenge, Defend, Build}, // the capital is the first planet
+	MostMoney:      {Trade, Steal},
 	MostExperience: {Trade, Raid, Revenge},
 }
 

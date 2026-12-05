@@ -95,6 +95,18 @@ func (w *World) Mined(s int) bool {
 	return false
 }
 
+// MinesIn is the most hostile mines seen in a sector (display or scan).
+func (w *World) MinesIn(s int) int {
+	n := 0
+	if sec := w.Sectors[s]; sec != nil && hostile(sec.Mines) {
+		n = sec.Mines.Count
+	}
+	if v := w.Scanned[s]; v != nil && hostile(v.Mines) {
+		n = max(n, v.Mines.Count)
+	}
+	return n
+}
+
 // Dare lets the rival into a sector it would otherwise keep out of for
 // the guards seen there, for the rest of the day: a hunter that has
 // judged it can beat them goes in after its quarry.

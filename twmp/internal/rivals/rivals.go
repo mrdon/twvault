@@ -97,9 +97,16 @@ type Report struct {
 	// Hunting today: turns spent, attacks on ships, fighters lost in
 	// them, and fighters bought.
 	HuntTurns, Attacks, FightersLost, FightersBought int
-	Wall                                             time.Duration // the whole session, start to exit
-	CPU                                              time.Duration // the emulator's busy time
-	Instructions                                     uint64        // emulated instructions
+	// Its planets (estate.go): how many, the best citadel level, the
+	// treasuries as it reckons them, and the colonists (thousands).
+	Planets, Citadel, Colonists int
+	Treasury                    int64
+	// The evil path today: alignment at the day's end, steals that
+	// worked and holds stolen, busts, planets blown up.
+	Alignment, Steals, Stolen, Busts, PlanetsBusted int
+	Wall                                            time.Duration // the whole session, start to exit
+	CPU                                             time.Duration // the emulator's busy time
+	Instructions                                    uint64        // emulated instructions
 }
 
 // PlayDay plays one rival's day in the game directory. The caller holds
@@ -189,7 +196,14 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	rep.Bank, rep.ShipType, rep.StarDock = w.Bank, w.Status.ShipType, w.StarDock()
 	rep.Persona, rep.Kills, rep.Loot, rep.KilledBy = r.P, w.Fights.Kills, w.Fights.Loot, w.Fights.KilledBy
 	rep.Focus, rep.Ambition, rep.Ports = string(r.Focus), w.Ambition, portsTraded(w)
+	rep.Planets, rep.Treasury = len(w.Estate.Planets), w.Treasuries()
+	for _, p := range w.Estate.Planets {
+		n := w.Now(p)
+		rep.Citadel, rep.Colonists = max(rep.Citadel, n.Citadel), rep.Colonists+n.Population()
+	}
 	rep.HuntTurns, rep.Attacks, rep.FightersLost, rep.FightersBought = w.Fights.HuntTurns, w.Fights.Attacks, w.Fights.FightersLost, w.Fights.Bought
+	rep.Alignment, rep.Steals, rep.Stolen = w.Alignment(), w.Crime.Steals, w.Crime.Stolen
+	rep.Busts, rep.PlanetsBusted = w.Crime.Busts, w.Crime.Planets
 	if w.Status.Fighters != nil {
 		rep.Fighters = *w.Status.Fighters
 	}

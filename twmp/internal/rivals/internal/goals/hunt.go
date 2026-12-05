@@ -20,8 +20,8 @@ import (
 //
 // The rules, so the season log can be followed:
 //   - Never in FedSpace (sectors 1-10 and "The Federation", where the
-//     Federation polices) nor the StarDock's sector, nor where mines
-//     were seen, nor an escape pod.
+//     Federation polices) nor the StarDock's sector, nor where more
+//     mines were seen than its shields take (MineHit), nor a pod.
 //   - A ship's defence is its fighters as last seen times its odds, plus
 //     the most shields its class carries (shields are never shown),
 //     over the hunter's odds; the hunter needs HuntMargin tenths of that
@@ -42,6 +42,7 @@ type Hunt struct {
 	rounds      int
 	tried       map[string]bool // traders given up on (or destroyed) today
 	prowl       prowl
+	fired       int // the sector a photon was fired into for the target
 }
 
 func (*Hunt) Name() string { return "hunt" }
@@ -72,7 +73,7 @@ func (g *Hunt) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	}
 	if g.target == nil {
 		g.target = pickTarget(r, g.tried)
-		g.rounds = 0
+		g.rounds, g.fired = 0, 0
 	}
 	if g.target == nil {
 		ok, err := g.prowl.step(ctx, r)
@@ -101,6 +102,9 @@ func (g *Hunt) giveUp(r *agent.Rival, why string) {
 // chase takes one step against the target: there, or one attack.
 func (g *Hunt) chase(ctx context.Context, r *agent.Rival) error {
 	w, t := r.W, g.target
+	if w.Here != t.Sector && g.fired != t.Sector && photonWorth(w, t) {
+		return g.photon(ctx, r)
+	}
 	if w.Here != t.Sector {
 		if w.Danger[t.Sector] && !w.Dared[t.Sector] {
 			r.Logf("hunt: going in past the guards in %d", t.Sector)
@@ -186,6 +190,7 @@ func (g *Hunt) fightGuards(ctx context.Context, r *agent.Rival) error {
 	if e.Fighters == nil || w.Fighters()-knobs.K.HuntKeep < want || w.Mined(sector) {
 		r.Logf("hunt: %d guards of %s in %d: retreating (need %d, have %d)", guards, e.Who, sector, want, w.Fighters())
 		if g.target != nil && sector == g.target.Sector {
+			w.Walled++
 			g.giveUp(r, "guarded")
 		}
 		_, err := r.Do(ctx, "retreat", nil)
@@ -221,15 +226,19 @@ func pickTarget(r *agent.Rival, tried map[string]bool) *world.Prey {
 			continue
 		}
 		need := need(w, t)
-		if g, ok := w.Guards[t.Sector]; ok {
+		if g, ok := w.Guards[t.Sector]; ok && !photonWorth(w, &t) {
 			need += guardNeed(g.Count)
 		}
 		if have < need {
+			if _, ok := w.Guards[t.Sector]; ok && have >= need-guardNeed(w.Guards[t.Sector].Count) {
+				w.Walled++ // the guards, not the ship, keep it out
+			}
 			r.Logf("hunt: %s in %d too strong: %d fighters (%s), need %d, have %d", t.Name, t.Sector, t.Fighters, t.ShipType, need, have)
 			tried[t.Name] = true
 			continue
 		}
 		sc := 100 + t.Grudge*knobs.K.HuntGrudge + min(max(t.Experience, 0), 10000)/100
+		sc += evilBonus(w, t.Name)
 		if c, ok := w.ShipClass(t.ShipType); ok {
 			sc += min(c.MaxHolds, 100) / 2 // a hauler: a trader's credits ride in it
 		}
@@ -258,7 +267,9 @@ func huntable(w *world.World, t world.Prey) bool {
 		return false
 	case strings.Contains(t.ShipType, "Escape Pod"):
 		return false
-	case w.Mined(s), w.Avoids[s] && !w.Danger[s]: // mines, or where the rival's ship died
+	case w.MinesIn(s)*knobs.K.MineHit >= max(w.Shields(), 1), w.Avoids[s] && !w.Danger[s]:
+		// More mines than its shields take, or where the rival's ship
+		// died. A mine or two alone mustn't make a ship unhuntable.
 		return false
 	}
 	return true
