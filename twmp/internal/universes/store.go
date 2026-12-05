@@ -20,6 +20,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/users"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // Statuses of a universe's Big Bang.
@@ -93,6 +94,16 @@ type Universe struct {
 	TurnsLeft *int
 	// Preset is the presets key the creator started from ("" for none).
 	Preset string
+	// Victory is how the game is won (nil for games made before wins),
+	// EndsAt its end date, and EndedAt when it was won or settled.
+	Victory *victory.Rules
+	EndsAt  *time.Time
+	EndedAt *time.Time
+}
+
+// Over reports whether the game has ended: won, or past its end date.
+func (u *Universe) Over() bool {
+	return u.EndedAt != nil || u.EndsAt != nil && !time.Now().Before(*u.EndsAt)
 }
 
 // ChosenHelper is the helper the asking member has chosen ("" for
@@ -129,6 +140,9 @@ type Spec struct {
 	// Preset is the presets key the settings started from, if any: kept
 	// so Browse games can say what the game is like.
 	Preset string
+	// Victory is how the game is won and how long it lasts; nil for a
+	// game with neither.
+	Victory *victory.Rules
 }
 
 // Check validates the spec, trimming the name.
@@ -151,6 +165,11 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 	}
 	if err := fixes.Check(s.Fixes); err != nil {
 		return err
+	}
+	if s.Victory != nil {
+		if err := s.Victory.Check(); err != nil {
+			return err
+		}
 	}
 	for _, m := range s.Mods {
 		if _, ok := catalog.Lookup(m); !ok {
@@ -182,12 +201,19 @@ func checkLimits(ctx context.Context, db users.DB, ownerID string, perUser, tota
 // insert creates the universe with its owner as the first member.
 func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, error) {
 	var id string
+	days := 0
+	if s.Victory != nil {
+		days = s.Victory.Days
+	}
 	err := db.QueryRow(ctx, `WITH u AS (
-			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset, fixes)
-			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10, $11) RETURNING id)
+			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset, fixes,
+				victory, ends_at)
+			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10, $11,
+				$12, CASE WHEN $13::int > 0 THEN now() + make_interval(days => $13::int) END) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
-		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset, s.Fixes).Scan(&id)
+		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset, s.Fixes,
+		s.Victory, days).Scan(&id)
 	return id, err
 }
 
@@ -201,7 +227,8 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
-		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes
+		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
+		u.victory, u.ends_at, u.ended_at
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
 	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
@@ -212,7 +239,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
-		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes)
+		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt)
 	return u, err
 }
 

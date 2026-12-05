@@ -145,6 +145,8 @@ func TestPlayTurn(t *testing.T) {
 	owner, handle := newPlayer(t, svc.Pool)
 	other, _ := newPlayer(t, svc.Pool)
 	id := newUniverse(t, svc.Pool, key, owner, other)
+	ref := &referee{}
+	svc.Referee = ref
 	if bytes.Contains(twdata(t, restored(t, svc, key)), []byte(handle)) {
 		t.Fatal("the new universe already has the player")
 	}
@@ -178,6 +180,14 @@ func TestPlayTurn(t *testing.T) {
 	}
 	if turn.Nights() != 0 {
 		t.Errorf("ran %d nights on a universe banged today", turn.Nights())
+	}
+	// The saved turn was judged on a census of its files, which hold the
+	// new trader under the player's handle.
+	if ends := ref.got(); len(ends) != 1 || ends[0].UserID != owner || ends[0].UniverseID != id ||
+		ends[0].Census == nil {
+		t.Errorf("judged %+v", ends)
+	} else if p, ok := ends[0].Census.Player(handle); !ok || p.Credits <= 0 {
+		t.Errorf("census has no %s: %+v", handle, ends[0].Census.Players)
 	}
 
 	saved := turn.SavedKey()
@@ -257,6 +267,8 @@ func TestCatchUpOnOpen(t *testing.T) {
 		t.Fatal(err)
 	}
 	id := newUniverse(t, svc.Pool, old, owner)
+	ref := &referee{}
+	svc.Referee = ref
 
 	start := time.Now()
 	turn, err := svc.OpenTurn(ctx, id, owner)
@@ -276,6 +288,11 @@ func TestCatchUpOnOpen(t *testing.T) {
 	}
 	if today := time.Now().Format("2006-01-02"); strings.TrimSpace(string(got)) != today {
 		t.Errorf("saved game last maintained %q, want %s", got, today)
+	}
+	// A census after the nights, then one at the turn's end.
+	if ends := ref.got(); len(ends) != 2 || ends[0].Census == nil || ends[1].Census == nil ||
+		ends[1].At.Before(ends[0].At) {
+		t.Errorf("judged %+v", ends)
 	}
 }
 
@@ -311,4 +328,23 @@ func TestShutdown(t *testing.T) {
 	} else {
 		l.release(ctx, svc.Pool)
 	}
+}
+
+// referee keeps the censuses it is asked to judge.
+type referee struct {
+	mu   sync.Mutex
+	ends []Count
+}
+
+func (r *referee) Counted(_ context.Context, c Count) error {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.ends = append(r.ends, c)
+	return nil
+}
+
+func (r *referee) got() []Count {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	return append([]Count(nil), r.ends...)
 }

@@ -1,0 +1,139 @@
+package web
+
+import (
+	"context"
+	"net/http"
+	"strconv"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory"
+)
+
+func TestNewGameFormHasWins(t *testing.T) {
+	st := newSite(t)
+	b := st.browser(t)
+	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
+	_, _, body := b.get("/games/new")
+	def := victory.Defaults(victory.DefaultLength, 250)
+	money, _ := def.Target(victory.Money)
+	for _, want := range []string{`name="length"`, `<option value="30" selected>`, `<option value="60">`,
+		`name="targets_for" value="30:250"`, `name="amount_money" value="` + itoa(money.Amount) + `"`,
+		`name="win_bases" value="1" checked`, `name="level_bases"`, `name="hold_bases" value="2"`,
+		`name="win_area" value="1" checked`, `name="amount_area" value="20"`, `name="fighters_area" value="50"`,
+		`name="hold_area" value="2"`} {
+		if !strings.Contains(body, want) {
+			t.Errorf("form lacks %s", want)
+		}
+	}
+}
+
+func itoa(n int64) string { return strconv.FormatInt(n, 10) }
+
+func area(r *victory.Rules) victory.Target {
+	t, _ := r.Target(victory.Area)
+	return t
+}
+
+// The creator shortens the game, turns one win off and tunes another: a
+// number left as filled in follows the new length, one typed stays.
+func TestCreateGameWithWins(t *testing.T) {
+	st := newSite(t)
+	b := st.browser(t)
+	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
+	old := victory.Defaults(30, 250)
+	oldMoney, _ := old.Target(victory.Money)
+	f := newGameForm("Wins " + uniqueHandle())
+	f.Set("length", "14")
+	f.Set("targets_for", "30:250")
+	f.Set("win_money", "1")
+	f.Set("amount_money", itoa(oldMoney.Amount))
+	f.Set("hold_money", "0")
+	f.Set("win_bases", "1")
+	f.Set("amount_bases", "4")
+	f.Set("level_bases", "9")
+	f.Set("hold_bases", "7")
+	f.Set("amount_experience", "6000") // off: not checked
+	f.Set("win_area", "1")
+	f.Set("amount_area", "30")
+	f.Set("fighters_area", "100")
+	f.Set("hold_area", "3")
+	if code, _, body := b.post("/games", f); code != http.StatusBadRequest || !strings.Contains(body, "citadel level") {
+		t.Fatalf("bad level: %d", code)
+	}
+	f.Set("level_bases", "2")
+	code, loc, _ := b.post("/games", f)
+	if code != http.StatusSeeOther {
+		t.Fatalf("create: %d", code)
+	}
+	id := strings.TrimPrefix(loc, "/games/")
+	st.waitReady(t, id)
+	u, err := universes.Get(context.Background(), st.svc.Pool, id, "")
+	if err != nil || u.Victory == nil {
+		t.Fatalf("universe %+v %v", u, err)
+	}
+	want, _ := victory.Defaults(14, 250).Target(victory.Money)
+	money, _ := u.Victory.Target(victory.Money)
+	bases, _ := u.Victory.Target(victory.Bases)
+	if _, on := u.Victory.Target(victory.Experience); on || u.Victory.Days != 14 || money.Amount != want.Amount ||
+		bases != (victory.Target{Win: victory.Bases, Amount: 4, Level: 2, Hold: 7}) ||
+		area(u.Victory) != (victory.Target{Win: victory.Area, Amount: 30, Fighters: 100, Hold: 3}) {
+		t.Errorf("rules = %+v", u.Victory)
+	}
+	if u.EndsAt == nil || u.EndsAt.Sub(time.Now()) < 13*24*time.Hour || u.Over() {
+		t.Errorf("ends %v", u.EndsAt)
+	}
+	_, _, body := b.get(loc)
+	for _, w := range []string{"To win", "Ends ", "Most money: " + victory.Comma(want.Amount) + " credits",
+		"Planet bases: 4 planets with level 2 citadels, held 7 days",
+		"Area of control: fighters in 30% of sectors, at least 100 in each, held 3 days", "/play"} {
+		if !strings.Contains(body, w) {
+			t.Errorf("game page lacks %q", w)
+		}
+	}
+	if strings.Contains(body, "Most experience") {
+		t.Error("game page shows a win that is off")
+	}
+}
+
+// Once the game is over its page says how it ended and offers no Play;
+// What happened carries the bulletins in the Daily Log.
+func TestGameOverPages(t *testing.T) {
+	st := newSite(t)
+	b := st.browser(t)
+	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
+	f := newGameForm("Over " + uniqueHandle())
+	f.Set("length", "7")
+	f.Set("targets_for", "7:250")
+	f.Set("win_money", "1")
+	f.Set("amount_money", "1000")
+	f.Set("hold_money", "0")
+	_, loc, _ := b.post("/games", f)
+	id := strings.TrimPrefix(loc, "/games/")
+	st.waitReady(t, id)
+	ctx := context.Background()
+	pool := st.svc.Pool
+	for _, q := range []string{
+		`INSERT INTO game_bulletins (universe_id, kind, text) VALUES ($1, 'warn', 'Galactic Bank auditors report Zed''s fortune nearing 1,000 credits.')`,
+		`INSERT INTO game_bulletins (universe_id, kind, text) VALUES ($1, 'won', 'Zed wins by Most money: 1,000 credits.')`,
+		`INSERT INTO game_results (universe_id, win, how, text) VALUES ($1, 'money', 'won', 'Zed wins by Most money: 1,000 credits.')`,
+		`UPDATE universes SET ended_at = now() WHERE id = $1`,
+	} {
+		if _, err := pool.Exec(ctx, q, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	_, _, body := b.get(loc)
+	if !strings.Contains(body, "Zed wins by Most money") || strings.Contains(body, "/play\"") {
+		t.Error("game page doesn't show the end, or still offers Play")
+	}
+	_, _, body = b.get(loc + "/happened")
+	if !strings.Contains(body, `class="bulletin"`) || !strings.Contains(body, "Zed&#39;s fortune nearing") {
+		t.Error("What happened lacks the bulletins")
+	}
+	if strings.Contains(body, "sector") {
+		t.Error("a bulletin says where")
+	}
+}

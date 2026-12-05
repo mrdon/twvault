@@ -10,7 +10,8 @@
 	</section>
 	{{else}}
 	<section class="panel">
-		{{if $u.OnNow}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>
+		{{if $u.Over}}
+		{{else if $u.OnNow}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>
 		{{else if .Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
 		<a class="btn big" href="/games/{{$u.ID}}/happened">What happened</a>
 	</section>
@@ -38,6 +39,8 @@
 		<p class="lede">Running the Big Bang: about a minute.</p>
 	</section>
 {{end}}
+
+{{with .Data.Victory}}{{template "victoryshow" .}}{{end}}
 
 {{if .Data.Published}}
 <section class="panel mt">

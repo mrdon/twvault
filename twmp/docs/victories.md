@@ -1,9 +1,9 @@
 # Win conditions, and how rivals chase them
 
-Direction from December 2026. Nothing here is built. The win conditions
-are tentative: the list is agreed, but the numbers and details are
-still open. The rivals section is a work order for whoever builds
-rivals ([bots.md](bots.md), [bot-architecture.md](bot-architecture.md)).
+Direction from December 2026. Most money, Planet bases, Most
+experience and Area of control are built (see Built, below); Capitals
+is not. The rivals section is a work order for whoever builds rivals
+([bots.md](bots.md), [bot-architecture.md](bot-architecture.md)).
 
 ## Why
 
@@ -32,9 +32,9 @@ What other games taught us:
 
 | Win | Rule (numbers are placeholders) | Path |
 |---|---|---|
-| **Area of control** | Your fighters guard X% of all sectors, at least F fighters in each, at the end of your day for D days in a row | Raider |
+| **Area of control** | Your fighters guard X% of all sectors, at least F fighters in each, for D days in a row | Raider |
 | **Planet bases** | Own N planets with level 5 citadels for D days in a row | Builder |
-| **Capitals** | Hold every other trader's capital and your own at the end of one of your turns | Conqueror |
+| **Capitals** | Hold every other trader's capital and your own at a census | Conqueror |
 | **Most money** | The most credits (ship, bank and citadel treasuries) | Trader |
 | **Most experience** | The most experience points | Veteran |
 
@@ -56,35 +56,92 @@ end date settles it.
 
 ### Rules for all of them
 
-* **Check at the end of the winner's own turn, from their own state**
-  (`status`, `bank`, `deployed`, `planet` in `docs/events.md`). That
-  keeps fog of war and keeps the checks small.
+* **Judge from the game's files, never from turn events.** A census
+  (`internal/tw103d/census`) reads every trader's credits, bank,
+  experience, fighters and planets straight from the data files, and
+  every member is judged at each one. Only the referee reads it: what
+  it learns decides wins and goes into bulletins that never say where.
 * **Warn everyone at about 75%** in What happened, in the voice of the
   game's Daily Log, without saying where: "Long-range sensors report
   Zed's fortifications nearing completion."
 * **Scale targets** to the universe's size and the game's length.
 
+### Decided (December 2026)
+
+* **The pace is set by rivals.** Every win is as valid as the others.
+  An unhindered rival of the matching persona (merchant for money and
+  experience, baron for bases) reaches each default target in about 30
+  game days, or by the last day of a shorter game. A solo human has
+  that pace to beat; slowing the rivals down is the PvE.
+* **Games last 5, 7, 10, 14, 21, 30 or 60 days;** 30 by default.
+* **The creator switches each win on or off and tunes every
+  parameter:** target, citadel level, days held. The rules are stored
+  as JSON (`universes.victory`), so new wins and parameters need no
+  migration. Room is left for a difficulty setting; there is none yet.
+* **Race to a target, and settle on the end date:** reaching a target
+  wins at once (or after its hold time). On the end date, whoever is
+  furthest toward any win that is on finishes ahead; a tie goes to the
+  most money.
+* **Censuses:** after each turn is saved, while the turn still holds
+  the game, and after the nightly maintenance a turn runs on waking
+  (judged once that turn is saved). "At the end of your turn" is "at
+  each census": a census in anyone's turn judges everyone.
+* **Money** is credits aboard, the Galactic Bank (GALABANK.DAT; no
+  interest, capped at 100,000) and the citadel treasuries of the
+  planets the trader owns, all as the files hold them.
+* **Planet bases:** level 2 citadels by default (level 1 in games under
+  10 days: level 2 takes 8 days of building), held 2 days. Level 5 is
+  1.03d's top.
+* **Ownership** is the files' owner of each planet and sector's
+  fighters: a planet or fighters a corporation owns count for no
+  trader, even its members. A citadel level counts from the day its
+  build finishes, though the game writes it only when someone lands.
+* **Capitals** (not built): no founding for traders without one;
+  destroying isn't capturing; traders only; all capitals while there
+  are 4 or fewer, else all but one.
+* **Area of control:** X = 20% (scaled down for games under 30 days,
+  never below 5%), F = 50, D = 2; all fighter modes count, personal
+  fighters only; all sectors is the universe's 1000.
+* **No TransWarp rule.**
+
+### Built
+
+* `internal/tw103d/census` (twvault): reads TWDATA.DAT and
+  GALABANK.DAT: per player name, BBS name, corp, credits, bank and
+  experience; per sector its fighters (count, owner, mode); per planet
+  its number, name, sector, owner, citadel and treasury. Mapped on the
+  emulator; testdata is a universe made that way.
+* `twmp/internal/victory` (pure): `Rules` and `Defaults` (every default
+  number, marked as placeholders to calibrate from 30-day rival
+  seasons), `Standing` (a trader at a census), `Check`, `Step`
+  (warnings at 75%, re-armed below 50%; holds: two passing checks at
+  least the hold apart with no failing check between, days without a
+  census don't break it) and the Daily Log voice.
+* `twmp/internal/victory/referee` (DB): judges every member at each
+  census (`turns.Referee.Counted`) by matching their handle to the
+  player record's BBS name, writes bulletins, ends a won game (new
+  turns get `ErrGameOver`), and settles games past their end date
+  every few minutes from each member's last measured progress.
+* Migration 00016 (progress with wealth, bulletins, results); the
+  new-game form's "How to win" (Area of control: on/off, %, fighters
+  each, days held); the game page's end date, wins and result;
+  bulletins in What happened's Daily Log.
+* `TestSeasonVictory` (rivals, gated by `TWMP_RIVALS_VICTORY=1`) judges
+  rivals from a census of the season's files after each rival's day:
+  the calibration hook.
+
+Not yet: rivals reacting to bulletins (rivals don't run in production;
+`rivals.Day` would carry bulletins and targets), a rival that spreads
+fighters (no persona deploys them except to guard where it parks, so
+nothing reaches Area of control), Capitals.
+
 ### Open questions
 
-* **Capitals:** a trader who never builds a planet can't be captured,
-  so they block everyone's win. Should the game master found a capital
-  for anyone without one by day 2 or 3?
-* **Capitals:** does destroying a capital count as capturing it? The
-  suggestion is no: the owner's next planet becomes the capital, so
-  nobody can lock in a win, or block one, by blowing it up.
-* **Capitals:** does a corp member holding your capital count?
-  Suggestion: traders only at first.
-* **Capitals with many players:** all capitals, or a majority?
-* **Most money and most experience:** a target to race to (first to X)
-  or the leader on the end date? The first gives the 75% warning and a
-  chase; the second is simpler.
-* **Area of control:** how to stop 1-fighter "flags" from counting
-  (the minimum F above), and whether toll and offensive fighters count
-  the same as defensive ones.
-* **Planet bases:** the `planet` event doesn't report citadel level
-  yet. That's an engine change in twvault, not twmp.
-* **Capture events:** does claiming a planet show its new owner in a
-  `planet` event or a notice? Check on a scratch universe.
+* **Calibration:** the default targets are placeholders until 30-day
+  seasons with merchant and baron rivals measure them.
+* **Capitals with no planet:** a trader who never builds one can't be
+  captured; decided not to found one for them, so check it doesn't
+  block every Capitals win in practice.
 
 ## Rivals: traits, not one optimised AI
 

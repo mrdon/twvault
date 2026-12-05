@@ -13,6 +13,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/news"
 	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory/referee"
 )
 
 // The game's feed: what a player may see while others take their turns.
@@ -174,9 +175,10 @@ func (s *Server) highlightWindow(w http.ResponseWriter, r *http.Request) {
 // feedItem is a line of the feed: a journal entry or a published
 // highlight.
 type feedItem struct {
-	At   time.Time
-	News *news.Item
-	HL   *replays.Highlight
+	At       time.Time
+	News     *news.Item
+	HL       *replays.Highlight
+	Bulletin *referee.Bulletin // a warning, a win or the end date's result
 }
 
 type feedData struct {
@@ -201,6 +203,13 @@ func (s *Server) feed(ctx context.Context, u *universes.Universe, me string) (fe
 	told(pub, "")
 	for _, h := range pub {
 		d.Feed = append(d.Feed, feedItem{At: h.PublishedAt, HL: h})
+	}
+	bs, err := referee.Bulletins(ctx, s.auth.Pool, u.ID, 50)
+	if err != nil {
+		return d, err
+	}
+	for i := range bs {
+		d.Feed = append(d.Feed, feedItem{At: bs[i].At, Bulletin: &bs[i]})
 	}
 	sort.SliceStable(d.Feed, func(i, j int) bool { return d.Feed[i].At.After(d.Feed[j].At) })
 	d.Standings, err = news.Latest(ctx, s.auth.Pool, u.ID, me)

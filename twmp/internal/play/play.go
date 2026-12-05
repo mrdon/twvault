@@ -57,4 +57,5 @@ type TurnsReporter interface {
 var (
 	ErrBusy      = errors.New("play: someone else is taking their turn")
 	ErrNotMember = errors.New("play: not a member of this universe")
+	ErrGameOver  = errors.New("play: the game is over")
 )

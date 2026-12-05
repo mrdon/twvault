@@ -17,6 +17,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/presets"
 	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 func (s *Server) gameRoutes(mux *http.ServeMux) {
@@ -131,6 +132,7 @@ type newGameData struct {
 	// ones on offer.
 	AllowHelpers bool
 	Helpers      []helpers.Helper
+	Victory      victoryForm // how the game is won (games_victory.go)
 }
 
 // shipRow is one ship class on the form: its stock name, the name
@@ -180,6 +182,7 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	for _, f := range fixes.All {
 		d.Fixes = append(d.Fixes, fixRow{Fix: f, Checked: has(spec.Fixes, f.ID)})
 	}
+	d.Victory = victoryFormFor(spec.Victory, turnsPerDay(spec.Settings))
 	return d
 }
 
@@ -231,6 +234,8 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 			spec.Ships.Stats = &stats
 		}
 	}
+	def := victory.Defaults(victory.DefaultLength, turnsPerDay(spec.Settings))
+	spec.Victory = &def
 	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: s.newGameData(spec, key, nil)})
 }
 
@@ -284,6 +289,11 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 			spec.Ships.PricePercent = n
 		}
 	}
+	rules, bad := victoryFromForm(r.PostForm, turnsPerDay(spec.Settings))
+	spec.Victory = rules
+	if problem == "" {
+		problem = bad
+	}
 	if problem == "" {
 		if err := spec.Check(s.games.Mods); err != nil {
 			problem = sentence(err.Error())
@@ -331,6 +341,7 @@ type gameData struct {
 	CanPlay   bool   // the Play page is on
 	Helpers   []helpers.Helper
 	Published []*replays.Highlight // highlights its players chose to show (feed.go)
+	Victory   *gameVictory         // how the game is won; nil for games without wins
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -414,6 +425,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 		}
 	}
 	d.ShipStats = changedStats(u.Ships)
+	d.Victory = s.gameVictory(r.Context(), u)
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
 }
 

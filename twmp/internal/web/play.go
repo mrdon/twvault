@@ -28,12 +28,14 @@ const (
 	closeBusy      websocket.StatusCode = 4001
 	closeNotMember websocket.StatusCode = 4003
 	closeNotReady  websocket.StatusCode = 4009
+	closeOver      websocket.StatusCode = 4010
 )
 
 const (
 	msgBusy      = "Another player is on. Try again later."
 	msgNotMember = "Join this game first."
 	msgNotReady  = "Not ready yet. Try again in a minute."
+	msgOver      = "This game is over."
 	msgHungUp    = "Hung up. Your call is saved."
 	msgLoggedOff = "You logged off. Your progress is saved"
 	msgGameOver  = "Game over: your ship was destroyed. Your progress is saved."
@@ -137,6 +139,9 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	case errors.Is(err, play.ErrNotMember):
 		conn.Close(closeNotMember, msgNotMember)
+		return
+	case errors.Is(err, play.ErrGameOver):
+		conn.Close(closeOver, msgOver)
 		return
 	case err != nil:
 		log.Error("twmp: open game session", "universe", u.ID, "err", err)

@@ -248,6 +248,13 @@ work that comes after this.
 
 ## Status (December 2026)
 
+Win conditions (Most money, Planet bases, Most experience) are built
+for players ([victories.md](victories.md)); their default targets are
+set so an unhindered merchant or baron rival reaches them in about 30
+days, and are placeholders until 30-day seasons measure that
+(`TestSeasonVictory`, `TWMP_RIVALS_VICTORY=1 TWMP_VICTORY_DEFAULTS=1`).
+Rivals don't react to the bulletins yet.
+
 Built: the foundation in `twmp/internal/rivals` (driver, world, agent,
 one goal, the day loop, `PlayDay`), as in
 [bot-architecture.md](bot-architecture.md). A rival logs in, explores
@@ -511,3 +518,41 @@ A thief alone with merchants is the richest rival (no login tax below
 was destroyed in every seed (6 times), each time with 3-5M aboard, and
 the pirate's loot made it the richest. Reckless traders were killed 9
 times in the four-rival seasons, careful ones twice, with no deaths.
+
+### Rich rivals cloak and arm, December 2026
+
+A rival carrying a lot sleeps cloaked (`goals/cloak.go`): a 1.03d
+cloak is total, 25,000 a night, and a ship carries 5, so one Emporium
+trip covers several nights (one per 250,000 aboard). The line is the
+credits aboard (the bank and treasuries are out of a hunter's reach):
+`CloakAboard` 400k when the rival knows it is hunted (an attack on it, a
+killer in the news, armed strangers for the most careful; an evil
+trader always, as it carries untaxed cash), `CloakQuiet` 2M otherwise,
+leaned by (11 - Caution)² and Hoard: thief 488k, merchant 652k hunted
+or 3.3M quiet, reckless 1.07M or 5.4M, careful 100k (the floor). A
+rival with a cloak and the cash ends its day parked and cloaked, any
+persona; a day that runs out first cloaks where it quits. Rich and
+hunted, it also flies a StarMaster (ships that can't carry its army
+are marked down in proportion) with `RichFighters` 2,500 x Caution/5
+fighters and full shields, and stops buying fighters past that army.
+
+Seasons (rival lab, 20 days, seeds 7 11 13 17 19; mean, min-max):
+
+| rivals | thief | pirate | careful | merchant | reckless | kills | cloak nights |
+|---|---|---|---|---|---|---|---|
+| thief, merchant x2 | 4.36M (3.80-4.64) | | | 1.89M | | 0 | thief 77 |
+| thief, pirate, merchant | 4.56M (4.02-5.26) | 2.14M (1.98-2.41) | | 1.29M | | 4 (merchants) | thief 78, merchant 2 |
+| pirate, careful, merchant, reckless | | 2.57M (1.94-3.06) | 1.65M | 1.10M | 0.71M (0.24-1.61) | 7 (5 reckless) | careful 81, merchant 18, reckless 6 |
+| merchant x3 | | | | 2.01M (1.45-2.47) | | 0 | 0 |
+
+The thief was never destroyed (it was in every seed before, at 0.63M);
+alone with merchants it pays ~14% of its 5.07M for safety (cloaks, the
+StarMaster's fewer moves, its army). Counting armed strangers for
+every rival made merchants arm against each other's StarMasters (all
+three in one seed), so only deeds count for them.
+
+`CloakLapse` (10%) is the share of nights a rival forgets to cloak,
+rolled once a day on its own seeded stream. A 1.03d cloak can't be
+broken, so without lapses a rich rival is never caught asleep; it is
+meant as a difficulty dial (higher is easier for hunters, human or
+rival). The seasons above were measured before it.

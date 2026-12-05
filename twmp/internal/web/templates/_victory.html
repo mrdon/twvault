@@ -1,0 +1,32 @@
+{{define "victoryform"}}
+<section class="panel mt">
+	<span class="ptitle">How to win</span>
+	<input type="hidden" name="targets_for" value="{{.For}}">
+	<label class="field"><span>Days</span><select name="length">{{range .Lengths}}<option value="{{.}}"{{if eq . $.Days}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+	<div class="tablewrap">
+	<table class="t wins">
+		<thead><tr><th>On</th><th>Win</th><th>Target</th><th></th><th>Each</th><th>Days held</th></tr></thead>
+		<tbody>
+		{{range .Rows}}
+		<tr><td><input type="checkbox" name="win_{{.Win}}" value="1"{{if .On}} checked{{end}} aria-label="{{.Label}}"></td>
+			<th scope="row">{{.Label}}</th>
+			<td><input type="number" name="amount_{{.Win}}" value="{{.Amount}}" min="1" required aria-label="{{.Label}}: {{.Unit}}"></td>
+			<td class="dim">{{.Unit}}</td>
+			<td>{{if .Bases}}<input type="number" name="level_{{.Win}}" value="{{.Level}}" min="1" max="5" required aria-label="{{.Label}}: citadel level"> <span class="dim">citadel level</span>{{end}}
+				{{- if .Area}}<input type="number" name="fighters_{{.Win}}" value="{{.Fighters}}" min="1" required aria-label="{{.Label}}: fighters each"> <span class="dim">fighters</span>{{end}}</td>
+			<td><input type="number" name="hold_{{.Win}}" value="{{.Hold}}" min="0" required aria-label="{{.Label}}: days held"></td></tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+</section>
+{{end}}
+
+{{define "victoryshow"}}
+<section class="panel mt">
+	<span class="ptitle">To win</span>
+	{{with .Result}}<p class="lede">{{.Text}}</p>
+	{{else}}{{if .Over}}<p class="lede">Over.</p>{{else}}{{with .EndsAt}}<p>Ends {{date .}}</p>{{end}}{{end}}{{end}}
+	<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>
+</section>
+{{end}}

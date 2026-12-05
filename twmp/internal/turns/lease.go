@@ -144,16 +144,17 @@ type universe struct {
 func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*universe, error) {
 	var u universe
 	var status string
-	var member bool
+	var member, over bool
 	var key *string
 	err := db.QueryRow(ctx, `SELECT u.version, u.name, u.status, coalesce(u.latest_blob, u.initial_blob),
 			EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2),
 			coalesce((SELECT nullif(p.handle, '') FROM users p WHERE p.id = $2),
 			         (SELECT nullif(p.display_name, '') FROM users p WHERE p.id = $2), 'Player'),
 			CASE WHEN u.allow_helpers THEN coalesce((SELECT m.helper FROM universe_members m
-				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE 'none' END
+				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE 'none' END,
+			u.ended_at IS NOT NULL OR coalesce(u.ends_at <= now(), false)
 		FROM universes u WHERE u.id::text = $1`, universeID, userID).
-		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper)
+		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper, &over)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}
@@ -162,6 +163,9 @@ func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*
 	}
 	if !member {
 		return nil, ErrNotMember
+	}
+	if over {
+		return nil, ErrGameOver
 	}
 	if status != "ready" || key == nil {
 		return nil, ErrNotReady

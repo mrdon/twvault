@@ -1,0 +1,50 @@
+package referee
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/mrdon/twvault/twmp/internal/users"
+)
+
+// Bulletin is a line everyone in the game was told.
+type Bulletin struct {
+	Kind string
+	Text string
+	At   time.Time
+}
+
+// Bulletins are the game's latest bulletins, newest first.
+func Bulletins(ctx context.Context, db users.DB, universeID string, limit int) ([]Bulletin, error) {
+	rows, err := db.Query(ctx, `SELECT kind, text, created_at FROM game_bulletins
+		WHERE universe_id = $1 ORDER BY created_at DESC, id DESC LIMIT $2`, universeID, limit)
+	if err != nil {
+		return nil, err
+	}
+	return pgx.CollectRows(rows, pgx.RowToStructByPos[Bulletin])
+}
+
+// Result is how a game ended.
+type Result struct {
+	Winner string // the winner's handle, "" if nobody
+	Win    string // victory.Win
+	How    string // "won", or "end_date"
+	Text   string
+	At     time.Time
+}
+
+// GameResult is the game's result; nil while it is still on.
+func GameResult(ctx context.Context, db users.DB, universeID string) (*Result, error) {
+	var r Result
+	err := db.QueryRow(ctx, `SELECT coalesce(nullif(u.handle, ''), nullif(u.display_name, ''), ''),
+			g.win, g.how, g.text, g.decided_at
+		FROM game_results g LEFT JOIN users u ON u.id = g.winner_id WHERE g.universe_id = $1`, universeID).
+		Scan(&r.Winner, &r.Win, &r.How, &r.Text, &r.At)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	return &r, err
+}

@@ -38,6 +38,9 @@ type Turn struct {
 	keys   *keyFeed
 	end    ending      // how the game ended, from its events (ending.go)
 	turns  *turnsWatch // the player's turns left, from the game's events
+	// night is the census after the missed nights' maintenance, for the
+	// referee once the turn is saved.
+	night *Count
 
 	mu       sync.Mutex
 	game     *dos.Machine // the game's machine once it starts (not maintenance's)
@@ -167,6 +170,14 @@ func (t *Turn) run() {
 		}
 		err = errors.Join(err, serr)
 	}
+	// While the turn still holds the game, and before it counts as over
+	// (Freed), so whoever is told the game is free finds it ended if
+	// this turn won it.
+	var end *Count
+	if caughtUp {
+		end = t.takeCensus()
+	}
+	t.judge(t.night, end)
 	t.removeHelperDir()
 	if rerr := t.lease.release(context.Background(), t.svc.Pool); rerr != nil {
 		err = errors.Join(err, rerr)
@@ -206,6 +217,9 @@ func (t *Turn) play() (caughtUp bool, err error) {
 	t.mu.Unlock()
 	if err != nil {
 		return false, fmt.Errorf("catching up: %w", err)
+	}
+	if n > 0 {
+		t.night = t.takeCensus()
 	}
 	if hungUp {
 		return true, nil

@@ -69,6 +69,8 @@ type Service struct {
 	// free again, with who was on (e.g. to email players waiting for
 	// it). It must not block.
 	Freed func(universeID, userID string)
+	// Referee, if set, judges each saved turn for the game's wins.
+	Referee Referee
 	// Limits gives the retention period, which bounds how many missed
 	// nights are run on waking. nil: DefaultMaxCatchUp.
 	Limits func(context.Context) (universes.Limits, error)

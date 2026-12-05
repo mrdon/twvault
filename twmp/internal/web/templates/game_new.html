@@ -25,6 +25,7 @@
 			<textarea name="description" rows="3" maxlength="300" placeholder="What makes this game worth joining: the edit, the pace, who's playing.">{{.Data.Description}}</textarea></label>
 		<label class="field"><span>Who can join</span>{{template "visibilitypick" .Data.Visibility}}</label>
 	</section>
+	{{template "victoryform" .Data.Victory}}
 
 	<details class="advanced mt"{{if .Data.ModsOpen}} open{{end}}>
 		<summary>Sysop add-ons</summary>
