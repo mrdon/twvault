@@ -118,3 +118,24 @@ func TestSendWaitForErrors(t *testing.T) {
 		t.Errorf("queued = %+v", l.sends)
 	}
 }
+
+// A send accepted before the machine's clock takes over keeps the time
+// it had left, though the game's calendar is a day from the wall's.
+func TestSendTimeoutAcrossSetClock(t *testing.T) {
+	l, buf, c := newTestLog()
+	g := &game{l: l}
+	l.SetInput(g.input)
+	l.Output([]byte("Do you want to buy fuel ore (Y/N)? "))
+	l.Command([]byte(`{"type":"send","id":"t","keys":"i","wait_for":"command","timeout_ms":1000}`))
+	tomorrow := c.t.AddDate(0, 0, 1)
+	l.SetClock(func() time.Time { return tomorrow })
+	l.Waiting()
+	if strings.Contains(buf.String(), `"id":"t"`) {
+		t.Fatalf("timed out at the clock change: %s", buf.String())
+	}
+	tomorrow = tomorrow.Add(time.Second)
+	l.Waiting()
+	if !strings.Contains(buf.String(), `"error":"timed out waiting for a command prompt"`) {
+		t.Errorf("no timeout a second later: %s", buf.String())
+	}
+}

@@ -1,0 +1,208 @@
+package goals
+
+import (
+	"context"
+	"slices"
+
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+)
+
+// A rival picks the pair expected to pay most per turn, counting the
+// trip there. A pair's round trip (two moves, two docks) is worth the
+// units it can move times their margin, and both shrink as the ports
+// drain: units to what the ports have left, margin to how full they
+// are (world/market.go). So a rival leaves a pair it has drained for
+// fresher ones, and pairs another rival has drained rank low, which
+// spreads rivals over the map instead of crowding one pair.
+
+// tripTurns is a round trip's turns: two moves and two docks.
+const tripTurns = 4
+
+// maxTrips is the most round trips counted toward a pair's worth: a
+// day's turns are spent long before a fresh pair runs dry.
+const maxTrips = 8
+
+// option is a pair and what it is expected to pay.
+type option struct {
+	world.Pair
+	trip int // credits a round trip is expected to make now
+	rate int // credits per turn, counting the trip there
+}
+
+// trip is what one round trip on the pair is expected to make, and the
+// units the ports have for it each way: what the selling port has,
+// what the buying one takes, up to the holds. The credits aboard cap
+// the outward load's worth, not its units: a rival short of credits
+// draws on the bank, it doesn't give up on a pair.
+func trip(w *world.World, p world.Pair) (credits, units, back int) {
+	floor := knobs.K.PortFloor
+	holds := w.Holds()
+	a, b := w.Stock(p.Buy, p.Product), w.Stock(p.Sell, p.Product)
+	units = min(holds, a.Above(floor), b.Above(floor))
+	afford := int(min(int64(units), w.Credits()/int64(world.UnitCost(p.Product, a.Percent))))
+	credits = afford * world.Margin(p.Product, a.Percent, b.Percent)
+	if p.Back != "" {
+		c, d := w.Stock(p.Sell, p.Back), w.Stock(p.Buy, p.Back)
+		back = min(holds, c.Above(floor), d.Above(floor))
+		credits += back * world.Margin(p.Back, c.Percent, d.Percent)
+	}
+	return credits, units, back
+}
+
+// options ranks the usable pairs, best first; a pair whose outward
+// load would be under least units, for want of goods or of credits, is
+// left out.
+func options(w *world.World, least int) []option {
+	dist := w.Dist()
+	holds := max(1, w.Holds())
+	var out []option
+	for _, p := range usable(w) {
+		d, ok := dist[p.Buy]
+		if !ok {
+			continue
+		}
+		credits, units, _ := trip(w, p)
+		a, b := w.Stock(p.Buy, p.Product), w.Stock(p.Sell, p.Product)
+		afford := w.Credits()/int64(world.UnitCost(p.Product, a.Percent)) + int64(w.Cargo(p.Product))
+		if units < least || afford < int64(min(least, fair(w))) {
+			continue
+		}
+		n := max(1, min(maxTrips, min(a.Above(knobs.K.PortFloor), b.Above(knobs.K.PortFloor))/holds))
+		out = append(out, option{Pair: p, trip: credits, rate: credits * n / (d + tripTurns*n)})
+	}
+	slices.SortStableFunc(out, func(x, y option) int { return y.rate - x.rate })
+	return out
+}
+
+// fair is the fewest units a dock should trade to be worth it: a third
+// of the holds, or any at all for a rival too poor to fill that many
+// with the cheapest goods, which can only grow its money a load at a
+// time.
+func fair(w *world.World) int {
+	third := w.Holds() / 3
+	if w.Credits() < int64(third*world.UnitCost("fuel_ore", 100)) {
+		return 1
+	}
+	return third
+}
+
+// least is the fewest units a load should be: a third of the holds,
+// or in scraps mode a tenth. Scraps mode is for a rival that has
+// explored all it can reach and finds every pair drained near the
+// floor (seen with 6 rivals sharing a universe): small loads still pay,
+// where the rival would otherwise end its day with turns unused.
+func (g *Trade) least(w *world.World) int {
+	if g.scraps {
+		return max(1, w.Holds()/10)
+	}
+	return w.Holds() / 3
+}
+
+// choose picks the pair that pays best per turn, first asking the
+// computer for fresh reports on the ports of the best few (it costs no
+// turns): another rival may have drained them since the rival saw them.
+// Among pairs paying within pickWithin percent of the best it picks by
+// seed, so rivals with the same map need not pick alike. With
+// mayExplore, it declines when even the best pays under exploreBelow
+// credits a hold a turn, so the rival looks for fresh ports instead (up
+// to exploreMoves steps a day). All three lean on the persona
+// (persona.go).
+func (g *Trade) choose(ctx context.Context, r *agent.Rival, mayExplore bool) bool {
+	w := r.W
+	for asked := 0; ; {
+		opts := options(w, g.least(w))
+		if len(opts) == 0 {
+			return false
+		}
+		stale := 0
+		for _, o := range opts[:min(len(opts), 3)] {
+			for _, s := range []int{o.Buy, o.Sell} {
+				if !w.ReportedToday(s) && !g.asked[s] {
+					stale = s
+					break
+				}
+			}
+			if stale != 0 {
+				break
+			}
+		}
+		if stale != 0 && asked < knobs.K.ReportsPerChoice {
+			asked++
+			g.ask(ctx, r, stale)
+			continue
+		}
+		if mayExplore && g.explored < exploreMoves(r) && opts[0].rate < exploreBelow(r)*max(1, w.Holds()) {
+			r.Logf("trade: best pair pays %d/turn: exploring", opts[0].rate)
+			return false
+		}
+		near := 0
+		for near < len(opts) && opts[near].rate*100 >= opts[0].rate*(100-pickWithin(r)) {
+			near++
+		}
+		o := opts[r.Rand.IntN(near)]
+		g.start(r, o)
+		return true
+	}
+}
+
+// ask has the computer report on a port, once a day.
+func (g *Trade) ask(ctx context.Context, r *agent.Rival, s int) {
+	if g.asked == nil {
+		g.asked = map[int]bool{}
+	}
+	g.asked[s] = true
+	if _, err := r.Do(ctx, "port_report", map[string]any{"sector": s}); err != nil {
+		r.Logf("trade: port report %d: %v", s, err)
+	}
+}
+
+func (g *Trade) start(r *agent.Rival, o option) {
+	p := o.Pair
+	g.pair, g.target, g.tries, g.probes = &p, p.Buy, 0, 0
+	r.W.LastPair = &p
+	g.unload = stuck(r.W, p)
+	r.Logf("trade: pair %d -> %d (%s, back %q), trip %d, %d/turn; %d pairs known, %d explored", p.Buy, p.Sell, p.Product, p.Back,
+		o.trip, o.rate, len(usable(r.W)), g.explored)
+}
+
+// better says whether another pair pays clearly more per turn than one
+// more round trip on this one, counting the trip there.
+func (g *Trade) better(r *agent.Rival) bool {
+	credits, _, _ := trip(r.W, *g.pair)
+	here := credits / tripTurns
+	for _, o := range options(r.W, g.least(r.W)) {
+		if o.Pair != *g.pair {
+			return o.rate*100 > here*(100+knobs.K.SwitchGain)
+		}
+	}
+	return false
+}
+
+// stuck is a port to sell cargo at before working the pair: cargo
+// neither of its ports buys takes holds the pair needs. 0 if none.
+func stuck(w *world.World, p world.Pair) int {
+	holds := w.Holds()
+	dist := w.Dist()
+	for _, prod := range world.Products {
+		n := w.Cargo(prod)
+		if n == 0 || n < holds/5 || w.Buys(p.Buy, prod) || w.Buys(p.Sell, prod) {
+			continue
+		}
+		best, bestD := 0, 0
+		for _, s := range w.SectorIDs() {
+			d, ok := dist[s]
+			if !ok || !w.Buys(s, prod) || w.Stock(s, prod).Amount < n/2 || w.Busted[s] {
+				continue
+			}
+			if best == 0 || d < bestD {
+				best, bestD = s, d
+			}
+		}
+		if best != 0 {
+			return best
+		}
+	}
+	return 0
+}

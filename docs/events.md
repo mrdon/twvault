@@ -33,7 +33,7 @@ Schema version: **1**.
 |-------|--------|---------|
 | L0 raw | `open` `close` `read` `write` `lock` `unlock`; a turn's `keys`/`out` | file events only with `--events-raw` |
 | L1 turns | `turn`, `turn_end` | on |
-| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` `explored` `deployed` `avoids` | on |
+| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` `game` `explored` `deployed` `avoids` | on |
 | session | `start` `exit` | on |
 | input channel | `error`, `done` | with `--events-in` |
 
@@ -378,14 +378,44 @@ sector."), and the game waits for the player to attack, retreat or pay
 `retreat` and `pay_toll` answer it; attacking is `A`, then a `confirm`
 (`attack_fighters`).
 
+Or a ship hails the player's ship (`kind` `ship`): in 1.03d a Ferrengi,
+as the ship arrives in its sector ("Lower your shields and prepare to
+be boarded."), and the game waits for the player to flee, attack or
+surrender ("Choose your action, Captain : (F)lee, (A)ttack,
+(S)urrender, (I)nfo ?", a `menu` prompt). Named commands `retreat`
+(flee) and `surrender` answer it.
+
 | field | type | |
 |-------|------|-|
 | `sector` | int | |
-| `who` | string | the fighters' owner, as the sector display gave it |
+| `kind` | string | absent: fighters; `ship`: a ship hails the player |
+| `who` | string | the fighters' owner, as the sector display gave it; for a ship, its captain, as its hail gave it |
+| `ship` | string | `ship`: the ship's name |
+| `ship_type` | string | `ship`: its type, when the sector display showed the ship |
 | `fighters` | int | how many there are |
 | `mode` | string | `defensive`, `offensive`, `toll` |
 | `own` | int | the player's fighters |
 | `toll` | int | credits asked, once the player asked to pay (a second `encounter` event, at the Y/N question) |
+
+### ship_spec
+
+A ship class from the StarDock's Federation Shipyards catalogue (1.03d
+registered; the unregistered game closes the Shipyards), one per ship
+examined. The catalogue is public and the same for every player. The
+`ship_specs` action reads all of it.
+
+| field | type | |
+|-------|------|-|
+| `number` | int | its number in the Shipyards' lists, which `buy_ship` takes |
+| `class` | string | "CargoTran"; absent when no list has named the number yet this session |
+| `cost` | int | a new one's base cost, before any trade-in |
+| `hold_cost`, `drive_cost`, `computer_cost`, `hull_cost` | int | the parts of the cost |
+| `min_holds` | int | the holds a new one comes with |
+| `max_holds`, `max_fighters`, `max_shields`, `max_mines`, `max_beacons`, `max_genesis` | int | what it can carry |
+| `moves_per_day` | int | the catalogue's "Move rate/day" |
+| `offensive_odds` | number | "1.6:1" is 1.6 |
+| `fighters_per_attack` | int | |
+| `long_range_scan`, `transwarp`, `planet_scanner`, `photon_missiles` | bool | |
 
 ### bank
 
@@ -449,15 +479,15 @@ while the player was away. Defined so far:
 | kind | |
 |------|-|
 | `busted` | caught stealing at a port |
-| `fighters_destroyed` | `who` destroyed `count` fighters |
+| `fighters_destroyed` | `who` destroyed `count` fighters: the ship's, or (with `sector`) the player's fighters guarding that sector |
 | `probe_destroyed` | your fighters in `sector` destroyed an ether probe |
 | `attacked` | fighters attacked the player's ship in `sector`: `count` of the player's fighters were destroyed; `who` owns the attackers, when shown |
-| `ship_destroyed` | the player's ship or escape pod was destroyed, by `who` when shown |
+| `ship_destroyed` | the player's ship or escape pod was destroyed, by `who` when shown; `sector` where it was destroyed, when the game says it will avoid that sector from now on (the escape pod's sector is displayed next) |
 | `destroyed_ship` | the player destroyed `who`'s ship, and found `count` credits in it |
 | `entered_sector` | `who` entered `sector`, the player's or one the player's fighters guard |
 | `left_sector` | `who` left the player's sector; the escape pod of a ship the player just destroyed is its owner's |
 | `no_turns` | the player has no turns left for what they tried (a move, docking) |
-| `mine_hit` | `count` mines went off against the player's ship in `sector` |
+| `mine_hit` | `count` mines went off against the player's ship in `sector` (when they destroyed it, the sector `ship_destroyed` names, not the escape pod's) |
 | `mines_detonated` | the player's mines in `sector` hit `who` for `count` damage (mail) |
 | `fighters_lost` | the player's fighters in `sector` lost `count` attacking `who` (mail) |
 | `escape_pod` | the player fled in an escape pod to `sector` |
@@ -518,6 +548,24 @@ whole list has been shown (it pages with `[Pause]`).
 `experience` and `alignment` when listed by values. `corp` is the
 corporation's number, absent for a trader without one. `ship` is the
 ship's type (1.03d prints "Ship Destroyed" for a trader without one).
+
+### game
+
+The game's configuration and status, which any player can list: in
+1.03d the command prompt's `V`. One event per listing. Every field is
+optional: left out when the listing does not show it.
+
+| field | type | |
+|-------|------|-|
+| `turns_per_day` | int | a trader's turns each day |
+| `initial_fighters`, `initial_credits`, `initial_holds` | int | what a new trader starts with |
+| `inactive_days` | int | traders who do not play for this many days are deleted |
+| `max_players`, `sectors`, `ports`, `planets` | int | the universe's limits ("Maximum players 150, sectors 1000, ports 400, planets 150") |
+| `max_planets_sector` | int | planets allowed in one sector |
+| `max_corp_members` | int | traders allowed on a corporation |
+| `stardock` | int | the StarDock's sector, when the sysop lets the game show it ("The StarDock is located in sector 123."; 1.03d's `show_stardock` setting) |
+| `registered` | bool | the game is a registered copy |
+| `days_running` | int | days since the universe was made |
 
 ## Input channel
 
@@ -638,8 +686,8 @@ meeting enemy fighters (`encounter`, `retreated`, `toll_paid`),
 stealing and robbing (`stole`, `robbed`, `busted`), Federal rewards
 (`bounty_posted`, `bounty_received`, `reward_claimed`) and the bank
 (`bank`). Not decoded: the Tavern and the CinePlex (flavour; their
-credits show in `status`), the Shipyards (closed in the unregistered
-version), and the registered version's citadels and photon missiles.
+credits show in `status`), and the registered version's citadels and photon missiles. The
+Shipyards (registered only) are `ship_specs` and `buy_ship`.
 
 ### do: named commands
 
@@ -698,6 +746,7 @@ typing anything).
 | `planet` | int | `land`: the planet's number |
 | `trades` | list | `trade`: `{product, side, quantity, price}` for each trade that went through |
 | `bought` | list | `buy`: `{item, count, price}` for each item bought (`price` when shown) |
+| `ship` | object | `buy_ship`: `{class, name, cost, trade_in}`: the new ship, its price, and what the old one was worth toward it |
 | `moved` | list | `planet`: `{product, side, count, group}` for each move made; `side` is `take` (onto the ship) or `leave`; `group` is the production colonists left or taken work |
 
 Reasons: `no_turns`, `blocked` (enemy fighters stopped the ship: the
@@ -715,9 +764,9 @@ Actions (1.03d):
 
 | action | starts at | arguments | does |
 |--------|-----------|-----------|------|
-| `move` | `command` | `sector` | warps there: next door with `M`, farther by the autopilot in express mode. Answers "Do you really want to warp there?" (a sector marked to avoid) and pauses with yes. Ends at the command prompt in `sector`. Stops with `blocked` at enemy fighters, `no_turns` |
-| `plot` | `command`, `computer` | `to`, optional `from` (default: here) | the computer's course plotter; `path` in `done` and a `course` event. Ends at the prompt it started from |
-| `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices per port and product are remembered for the session, so `"max"` buys no more than the credits cover; when the first price for a buy is more than the player has (1.03d would ask it again forever), it offers 0, which ends the haggling (an offer of the credits far below the price only gets insults), then docks again, up to 3 times, for fewer than that (`credits` if none goes through) |
+| `move` | `command` | `sector` | warps there: next door with `M`, farther by the autopilot in express mode. Answers "Do you really want to warp there?" (a sector marked to avoid), "Mined Sector: Do you wish to Avoid this sector in the future?" and pauses with yes. Ends at the command prompt in `sector`. Stops with `blocked` at enemy fighters or a ship's hail (an `encounter` event says which), `no_turns`; `no_route` when the course plotter finds no way around the avoided sectors (it offers to clear them all: no) |
+| `plot` | `command`, `computer` | `to`, optional `from` (default: here) | the computer's course plotter; `path` in `done` and a `course` event. Ends at the prompt it started from. `no_route` when there is none around the avoided sectors (declining to clear them) |
+| `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price), `"hard"` (open 7% the player's way and, while the port counters, close a third of the gap each time; take the port's price at its final offer) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices per port and product are remembered for the session, so `"max"` buys no more than the credits cover; when the first price for a buy is more than the player has (1.03d would ask it again forever), it offers 0, which ends the haggling (an offer of the credits far below the price only gets insults), then docks again, up to 3 times, for fewer than that (`credits` if none goes through) |
 | `land` | `command` | optional `planet`: the number to pick when the sector has several | lands (the game may list a lone planet and ask for it: its number is given); ends at the planet prompt, or on Terra at its colonists `menu`. `planet` in `done` is the planet's number, from its display |
 | `liftoff` | `planet`, `menu` (Terra's) | | leaves the planet; ends at the command prompt |
 | `planet` | `planet`, `menu` (Terra's) | `take`, `leave`: `{good: amount}`, goods `fuel_ore`, `organics`, `equipment`, `fighters`, `colonists`; amount a number or `"max"`/`"all"` (the most the game offers). On a planet, colonists are by production: `{"colonists": {"organics": 10}}`; on Terra a plain amount, alone | leaves first (to free holds), then takes, in the order of the goods above; takes no more than the planet's last display showed. Ends at the planet prompt, or (Terra, which lifts off) the command prompt; `moved` in `done`. Not ok (`refused`) when a move asked for did not happen; `no_planet` when not landed |
@@ -725,11 +774,14 @@ Actions (1.03d):
 | `genesis` | `command` | `name`: the new planet's (one line, at most 39 characters) | launches a Genesis torpedo (`U`) and names the planet; ends at the command prompt. Not ok (`refused`) when no planet was made, e.g. with no torpedoes aboard |
 | `mail` | `command`, `computer` | `who`: the trader's whole name (any case); `body`: one line of at most 160 characters (line breaks become spaces) | sends it from the computer (`C`, `S`; as the player, when the sysop is asked whom from) for the trader's next login; ends at the command prompt. `no_target` when no trader has that name: a partial name the game offers to complete is declined |
 | `announce` | `command`, `computer` | `body`: as `mail`'s | posts it to the daily log every trader reads (`C`, `A`); ends at the command prompt |
-| `login` | any (the title screens' pauses) | optional `ship` (a new trader's ship name, default `Merchant`) and `alias` (a new trader's name instead of the BBS's); each one line, at most 30 characters | pages through the news and answers a new trader's questions; ends at the command prompt, or the encounter prompt when fighters stop the ship where it was left (`ok`: the encounter is the caller's). Not ok (`refused`) when the game asks for a name again (e.g. the alias is taken): the game still waits for one, so `login` again with another |
+| `login` | any (the title screens' pauses) | optional `ship` (a new trader's ship name, default `Merchant`) and `alias` (a new trader's name instead of the BBS's); each one line, at most 30 characters | pages through the news and answers a new trader's questions; ends at the command prompt, or the encounter prompt when fighters stop the ship where it was left, or a ship hails it (`ok`: the encounter is the caller's). Keeps the sectors the game avoids since the ship was destroyed ("Do you wish to clear these avoids?": no). Not ok (`refused`) when the game asks for a name again (e.g. the alias is taken): the game still waits for one, so `login` again with another |
 | `rankings` | `command`, `computer` | optional `by`: `values` (default) or `titles` | lists the traders (`C`, `L`); a `rankings` event carries them; ends at the command prompt |
+| `game_status` | `command` | | the game's configuration and status (`V`): a `game` event, with `stardock` when the game shows it. Ends at the command prompt |
 | `scan` | `command` | optional `kind`: `density` (default) or `holo` (with a holo scanner) | a long range scan (`S`); a `scan` event carries it; ends at the command prompt. Not ok (`refused`) when no scan of that kind was shown (no scanner, or no holo scanner) |
 | `probe` | `command` | `sector` | sends an ether probe (`E`); a `scan` event (`probe`) carries the sectors it saw; ends at the command prompt, `sector` in `done` the destination. Not ok (`refused`) when none was sent (none aboard, or a sector that does not exist: "Launch aborted") |
 | `bank` | `command` (at the StarDock), `stardock` | `deposit` or `withdraw`: credits or `"all"` (a deposit of all aboard, up to the account's 100,000 limit; a withdrawal of the balance); neither shows the balance | docks, uses the Galactic Bank, leaves; `bank` events carry the amounts and balance; ends at the command prompt. Not ok: `no_port` away from the StarDock, `refused` (with the game's reason) when nothing moved |
+| `ship_specs` | `command` (at the StarDock), `stardock` | | docks, examines every ship in the Shipyards' catalogue (`S`, `E`), leaves; a `ship_spec` event per ship; ends at the command prompt. Costs no turns beyond landing. Not ok: `no_port` away from the StarDock, `refused` when the Shipyards are closed (unregistered) |
+| `buy_ship` | `command` (at the StarDock), `stardock` | `ship`: a class's number or name, as a string ("6", "Colonial Transport"); `name`: the new ship's (one line, at most 30 characters) | docks, takes the Shipyards' trade-in offer for the current ship, buys the class and names it (`S`, `B`), leaves; `ship` in `done`. The new ship comes with the class's `min_holds` and none of the old one's cargo or gear: the trade-in pays for them. Ends at the command prompt. Not ok: `no_port`, `credits` or `refused` (the game's words) when no ship was bought |
 | `look` | `command` | | redisplays the sector (`D`): a `sector` event. Ends at the command prompt |
 | `info` | `command` | | the ship's information (`I`): a `status` event from the text, with `gear`. Ends at the command prompt |
 | `deployed` | `command` | | lists the player's deployed fighters (`G`): a `deployed` event. Ends at the command prompt |
@@ -737,9 +789,10 @@ Actions (1.03d):
 | `warps` | `command`, `computer` | `sector` | the computer's warps of a sector the player has visited (`C`, `I`): a `sector` event with only `sector` and `warps`. Ends at the command prompt; `refused` for a sector never visited |
 | `explored` | `command`, `computer` | | the sectors the player has explored (`C`, `K`, `E`): an `explored` event. Ends at the command prompt |
 | `avoid` | `command`, `computer` | `sector` (add it to the avoided sectors) or `clear: true` (avoid none); neither only lists them | sets the course plotter's avoided sectors (`C`, `V`), then lists them (`X`): an `avoids` event. Ends at the command prompt |
-| `escape` | any | | gets back to the command prompt: answers no, nothing, 0 or quit at each prompt (trying the next when the game asks again), never a key that spends turns, credits or cargo. Not ok (`unexpected`) at a fighter encounter (retreating, attacking and paying cost something: the caller's choice) or when 20 keys did not get out |
+| `escape` | any | | gets back to the command prompt: answers no, nothing, 0 or quit at each prompt (trying the next when the game asks again), never a key that spends turns, credits or cargo. Not ok (`unexpected`) at a fighter encounter or a ship's hail (retreating, attacking, paying and surrendering cost something: the caller's choice) or when 20 keys did not get out |
 | `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event. Fighters in Federation space (Sol and the sectors around it) are shot down: not ok (`refused`), after a `fed_attacked` notice |
-| `retreat` | `menu` (the `encounter` prompt) | | flees back to the sector the ship came from |
+| `retreat` | `menu` (the `encounter` prompt) | | fighters: retreats back to the sector the ship came from. A ship's hail: flees (`F`), which can fail: the ship is attacked, and may be destroyed (`ship_destroyed`), leaving the player in an escape pod elsewhere. Ends at the command prompt |
+| `surrender` | `menu` (a ship's hail) | | surrenders (`S`): the Ferrengi take the cargo ("The Ferrengi take all 75 hold(s) of Organics"). Ends at the command prompt |
 | `pay_toll` | `menu` (the `encounter` prompt) | | pays the toll; ends at the command prompt in the sector. `credits` if the player cannot pay |
 | `buy` | `command` | `items`: `{item: count}`, count a number or `"max"` (the most the prompt allows); items as `buy` events name them | at a class 0 port (`holds`, `fighters`, `shields`) or the StarDock's Hardware Emporium (the rest; one long range scanner, one of each gadget), in the shop menu's order. Docks, buys, and ends at the command prompt; `bought` in `done`. Not ok when an item was not bought: `credits` if the game said the credits fell short, `refused` otherwise (also when the port does not sell an item: nothing is typed) |
 | `steal` | `command` | `product`, `count` (a number, or `"max"`: the game's default, every empty hold) | P, R, then S at the port's thievery menu. ok after a `stole` notice; `busted` when caught; `refused` when the port's menu has no Rob (a new trader's has none) |

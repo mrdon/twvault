@@ -39,6 +39,15 @@ type Done struct {
 	Trades []TradeResult `json:"trades,omitempty"`
 	Bought []BuyResult   `json:"bought,omitempty"`
 	Moved  []MoveResult  `json:"moved,omitempty"`
+	Ship   *ShipBought   `json:"ship,omitempty"`
+}
+
+// ShipBought is the ship a named action bought at the Shipyards.
+type ShipBought struct {
+	Class   string `json:"class"`
+	Name    string `json:"name"`
+	Cost    int    `json:"cost"`     // the new ship's price
+	TradeIn int    `json:"trade_in"` // what the old ship was worth toward it
 }
 
 // MoveResult is cargo, colonists or fighters a named action moved

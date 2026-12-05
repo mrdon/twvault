@@ -11,6 +11,9 @@ import (
 	"hash/fnv"
 	"io"
 	"math/rand/v2"
+	"path/filepath"
+	"strconv"
+	"strings"
 	"sync"
 	"time"
 
@@ -21,7 +24,6 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/brain"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/driver"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
 
@@ -31,9 +33,17 @@ type Day struct {
 	GameDir string // the universe's working game directory
 	Name    string // the rival's trader name
 	Ship    string // the name it gives a new ship
+	// Persona is who the rival is; each number is jittered a little by
+	// its seed and name, the same every day, and its hidden trait and
+	// day-one ambition drawn the same way. Zero: the merchant preset.
+	Persona Persona
 	// Seed, with the name and Date, seeds the rival's choices.
 	Seed uint64
 	Date time.Time
+	// Memory is the file the rival remembers the map and ports in from
+	// one day to the next. Empty: in the game directory, under
+	// .twmp/bots/, by name, so snapshots carry it.
+	Memory string
 	// MaxTurns is the game turns to spend at most (0: all but a few).
 	MaxTurns int
 	// MaxBusy is the share of a core the game may use (0: no limit).
@@ -41,7 +51,15 @@ type Day struct {
 	// Wall is a backstop on the whole day: past it the carrier drops.
 	Wall time.Duration
 	Logf func(format string, args ...any)
+	// Tap, if set, gets a copy of the day's event stream, for debugging.
+	Tap io.Writer
 }
+
+// Persona is a rival's leanings (internal/agent).
+type Persona = agent.Persona
+
+// Presets are personas by name.
+var Presets = agent.Presets
 
 // Report is how a day went.
 type Report struct {
@@ -51,13 +69,37 @@ type Report struct {
 	CreditsBefore int64
 	CreditsAfter  int64
 	Trades        int
-	Actions       int
-	Prompts       int // turns of the event stream: waits for input
-	Failures      int
-	Stopped       string
-	Wall          time.Duration // the whole session, start to exit
-	CPU           time.Duration // the emulator's busy time
-	Instructions  uint64        // emulated instructions
+	// Profit is the day's takings at ports less what it paid them, and
+	// Sold the units it sold: what the ship earned before errands.
+	Profit      int64
+	Sold        int
+	Actions     int
+	Prompts     int // turns of the event stream: waits for input
+	Failures    int
+	Stopped     string
+	Holds       int
+	Experience  int
+	Rank        string
+	SectorsSeen int
+	Pair        string // the pair worked at the day's end
+	Bank        int64  // the Galactic Bank balance, as the rival knows it
+	ShipType    string
+	Fighters    int
+	Shields     int
+	StarDock    int     // the StarDock's sector, 0 while unknown
+	Persona     Persona // after jitter
+	Focus       string  // the day's focus, as the Strategist chose it
+	Ambition    string  // the ambition it reaches for, after today's reconsidering
+	Ports       string  // the sectors it traded at today, in order of first trade
+	Kills       int     // ships it destroyed today
+	Loot        int64   // credits found in them
+	KilledBy    string  // the trader who destroyed its ship today, if one did
+	// Hunting today: turns spent, attacks on ships, fighters lost in
+	// them, and fighters bought.
+	HuntTurns, Attacks, FightersLost, FightersBought int
+	Wall                                             time.Duration // the whole session, start to exit
+	CPU                                              time.Duration // the emulator's busy time
+	Instructions                                     uint64        // emulated instructions
 }
 
 // PlayDay plays one rival's day in the game directory. The caller holds
@@ -86,10 +128,22 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 		mu.Unlock()
 	}
 
+	if d.Memory == "" {
+		d.Memory = MemoryPath(d.GameDir, d.Name)
+	}
 	w := world.New()
-	r := &agent.Rival{Name: d.Name, Ship: d.Ship, W: w, Rand: rand.New(seed(d)),
+	if err := w.Load(d.Memory); err != nil {
+		return rep, err
+	}
+	w.Date = d.Date
+	r := &agent.Rival{Name: d.Name, Ship: d.Ship, W: w, Rand: rand.New(seed(d)), P: persona(d),
+		Plan: rand.New(seed(d, "plan")),
 		Logf: func(f string, a ...any) { d.Logf(d.Name+": "+f, a...) }}
-	r.D = driver.New(pr, s.Events.Command, w.Apply)
+	var stream io.Reader = pr
+	if d.Tap != nil {
+		stream = io.TeeReader(pr, d.Tap)
+	}
+	r.D = driver.New(stream, s.Events.Command, w.Apply)
 
 	start := time.Now()
 	gameDone := make(chan error, 1)
@@ -99,7 +153,7 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 		pw.Close()
 		gameDone <- err
 	}()
-	out, err := brain.Day(ctx, r, []agent.Goal{&goals.Trade{}},
+	out, err := brain.Day(ctx, r, planner(d),
 		brain.Budget{Turns: d.MaxTurns, Actions: 2000, Failures: 10})
 	if err != nil {
 		s.In.Close() // drop carrier: the game saves and exits
@@ -118,18 +172,100 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 		rep.CreditsBefore = *w.CreditsAtLogin
 	}
 	rep.CreditsAfter, rep.Trades = w.Credits(), len(w.Trades)
+	for _, t := range w.Trades {
+		if t.Price == nil || t.Quantity == nil {
+			continue
+		}
+		if t.Side == "sell" {
+			rep.Profit += *t.Price
+			rep.Sold += *t.Quantity
+		} else {
+			rep.Profit -= *t.Price
+		}
+	}
 	rep.Actions, rep.Failures, rep.Stopped = r.D.Actions, out.Failures, out.Stopped
 	rep.Prompts = r.D.Turns
+	rep.Holds, rep.Rank, rep.SectorsSeen = w.Holds(), w.Status.Rank, len(w.Sectors)
+	rep.Bank, rep.ShipType, rep.StarDock = w.Bank, w.Status.ShipType, w.StarDock()
+	rep.Persona, rep.Kills, rep.Loot, rep.KilledBy = r.P, w.Fights.Kills, w.Fights.Loot, w.Fights.KilledBy
+	rep.Focus, rep.Ambition, rep.Ports = string(r.Focus), w.Ambition, portsTraded(w)
+	rep.HuntTurns, rep.Attacks, rep.FightersLost, rep.FightersBought = w.Fights.HuntTurns, w.Fights.Attacks, w.Fights.FightersLost, w.Fights.Bought
+	if w.Status.Fighters != nil {
+		rep.Fighters = *w.Status.Fighters
+	}
+	if w.Status.Shields != nil {
+		rep.Shields = *w.Status.Shields
+	}
+	if w.Status.Experience != nil {
+		rep.Experience = *w.Status.Experience
+	}
+	if p := w.LastPair; p != nil {
+		rep.Pair = fmt.Sprintf("%d<->%d %s", p.Buy, p.Sell, p.Product)
+	}
+	if serr := w.Save(d.Memory); serr != nil && err == nil {
+		err = fmt.Errorf("saving memory: %w", serr)
+	}
 	if err == nil && gerr != nil {
 		err = fmt.Errorf("game: %w", gerr)
 	}
 	return rep, err
 }
 
-// seed makes the rival's random source from the universe's seed, its
-// name and the game date: the same day decides the same way.
-func seed(d Day) *rand.PCG {
+// planner is the plan for a rival's day. A variable so a test can
+// script a day.
+var planner = func(Day) brain.Planner { return brain.Strategist() }
+
+// MemoryPath is where a rival's memory lives in a game directory by
+// default.
+func MemoryPath(gameDir, name string) string {
+	slug := strings.Map(func(c rune) rune {
+		if c >= 'a' && c <= 'z' || c >= '0' && c <= '9' {
+			return c
+		}
+		if c >= 'A' && c <= 'Z' {
+			return c + 'a' - 'A'
+		}
+		return '_'
+	}, name)
+	return filepath.Join(gameDir, ".twmp", "bots", slug+".json")
+}
+
+// persona is the day's persona jittered by the universe's seed and the
+// rival's name alone, so it is the same every day.
+func persona(d Day) Persona {
+	if d.Persona.IsZero() {
+		d.Persona = Presets["merchant"]
+	}
+	h := fnv.New64a()
+	fmt.Fprintf(h, "persona|%s", d.Name)
+	return d.Persona.Jitter(rand.New(rand.NewPCG(d.Seed, h.Sum64())))
+}
+
+// seed makes a random source from the universe's seed, the rival's
+// name and the game date: the same day decides the same way. A stream
+// name gives a separate source for one part of the rival (the
+// Strategist's "plan"), so its draws and the goals' never shift each
+// other; none is the goals' own, as it always was.
+func seed(d Day, stream ...string) *rand.PCG {
 	h := fnv.New64a()
 	fmt.Fprintf(h, "%s|%s", d.Name, d.Date.Format("2006-01-02"))
+	for _, s := range stream {
+		fmt.Fprintf(h, "|%s", s)
+	}
 	return rand.NewPCG(d.Seed, h.Sum64())
+}
+
+// portsTraded lists the sectors the rival traded at today, in order of
+// first trade, as "123 456": which pairs rivals work, to see whether
+// they spread out.
+func portsTraded(w *world.World) string {
+	var out []string
+	seen := map[int]bool{}
+	for _, t := range w.Trades {
+		if t.Sector != nil && !seen[*t.Sector] {
+			seen[*t.Sector] = true
+			out = append(out, strconv.Itoa(*t.Sector))
+		}
+	}
+	return strings.Join(out, " ")
 }

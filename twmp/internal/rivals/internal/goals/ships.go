@@ -1,0 +1,226 @@
+package goals
+
+import (
+	"context"
+	"strconv"
+
+	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+)
+
+// A merchant values a ship by the goods it can move in a day: its holds
+// times its moves a day, counting no more holds than a port fills in a
+// dock (knobs.K.ScoreHolds). Past that, more holds sit empty and cost
+// more each (a hold's price rises with the holds aboard), while every
+// extra move is another dock: so a Merchant Freighter (60 holds, 375
+// moves) out-earns a Colonial Transport (250 holds, 146 moves). It
+// changes ship only for a clear gain, with what it has on hand (the
+// trade-in, which it can't see in advance, is a bonus) and enough left
+// over to buy holds.
+func score(s events.ShipSpec) int {
+	h := s.MaxHolds
+	if c := knobs.K.ScoreHolds; c > 0 {
+		h = min(h, c)
+	}
+	return h * s.MovesPerDay
+}
+
+// worth is a ship's score to this rival now: shipScore (a hunter also
+// weighs a ship's fighting, war.go), and under threat a careful rival
+// marks down a ship that can't carry the fighters it wants
+// (DefenceFighters), by its Caution tenths of the share it can't
+// carry. A Freighter's 300 fighters against a threat of 1,500 make a
+// very careful rival (9) prefer a StarMaster (5,000 fighters, ~11%
+// less trade); a merchant (4) keeps its Freighter, as UpgradeGain asks
+// a clear gain to change.
+func worth(w *world.World, p agent.Persona, s events.ShipSpec) int {
+	sc := shipScore(w, p, s)
+	m, _ := menace(w, p)
+	c := p.Caution()
+	want := m * c / 10
+	if want <= 0 || s.MaxFighters >= want {
+		return sc
+	}
+	short := want - s.MaxFighters
+	return sc * (10*want - c*short) / (10 * want)
+}
+
+// CurrentShip is the catalogue's entry for the rival's ship, matched by
+// its type ("Atomo Ind Merchant Cruiser" is a Merchant Cruiser).
+func CurrentShip(w *world.World) (events.ShipSpec, bool) { return w.ShipClass(w.Status.ShipType) }
+
+func sortedShips(w *world.World) []int {
+	var out []int
+	for n := 1; len(out) < len(w.Ships) && n < 1000; n++ {
+		if _, ok := w.Ships[n]; ok {
+			out = append(out, n)
+		}
+	}
+	return out
+}
+
+// NextShip is the ship the rival should buy now, if any, judged by
+// worth.
+func NextShip(w *world.World, p agent.Persona) (events.ShipSpec, bool) {
+	if w.NoShipyards || len(w.Ships) == 0 {
+		return events.ShipSpec{}, false
+	}
+	cur := 0                      // an escape pod, or a ship not in the catalogue
+	reserve := knobs.K.PodReserve // a rival in an escape pod takes any ship it can
+	if s, ok := CurrentShip(w); ok {
+		cur, reserve = worth(w, p, s), knobs.K.UpgradeReserve
+	}
+	var best events.ShipSpec
+	for _, n := range sortedShips(w) {
+		s := w.Ships[n]
+		if s.Class == "" || int64(s.Cost+reserve) > w.Wealth() || worth(w, p, s)*10 <= cur*knobs.K.UpgradeGain {
+			continue
+		}
+		if best.Class == "" || worth(w, p, s) > worth(w, p, best) {
+			best = s
+		}
+	}
+	return best, best.Class != ""
+}
+
+// BestShip says whether the rival flies the best ship it knows of for
+// its persona, so savings can go to gear: false while the catalogue is
+// unread.
+func BestShip(w *world.World, p agent.Persona) bool {
+	cur, ok := CurrentShip(w)
+	if !ok {
+		return w.NoShipyards
+	}
+	for _, n := range sortedShips(w) {
+		if worth(w, p, w.Ships[n])*10 > worth(w, p, cur)*knobs.K.UpgradeGain {
+			return false
+		}
+	}
+	return true
+}
+
+// WantShipyard says whether a trip to the StarDock's Shipyards pays now:
+// to read the catalogue, or to buy a better ship.
+func WantShipyard(w *world.World, p agent.Persona) bool {
+	if w.NoShipyards || w.StarDock() == 0 {
+		return false
+	}
+	if len(w.Ships) == 0 {
+		// An escape pod reads it at once: a cheap ship pays for itself
+		// in a day or two over the pod's one hold.
+		return w.Wealth() >= int64(knobs.K.SpecsWorthAt) || w.InPod()
+	}
+	_, ok := NextShip(w, p)
+	return ok
+}
+
+// Shipyard goes to the StarDock, reads the catalogue if it hasn't, and
+// trades the ship in for the best one NextShip finds.
+type Shipyard struct{}
+
+func (*Shipyard) Name() string { return "shipyard" }
+
+func (*Shipyard) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
+	w := r.W
+	dock := w.StarDock()
+	if dock == 0 || w.Unsafe(dock) { // unknown, or where a ship died
+		return agent.Done, nil
+	}
+	if w.Here != dock {
+		_, err := r.Do(ctx, "move", map[string]any{"sector": dock})
+		if agent.NoRoute(err) {
+			r.Logf("shipyard: %v", err)
+			return agent.Done, nil // no way there today
+		}
+		return agent.Running, err
+	}
+	if len(w.Ships) == 0 {
+		d, err := r.Do(ctx, "ship_specs", nil)
+		if d != nil && !d.OK && d.Reason == events.ReasonRefused {
+			r.Logf("shipyard: %s", d.Error)
+			w.NoShipyards = true
+			return agent.Done, nil
+		}
+		if err != nil || len(w.Ships) == 0 {
+			return agent.Done, err
+		}
+		r.Logf("shipyard: read the catalogue, %d ships", len(w.Ships))
+	}
+	s, ok := NextShip(w, r.P)
+	if !ok {
+		return agent.Done, nil
+	}
+	// withdraw draws working capital too: the reserve NextShip kept is
+	// in the bank, and a rival left with only the trade-in aboard spends
+	// it on holds and can't fill them.
+	if err := withdraw(ctx, r, int64(s.Cost)); err != nil {
+		return agent.Done, err
+	}
+	d, err := r.Do(ctx, "buy_ship", map[string]any{"ship": strconv.Itoa(s.Number), "name": r.Ship})
+	if d != nil && d.Ship != nil {
+		r.Logf("shipyard: bought a %s for %d (trade-in %d)", d.Ship.Class, d.Ship.Cost, d.Ship.TradeIn)
+	} else if d != nil {
+		r.Logf("shipyard: no %s: %s", s.Class, d.Error)
+	}
+	if _, ierr := r.Do(ctx, "info", nil); ierr != nil && err == nil {
+		err = ierr
+	}
+	return agent.Done, err
+}
+
+// Scout looks for the StarDock until it is found or Turns are spent.
+// It sends the autopilot to a far sector nothing is known of: the
+// autopilot shows every sector on the way, so a long trip into unknown
+// space sees far more new sectors per turn than stepping to the nearest
+// unknown one, which keeps doubling back through known space.
+type Scout struct {
+	Turns int
+
+	start  int // turns left when scouting began
+	target int
+}
+
+func (*Scout) Name() string { return "scout" }
+
+func (g *Scout) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
+	w := r.W
+	if g.start == 0 {
+		g.start = w.Turns()
+	}
+	if w.StarDock() != 0 {
+		r.Logf("scout: found the StarDock in %d", w.StarDock())
+		return agent.Done, nil
+	}
+	if g.start-w.Turns() >= g.Turns {
+		return agent.Done, nil
+	}
+	if w.WantHolo() {
+		_, err := r.Do(ctx, "scan", map[string]any{"kind": "holo"})
+		if err != nil {
+			w.MarkHolo()
+		}
+		return agent.Running, err
+	}
+	if g.target == 0 || w.Seen(g.target) || w.Unsafe(g.target) {
+		g.target = w.ProbeTarget(r.Rand.IntN)
+		if g.target == 0 {
+			ok, err := explore(ctx, r, nil) // too little known to aim far
+			if !ok {
+				return agent.Done, nil
+			}
+			return agent.Running, err
+		}
+	}
+	d, err := r.Do(ctx, "move", map[string]any{"sector": g.target})
+	if d != nil && !d.OK && d.Reason != events.ReasonStopped {
+		g.target = 0 // no way there: aim elsewhere
+	}
+	return agent.Running, err
+}
+
+// WantScout says whether finding the StarDock is worth turns now.
+func WantScout(w *world.World) bool {
+	return !w.NoShipyards && w.StarDock() == 0 && w.Wealth() >= int64(knobs.K.ScoutAt)
+}

@@ -209,6 +209,10 @@ func typeOf(e Semantic) string {
 		return TypeDeployed
 	case *Avoids:
 		return TypeAvoids
+	case *ShipSpec:
+		return TypeShipSpec
+	case *Game:
+		return TypeGame
 	}
 	panic("events: unknown semantic event")
 }

@@ -31,8 +31,10 @@ type Decoder struct {
 	wanted    string             // the trader a reward is being posted on
 	standoff  *events.Encounter  // the fighters stopping the ship
 	claim     string             // the trader a reward is being claimed for
-	journal   journal            // the Daily Journal, across its pages
-	ranks     rankings           // the trader rankings, across their pages
+	// shipClasses names the Shipyards' ship numbers, from their lists.
+	shipClasses map[int]string
+	journal     journal  // the Daily Journal, across its pages
+	ranks       rankings // the trader rankings, across their pages
 }
 
 // File ignores file I/O.
@@ -51,6 +53,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	out = append(out, d.nav(t)...)
 	if c := ParseCourse(t.Text); c != nil {
 		out = append(out, c)
+	}
+	if s := d.shipyard(t); s != nil {
+		out = append(out, s)
 	}
 	if s := d.scan(t, prev); s != nil {
 		out = append(out, s)
@@ -85,7 +90,14 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	}
 	shooter := ""   // who attacked the ship this turn
 	destroyed := "" // whose ship the player destroyed this turn
-	for _, n := range ParseNotices(t.Text) {
+	notices := ParseNotices(t.Text)
+	var wreck *int // where the player's ship was destroyed this turn
+	for _, n := range notices {
+		if n.Kind == "ship_destroyed" && n.Sector != nil {
+			wreck = n.Sector
+		}
+	}
+	for _, n := range notices {
 		switch n.Kind {
 		case "destroyed_ship":
 			destroyed = n.Who
@@ -106,6 +118,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 				n.Who = shooter // a port that fired back
 			}
 		case "mine_hit":
+			if n.Sector == nil && wreck != nil {
+				n.Sector = wreck // the mines destroyed the ship: not where the pod went
+			}
 			if n.Sector == nil && len(sectors) > 0 {
 				n.Sector = events.Ptr(sectors[0].Sector)
 			}
@@ -153,6 +168,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	}
 	if r := d.ranks.turn(t.Text); r != nil {
 		out = append(out, r)
+	}
+	if g := ParseGame(t.Text); g != nil {
+		out = append(out, g)
 	}
 	for _, b := range ParseBank(t.Text) {
 		out = append(out, b)

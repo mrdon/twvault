@@ -43,3 +43,17 @@ func TestReplayEscapeKnown(t *testing.T) {
 		t.Errorf("escape: %+v", d)
 	}
 }
+
+// No route around the avoided sectors (a new trader in Sol avoiding all
+// six of its warps): the course plotter offers to clear the avoids,
+// which move and plot decline, failing no_route.
+func TestReplayNoRoute(t *testing.T) {
+	d := replay(t, "103d_no_route.jsonl", 36, "move", `{"sector":500}`)
+	if d.OK || d.Reason != "no_route" {
+		t.Errorf("move: %+v", d)
+	}
+	d = replay(t, "103d_no_route.jsonl", 42, "plot", `{"to":500}`)
+	if d.OK || d.Reason != "no_route" {
+		t.Errorf("plot: %+v", d)
+	}
+}

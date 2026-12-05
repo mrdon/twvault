@@ -6,6 +6,7 @@ package agent
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"math/rand/v2"
 
@@ -18,25 +19,57 @@ import (
 type Rival struct {
 	Name string // its trader name (the caller's name)
 	Ship string // the name it gives a new ship
-	D    *driver.Driver
-	W    *world.World
+	P    Persona
+	// Focus is what today is about, chosen at login by the Strategist
+	// (brain/strategist.go); goals lean their numbers by it. Empty
+	// until chosen.
+	Focus Focus
+	D     *driver.Driver
+	W     *world.World
 	// Rand is seeded per rival, universe and day, so the same day
 	// decides the same way.
 	Rand *rand.Rand
+	// Plan is the Strategist's seeded source, apart from Rand, so a
+	// change to a goal's draws never changes the day's focus or the
+	// other way round. Nil: Rand.
+	Plan *rand.Rand
 	Logf func(format string, args ...any)
 }
 
 // Do runs a named action and turns a done that isn't ok into a
 // *Failed error, so goals can return it as it is.
 func (r *Rival) Do(ctx context.Context, action string, args map[string]any) (*events.Done, error) {
+	if s, ok := args["sector"].(int); ok && action == "move" && s != r.W.Here && r.W.Unsafe(s) {
+		// The move action would answer the game's "Do you really want to
+		// warp there?" with yes, and these sectors are where ships die:
+		// a goal that still aims at one is refused here, never sent.
+		d := &events.Done{Action: action, Reason: events.ReasonRefused,
+			Error: fmt.Sprintf("sector %d is unsafe", s)}
+		return d, &Failed{Done: d}
+	}
 	d, err := r.D.Do(ctx, action, args)
 	if err != nil {
 		return nil, err
+	}
+	if s, ok := args["sector"].(int); ok && action == "move" && !d.OK && d.Reason == events.ReasonNoRoute {
+		// The game's plotter finds no way around the sectors it avoids,
+		// but the rival may know one over warps it has seen: take its
+		// first step, next door, which needs no plotter.
+		if p := r.W.Path(func(n int) bool { return n == s }); len(p) > 1 {
+			r.Logf("no course to %d: stepping to %d", s, p[0])
+			return r.Do(ctx, "move", map[string]any{"sector": p[0]})
+		}
 	}
 	if !d.OK {
 		return d, &Failed{Done: d}
 	}
 	return d, nil
+}
+
+// NoRoute says whether err is a move the game found no way for.
+func NoRoute(err error) bool {
+	var f *Failed
+	return errors.As(err, &f) && f.Done.Reason == events.ReasonNoRoute
 }
 
 // Failed is an action that ran and didn't do what was asked.

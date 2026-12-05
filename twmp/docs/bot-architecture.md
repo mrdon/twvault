@@ -131,7 +131,17 @@ the universe's, not the race's: sliders tune style, never skill.
 A rival's **persona** is its race's data plus what its seed draws for
 this universe: small jitter on each flavor (as Civ V did), its role in
 the race, one hidden trait (bluffs, holds grudges forever, backstabs,
-cautious), and its habits. Grudges are kept per race as well as per
+cautious), and its habits.
+
+As built (`agent/persona.go`, `agent/traits.go`): presets merchant,
+pirate and baron (Planet Baron), plus careful, reckless and raider;
+each flavor and dial is jittered by one either way from the universe's
+seed and the rival's name (never the date, so it is the same every
+day). The hidden trait is one of opportunist, stubborn, spoiler and
+turtle, drawn with odds from the persona's numbers (pirates are mostly
+opportunists and spoilers, barons turtles). `Caution()` is derived,
+(Defend + 10 - Boldness + 1) / 2, and gives the presets the values the
+old Caution field had. Races and their storage aren't built yet. Grudges are kept per race as well as per
 rival: hit one Varn hauler and the Varn remember.
 
 ### Strategist: the day's focus
@@ -153,6 +163,81 @@ commitment), but the agenda can be re-filled when it runs dry.
 Each decision is logged with its reasons ("focus raid: grudge vs Bob 40
 x Boldness 7 = 280; trade 190"), for tests, tuning, and a sysop's
 "why did it do that".
+
+As built (`brain/strategist.go`): the foci are trade, explore, raid,
+revenge, defend and build. Each scores its flavor (revenge: Boldness)
+times the sum of a few considerations of 0-40 read from the World:
+trade "living" 20, "upgrade" 15 while the next better ship is out of
+reach, "pairs" 10 once enough good pairs are known; explore "no pairs"
+20 and "unmapped" up to 15; raid "prey" (traders seen lately it
+out-guns, or with no more fighters than a Freighter) and "armed";
+revenge the grudges still held (Forgiveness sets how long); defend
+"threat", "wronged" and credits aboard; build the funds for planets.
+A turtle's defend gets +50%, the ambition's foci +25%. The focus is
+picked by a weighted roll among the best three, none under half the
+best (`agent.Pick`), on its own seeded source (`Rival.Plan`), so a
+goal's draws never shift the focus.
+
+```
+focus explore: Explore 8 × 37 (base 5, no pairs 20, unmapped 12) = 296; all: explore 296; trade 40; raid 0 (no goals); ...
+```
+
+The focus picks the day's planner from `brain.Planners` (focus ->
+planner). A focus with no planner yet (revenge, build) is scored and
+logged but can't be chosen, so the day falls back to the best focus
+that can. New work plugs a planner into the map and its focus starts
+competing. Every planner is built on the same day of errands and
+trading (`brain/merchant.go`: shipyard, bank, outfit, shop, scout, and
+a cautious rival's parking), so safety and upkeep never depend on the
+focus:
+
+* trade and explore run the Merchant planner; an explore day spends
+  its first moves exploring before choosing a pair, wants more pairs
+  known, and settles for less (goals/persona.go);
+* raid runs the Raider planner: hunt first, then trade. Only a persona
+  that `Hunts()` and carries `HuntFrom` fighters scores it at all;
+* defend runs the Merchant planner, and its day ends parked with the
+  fighters on guard even with no threat in sight (goals/park.go). Any
+  threatened cautious rival parks whatever its focus.
+
+**Goals read the persona** through goals/persona.go: knobs stay the
+shared defaults and a persona leans them (`agent.Scale`: the knob at 5,
+half at 0, 1.5x at 10). Explore sets how far it looks before choosing
+a pair, how many pairs it wants and its scouting turns; Trade how
+picky it is about pairs (low Trade takes any pair near the best, which
+also spreads rivals); Hoard the share of spare credits spent on gear;
+Raid and Defend the split between fighters and shields; Defend (and
+turtle) the shields carried while saving. The merchant preset gives
+the knobs themselves.
+
+### Ambition: the long game
+
+Above the daily focus, each rival has an **ambition**: one of the win
+conditions in [victories.md](victories.md) (area of control, planet
+bases, capitals, most money, most experience) or `none`, "just a
+trader": some rivals are the cast, not contenders.
+
+* **Day one:** drawn with the persona (`Persona.Jitter`, seeded by
+  universe and name), by a weighted roll among the best three, each
+  scored from the flavors it needs: area = Defend + Raid, bases =
+  Build + Defend, capitals = Raid + Explore, money = Trade + Hoard,
+  experience = Trade + Raid, none = 9.
+* **Reconsidered** every `AmbitionDays` (5) at login, from the flavors
+  plus a little (+3) for being well on the way by the rival's own state
+  (wealth, experience, fighters; fog of war: never the others'). The
+  current ambition gets `AmbitionHold` (5) for commitment, and another
+  must beat that by `AmbitionMargin` (30%) to replace it; `none` holds
+  twice as hard (seasons showed every "just a trader" turning to most
+  money within a week of getting rich). A stubborn rival never changes. The rival's memory keeps the ambition and when
+  it was last weighed.
+* **It tilts, never overrides:** the foci an ambition leans toward
+  (victories.md's table) get `AmbitionTilt` (+25%) on their scores.
+  For now that and a log line are all it does; nothing checks a win.
+
+```
+ambition none kept (9, 18 held): money 16; experience 11; none 9; ...
+ambition none -> money: Trade 10 + Hoard 6 + wealth 3 beats 18 (9 held); ...
+```
 
 ### Goals: doing it
 
@@ -243,7 +328,8 @@ catch-up:
    event log; wire it to a Driver.
 3. Login goal; the World fills from the login screens (status, news,
    mail).
-4. Strategist picks the focus and the agenda.
+4. Strategist reconsiders the ambition, then picks the focus and so
+   the day's planner.
 5. Loop: reflexes, then the current goal's `Step`, until the agenda is
    done or turns run low. Caps: actions per day, failures per day, and
    a wall-clock and CPU backstop like a human turn's.

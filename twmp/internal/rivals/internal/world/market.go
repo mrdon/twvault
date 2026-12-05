@@ -1,0 +1,231 @@
+package world
+
+import (
+	"slices"
+	"time"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// What a port has to trade, as the rival last saw it. Ports report each
+// product's amount and how full it is (percent of what the port holds
+// at most). Both sides regrow toward full, and prices follow how full a
+// port is: a full port sells cheap and buys dear, so a pair pays most
+// between full ports and next to nothing between drained ones.
+//
+// Facts about 1.03d, measured from seasons' trades: ports regrow about
+// regrowth percent of their capacity a day; a unit bought costs about
+// basePrice less swing*percent/100, and one sold fetches about
+// basePrice plus swing*percent/100.
+const regrowth = 5
+
+var (
+	basePrice = map[string]int{"fuel_ore": 26, "organics": 51, "equipment": 90}
+	swing     = map[string]int{"fuel_ore": 16, "organics": 27, "equipment": 40}
+)
+
+// Stock is what a port is believed to have of a product to trade now:
+// the latest report, regrown for the days since.
+type Stock struct {
+	Amount, Percent int
+	Known           bool // false: never reported, the numbers are a guess
+}
+
+// Above is the stock's amount over floor percent full, 0 if under: what
+// a rival that leaves ports no emptier than that may trade.
+func (s Stock) Above(floor int) int {
+	if floor <= 0 || s.Percent <= 0 {
+		return s.Amount
+	}
+	return max(0, s.Amount-s.Amount*floor/s.Percent)
+}
+
+// Stock estimates a port's amount of a product, bought or sold. A port
+// never reported is guessed full: worth a free look (port_report).
+func (w *World) Stock(sector int, product string) Stock {
+	pi := w.Ports[sector]
+	if pi == nil {
+		return Stock{Amount: unknownAmount, Percent: 100}
+	}
+	i := slices.IndexFunc(pi.Report, func(p events.Product) bool { return p.Product == product })
+	if i < 0 {
+		return Stock{Amount: unknownAmount, Percent: 100}
+	}
+	p := pi.Report[i]
+	s := Stock{Amount: p.Amount, Percent: p.Percent, Known: true}
+	days := w.reportAge(pi)
+	if days <= 0 {
+		return s
+	}
+	s.Percent = min(100, s.Percent+regrowth*days)
+	if c := pi.capacity(product); c > 0 {
+		s.Amount = min(c, s.Amount+c*regrowth*days/100)
+	}
+	return s
+}
+
+// unknownAmount is a never-reported port's guessed amount: a typical
+// full port.
+const unknownAmount = 2000
+
+// ReportedToday says whether the port's report is from today.
+func (w *World) ReportedToday(sector int) bool {
+	pi := w.Ports[sector]
+	return pi != nil && len(pi.Report) > 0 && w.reportAge(pi) == 0
+}
+
+func (w *World) reportAge(pi *PortInfo) int {
+	t, err := time.Parse(time.DateOnly, pi.ReportDate)
+	if err != nil || w.Date.IsZero() {
+		return 0 // undated (an older memory): taken as it is
+	}
+	return int(w.Date.Sub(t).Hours() / 24)
+}
+
+// capacity is the most of a product the port holds, from a report that
+// showed it partly full.
+func (pi *PortInfo) capacity(product string) int {
+	if pi.Cap == nil {
+		return 0
+	}
+	return pi.Cap[product]
+}
+
+// report keeps a port's report, dated, and learns its capacities.
+func (w *World) report(pi *PortInfo, ps []events.Product) {
+	pi.Report = ps
+	if !w.Date.IsZero() {
+		pi.ReportDate = w.Date.Format(time.DateOnly)
+	}
+	for _, p := range ps {
+		if p.Percent > 0 {
+			if pi.Cap == nil {
+				pi.Cap = map[string]int{}
+			}
+			pi.Cap[p.Product] = p.Amount * 100 / p.Percent
+		}
+	}
+}
+
+// traded takes a trade done at a port off its report: the report is
+// from before the trade, and what is left is what the next visit finds.
+// It also keeps the cargo aboard.
+func (w *World) traded(t *events.Trade) {
+	if t.Quantity == nil {
+		return
+	}
+	q := *t.Quantity
+	if c := w.Status.Cargo; c != nil {
+		if t.Side == "sell" {
+			q = -q
+		}
+		switch t.Product {
+		case "fuel_ore":
+			c.FuelOre = max(0, c.FuelOre+q)
+		case "organics":
+			c.Organics = max(0, c.Organics+q)
+		case "equipment":
+			c.Equipment = max(0, c.Equipment+q)
+		}
+	}
+	pi := w.Ports[w.Here]
+	if pi == nil {
+		return
+	}
+	for i, p := range pi.Report {
+		if p.Product != t.Product {
+			continue
+		}
+		p.Amount = max(0, p.Amount-*t.Quantity)
+		if c := pi.capacity(p.Product); c > 0 {
+			p.Percent = p.Amount * 100 / c
+		}
+		pi.Report[i] = p
+	}
+}
+
+// onBoard keeps the cargo a docking report showed aboard.
+func (w *World) onBoard(ps []events.Product) {
+	var c events.Cargo
+	seen := false
+	for _, p := range ps {
+		if p.OnBoard == nil {
+			continue
+		}
+		seen = true
+		switch p.Product {
+		case "fuel_ore":
+			c.FuelOre = *p.OnBoard
+		case "organics":
+			c.Organics = *p.OnBoard
+		case "equipment":
+			c.Equipment = *p.OnBoard
+		}
+	}
+	if seen {
+		w.Status.Cargo = &c
+	}
+}
+
+// Cargo is the holds of a product aboard, as last known.
+func (w *World) Cargo(product string) int {
+	c := w.Status.Cargo
+	if c == nil {
+		return 0
+	}
+	switch product {
+	case "fuel_ore":
+		return c.FuelOre
+	case "organics":
+		return c.Organics
+	case "equipment":
+		return c.Equipment
+	}
+	return 0
+}
+
+// Margin is the credits a unit of a product is expected to make, bought
+// at a port this full and sold at one that full (percent).
+func Margin(product string, buyAt, sellAt int) int {
+	return swing[product] * (buyAt + sellAt) / 100
+}
+
+// UnitCost is a unit's expected price at a port this full.
+func UnitCost(product string, percent int) int {
+	return max(1, basePrice[product]-swing[product]*percent/100)
+}
+
+// Buys says whether the port at sector buys the product, by its trade
+// string.
+func (w *World) Buys(sector int, product string) bool {
+	return w.trades(sector, product, 'B')
+}
+
+// Sells says whether the port at sector sells the product.
+func (w *World) Sells(sector int, product string) bool {
+	return w.trades(sector, product, 'S')
+}
+
+func (w *World) trades(sector int, product string, side byte) bool {
+	pi := w.Ports[sector]
+	i := slices.Index(Products, product)
+	return pi != nil && i >= 0 && len(pi.Trade) == 3 && pi.Trade[i] == side
+}
+
+// Dist is the moves from here to every sector reachable over known
+// warps, keeping out of unsafe ones.
+func (w *World) Dist() map[int]int {
+	dist := map[int]int{w.Here: 0}
+	queue := []int{w.Here}
+	for len(queue) > 0 {
+		s := queue[0]
+		queue = queue[1:]
+		for _, n := range w.warps(s) {
+			if _, ok := dist[n]; !ok && !w.Unsafe(n) {
+				dist[n] = dist[s] + 1
+				queue = append(queue, n)
+			}
+		}
+	}
+	return dist
+}

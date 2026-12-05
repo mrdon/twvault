@@ -1,0 +1,98 @@
+package brain
+
+import (
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+)
+
+// errands are the trips a rival leaves its trading for: a better ship
+// at the Shipyards, a holo scanner and probes at the Hardware Emporium,
+// the bank before the day ends (credits aboard are taxed at login),
+// holds (or, with the holds full, fighters and shields) at a class 0
+// port, or looking for the StarDock once there is money for a ship.
+// Each has trips a day at most, so a rival whose errand keeps failing
+// can't shuttle back and forth all day.
+//
+// Under threat a cautious rival also recalls last night's guards first
+// thing and parks out of the way at the day's end (goals/park.go).
+// These are errands of every day, whatever its focus: a rival's safety
+// can't wait for a defend day.
+type errands struct {
+	shops, yards, outfits, banks int
+	scouted                      bool
+}
+
+func (e *errands) next(r *agent.Rival) agent.Goal {
+	switch {
+	case goals.WantUnpark(r.W):
+		return &goals.Unpark{} // before anything moves the ship
+	case (e.yards < knobs.K.ShipyardTrips || r.W.InPod() && e.yards <= knobs.K.ShipyardTrips) && goals.WantShipyard(r.W, r.P):
+		// An escape pod gets a trip more: the trips may have gone on
+		// the ship it lost today.
+		e.yards++
+		return &goals.Shipyard{}
+	case e.banks < knobs.K.BankTrips && goals.WantBank(r.W):
+		e.banks++
+		return &goals.Bank{}
+	case goals.WantPark(r):
+		return &goals.Park{}
+	case e.outfits < knobs.K.OutfitTrips && goals.WantOutfit(r.W, r.P):
+		e.outfits++
+		return &goals.Outfit{}
+	case e.shops < knobs.K.ShopTrips && len(goals.Shopping(r.W, r.P)) > 0:
+		e.shops++
+		return &goals.Shop{}
+	case !e.scouted && goals.WantScout(r.W):
+		e.scouted = true
+		turns := goals.ScoutTurns(r)
+		if r.W.Wealth() >= int64(knobs.K.RichScout) {
+			turns *= 4 // money it can't spend: the StarDock is worth the day
+		}
+		return &goals.Scout{Turns: turns}
+	}
+	return nil
+}
+
+// Merchant is the trading rival's day: trade a pair, and leave it
+// whenever an errand pays.
+func Merchant() Planner { return plan(nil) }
+
+// plan is a day of errands and trading. extra, if set, is asked for a
+// goal whenever no errand is due, before trading (re)starts: a focus's
+// own work (Raider's hunt).
+func plan(extra func(r *agent.Rival) agent.Goal) Planner {
+	var e errands
+	var pending agent.Goal
+	trade := &goals.Trade{Until: func(r *agent.Rival) bool {
+		pending = e.next(r)
+		return pending != nil
+	}, Urgent: func(r *agent.Rival) bool { return goals.WantPark(r) }}
+	var last agent.Goal
+	return func(r *agent.Rival) agent.Goal {
+		if r.W.Parked {
+			return nil // parked for the night, guards out: the day is over
+		}
+		g := pending
+		pending = nil
+		if g == nil {
+			g = e.next(r)
+		}
+		if g == nil && extra != nil {
+			g = extra(r)
+		}
+		switch {
+		case g != nil:
+			last = g
+		case last == trade && goals.Wary(r):
+			// Trading ran out of pairs and places to look with turns
+			// to spare: the day still ends parked.
+			last = &goals.Park{}
+		case last == trade:
+			return nil // trading ran out of pairs and places to look
+		default:
+			last = trade
+		}
+		return last
+	}
+}

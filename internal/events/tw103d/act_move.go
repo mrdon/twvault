@@ -10,11 +10,18 @@ import (
 // move warps to a sector: M, the sector at "To which Sector", then, for
 // one not next door, the autopilot in express mode.
 type move struct {
-	st    *state
-	to    int
-	asked bool  // the sector was typed
-	path  []int // the autopilot's course
+	st      *state
+	to      int
+	asked   bool  // the sector was typed
+	path    []int // the autopilot's course
+	noRoute bool  // the course plotter found none around the avoided sectors
 }
+
+// clearAvoids is the course plotter's question when no route avoids the
+// avoided sectors ("*** Error - No possible route from sector 1 to
+// sector 500"). Yes would forget every avoided sector, including those
+// where ships were destroyed: never the action's to answer.
+const clearAvoids = "Reload Sector Transit Information and Clear Avoids?"
 
 func (m *move) Start() []string { return []string{events.PromptCommand} }
 
@@ -50,11 +57,22 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			// "Do you really want to warp there?": a sector marked to
 			// avoid; the move asked for it.
 			return keys("y")
+		case strings.HasPrefix(line, clearAvoids):
+			m.noRoute = true
+			return keys("n")
+		case strings.HasPrefix(line, "Mined Sector: Do you wish to Avoid this sector"):
+			// Mines went off as the ship arrived: have the course
+			// plotter avoid the sector from now on.
+			return keys("y")
 		}
 	case events.PromptMenu:
 		switch {
 		case strings.HasPrefix(line, "Stop in this sector"):
 			return keys("\r") // no: keep going
+		case strings.HasPrefix(line, hailPrompt):
+			s := fail(events.ReasonBlocked, "a ship hails the ship")
+			s.Done.Sector, s.Done.Path = events.Ptr(m.st.sector), m.path
+			return s
 		case strings.HasPrefix(line, "Option? (A,D,I,R"):
 			s := fail(events.ReasonBlocked, "fighters stopped the ship")
 			s.Done.Sector, s.Done.Path = events.Ptr(m.st.sector), m.path
@@ -70,7 +88,7 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			return m.arrived()
 		}
 		reason := events.ReasonStopped
-		if m.path == nil && m.st.sector == 0 {
+		if m.path == nil && m.st.sector == 0 || m.noRoute {
 			reason = events.ReasonNoRoute
 		}
 		s := fail(reason, fmt.Sprintf("stopped in sector %d: %s", m.st.sector, said(t)))
@@ -116,6 +134,11 @@ func (p *plot) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	}
 	line := strings.TrimSpace(t.Prompt.Line)
 	switch t.Prompt.Kind {
+	case events.PromptYesNo:
+		if strings.HasPrefix(line, clearAvoids) {
+			p.failed = true
+			return keys("n")
+		}
 	case events.PromptComputer:
 		if !p.asked {
 			p.asked = true

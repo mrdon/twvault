@@ -1,0 +1,116 @@
+package goals
+
+import (
+	"testing"
+	"time"
+
+	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+)
+
+var menacing = []events.ShipSpec{
+	{Number: 10, Class: "Havoc GunStar", Cost: 29500, MinHolds: 20, MaxHolds: 40, MovesPerDay: 313, MaxFighters: 3000, FightersPerAttack: 1500},
+	{Number: 11, Class: "StarMaster", Cost: 48000, MinHolds: 20, MaxHolds: 70, MovesPerDay: 333, MaxFighters: 5000, FightersPerAttack: 2000},
+}
+
+// cautious is a merchant whose Defend and Boldness give it Caution c.
+func cautious(c int) agent.Persona {
+	p := agent.Presets["merchant"]
+	p.Defend, p.Boldness = c, 10-c
+	return p
+}
+
+// threatened is a rival in a Freighter (300 fighters at most) that saw
+// a StarMaster with 1,500 fighters yesterday, or saw nothing.
+func threatened(threat bool) *world.World {
+	w := shipWorld("Murene Merchant Freighter", 300000)
+	for _, s := range menacing {
+		w.Ships[s.Number] = s
+	}
+	w.Ships[8] = events.ShipSpec{Number: 8, Class: "Merchant Freighter", Cost: 36200, MinHolds: 30, MaxHolds: 60, MovesPerDay: 375, MaxFighters: 300, FightersPerAttack: 100}
+	w.Date = time.Date(2026, 12, 10, 0, 0, 0, 0, time.UTC)
+	if threat {
+		w.Others = map[string]*world.Sighting{"Krell": {Sector: 99, Date: "2026-12-09", Fighters: 1500, ShipType: "Atomo Ind StarMaster"}}
+	}
+	return w
+}
+
+// Under threat a very careful rival leaves its Freighter for a ship
+// that can carry its defence; a merchant keeps it; nobody changes with
+// no threat, however careful.
+func TestShipUnderThreat(t *testing.T) {
+	if s, ok := NextShip(threatened(true), cautious(9)); !ok || s.Class != "StarMaster" {
+		t.Errorf("careful under threat: next ship %q %v, want StarMaster", s.Class, ok)
+	}
+	if BestShip(threatened(true), cautious(9)) {
+		t.Error("careful under threat: a Freighter isn't its best ship")
+	}
+	if s, ok := NextShip(threatened(true), cautious(4)); ok {
+		t.Errorf("merchant under threat: next ship %q, want to keep the Freighter", s.Class)
+	}
+	for _, c := range []int{0, 9} {
+		if s, ok := NextShip(threatened(false), cautious(c)); ok {
+			t.Errorf("caution %d, no threat: next ship %q", c, s.Class)
+		}
+	}
+	// Once in a StarMaster it stays when the threat is gone: the
+	// Freighter isn't a clear enough gain to go back.
+	w := threatened(false)
+	w.Status.ShipType = "Atomo Ind StarMaster"
+	if s, ok := NextShip(w, cautious(9)); ok {
+		t.Errorf("StarMaster, threat gone: next ship %q", s.Class)
+	}
+}
+
+func gear(w *world.World, holds, fighters, shields, maxF int) {
+	w.Status.Holds, w.Status.Fighters, w.Status.Shields = &holds, &fighters, &shields
+	w.Status.ShipLimits = &events.ShipLimits{Holds: holds, Fighters: maxF, Shields: 1000}
+	w.Dock = 500 // a StarDock with bank room: a rival not in its best ship saves
+}
+
+// Under threat a careful rival buys fighters against it even while it
+// saves for a ship; with no threat it buys none while saving.
+func TestDefenceShopping(t *testing.T) {
+	w := threatened(true)
+	w.Status.ShipType = "Atomo Ind StarMaster"
+	c := int64(500000)
+	w.Status.Credits = &c
+	gear(w, 70, 100, 300, 5000)
+	if got := DefenceFighters(w, agent.Presets["careful"], 5000); got != 1350 {
+		t.Errorf("defence fighters %d, want 9/10 of 1500", got)
+	}
+	if got := Shopping(w, agent.Presets["careful"])["fighters"]; got < 1250 {
+		t.Errorf("careful buys %d fighters, want at least 1250", got)
+	}
+	w = threatened(false)
+	w.Status.ShipType = "Atomo Ind Merchant Cruiser" // saving for a Freighter
+	gear(w, 75, 0, 300, 2500)
+	if got := Shopping(w, agent.Presets["careful"])["fighters"]; got != 0 {
+		t.Errorf("no threat, saving: bought %d fighters", got)
+	}
+	w = threatened(true)
+	gear(w, 60, 0, 300, 300)
+	if got := DefenceFighters(w, cautious(0), 300); got != 0 {
+		t.Errorf("reckless: defence fighters %d", got)
+	}
+}
+
+// A careful rival parks when threatened, or on a defend day, and its
+// turns are down to the trip; a reckless one, or one with no threat on
+// another day, never does.
+func TestWantPark(t *testing.T) {
+	turns := func(w *world.World, n int) *world.World { w.Status.Turns = &n; return w }
+	if !WantPark(&agent.Rival{W: turns(threatened(true), 15), P: cautious(9)}) {
+		t.Error("careful, threatened, 15 turns left: should park")
+	}
+	if WantPark(&agent.Rival{W: turns(threatened(true), 60), P: cautious(9)}) {
+		t.Error("60 turns left: too early to park")
+	}
+	if WantPark(&agent.Rival{W: turns(threatened(true), 5), P: cautious(0)}) || WantPark(&agent.Rival{W: turns(threatened(false), 5), P: cautious(9)}) {
+		t.Error("reckless or unthreatened: no parking")
+	}
+	if !WantPark(&agent.Rival{W: turns(threatened(false), 5), P: cautious(9), Focus: agent.Defend}) {
+		t.Error("careful on a defend day: should park with no threat")
+	}
+}

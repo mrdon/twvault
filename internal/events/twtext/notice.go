@@ -22,14 +22,20 @@ var noticeRules = []struct {
 	{kind: "busted", re: regexp.MustCompile(`Suddenly you're Busted!`)},
 	{kind: "probe_destroyed", re: regexp.MustCompile(`^Your fighters in sector (?P<sector>\d+) destroyed a Sub Space Ether Probe`)},
 	// seen, in mail: "Bob destroyed 1049 fighters.", "Bob destroyed 100
-	// shield points and 117 fighters."
-	{kind: "fighters_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed (?:[\d,]+ shield points and )?(?P<count>[\d,]+) fighters\.`)},
+	// shield points and 117 fighters.", and for fighters guarding a
+	// sector "Bob destroyed 15 of your fighters in sector 21".
+	{kind: "fighters_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed (?:[\d,]+ shield points and )?(?P<count>[\d,]+) (?:of your )?fighters(?:\.| in sector (?P<sector>\d+))`)},
 	// seen: "Fighter Attack!", the damage, "15 K3-A Fighters destroyed
 	// by the attack!". The Ferrengi's is "Ferrengi Fighter Attack!".
 	{kind: "attacked", re: regexp.MustCompile(`(?:(?P<who>Ferrengi) )?Fighter Attack!`),
 		more: regexp.MustCompile(`^Combat computer reports damages|^(?P<count>[\d,]+) K3-A Fighters destroyed by the attack!`)},
 	{kind: "ship_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed your .+!$`)}, // seen, in mail
-	{kind: "ship_destroyed", re: regexp.MustCompile(`You rush to (?:an|your) escape pod and abandon ship`)},
+	// seen: the game then avoids the sector the ship died in, "Sector
+	// 986 will now be avoided in future navigation calculations.": the
+	// sector the pod lands in is displayed next, so this line is the
+	// only place the wreck's sector shows.
+	{kind: "ship_destroyed", re: regexp.MustCompile(`You rush to (?:an|your) escape pod and abandon ship`),
+		more: regexp.MustCompile(`^Sector (?P<sector>\d+) will now be avoided in future navigation`)},
 	// seen: the ANSI art ends "TARGET DESTROYED", then the spoils: "You
 	// find Alice's credits worth 647,539!".
 	{kind: "destroyed_ship", re: regexp.MustCompile(`TARGET DESTROYED`),

@@ -93,8 +93,22 @@ func (l *Log) SetClock(now func() time.Time) {
 		return
 	}
 	l.mu.Lock()
+	defer l.mu.Unlock()
+	// Deadlines already set (a command accepted before the machine
+	// started) keep the time they had left: the machine's clock is on
+	// the game's calendar, which can be days from the wall's.
+	if l.now != nil {
+		shift := now().Sub(l.now())
+		for i := range l.sends {
+			if !l.sends[i].deadline.IsZero() {
+				l.sends[i].deadline = l.sends[i].deadline.Add(shift)
+			}
+		}
+		if a := l.active; a != nil && !a.deadline.IsZero() {
+			a.deadline = a.deadline.Add(shift)
+		}
+	}
 	l.now = now
-	l.mu.Unlock()
 }
 
 // OnTurn has f called (with the log locked) after each turn is written,

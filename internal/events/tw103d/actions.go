@@ -192,12 +192,18 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		return &probe{st: st, sector: *args.Sector}, nil
 	case "bank":
 		return newBank(st, args.Deposit, args.Withdraw)
+	case "ship_specs":
+		return newShipSpecs(st), nil
+	case "buy_ship":
+		return newBuyShip(st, args.Ship, args.Name)
 	case "login":
 		return newLogin(st, args.Ship, args.Alias)
 	case "look":
 		return &display{st: st, key: "d", want: isSector}, nil
 	case "info":
 		return &display{st: st, key: "i", want: isStatus}, nil
+	case "game_status":
+		return &display{st: st, key: "v", want: isGame}, nil
 	case "deployed":
 		return &display{st: st, key: "g", want: isDeployed}, nil
 	case "port_report", "warps":
@@ -217,7 +223,9 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 	case "planet":
 		return newPlanet(st, args.Take, args.Leave)
 	case "retreat":
-		return &keyed{st: st, start: []string{events.PromptMenu}, keys: "r", standoff: true}, nil
+		return &keyed{st: st, start: []string{events.PromptMenu}, keys: "r", standoff: true, hailKeys: "f"}, nil
+	case "surrender":
+		return &keyed{st: st, start: []string{events.PromptMenu}, hailKeys: "s", hailOnly: true}, nil
 	case "pay_toll":
 		return &payToll{st: st}, nil
 	}
@@ -287,6 +295,12 @@ func atStandoff(st *state) bool {
 	return strings.HasPrefix(strings.TrimSpace(st.prompt.Line), "Option? (A,D,I,R")
 }
 
+// hailPrompt is a ship (a Ferrengi) hailing the player's ship.
+const hailPrompt = "Choose your action, Captain : (F)lee"
+
+// atHail reports whether a ship's hail waits for an answer.
+func atHail(st *state) bool { return strings.HasPrefix(strings.TrimSpace(st.prompt.Line), hailPrompt) }
+
 // keyed is an action of one key that ends at the command prompt:
 // liftoff (Q on a planet, or Terra's colonists menu) and retreat (R at
 // the encounter prompt).
@@ -297,13 +311,21 @@ type keyed struct {
 	standoff bool // only at the encounter prompt
 	// planetKeys, if set, are typed instead of keys at the planet prompt.
 	planetKeys string
-	typed      bool
+	// hailKeys, if set, are typed at a ship's hail; hailOnly: only there.
+	hailKeys string
+	hailOnly bool
+	typed    bool
 }
 
 func (k *keyed) Start() []string { return k.start }
 
 func (k *keyed) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	switch {
+	case t == nil && k.hailKeys != "" && atHail(k.st):
+		k.typed = true
+		return keys(k.hailKeys)
+	case t == nil && k.hailOnly:
+		return fail(events.ReasonUnexpected, "no ship is hailing")
 	case t == nil && k.standoff && !atStandoff(k.st):
 		return fail(events.ReasonUnexpected, "not stopped by fighters")
 	case t == nil:

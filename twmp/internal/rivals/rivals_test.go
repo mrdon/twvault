@@ -5,10 +5,12 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/rivals"
 )
 
@@ -39,6 +41,15 @@ func newUniverse(t testing.TB) (game.Version, string) {
 	if err := s.Prepare(func(string) {}); err != nil {
 		t.Fatal(err)
 	}
+	// As twmp's new games: BIGBANG's defaults but 250 turns a day.
+	vals := settings.Defaults()
+	vals["turns_per_day"] = envInt("TWMP_RIVALS_TURNS_PER_DAY", 250)
+	// The StarDock's sector in the game status (V): rivals find it at
+	// once, so a season turns less on luck.
+	vals["show_stardock"] = envInt("TWMP_RIVALS_SHOW_STARDOCK", 1)
+	if err := settings.Write(s.GameDir, vals); err != nil {
+		t.Fatal(err)
+	}
 	return v, s.GameDir
 }
 
@@ -64,10 +75,12 @@ func TestRivalPlaysADay(t *testing.T) {
 }
 
 // TestBenchmarkRivals times N rivals each playing a day of T turns, one
-// after another in one universe, as catch-up runs them. Set
-// TWMP_RIVALS_BENCH=1 to run it; TWMP_RIVALS_N (10), TWMP_RIVALS_TURNS
-// (50) and TWMP_RIVALS_MAXBUSY (0: no limit; production runs 0.5) tune
-// it.
+// after another in one universe, as catch-up runs them, and logs the
+// ports each traded at, to see whether rivals with the same start
+// spread over pairs. Set TWMP_RIVALS_BENCH=1 to run it; TWMP_RIVALS_N
+// (10), TWMP_RIVALS_TURNS (50), TWMP_RIVALS_MAXBUSY (0: no limit;
+// production runs 0.5) and TWMP_RIVALS_PERSONAS (presets in slot
+// order, repeating; default merchant) tune it.
 func TestBenchmarkRivals(t *testing.T) {
 	if os.Getenv("TWMP_RIVALS_BENCH") == "" {
 		t.Skip("set TWMP_RIVALS_BENCH=1")
@@ -79,18 +92,25 @@ func TestBenchmarkRivals(t *testing.T) {
 	if os.Getenv("TWMP_RIVALS_VERBOSE") != "" {
 		logf = t.Logf
 	}
+	personas := strings.Split(os.Getenv("TWMP_RIVALS_PERSONAS"), ",")
+	if personas[0] == "" {
+		personas = []string{"merchant"}
+	}
 	var total, cpu time.Duration
 	var instr uint64
+	date := time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC) // a fixed day, so runs choose alike
 	for i := range n {
 		rep, err := rivals.PlayDay(context.Background(), rivals.Day{Version: v, GameDir: dir,
 			Name: "Rival " + strconv.Itoa(i+1), Ship: "Ship " + strconv.Itoa(i+1), Seed: 42,
-			Date: time.Now(), MaxTurns: turns, MaxBusy: busy, Logf: logf})
+			Persona: rivals.Presets[personas[i%len(personas)]],
+			Date:    date, MaxTurns: turns, MaxBusy: busy, Logf: logf})
 		if err != nil {
 			t.Errorf("rival %d: %v", i+1, err)
 		}
-		t.Logf("%-9s %5.1fs wall %5.1fs cpu %6.1fM instr  turns %3d  trades %3d  credits %6d -> %6d  actions %4d  failures %d  (%s)",
+		t.Logf("%-9s %5.1fs wall %5.1fs cpu %6.1fM instr  turns %3d  trades %3d  credits %6d -> %6d  actions %4d  failures %d  (%s)  %s/%s focus %s ports %s",
 			rep.Name, rep.Wall.Seconds(), rep.CPU.Seconds(), float64(rep.Instructions)/1e6, rep.TurnsUsed,
-			rep.Trades, rep.CreditsBefore, rep.CreditsAfter, rep.Actions, rep.Failures, rep.Stopped)
+			rep.Trades, rep.CreditsBefore, rep.CreditsAfter, rep.Actions, rep.Failures, rep.Stopped,
+			personas[i%len(personas)], rep.Persona.Trait, rep.Focus, rep.Ports)
 		total += rep.Wall
 		cpu += rep.CPU
 		instr += rep.Instructions

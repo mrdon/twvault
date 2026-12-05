@@ -109,6 +109,31 @@ Archetypes to start with:
 | Pirate | Raid, Offense | Trades enough to buy fighters, steals and robs ports, hunts weak traders |
 | Planet Baron | Build, Defend | Genesis torpedoes, colonists, fighters around its planets |
 
+### No win condition: balance, not maximising
+
+TradeWars has no win: people play until someone dominates and the rest
+give up. So a rival is never tuned to maximise one score. A Merchant
+pushed to the limit strips every port it can reach, and then nobody,
+human or rival, has anything fun left to do. What keeps a universe
+alive is strategies that answer each other:
+
+* Everyone trading: raiding pays. Rob ports, steal, and hunt loaded
+  traders.
+* Everyone fighting: trading pays. Out-earn them and buy more fighters
+  than they have.
+* Turtling (planets, citadels, building up ports) outlasts both, and
+  gives raiders something to take.
+
+So the strategist, above the archetypes, reads the universe each day
+(rankings, the news, whom it has met and what with) and leans its
+rival toward the strategy that answers what the others are doing,
+within its persona. Tuning works one level down: each strategy's goals
+are tuned until they are competent (trading efficient and safe, raids
+that pay, planets that grow), and judged in a shared universe, where
+draining ports hurts the drainer too. Difficulty and "help the player
+win a bit" are then dials on top: turns played, how noisy choices are,
+and which habitual mistakes a rival keeps.
+
 ## Adding rivals
 
 * **Data:** two tables, owned by `rivals/internal/store`.
@@ -147,41 +172,35 @@ exists and gains goals as actions land.
 | Mail received | `msg` (`private`, `system`) | exists |
 | Planets | `planet`, planet notices | exists |
 
-**Acting (named actions):** the gaps are here.
+**Acting (named actions):** all there but the FedPolice (rechecked
+December 2026, after the Shipyards and the Ferrengi's hail were added).
 
-| Need | Action | State |
-|---|---|---|
-| Move, plot, trade, haggle | `move`, `plot`, `trade` | exists |
-| Holds, fighters, shields, gadgets | `buy` | exists |
-| Deploy fighters and mines | `deploy` | exists |
-| Encounters | `retreat`, `pay_toll`, `attack` | exists |
-| Raiding | `steal`, `rob`, `attack`, `attack_port` | exists |
-| Land, leave a planet | `land`, `liftoff` | exists |
-| **Log in and make a trader** | `send` per prompt, as the pair trader does | works; a `login` action would make it robust |
-| **Back to the command prompt** from anything unexpected | none | **missing**: needed so one odd prompt can't strand a rival |
-| **Send mail** (taunts, warnings, truces) | none | **missing**: the computer's Send Mail, 160 characters |
-| **List traders** | `rankings` event, but no action | **missing**: `rankings` action (computer `L`) |
-| **Read the Daily Journal on demand** | `news` at login | enough |
-| **Scan, probe** | `scan` event, no action | **missing**: `scan` (density, holo), `probe` |
-| **Genesis torpedo** | `confirm` `genesis`, no action | **missing**: `genesis` |
-| **Planet work**: colonists from Terra, take or leave product and fighters, claim | `planet` event, no actions | **missing**: `colonists`, `planet_cargo`, `planet_fighters`, `claim` |
-| **Bank** | `bank` event, no action | **missing**: `bank` (deposit, withdraw) |
-| **FedPolice**: commission, post a reward | notices, no actions | **missing**, low priority |
+| Need | Action |
+|---|---|
+| Move, plot, trade, haggle | `move`, `plot`, `trade` |
+| Holds, fighters, shields, gadgets | `buy` |
+| Ships (registered only) | `ship_specs`, `buy_ship` |
+| Deploy fighters and mines | `deploy` |
+| Encounters: fighters, a Ferrengi's hail | `retreat`, `pay_toll`, `attack`, `surrender` |
+| Raiding | `steal`, `rob`, `attack`, `attack_port` |
+| Land, leave, work and claim planets; Genesis | `land`, `liftoff`, `planet`, `claim`, `genesis` |
+| Log in, back to the command prompt | `login`, `escape` |
+| Mail, the daily log, the rankings | `mail`, `announce`, `rankings` |
+| Scan, probe, the computer's map | `scan`, `probe`, `warps`, `explored`, `port_report`, `avoid` |
+| Bank | `bank` |
+| FedPolice: commission, post a reward | **missing**, low priority |
 
-So the Merchant can be built now. The Pirate needs only mail for its
-character. The Planet Baron needs genesis and the planet actions.
+So every archetype can be built.
 
 Anything missing goes into twvault as a general named action, never
 as key sequences inside twmp.
 
 ### Two engine questions
 
-* **Registration.** twvault can run 1.03d registered (`1.03d-reg`,
-  with `TW_1X_KEY` set), which opens the Shipyards, citadels and photon
-  missiles. twmp creates and plays universes as plain `1.03d`
-  (`universes.Version`), so they run unregistered today. Switch twmp to
-  `1.03d-reg` (and give the twmp app the key) before rivals plan around
-  ships or citadels.
+* **Registration.** Settled: rivals are built for registered 1.03d
+  only, which production plays (`universes.GameVersion` takes
+  `1.03d-reg` when the server has `TW_1X_KEY`). Without the Shipyards a
+  destroyed ship is never replaced.
 * **The clock runs at wall speed.** Each machine has its own clock
   (`Machine.SetClock`, `Machine.Now`), on the game's calendar, and a
   recording journals every tick, so replays are exact. But a live run's
@@ -202,12 +221,20 @@ as key sequences inside twmp.
 2. **Planner and personalities.** Flavors, daily focus, Pirate and
    Planet Baron as far as the actions allow. A long run test: 30 game
    days, 3 bots, nothing crashes, credits grow, time per day measured.
+   *Started (December 2026):* the persona (flavors, dials, hidden
+   trait, ambition), the Strategist's daily focus and the ambition
+   layer ([victories.md](victories.md)) are built; trade and explore
+   are the foci with goals. Raid, revenge, defend and build are scored
+   and logged, and wait for their goals to plug into `brain.Planners`.
 3. **Memory and mail.** Opinion ledger with causes, warnings before a
    strike, truces, taunts. Needs the mail action.
-4. **Habits and difficulty.** Hidden traits, learnable habits changed
+4. **Habits and difficulty.** Hidden traits (drawn now; only stubborn
+   and turtle act yet), learnable habits changed
    per universe, a difficulty preset (bot count and aggression) shown
    on the universe card, pacing aggression to how often each player
-   logs in.
+   logs in. The plainest dial is turns a day (`Day.MaxTurns`): a rival
+   on half a day's turns plays by the same rules, just less, and
+   players can see it.
 
 The game master (Ferrengi, news, pacing danger) is a separate piece of
 work that comes after this.
@@ -246,3 +273,194 @@ timer tick, about 55 ms at every prompt):
 
 Next: races and personas, the strategist and more goals, spreading
 rivals across pairs, then long runs of many game days to tune them.
+
+### Merchant, later in December 2026
+
+Built since:
+
+* **Engine:** the Shipyards (`ship_specs`, `buy_ship`), a Ferrengi's
+  hail (`surrender`, and `retreat` flees), and avoiding mined sectors.
+* **Rival memory:** each rival keeps a file under
+  `<game>/.twmp/bots/`.
+* **Pairs:** rivals rank pairs by the credits a turn they are expected
+  to pay, from dated port reports (refreshed by the computer's free
+  port report before choosing), and pick by seed among those within
+  10% of the best, so they spread out. They leave a pair whose ports
+  ran low, sell every product aboard a port buys, leave each port's
+  product at least 30% full (`PortFloor`), explore when no known pair
+  pays well, take small loads once every known pair is down near the floor, and
+  haggle `hard`.
+* **Shopping:** holds first, a few shields always (mines kill an
+  unshielded ship), and fighters only once the rival flies its best
+  ship.
+* **Ships:** ships are judged by holds × moves a day, counting at most
+  60 holds: ports fill only 30-60 holds a dock, so moves earn more than
+  holds, and a Merchant Freighter beats a Colonial Transport. Rivals buy ships
+  at the Shipyards, and escape out of a pod. The holo scanner and ether
+  probes help them explore.
+* **Banking:** rivals bank at the StarDock before the day ends, because
+  1.03d taxes 10% of the credits aboard at login from 50,000. They
+  keep working capital aboard (60 credits a hold, at least
+  `KeepAboard`) through every purchase, and draw on the bank when
+  short of it.
+* **Reflexes:** retreat from fighters; flee a Ferrengi once a day when
+  the shields can take two of its shots (they grow with the ship's
+  fighters) and that costs less than the cargo, else surrender (it
+  takes only the cargo); have the game avoid sectors where mines or fighters were seen,
+  and after losing the ship reread the game's avoids so the escape pod
+  never warps back into the sector that destroyed it. A pod reads the
+  Shipyards' catalogue at once to buy its way out.
+* **Tuning:** every judgement number is in `internal/knobs`. Seasons
+  run with `TestSeason` (`TWMP_RIVALS_SEASON=1`, `TWMP_RIVALS_KNOBS`
+  to try other values). They need registered 1.03d (`TW_1X_KEY`), and
+  play with the StarDock shown in the game status (`show_stardock`).
+
+Seasons showed what matters most to a merchant's growth:
+
+1. Finding the StarDock, for a better ship.
+2. Not losing the ship: a pod is a 1-hold dead end until the rival can
+   afford a ship again.
+3. The login tax.
+
+Trading itself was rarely the limit.
+
+Seasons after the pair ranking, Freighters and safety work (net worth
+on the last day; five seeds that share one universe):
+
+| rivals × days | before | after | deaths before → after |
+|---|---|---|---|
+| 3 × 40 | 427k | 2.13M | 6 → 2 |
+| 6 × 30 | 294k | 1.24M | 4 → 6 |
+
+* Credits level off near 2M, where the login tax takes a day's profit:
+  past that, more money is useless to a merchant.
+* Traded products stay about 57% full (31–38% before), so ports aren't
+  stripped.
+* Play order sets the spread: with 6 rivals, the first earns about 2M
+  and the last about 0.7M. Late in a season the last rivals find every
+  port at `PortFloor` and stop early.
+* The remaining deaths are a day-2 explore into the mined dead end at
+  986 by an unshielded ship. Retest on universes that vary by seed
+  before tuning against it.
+
+### Traits, raiders and careful traders, later in December 2026
+
+Built since, as [victories.md](victories.md)'s first slice: rivals of
+different characters in one universe, some of which hunt the others.
+
+**Personas and the daily focus.**
+
+* **Persona** (`internal/agent`): flavors Trade, Raid, Build, Defend,
+  Explore, Hoard and dials Boldness, Forgiveness, Loyalty, Chattiness,
+  0-10, from a preset (merchant, careful, reckless, raider, pirate,
+  baron) jittered by the universe's seed and the rival's name, so the
+  same every day. A hidden trait (opportunist, stubborn, spoiler,
+  turtle) and a day-one ambition are drawn the same way. `Caution()`
+  is the mean of Defend and timidity (10 - Boldness): merchant 4,
+  careful 9, reckless 0-1, raider 3, pirate 2. `Hunts()` is Raid 5 or
+  more. No storage or pages yet.
+* **Strategist** (`brain/strategist.go`): at login it scores each
+  focus as flavor × considerations from the World, tilted by the
+  ambition, and picks by a seeded weighted roll among the best three,
+  logging why. The focus picks the day's planner (`brain.Planners`):
+  trade and explore run the Merchant planner, raid the Raider, defend
+  the Merchant ending parked; revenge and build are scored and logged
+  and wait for their goals. Every planner runs the same errands
+  (`brain/merchant.go`), so banking, shopping and a threatened rival's
+  parking never depend on the focus.
+* **Ambition** (`brain/ambition.go`): reconsidered every 5 days,
+  changed only when another clearly wins; stubborn never changes. Only
+  a scoring input and a log line so far.
+* **Goals read the persona** (`goals/persona.go`): how far to explore,
+  pairs wanted, how picky about pairs, gear share and the fighter and
+  shield split, the shield floor, scouting turns. The merchant preset
+  gives the knobs themselves.
+
+**Raiders** (`brain/raider.go`, `goals/hunt.go`, `goals/war.go`,
+`goals/prowl.go`). A raid day is chosen only by a persona that Hunts
+and carries `HuntFrom` fighters, scored by Raid × ("prey" seen lately
++ "armed"). Rules, in the order a season log shows them:
+
+* **Ships:** each ship's earning (as merchants judge it) and war power
+  (fighters one attack sends, up to `WarFighters`, times its odds and
+  moves) are taken as a share of the catalogue's best and blended by
+  Trade and Raid: raiders fly a StarMaster from day 2 or 3. Merchants
+  judge by earning alone.
+* **Arming:** once in its best ship, a share of spare credits (Raid/10)
+  goes to fighters, up to `HuntArmy` × Raid/10, and shields; the rest
+  is banked. Ether probes (`HuntProbes`) come from the Emporium.
+* **Hunting**, first thing on a raid day, for up to Raid ×
+  `HuntPerRaid` percent of the turns: it lists the rankings
+  (experience hints at wealth), then picks a ship seen today outside
+  FedSpace (1-10 and any "The Federation" sector, the StarDock's
+  included), not in a pod, not mined, and beatable: its fighters ×
+  odds plus its class's most shields, over the hunter's odds, ×
+  `HuntMargin`/10. Grudges first, then experience and holds, then
+  distance. It attacks with all but `HuntKeep` fighters until the ship
+  is destroyed, it is losing, or `HuntRounds`. A victim rests
+  `HuntRest` days. With no target it prowls: probes to the ports of
+  known pairs, then autopilot trips between them with a holo scan at
+  each stop, for `ProwlTurns` at most. Guards are fair game with
+  `GuardMargin`/10 × their number to spare: it dares the sector
+  (`World.Dare`) and fights them at the encounter.
+
+**Careful traders** (`goals/park.go`, `world/threat.go`). Behaviour
+scaled by Caution, triggered only by a threat, so caution costs
+nothing while nobody hunts:
+
+* **Threat** (`World.Menace`): anyone who attacked the rival within
+  `GrudgeDays`, and anyone the news (the Daily Journal every trader
+  reads at login) says destroyed something within `ThreatDays`, taken
+  to bring `WrongedThreat` (1,000) fighters or what it was seen with.
+  A rival of Caution `WaryFrom` (7) or more also fears strangers seen
+  with more than `ArmedFrom` (400) fighters or in a warship: careful
+  traders arm too, and if every merchant feared them, caution spread
+  through the universe and merchants traded down into StarMasters.
+* **Defence:** fighters aboard up to Caution tenths of the threat,
+  within the ship's limit, bought before the shield floor and on the
+  same trip as holds (parked, fighters are the guards; a hunter counts
+  a class's most shields whatever the ship carries), even while saving
+  (not when a new ship is in reach).
+* **Ship:** under threat a ship's score is marked down by Caution
+  tenths of the share of those fighters it can't carry: a careful
+  rival leaves its Freighter for a StarMaster; a merchant keeps it
+  unless a known killer was seen with thousands.
+* **Parking:** at the day's end (or when trading runs dry early) it
+  moves up to Caution/2 sectors to a quiet spot (no port, off its
+  pair, nobody seen near, a dead end if there is one; never a sector
+  with another ship in it, as guards stop ships coming in, not one
+  already there) and leaves its fighters guarding the ship (at least
+  50; fewer stop nobody and wall a lane for good if the ship is lost);
+  next morning it recalls them. A defend-focus day parks even with no
+  threat. Guards fight about 2:1, and a hunter needs `GuardMargin`/10
+  of them: 900 careful guards turn away a pirate's 2,500.
+* **Vanishing guards:** in some sectors guards left overnight are gone
+  by morning with no fight reported (emulator probes: sectors 441 and
+  159 of the seed universe each time, 14, 50 and 651 never; the cause
+  is unknown). A rival that recalls less than half
+  its guards with no fight reported never parks there again.
+* **Danger from guards fades** after `GuardDays` (2), or parked ships'
+  guards wall off lanes for good.
+
+FedSpace is no hiding place overnight: every ship left in 1-10 or the
+StarDock's sector, armed or not, is towed out at the night's
+maintenance to a random sector (emulator probe, December 2026). That
+hides it, but the rival starts far from its pair, so careful traders
+park near their pair instead.
+
+Seasons (rival lab, 20 days, seeds 7 11 13; mean net on the last day):
+
+| rivals | raider / pirate | careful | merchant | reckless | kills |
+|---|---|---|---|---|---|
+| 3 merchants | | | 2.10M | | 0 |
+| raider, careful, reckless | 2.43M | 1.65M | | 1.45M | 2 |
+| careful, raider, reckless | 3.01M | 1.63M | | 1.09M | 4 |
+| pirate, careful, merchant, reckless | 2.68M | 1.27M | 1.26M | 0.66M | 10 |
+
+Four merchants alone earn about 1.68M each. Before raid days came from
+the Strategist and careful traders parked, raiders reached 3.5-5.6M and
+merchants fell to 0.55-0.77M. Careful traders were destroyed twice in
+nine seasons' worth of rivals, reckless ones twelve times; the first
+kill comes unwarned. Spreads are wide (±30% on a three-seed mean).
+
+

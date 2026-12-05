@@ -56,9 +56,9 @@ func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor
 	switch haggle {
 	case "":
 		t.haggle = "auto"
-	case "auto", "none":
+	case "auto", "hard", "none":
 	default:
-		return nil, fmt.Errorf("haggle %q is not auto or none", haggle)
+		return nil, fmt.Errorf("haggle %q is not auto, hard or none", haggle)
 	}
 	if len(t.buy) == 0 && len(t.sell) == 0 {
 		return nil, fmt.Errorf("trade needs buy or sell")
@@ -208,6 +208,9 @@ func (t *trade) offer(o *events.Trade) string {
 		}
 		return "0\r"
 	}
+	if t.haggle == "hard" {
+		return t.hard(o, p)
+	}
 	if t.haggle == "none" || o.Counter != nil || o.Final || t.offers > maxOffers {
 		return "\r"
 	}
@@ -218,6 +221,31 @@ func (t *trade) offer(o *events.Trade) string {
 		p = p * 104 / 100
 	}
 	return fmt.Sprint(p, "\r")
+}
+
+// hard haggles as a patient player does: it opens 7% the player's way,
+// a little short of what a 1.03d port takes after a few counters (seen:
+// 9% under on a buy; 10% over on a sale ended the trade; rival seasons
+// opening at 8% saw ports break off twice as often), and while the port
+// counters it closes a third of the gap each time. It takes the port's
+// price at its final offer, as an offer past that can end the trade.
+func (t *trade) hard(o *events.Trade, p int64) string {
+	if o.Final || t.offers > maxOffers {
+		return "\r"
+	}
+	var next int64
+	switch {
+	case o.Counter == nil && o.Side == "buy":
+		next = p * 93 / 100
+	case o.Counter == nil:
+		next = p * 107 / 100
+	default:
+		next = *o.Counter + (p-*o.Counter)/3
+	}
+	if next == p || (o.Counter != nil && next == *o.Counter) {
+		return "\r"
+	}
+	return fmt.Sprint(next, "\r")
 }
 
 // end reports the dock, back at the command prompt.

@@ -69,3 +69,36 @@ func TestTradeOverCredits(t *testing.T) {
 		t.Errorf("end after the last dock: %+v", s)
 	}
 }
+
+// Hard haggling against offers a 1.03d port made in a real session
+// (twtext/testdata/103d_trades.want): opens 7% the player's way, closes
+// a third of the gap while the port counters, takes a final offer.
+func TestTradeHardHaggle(t *testing.T) {
+	a := newActions()
+	a.st.credits = events.Ptr(int64(100000))
+	act, err := a.New("trade", []byte(`{"buy":{"organics":"max"},"sell":{"equipment":"all"},"haggle":"hard"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	tr := act.(*trade)
+	sector := events.Ptr(67)
+	offer := func(side string, price int64, counter *int64, final bool) string {
+		return tr.offer(&events.Trade{Step: events.TradeOffer, Product: "organics", Side: side, Sector: sector,
+			Quantity: events.Ptr(18), Price: events.Ptr(price), Counter: counter, Final: final})
+	}
+	// Burtson sold 18 organics: 631, then 625 to an offer of 560 (it took 575).
+	if got := offer("buy", 631, nil, false); got != "586\r" {
+		t.Errorf("opening buy: %q", got)
+	}
+	if got := offer("buy", 625, events.Ptr(int64(586)), false); got != "599\r" {
+		t.Errorf("after a counter: %q", got)
+	}
+	// Jimgrim bought them: 1329, final at 1348 to an offer of 1430.
+	tr.offers = 0
+	if got := offer("sell", 1329, nil, false); got != "1422\r" {
+		t.Errorf("opening sale: %q", got)
+	}
+	if got := offer("sell", 1348, events.Ptr(int64(1430)), true); got != "\r" {
+		t.Errorf("final offer: %q", got)
+	}
+}

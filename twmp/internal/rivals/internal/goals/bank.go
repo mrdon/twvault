@@ -1,0 +1,106 @@
+package goals
+
+import (
+	"context"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+
+	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+)
+
+// 1.03d taxes a good trader 10% of the credits aboard at login, from
+// 50,000 up; the Galactic Bank at the StarDock holds up to 100,000
+// untaxed. So a rival banks its savings before the day ends and draws
+// on them to buy a ship or gear.
+const (
+	taxedFrom = 50000
+	bankLimit = 100000
+	// knobs.K.BankTurns is the turns kept for the trip to the bank, above the
+	// moves to get there (taken as up to 3 turns each).
+	turnsPerMove = 3
+)
+
+// BankRoom is how much more the bank takes.
+func BankRoom(w *world.World) int64 { return max(0, bankLimit-w.Bank) }
+
+// toBank is what to deposit now: what is aboard above working capital,
+// as far as the bank takes it.
+func toBank(w *world.World) int64 {
+	return min(w.Credits()-working(w), BankRoom(w))
+}
+
+// working is the credits kept aboard to fill the holds with goods.
+func working(w *world.World) int64 {
+	return max(int64(knobs.K.KeepAboard), int64(w.Holds())*60)
+}
+
+// WantBank says whether to go and bank now: the rival would log in taxed
+// tomorrow, and the day's turns are nearly down to the trip there.
+func WantBank(w *world.World) bool {
+	dock := w.StarDock()
+	if dock != 0 && w.Bank > 0 && w.Status.Credits != nil && w.Credits() < working(w)/4 {
+		return true // too little aboard to buy a load: draw on savings
+	}
+	if dock == 0 || w.Credits() < taxedFrom || toBank(w) <= 0 {
+		return false
+	}
+	moves := 0
+	if dock != w.Here {
+		p := w.Path(func(s int) bool { return s == dock })
+		if p == nil {
+			moves = 15 // the autopilot knows a way the rival doesn't
+		} else {
+			moves = len(p)
+		}
+	}
+	return w.Turns() >= 0 && w.Turns() <= moves*turnsPerMove+knobs.K.BankTurns
+}
+
+// Bank goes to the StarDock and deposits what toBank says.
+type Bank struct{}
+
+func (*Bank) Name() string { return "bank" }
+
+func (*Bank) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
+	w := r.W
+	dock := w.StarDock()
+	if dock == 0 || w.Unsafe(dock) { // unknown, or where a ship died
+		return agent.Done, nil
+	}
+	if w.Here != dock {
+		_, err := r.Do(ctx, "move", map[string]any{"sector": dock})
+		if agent.NoRoute(err) {
+			r.Logf("bank: %v", err)
+			return agent.Done, nil // no way there today
+		}
+		return agent.Running, err
+	}
+	if w.Credits() < working(w)/4 {
+		return agent.Done, withdraw(ctx, r, 0)
+	}
+	n := toBank(w)
+	if n <= 0 {
+		return agent.Done, nil
+	}
+	_, err := r.Do(ctx, "bank", map[string]any{"deposit": n})
+	r.Logf("bank: deposited %d, balance %d", n, w.Bank)
+	return agent.Done, err
+}
+
+// withdraw draws from the bank what a purchase of cost needs beyond the
+// credits aboard, and working capital to leave with: a rival that
+// spends its last credits on gear can't buy goods to trade. The rival
+// must be at the StarDock.
+func withdraw(ctx context.Context, r *agent.Rival, cost int64) error {
+	w := r.W
+	need := min(cost+working(w)-w.Credits(), w.Bank)
+	if need <= 0 {
+		return nil
+	}
+	d, err := r.Do(ctx, "bank", map[string]any{"withdraw": need})
+	if d != nil && !d.OK && d.Reason == events.ReasonRefused {
+		w.Bank = 0 // the game knows better: nothing to draw
+	}
+	return err
+}

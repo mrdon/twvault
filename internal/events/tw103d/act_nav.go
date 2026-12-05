@@ -57,6 +57,8 @@ func isStatus(e events.Semantic) bool {
 
 func isDeployed(e events.Semantic) bool { _, ok := e.(*events.DeployedList); return ok }
 
+func isGame(e events.Semantic) bool { _, ok := e.(*events.Game); return ok }
+
 // computerCmd is one computer command: its key, and what to answer at
 // the number or menu prompt it asks.
 type computerCmd struct {

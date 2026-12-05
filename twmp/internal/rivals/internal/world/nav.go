@@ -26,12 +26,12 @@ func (w *World) Pairs() []Pair {
 	var out []Pair
 	for _, a := range w.SectorIDs() {
 		pa := w.Ports[a]
-		if pa == nil || len(pa.Trade) != 3 || w.Busted[a] {
+		if pa == nil || len(pa.Trade) != 3 || w.Busted[a] || w.Unsafe(a) {
 			continue
 		}
 		for _, b := range w.Sectors[a].Warps {
 			pb := w.Ports[b]
-			if pb == nil || len(pb.Trade) != 3 || w.Busted[b] || !slices.Contains(w.warps(b), a) {
+			if pb == nil || len(pb.Trade) != 3 || w.Busted[b] || w.Unsafe(b) || !slices.Contains(w.warps(b), a) {
 				continue
 			}
 			var p Pair
@@ -63,11 +63,13 @@ func (w *World) Pairs() []Pair {
 	return out
 }
 
+// warps are a sector's warps as displayed, or else those probes were
+// seen to take from it.
 func (w *World) warps(s int) []int {
-	if sec := w.Sectors[s]; sec != nil {
+	if sec := w.Sectors[s]; sec != nil && len(sec.Warps) > 0 {
 		return sec.Warps
 	}
-	return nil
+	return w.Links[s]
 }
 
 // Path returns the sectors to move through, in order, from here to the
@@ -90,7 +92,7 @@ func (w *World) Path(want func(int) bool) []int {
 		ws := slices.Clone(w.warps(s))
 		slices.Sort(ws)
 		for _, n := range ws {
-			if _, ok := prev[n]; !ok {
+			if _, ok := prev[n]; !ok && !w.Unsafe(n) {
 				prev[n] = s
 				queue = append(queue, n)
 			}
@@ -99,5 +101,66 @@ func (w *World) Path(want func(int) bool) []int {
 	return nil
 }
 
+// Unsafe reports whether the rival keeps out of a sector: the game
+// avoids it, or someone else's mines or fighters were seen there,
+// unless it dared to go in today.
+func (w *World) Unsafe(s int) bool { return (w.Avoids[s] || w.Danger[s]) && !w.Dared[s] }
+
+// StarDock is the StarDock's sector, 0 if not yet seen, up close or
+// from afar: the game's autopilot finds the way to any sector.
+func (w *World) StarDock() int {
+	if w.Dock != 0 {
+		return w.Dock
+	}
+	for _, id := range w.SectorIDs() {
+		if p := w.Sectors[id].Port; p != nil && p.Class == 9 {
+			return id
+		}
+	}
+	for _, id := range sortedKeys(w.Scanned) {
+		if p := w.Scanned[id].Port; p != nil && p.Class == 9 {
+			return id
+		}
+	}
+	return 0
+}
+
 // Seen reports whether the sector has been displayed.
 func (w *World) Seen(s int) bool { return w.Sectors[s] != nil }
+
+// Shop is the nearest known class 0 port (where holds, fighters and
+// shields are sold) and the moves to it; ok false if none is known.
+// Here counts, with no moves.
+func (w *World) Shop() (sector int, path []int, ok bool) {
+	isShop := func(s int) bool {
+		sec := w.Sectors[s]
+		return sec != nil && sec.Port != nil && sec.Port.Class == 0 && !sec.PortDestroyed
+	}
+	if isShop(w.Here) {
+		return w.Here, nil, true
+	}
+	p := w.Path(isShop)
+	if p == nil {
+		return 0, nil, false
+	}
+	return p[len(p)-1], p, true
+}
+
+// Holds is the ship's cargo holds, 0 if unknown.
+func (w *World) Holds() int {
+	if w.Status.Holds == nil {
+		return 0
+	}
+	return *w.Status.Holds
+}
+
+// MaxHolds is the most holds the ship's class can carry, 0 if unknown.
+func (w *World) MaxHolds() int {
+	if w.Status.ShipLimits == nil {
+		return 0
+	}
+	return w.Status.ShipLimits.Holds
+}
+
+// AvoidList is the sectors the game avoids, in order.
+func (w *World) AvoidList() []int { return sortedKeys(w.Avoids) }

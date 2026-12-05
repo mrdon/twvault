@@ -433,11 +433,15 @@ type Course struct {
 	Path []int `json:"path"` // from and to included
 }
 
-// Encounter is enemy fighters stopping the player's ship.
+// Encounter is enemy fighters stopping the player's ship, or a ship
+// (a Ferrengi) hailing it.
 type Encounter struct {
 	L2
 	Sector   *int   `json:"sector,omitempty"`
 	Who      string `json:"who,omitempty"`
+	Kind     string `json:"kind,omitempty"`      // absent: fighters; "ship": a ship hails the player
+	Ship     string `json:"ship,omitempty"`      // kind ship: its name
+	ShipType string `json:"ship_type,omitempty"` // kind ship: its type
 	Fighters *int   `json:"fighters,omitempty"`
 	Mode     string `json:"mode,omitempty"`
 	Own      *int   `json:"own,omitempty"`

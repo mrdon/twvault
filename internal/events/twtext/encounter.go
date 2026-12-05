@@ -10,8 +10,14 @@ import (
 var (
 	// The standoff when fighters stop the ship (1.03d): "Your fighters:
 	// 1000 vs. theirs: 100", then "Option? (A,D,I,R,P,?):?".
-	standoffRe  = regexp.MustCompile(`^Your fighters: ([\d,]+) vs\. theirs: ([\d,]+)`)
-	optionRe    = regexp.MustCompile(`^Option\? \(A,D,I,R`)
+	standoffRe = regexp.MustCompile(`^Your fighters: ([\d,]+) vs\. theirs: ([\d,]+)`)
+	optionRe   = regexp.MustCompile(`^Option\? \(A,D,I,R`)
+	// A Ferrengi hailing the ship as it arrives: "Lower your shields and
+	// prepare to be boarded.", the same fighters line, then this.
+	hailRe = regexp.MustCompile(`^Choose your action, Captain : \(F\)lee`)
+	// "Greetings HooMan!  This is Daimohn Puffiv Deamshiav commanding
+	// the\nAthuim Jerichev.  Lower your shields...": wrapped anywhere.
+	hailFromRe  = regexp.MustCompile(`This is Daimohn (.+?) commanding the (.+?)\. Lower your shields`)
 	tollAskRe   = regexp.MustCompile(`^These fighters will let you pass for a toll of ([\d,]+) credits\.`)
 	payItRe     = regexp.MustCompile(`^Do you want to pay it\?`)
 	noCreditsRe = regexp.MustCompile(`^You do not have enough credits`)
@@ -57,6 +63,33 @@ func (d *Decoder) encounter(t *events.Turn, prev *events.Turn) (*events.Encounte
 			e.Own, e.Fighters = &own, &theirs
 		}
 		d.standoff = e
+		return e, paid
+	case hailRe.MatchString(line):
+		e := &events.Encounter{Sector: sectorOf(d.sector), Kind: "ship"}
+		e.Source = events.SourceText
+		if s := d.sector; s != nil {
+			// The hailing ship is the one non-player trader shown; with
+			// several the game doesn't say which, so name none.
+			var them []events.Trader
+			for _, tr := range s.Traders {
+				if tr.Kind != "" && tr.Kind != "federal" {
+					them = append(them, tr)
+				}
+			}
+			if len(them) == 1 {
+				e.Who, e.Ship, e.ShipType = them[0].Name, them[0].Ship, them[0].ShipType
+			}
+		}
+		// The hail names its captain and ship, even one that warped in
+		// after the sector was shown.
+		if m := hailFromRe.FindStringSubmatch(strings.Join(strings.Fields(t.Text), " ")); m != nil && m[1] != e.Who {
+			e.Who, e.Ship, e.ShipType = m[1], m[2], ""
+		}
+		if _, m := lastLine(t.Text, standoffRe); m != nil {
+			own, _ := atoi(m[1])
+			theirs, _ := atoi(m[2])
+			e.Own, e.Fighters = &own, &theirs
+		}
 		return e, paid
 	case payItRe.MatchString(line) && d.standoff != nil:
 		if _, m := findLine(t.Text, tollAskRe); m != nil {

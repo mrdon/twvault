@@ -60,6 +60,8 @@ func (e *escape) Step(t *events.Turn, _ []events.Semantic) events.Step {
 		return s
 	case strings.HasPrefix(strings.TrimSpace(p.Line), "Option? (A,D,I,R"):
 		return fail(events.ReasonUnexpected, "stopped by fighters: retreat, attack or pay_toll")
+	case strings.HasPrefix(strings.TrimSpace(p.Line), hailPrompt):
+		return fail(events.ReasonUnexpected, "a ship hails: retreat or surrender")
 	case e.steps >= escapeSteps:
 		return fail(events.ReasonUnexpected, "no way out of "+p.Kind+" prompt "+strings.TrimSpace(p.Line))
 	}

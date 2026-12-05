@@ -61,7 +61,7 @@ func (l *login) Step(t *events.Turn, _ []events.Semantic) events.Step {
 		return keys("\r")
 	case events.PromptMenu:
 		switch {
-		case strings.HasPrefix(line, "Option? (A,D,I,R"):
+		case strings.HasPrefix(line, "Option? (A,D,I,R"), strings.HasPrefix(line, hailPrompt):
 			// Fighters stopped the ship where it was left: the encounter
 			// is the caller's to settle.
 			s := ok()
@@ -93,6 +93,12 @@ func (l *login) Step(t *events.Turn, _ []events.Semantic) events.Step {
 		// the name just typed.
 		if strings.Contains(line, " is what you want?") {
 			return keys("y")
+		}
+		// After the ship was destroyed the game avoids the sector where
+		// it happened; it asks at the next login whether to forget
+		// that. Keep them, the game's default.
+		if strings.HasPrefix(line, "Do you wish to clear these avoids?") {
+			return keys("n")
 		}
 	}
 	return unexpected(&events.Turn{Prompt: p})

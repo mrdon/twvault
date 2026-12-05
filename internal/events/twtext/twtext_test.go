@@ -150,6 +150,13 @@ func TestParseNotices(t *testing.T) {
 		"text":"Your fighters in sector 83 destroyed a Sub Space Ether Probe."}`)
 	jsonEq(t, "fighters", got[1], `{`+l2+`,"kind":"fighters_destroyed","who":"The Ferrengi","count":25,
 		"text":"The Ferrengi destroyed 25 fighters."}`)
+	// Captured: the mail the owner of fighters guarding a sector reads.
+	got = ParseNotices("> Report Sector 21: Hun Raider is attacking!\n> Hun Raider destroyed 15 of your fighters in sector 21\n")
+	if len(got) != 1 {
+		t.Fatalf("guard: %d notices", len(got))
+	}
+	jsonEq(t, "guard", got[0], `{`+l2+`,"kind":"fighters_destroyed","who":"Hun Raider","count":15,"sector":21,
+		"text":"Hun Raider destroyed 15 of your fighters in sector 21"}`)
 }
 
 func TestDecoderPortSector(t *testing.T) {

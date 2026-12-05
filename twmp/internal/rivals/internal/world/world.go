@@ -10,6 +10,8 @@ package world
 import (
 	"encoding/json"
 	"slices"
+	"strings"
+	"time"
 
 	"github.com/mrdon/twvault/internal/events"
 )
@@ -32,6 +34,91 @@ type World struct {
 	Busted  map[int]bool    // ports it was caught stealing at
 	Mail    []events.Msg    // mail and messages read today
 	News    []events.News   // the Daily Journal entries seen
+	// Encounter is the latest fighters or ship to stop the rival.
+	Encounter *events.Encounter
+	// Fled is the ships (by captain) the rival fled from today.
+	Fled map[string]bool
+
+	// Ships is the Shipyards' catalogue, by number, once read.
+	Ships map[int]events.ShipSpec
+	// NoShipyards: the Shipyards are closed (an unregistered game).
+	NoShipyards bool
+	// Avoids is the sectors the game's course plotter avoids, as last
+	// listed: the game adds the sector where the ship was destroyed.
+	Avoids map[int]bool
+	// Wrecked: the ship was destroyed since Avoids was listed. The game
+	// then avoids the sector it died in, which Avoids doesn't show yet.
+	Wrecked bool
+	// Danger is sectors seen holding someone else's mines or fighters:
+	// the rival plans no routes through them.
+	Danger map[int]bool
+	// GuardSeen is the day others' fighters (and no mines) were last
+	// seen in a Danger sector: such danger is forgiven after GuardDays
+	// (guards.go).
+	GuardSeen map[int]string
+	// Scanned is sectors seen only from afar (a holo scan, a probe), not
+	// yet visited; Links is the warps probes were seen to take, by the
+	// sector they left; HoloAt is where the rival has holo scanned.
+	Scanned map[int]*events.SectorView
+	Links   map[int][]int
+	HoloAt  map[int]bool
+
+	// Dock is the StarDock's sector as the game status lists it, when
+	// the sysop shows it there; 0 otherwise.
+	Dock int
+	// Bank is the balance at the StarDock's Galactic Bank, as last
+	// shown or reckoned from deposits and withdrawals.
+	Bank int64
+
+	// Date is the game day being played: it ages dropped pairs.
+	Date time.Time
+	// Dropped is the pairs that stopped paying, by key, with the date.
+	Dropped map[string]string
+	// LastPair is the pair being worked, so a rival keeps to it from
+	// one day to the next instead of choosing afresh.
+	LastPair *Pair
+	// Others is where other traders' ships were last seen, by name;
+	// Guards others' fighters guarding sectors; Grudges what traders
+	// have done to the rival (others.go). Fights is today's fighting.
+	Others  map[string]*Sighting
+	Guards  map[int]Guard
+	Grudges map[string]*Grudge
+	Fights  Fights
+	// Ranks is today's rankings, by name; LastCombat the latest result
+	// of the rival's own attack; Dared the guarded sectors it means to
+	// fight its way into today (prey.go).
+	Ranks      map[string]events.Ranked
+	LastCombat *events.Combat
+	Dared      map[int]bool
+	// Killers is the traders the news says destroyed something, with
+	// the latest date: armed and willing, wherever they are (others.go).
+	Killers map[string]string
+	// Victims is the traders whose ships the rival destroyed, with the
+	// latest date: a hunter lets a victim rebuild before it strikes
+	// again (knobs.K.HuntRest).
+	Victims map[string]string
+	// Ambition is the win the rival reaches for now, and AmbitionDate
+	// the day it last chose or reconsidered it (brain/ambition.go).
+	// Kept as strings so world needn't know the persona's types.
+	Ambition     string
+	AmbitionDate string
+
+	// ParkedAt is the sector the rival left its ship in overnight with
+	// fighters guarding it, 0 if it didn't: it recalls them in the
+	// morning. Parked says it parked today: the day is over.
+	ParkedAt int
+	Parked   bool
+	// ParkedWith is the guards left at ParkedAt. Vanished is the
+	// sectors where guards left overnight were gone in the morning
+	// with no one reported fighting them (probes: some sectors lose
+	// them at the night's maintenance every time): never parked in
+	// again.
+	ParkedWith int
+	Vanished   map[int]bool
+
+	// Prices is the latest price of one of each item bought at a shop
+	// (holds, fighters, shields), by the buy event's item name.
+	Prices map[string]int
 }
 
 // PortInfo is a port's class and trades as seen, and the latest
@@ -43,6 +130,10 @@ type PortInfo struct {
 	Trade   string // "BBS": buys or sells fuel ore, organics, equipment
 	Report  []events.Product
 	Visited bool // the rival traded or docked there
+	// ReportDate is the game day of Report; Cap the most of each
+	// product the port holds, learned from reports (market.go).
+	ReportDate string         `json:",omitempty"`
+	Cap        map[string]int `json:",omitempty"`
 }
 
 // New returns an empty world.
@@ -68,7 +159,9 @@ func (w *World) Apply(typ string, line []byte) {
 		var p events.Port
 		if json.Unmarshal(line, &p) == nil && p.Sector != nil {
 			pi := w.port(*p.Sector)
-			pi.Name, pi.Report = p.Name, p.Products
+			pi.Name = p.Name
+			w.report(pi, p.Products)
+			w.onBoard(p.Products)
 			if p.Class != nil {
 				pi.Class = *p.Class
 			}
@@ -76,17 +169,86 @@ func (w *World) Apply(typ string, line []byte) {
 	case events.TypeTrade:
 		var t events.Trade
 		if json.Unmarshal(line, &t) == nil && t.Step == events.TradeDone {
+			if t.Sector == nil && w.Here != 0 {
+				here := w.Here // where it traded, for the day's report
+				t.Sector = &here
+			}
 			w.Trades = append(w.Trades, t)
 			if w.Here != 0 {
 				w.port(w.Here).Visited = true
 			}
+			w.traded(&t)
 		}
 	case events.TypeNotice:
 		var n events.Notice
 		if json.Unmarshal(line, &n) == nil {
 			w.Notices = append(w.Notices, n)
-			if n.Kind == "busted" && w.Here != 0 {
+			w.fight(&n)
+			switch {
+			case n.Kind == "busted" && w.Here != 0:
 				w.Busted[w.Here] = true
+			case n.Kind == "ship_destroyed":
+				w.Wrecked = true
+			}
+		}
+	case events.TypeCombat:
+		var c events.Combat
+		if json.Unmarshal(line, &c) == nil {
+			w.combat(&c)
+		}
+	case events.TypeRankings:
+		var rk events.Rankings
+		if json.Unmarshal(line, &rk) == nil {
+			w.Ranks = map[string]events.Ranked{}
+			for _, t := range rk.Traders {
+				w.Ranks[t.Name] = t
+			}
+		}
+	case events.TypeBuy:
+		var b events.Buy
+		if json.Unmarshal(line, &b) != nil {
+			break
+		}
+		if b.Item == "fighters" && b.Count > 0 {
+			w.Fights.Bought += b.Count
+		}
+		if b.Count > 0 && b.Price != nil && *b.Price > 0 {
+			if w.Prices == nil {
+				w.Prices = map[string]int{}
+			}
+			w.Prices[b.Item] = int(*b.Price) / b.Count
+		}
+	case events.TypeEncounter:
+		var e events.Encounter
+		if json.Unmarshal(line, &e) == nil {
+			w.Encounter = &e
+		}
+	case events.TypeShipSpec:
+		var s events.ShipSpec
+		if json.Unmarshal(line, &s) == nil && s.Number > 0 {
+			if w.Ships == nil {
+				w.Ships = map[int]events.ShipSpec{}
+			}
+			w.Ships[s.Number] = s
+		}
+	case events.TypeGame:
+		var g events.Game
+		if json.Unmarshal(line, &g) == nil && g.Stardock != nil {
+			w.Dock = *g.Stardock
+		}
+	case events.TypeBank:
+		var b events.Bank
+		if json.Unmarshal(line, &b) == nil {
+			w.bank(&b)
+		}
+	case events.TypeScan:
+		w.applyScan(line)
+	case events.TypeAvoids:
+		var a events.Avoids
+		if json.Unmarshal(line, &a) == nil {
+			w.Avoids = map[int]bool{}
+			for _, s := range a.Sectors {
+				w.Avoids[s] = true
 			}
 		}
 	case events.TypeMsg:
@@ -98,6 +260,7 @@ func (w *World) Apply(typ string, line []byte) {
 		var n events.News
 		if json.Unmarshal(line, &n) == nil {
 			w.News = append(w.News, n)
+			w.news(&n)
 		}
 	case events.TypeDone:
 		var d events.Done
@@ -152,6 +315,9 @@ func (w *World) sector(s *events.Sector) {
 	}
 	w.Sectors[s.Sector] = s
 	w.Here = s.Sector
+	delete(w.Scanned, s.Sector) // seen up close now
+	w.see(&s.SectorView)
+	w.dangerFrom(&s.SectorView)
 	if p := s.Port; p != nil && p.Trade != "" {
 		pi := w.port(s.Sector)
 		pi.Name, pi.Class, pi.Trade = p.Name, p.Class, p.Trade
@@ -166,6 +332,20 @@ func (w *World) port(sector int) *PortInfo {
 	}
 	return pi
 }
+
+func (w *World) bank(b *events.Bank) {
+	switch {
+	case b.Balance != nil:
+		w.Bank = *b.Balance
+	case b.Amount != nil && b.Action == "deposit":
+		w.Bank += *b.Amount
+	case b.Amount != nil && b.Action == "withdraw":
+		w.Bank -= *b.Amount
+	}
+}
+
+// Wealth is the credits aboard and in the bank.
+func (w *World) Wealth() int64 { return w.Credits() + w.Bank }
 
 // StartDay marks the day's starting turns and credits, once the status
 // after login is known.
@@ -206,4 +386,16 @@ func (w *World) SectorIDs() []int {
 	}
 	slices.Sort(ids)
 	return ids
+}
+
+// InPod says whether the rival flies an escape pod: its ship was
+// destroyed.
+func (w *World) InPod() bool { return strings.Contains(w.Status.ShipType, "Escape Pod") }
+
+// Flee records fleeing from a ship's captain today.
+func (w *World) Flee(who string) {
+	if w.Fled == nil {
+		w.Fled = map[string]bool{}
+	}
+	w.Fled[who] = true
 }

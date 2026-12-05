@@ -1,0 +1,114 @@
+{"v":1,"t":0,"type":"start","game":"tw2002","version":"1.03d-reg","player":"Mira Sol","node":1,"raw":false}
+{"v":1,"t":219,"type":"sector","seq":5,"source":"text","sector":222,"cluster":"uncharted space","unexplored":true,"warps":[678]}
+{"v":1,"t":258,"type":"game","seq":7,"source":"text","turns_per_day":250,"initial_fighters":30,"initial_credits":300,"initial_holds":20,"inactive_days":21,"max_players":150,"sectors":1000,"ports":400,"planets":150,"max_planets_sector":5,"max_corp_members":5,"stardock":593,"registered":true,"days_running":6}
+{"v":1,"t":293,"type":"avoids","seq":9,"source":"","sectors":[]}
+{"v":1,"t":320,"type":"course","seq":12,"source":"text","from":222,"to":4,"path":[222,678,439,524,911,312,503,62,4]}
+{"v":1,"t":350,"type":"sector","seq":13,"source":"text","sector":678,"cluster":"uncharted space","unexplored":true,"warps":[484,222,439,683]}
+{"v":1,"t":350,"type":"sector","seq":13,"source":"text","sector":439,"cluster":"uncharted space","unexplored":true,"warps":[306,524,610,678]}
+{"v":1,"t":350,"type":"sector","seq":13,"source":"text","sector":524,"cluster":"Cygnia System","unexplored":true,"warps":[141,439,911]}
+{"v":1,"t":350,"type":"sector","seq":13,"source":"text","sector":911,"cluster":"Cygnia System","unexplored":true,"warps":[312,913,524]}
+{"v":1,"t":350,"type":"sector","seq":13,"source":"text","sector":312,"cluster":"Cygnia System","unexplored":true,"warps":[911,503]}
+{"v":1,"t":350,"type":"sector","seq":13,"source":"text","sector":503,"cluster":"Cygnia System","unexplored":true,"warps":[62,312,106]}
+{"v":1,"t":350,"type":"sector","seq":13,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":350,"type":"sector","seq":13,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":388,"type":"sector","seq":22,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":424,"type":"sector","seq":31,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":454,"type":"sector","seq":40,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":495,"type":"sector","seq":49,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":535,"type":"sector","seq":58,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":570,"type":"sector","seq":67,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":609,"type":"sector","seq":76,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":633,"type":"sector","seq":85,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":665,"type":"sector","seq":94,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":705,"type":"sector","seq":103,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":749,"type":"sector","seq":112,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":824,"type":"course","seq":122,"source":"text","from":62,"to":593,"path":[62,4,551,90,319,186,934,778,641,809,230,593]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":551,"cluster":"The Ulysses Cluster","warps":[590,4,90,527]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":90,"cluster":"Benkei","warps":[119,191,319,551,815]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":319,"cluster":"Benkei","warps":[887,945,186,90,145]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":186,"cluster":"Benkei","port":{"name":"Faldor","class":2,"trade":"BSB"},"warps":[319,934]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":934,"cluster":"Benkei","port":{"name":"Heinlein","class":5,"trade":"SBS"},"warps":[778,11,186]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":778,"cluster":"Aurelia","warps":[162,934,453,641]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":641,"cluster":"Aurelia","warps":[809,778,257]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":809,"cluster":"Aurelia","port":{"name":"Wonstar","class":3,"trade":"SBB"},"warps":[701,641,230,410,687]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":230,"cluster":"uncharted space","warps":[809,868,593]}
+{"v":1,"t":872,"type":"sector","seq":123,"source":"text","sector":593,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Stargate Alpha I","class":9},"warps":[230,87,380,96,423,712]}
+{"v":1,"t":1033,"type":"bank","seq":128,"source":"text","action":"balance","balance":40131}
+{"v":1,"t":1034,"type":"bank","seq":129,"source":"text","action":"withdraw","amount":28991}
+{"v":1,"t":1200,"type":"course","seq":145,"source":"text","from":593,"to":4,"path":[593,380,37,470,4]}
+{"v":1,"t":1211,"type":"sector","seq":146,"source":"text","sector":380,"cluster":"uncharted space","warps":[37,63]}
+{"v":1,"t":1211,"type":"sector","seq":146,"source":"text","sector":37,"cluster":"Evander","warps":[470,128,380,983]}
+{"v":1,"t":1211,"type":"sector","seq":146,"source":"text","sector":470,"cluster":"Evander","warps":[37,237,4]}
+{"v":1,"t":1211,"type":"sector","seq":146,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1247,"type":"sector","seq":153,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1293,"type":"sector","seq":162,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1331,"type":"sector","seq":171,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1378,"type":"sector","seq":181,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1414,"type":"sector","seq":190,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1459,"type":"sector","seq":199,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1501,"type":"sector","seq":208,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1538,"type":"sector","seq":217,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1577,"type":"sector","seq":226,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1616,"type":"sector","seq":236,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1646,"type":"sector","seq":245,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1682,"type":"sector","seq":254,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1721,"type":"sector","seq":263,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1758,"type":"sector","seq":272,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1800,"type":"sector","seq":281,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1845,"type":"sector","seq":291,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1886,"type":"sector","seq":300,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1923,"type":"sector","seq":309,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":1958,"type":"sector","seq":318,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":1989,"type":"sector","seq":327,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":2023,"type":"sector","seq":336,"source":"text","sector":62,"cluster":"uncharted space","port":{"name":"Hefry","class":2,"trade":"BSB"},"warps":[4,503,74]}
+{"v":1,"t":2060,"type":"sector","seq":345,"source":"text","sector":4,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Jackpot","class":5,"trade":"SBS"},"warps":[3,62,470,551,5,1]}
+{"v":1,"t":2121,"type":"course","seq":353,"source":"text","from":4,"to":186,"path":[4,551,90,319,186]}
+{"v":1,"t":2138,"type":"sector","seq":354,"source":"text","sector":551,"cluster":"The Ulysses Cluster","warps":[590,4,90,527]}
+{"v":1,"t":2138,"type":"sector","seq":354,"source":"text","sector":90,"cluster":"Benkei","warps":[119,191,319,551,815]}
+{"v":1,"t":2138,"type":"sector","seq":354,"source":"text","sector":319,"cluster":"Benkei","warps":[887,945,186,90,145]}
+{"v":1,"t":2138,"type":"sector","seq":354,"source":"text","sector":186,"cluster":"Benkei","port":{"name":"Faldor","class":2,"trade":"BSB"},"warps":[319,934]}
+{"v":1,"t":2197,"type":"sector","seq":362,"source":"text","sector":319,"cluster":"Benkei","warps":[887,945,186,90,145]}
+{"v":1,"t":2209,"type":"sector","seq":364,"source":"text","sector":145,"cluster":"Benkei","unexplored":true,"port":{"name":"Medusa","class":7,"trade":"SSS"},"warps":[319]}
+{"v":1,"t":2220,"type":"sector","seq":366,"source":"text","sector":319,"cluster":"Benkei","warps":[887,945,186,90,145]}
+{"v":1,"t":2232,"type":"sector","seq":368,"source":"text","sector":887,"cluster":"Benkei","unexplored":true,"port":{"name":"Ucella","class":1,"trade":"BBS"},"warps":[319,850,153]}
+{"v":1,"t":2244,"type":"sector","seq":370,"source":"text","sector":153,"cluster":"uncharted space","unexplored":true,"warps":[684,293,535,922]}
+{"v":1,"t":2257,"type":"sector","seq":372,"source":"text","sector":293,"cluster":"uncharted space","unexplored":true,"port":{"name":"Camus","class":7,"trade":"SSS"},"warps":[20,664,153,251,358]}
+{"v":1,"t":2269,"type":"sector","seq":374,"source":"text","sector":20,"cluster":"uncharted space","unexplored":true,"port":{"name":"Tivid","class":3,"trade":"SBB"},"warps":[883,293]}
+{"v":1,"t":2279,"type":"sector","seq":376,"source":"text","sector":293,"cluster":"uncharted space","port":{"name":"Camus","class":7,"trade":"SSS"},"warps":[20,664,153,251,358]}
+{"v":1,"t":2334,"type":"sector","seq":384,"source":"text","sector":251,"cluster":"Excalibur","unexplored":true,"warps":[478,494,333,293,398,880]}
+{"v":1,"t":2347,"type":"sector","seq":386,"source":"text","sector":333,"cluster":"Prilep","unexplored":true,"port":{"name":"Cipango","class":2,"trade":"BSB"},"warps":[601,251,703]}
+{"v":1,"t":2360,"type":"sector","seq":388,"source":"text","sector":601,"cluster":"Prilep","unexplored":true,"warps":[333]}
+{"v":1,"t":2370,"type":"sector","seq":390,"source":"text","sector":333,"cluster":"Prilep","port":{"name":"Cipango","class":2,"trade":"BSB"},"warps":[601,251,703]}
+{"v":1,"t":2383,"type":"sector","seq":392,"source":"text","sector":703,"cluster":"Prilep","unexplored":true,"port":{"name":"Ilium","class":4,"trade":"SSB"},"warps":[130,333]}
+{"v":1,"t":2435,"type":"sector","seq":400,"source":"text","sector":130,"cluster":"Devanarda","unexplored":true,"warps":[703]}
+{"v":1,"t":2435,"type":"done","id":"r104","action":"move","ok":true,"seq":400,"sector":130}
+{"v":1,"t":2445,"type":"sector","seq":402,"source":"text","sector":703,"cluster":"Prilep","port":{"name":"Ilium","class":4,"trade":"SSB"},"warps":[130,333]}
+{"v":1,"t":2445,"type":"done","id":"r105","action":"move","ok":true,"seq":402,"sector":703}
+{"v":1,"t":2458,"type":"sector","seq":404,"source":"text","sector":333,"cluster":"Prilep","port":{"name":"Cipango","class":2,"trade":"BSB"},"warps":[601,251,703]}
+{"v":1,"t":2458,"type":"done","id":"r106","action":"move","ok":true,"seq":404,"sector":333}
+{"v":1,"t":2471,"type":"sector","seq":406,"source":"text","sector":251,"cluster":"Excalibur","warps":[478,494,333,293,398,880]}
+{"v":1,"t":2471,"type":"done","id":"r107","action":"move","ok":true,"seq":406,"sector":251}
+{"v":1,"t":2482,"type":"sector","seq":408,"source":"text","sector":398,"cluster":"Excalibur","unexplored":true,"warps":[446,251]}
+{"v":1,"t":2482,"type":"done","id":"r108","action":"move","ok":true,"seq":408,"sector":398}
+{"v":1,"t":2493,"type":"status","seq":410,"source":"file","trader":"Mira Sol","sector":446,"turns":63,"credits":66479,"holds":40,"holds_empty":0,"cargo":{"fuel_ore":0,"organics":40,"equipment":0},"colonists":0,"fighters":0,"shields":0,"alignment":1,"experience":145,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":250,"fighters":200,"shields":500,"mines":0,"beacons":10,"genesis_torpedoes":5,"fighters_per_attack":100,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":2493,"type":"sector","seq":410,"source":"text","sector":446,"cluster":"Excalibur","unexplored":true,"warps":[398,867,908,179,114,21]}
+{"v":1,"t":2493,"type":"done","id":"r109","action":"move","ok":true,"seq":410,"sector":446}
+{"v":1,"t":2504,"type":"status","seq":412,"source":"file","trader":"Mira Sol","sector":21,"turns":62,"credits":66479,"holds":40,"holds_empty":0,"cargo":{"fuel_ore":0,"organics":40,"equipment":0},"colonists":0,"fighters":0,"shields":0,"alignment":1,"experience":145,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":250,"fighters":200,"shields":500,"mines":0,"beacons":10,"genesis_torpedoes":5,"fighters_per_attack":100,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":2504,"type":"sector","seq":412,"source":"text","sector":21,"cluster":"Excalibur","unexplored":true,"port":{"name":"Bleigh","class":6,"trade":"BSS"},"warps":[846,220,446,735,208]}
+{"v":1,"t":2505,"type":"done","id":"r110","action":"move","ok":true,"seq":412,"sector":21}
+{"v":1,"t":2515,"type":"status","seq":414,"source":"file","trader":"Mira Sol","sector":208,"turns":61,"credits":66479,"holds":40,"holds_empty":0,"cargo":{"fuel_ore":0,"organics":40,"equipment":0},"colonists":0,"fighters":0,"shields":0,"alignment":1,"experience":145,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":250,"fighters":200,"shields":500,"mines":0,"beacons":10,"genesis_torpedoes":5,"fighters_per_attack":100,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":2515,"type":"sector","seq":414,"source":"text","sector":208,"cluster":"Excalibur","unexplored":true,"warps":[21,986]}
+{"v":1,"t":2515,"type":"done","id":"r111","action":"move","ok":true,"seq":414,"sector":208}
+{"v":1,"t":2529,"type":"status","seq":416,"source":"file","trader":"Mira Sol","sector":208,"turns":60,"credits":66479,"holds":1,"holds_empty":1,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":1,"shields":30,"alignment":1,"experience":131,"corp":0,"times_blown_up":1,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"density","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":5,"fighters":50,"shields":50,"mines":0,"beacons":0,"genesis_torpedoes":0,"fighters_per_attack":10,"holo_scanner":true,"planet_scanner":false,"transwarp":false}}
+{"v":1,"t":2529,"type":"sector","seq":416,"source":"text","sector":208,"cluster":"Excalibur","warps":[21,986]}
+{"v":1,"t":2529,"type":"notice","seq":416,"source":"text","kind":"mine_hit","text":"\u2588\u2588\u2588\u2588 25 space mine(s) detonate near you!\nThe console reports damages of 327 battle points!","sector":986,"count":25}
+{"v":1,"t":2529,"type":"notice","seq":416,"source":"text","kind":"ship_destroyed","text":"You rush to an escape pod and abandon ship...\nSector 986 will now be avoided in future navigation calculations.","sector":986}
+{"v":1,"t":2529,"type":"done","id":"r112","action":"move","ok":false,"seq":416,"reason":"stopped","error":"stopped in sector 208: Warps to Sector(s) :  21 - 986","sector":208}
+{"v":1,"t":2539,"type":"avoids","seq":418,"source":"","sectors":[986]}
+{"v":1,"t":2542,"type":"done","id":"r113","action":"avoid","ok":true,"seq":419}
+{"v":1,"t":2555,"type":"status","seq":420,"source":"text","trader":"Mira Sol","rank":"Warrant Officer","ship":"Galileo","ship_type":"Atomo Ind *** Escape Pod ***","sector":208,"turns":60,"credits":66479,"holds":1,"holds_empty":1,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":1,"shields":30,"alignment":1,"experience":131,"times_blown_up":1,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"density","psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":2555,"type":"done","id":"r114","action":"info","ok":true,"seq":420,"sector":208}
+{"v":1,"t":2570,"type":"status","seq":422,"source":"file","trader":"Mira Sol","sector":21,"turns":59,"credits":66479,"holds":1,"holds_empty":1,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":1,"shields":30,"alignment":1,"experience":131,"corp":0,"times_blown_up":1,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"density","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":5,"fighters":50,"shields":50,"mines":0,"beacons":0,"genesis_torpedoes":0,"fighters_per_attack":10,"holo_scanner":true,"planet_scanner":false,"transwarp":false}}
+{"v":1,"t":2570,"type":"sector","seq":422,"source":"text","sector":21,"cluster":"Excalibur","port":{"name":"Bleigh","class":6,"trade":"BSS"},"warps":[846,220,446,735,208]}
+{"v":1,"t":2570,"type":"done","id":"r115","action":"move","ok":true,"seq":422,"sector":21}

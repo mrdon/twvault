@@ -1,0 +1,296 @@
+package goals
+
+import (
+	"context"
+	"fmt"
+	"strings"
+
+	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+)
+
+// Hunting other traders' ships for the credits aboard (COMBAT facts in
+// bot-playbook.md). A trader's ship stays where it quit until it plays
+// again, so a ship seen today or yesterday is likely still there. The
+// hunter picks a ship it can beat with a margin, goes there and attacks
+// until the ship is destroyed or the fight turns, and looks along the
+// trade lanes when it knows of none (prowl.go).
+//
+// The rules, so the season log can be followed:
+//   - Never in FedSpace (sectors 1-10 and "The Federation", where the
+//     Federation polices) nor the StarDock's sector, nor where mines
+//     were seen, nor an escape pod.
+//   - A ship's defence is its fighters as last seen times its odds, plus
+//     the most shields its class carries (shields are never shown),
+//     over the hunter's odds; the hunter needs HuntMargin tenths of that
+//     above HuntKeep. Guards in its sector need GuardMargin tenths more.
+//   - A trader whose ship it destroyed rests HuntRest days, unless it
+//     has a grudge: a pirate that farms one victim daily ends that
+//     trader's game.
+//   - Grudges first, then rich-looking traders (experience, a ship with
+//     holds), then the nearest.
+
+// Hunt spends up to Turns of the day hunting.
+type Hunt struct {
+	Turns int
+
+	start, base int
+	ranked      bool
+	target      *world.Prey
+	rounds      int
+	tried       map[string]bool // traders given up on (or destroyed) today
+	prowl       prowl
+}
+
+func (*Hunt) Name() string { return "hunt" }
+
+func (g *Hunt) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
+	w := r.W
+	if g.tried == nil {
+		g.start, g.base, g.tried = w.Turns(), w.Fights.HuntTurns, map[string]bool{}
+		r.Logf("hunt: %d turns, %d fighters, %d shields", g.Turns, w.Fighters(), w.Shields())
+	}
+	defer func() { w.Fights.HuntTurns = g.base + g.start - w.Turns() }()
+	switch {
+	case g.start-w.Turns() >= g.Turns:
+		return g.over(r, "turns spent")
+	case !Armed(w) || w.InPod():
+		return g.over(r, "not armed")
+	case WantBank(w):
+		return g.over(r, "time to bank")
+	}
+	if !g.ranked {
+		// The rankings list every trader's experience: a hint at who
+		// has traded enough to be rich. They cost no turns.
+		g.ranked = true
+		if _, err := r.Do(ctx, "rankings", nil); err != nil {
+			r.Logf("hunt: rankings: %v", err)
+		}
+		return agent.Running, nil
+	}
+	if g.target == nil {
+		g.target = pickTarget(r, g.tried)
+		g.rounds = 0
+	}
+	if g.target == nil {
+		ok, err := g.prowl.step(ctx, r)
+		if !ok {
+			return g.over(r, "no prey found")
+		}
+		return agent.Running, err
+	}
+	return agent.Running, g.chase(ctx, r)
+}
+
+func (g *Hunt) over(r *agent.Rival, why string) (agent.Status, error) {
+	f := r.W.Fights
+	r.Logf("hunt: over (%s): %d turns, %d attacks, %d kills, loot %d, fighters lost %d, %d left",
+		why, g.start-r.W.Turns(), f.Attacks, f.Kills, f.Loot, f.FightersLost, r.W.Fighters())
+	return agent.Done, nil
+}
+
+// giveUp drops the target for the rest of the day.
+func (g *Hunt) giveUp(r *agent.Rival, why string) {
+	r.Logf("hunt: leaving %s: %s", g.target.Name, why)
+	g.tried[g.target.Name] = true
+	g.target = nil
+}
+
+// chase takes one step against the target: there, or one attack.
+func (g *Hunt) chase(ctx context.Context, r *agent.Rival) error {
+	w, t := r.W, g.target
+	if w.Here != t.Sector {
+		if w.Danger[t.Sector] && !w.Dared[t.Sector] {
+			r.Logf("hunt: going in past the guards in %d", t.Sector)
+			w.Dare(t.Sector)
+		}
+		d, err := r.Do(ctx, "move", map[string]any{"sector": t.Sector})
+		switch {
+		case err == nil:
+			return nil
+		case atEncounter(r) && w.Encounter.Kind == "":
+			return g.fightGuards(ctx, r)
+		case d != nil && (d.Reason == events.ReasonNoRoute || d.Reason == events.ReasonRefused):
+			g.giveUp(r, "no way there")
+			return nil
+		}
+		return err // a Ferrengi's hail and the like: the brain's reflexes answer it
+	}
+	s := w.Others[t.Name]
+	if s == nil || s.Sector != w.Here {
+		g.giveUp(r, "not here")
+		return nil
+	}
+	t.Fighters, t.ShipType = s.Fighters, s.ShipType // what is here now
+	have := w.Fighters() - knobs.K.HuntKeep
+	if need := need(w, *t); g.rounds == 0 && have < need {
+		g.giveUp(r, fmt.Sprintf("too strong up close: %d fighters, need %d, have %d", t.Fighters, need, have))
+		return nil
+	}
+	if g.rounds >= knobs.K.HuntRounds || have <= 0 {
+		g.giveUp(r, fmt.Sprintf("%d attacks and still flying", g.rounds))
+		return nil
+	}
+	kills, loot := w.Fights.Kills, w.Fights.Loot
+	d, err := r.Do(ctx, "attack", map[string]any{"who": t.Name, "fighters": have})
+	g.rounds++
+	if w.Fights.Kills > kills {
+		r.Logf("hunt: destroyed %s's %s in %d: loot %d; %d fighters left", t.Name, t.ShipType, w.Here, w.Fights.Loot-loot, w.Fighters())
+		g.tried[t.Name] = true
+		delete(w.Others, t.Name) // an escape pod now, elsewhere
+		g.target = nil
+		return nil
+	}
+	if d != nil && d.Reason == events.ReasonNoTarget {
+		g.giveUp(r, "no ship of theirs to attack")
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	c := w.LastCombat
+	if c == nil {
+		return nil
+	}
+	r.Logf("hunt: attack %d on %s in %d: sent %v lost %d killed %v enemy left %v", g.rounds, t.Name, w.Here, deref(c.Sent), c.Lost, deref(c.Killed), deref(c.EnemyLeft))
+	mine := w.Fighters()
+	if c.Left != nil {
+		mine = *c.Left
+	}
+	if c.EnemyLeft != nil {
+		t.Fighters = *c.EnemyLeft
+		// Losing: what the ship has left (and its shields, which are
+		// never shown) needs more than the hunter can still send.
+		if need := need(w, *t); mine-knobs.K.HuntKeep < need {
+			g.giveUp(r, fmt.Sprintf("not winning: %d fighters left against %d", mine, *c.EnemyLeft))
+		}
+	}
+	return nil
+}
+
+// fightGuards answers the encounter that stopped the ship: guards it
+// clearly outnumbers are fought until they are gone, else it retreats
+// (and leaves the target, if they guard it).
+func (g *Hunt) fightGuards(ctx context.Context, r *agent.Rival) error {
+	w, e := r.W, r.W.Encounter
+	guards, sector := 0, w.Here
+	if e.Fighters != nil {
+		guards = *e.Fighters
+	}
+	if e.Sector != nil {
+		sector = *e.Sector
+	}
+	want := guardNeed(guards)
+	if e.Fighters == nil || w.Fighters()-knobs.K.HuntKeep < want || w.Mined(sector) {
+		r.Logf("hunt: %d guards of %s in %d: retreating (need %d, have %d)", guards, e.Who, sector, want, w.Fighters())
+		if g.target != nil && sector == g.target.Sector {
+			g.giveUp(r, "guarded")
+		}
+		_, err := r.Do(ctx, "retreat", nil)
+		return err
+	}
+	r.Logf("hunt: fighting %d guards of %s in %d", guards, e.Who, sector)
+	w.Dare(sector)
+	for i := 0; i < knobs.K.HuntRounds && atEncounter(r); i++ {
+		if _, err := r.Do(ctx, "attack", map[string]any{"fighters": w.Fighters() - knobs.K.HuntKeep}); err != nil {
+			return err
+		}
+		if c := w.LastCombat; c != nil {
+			r.Logf("hunt: guards in %d: sent %v lost %d killed %v left %v", sector, deref(c.Sent), c.Lost, deref(c.Killed), deref(c.EnemyLeft))
+		}
+	}
+	if atEncounter(r) {
+		_, err := r.Do(ctx, "retreat", nil)
+		return err
+	}
+	return nil
+}
+
+// pickTarget is the ship most worth attacking that the rival can beat,
+// nil if none.
+func pickTarget(r *agent.Rival, tried map[string]bool) *world.Prey {
+	w := r.W
+	dist := w.Dist()
+	have := w.Fighters() - knobs.K.HuntKeep
+	var best *world.Prey
+	bestScore := 0
+	for _, t := range w.Prey(knobs.K.HuntAge) {
+		if tried[t.Name] || !huntable(w, t) || t.Rested && t.Grudge == 0 {
+			continue
+		}
+		need := need(w, t)
+		if g, ok := w.Guards[t.Sector]; ok {
+			need += guardNeed(g.Count)
+		}
+		if have < need {
+			r.Logf("hunt: %s in %d too strong: %d fighters (%s), need %d, have %d", t.Name, t.Sector, t.Fighters, t.ShipType, need, have)
+			tried[t.Name] = true
+			continue
+		}
+		sc := 100 + t.Grudge*knobs.K.HuntGrudge + min(max(t.Experience, 0), 10000)/100
+		if c, ok := w.ShipClass(t.ShipType); ok {
+			sc += min(c.MaxHolds, 100) / 2 // a hauler: a trader's credits ride in it
+		}
+		d, ok := dist[t.Sector]
+		if !ok {
+			d = 20
+		}
+		sc -= 2 * d
+		if best == nil || sc > bestScore {
+			tt := t
+			best, bestScore = &tt, sc
+		}
+	}
+	if best != nil {
+		r.Logf("hunt: after %s in %d (%s, %d fighters seen %d days ago, grudge %d, experience %d); need %d, have %d",
+			best.Name, best.Sector, best.ShipType, best.Fighters, best.Age, best.Grudge, best.Experience, need(w, *best), have)
+	}
+	return best
+}
+
+// huntable says whether a ship is fair game where it is.
+func huntable(w *world.World, t world.Prey) bool {
+	s := t.Sector
+	switch {
+	case w.FedSpace(s), s == w.StarDock():
+		return false
+	case strings.Contains(t.ShipType, "Escape Pod"):
+		return false
+	case w.Mined(s), w.Avoids[s] && !w.Danger[s]: // mines, or where the rival's ship died
+		return false
+	}
+	return true
+}
+
+// need is the fighters to take against a ship: its defence over the
+// hunter's odds, with HuntMargin.
+func need(w *world.World, t world.Prey) int {
+	odds, shields := 1.0, 500.0
+	if c, ok := w.ShipClass(t.ShipType); ok {
+		odds, shields = c.OffensiveOdds, float64(c.MaxShields)
+	}
+	mine := 1.0
+	if c, ok := CurrentShip(w); ok && c.OffensiveOdds > 0 {
+		mine = c.OffensiveOdds
+	}
+	return int((float64(t.Fighters)*odds + shields) / mine * float64(knobs.K.HuntMargin) / 10)
+}
+
+// guardNeed is the fighters to take against guards: they fight hard
+// (30 sent against 15 guards lost 29).
+func guardNeed(guards int) int { return guards * knobs.K.GuardMargin / 10 }
+
+// atEncounter says whether the game waits at an encounter.
+func atEncounter(r *agent.Rival) bool {
+	e := r.W.Encounter
+	return e != nil && e.Seq == r.D.Seq && !r.D.Exited()
+}
+
+func deref[T any](p *T) any {
+	if p == nil {
+		return "?"
+	}
+	return *p
+}

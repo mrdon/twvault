@@ -141,3 +141,50 @@ func TestReplayCourse(t *testing.T) {
 		t.Errorf("move: %+v", d)
 	}
 }
+
+func TestReplayFerrengiHail(t *testing.T) {
+	// A rival's session: on its way back from Sol a Ferrengi hails it in
+	// 648. The move stops there; fleeing (F) fails, and the escape pod
+	// carries the trader to 6.
+	d := replay(t, "103d_ferrengi_flee.jsonl", 144, "move", `{"sector":40}`)
+	if d.OK || d.Reason != events.ReasonBlocked || *d.Sector != 648 {
+		t.Errorf("move into the hail: %+v", d)
+	}
+	d = replay(t, "103d_ferrengi_flee.jsonl", 147, "escape", `{}`)
+	if d.OK || d.Reason != events.ReasonUnexpected {
+		t.Errorf("escape at the hail: %+v", d)
+	}
+	// The pod's sector comes from the player file, which a text capture
+	// lacks; only that the flee ended at the command prompt is checked.
+	d = replay(t, "103d_ferrengi_flee.jsonl", 147, "retreat", `{}`)
+	if !d.OK {
+		t.Errorf("retreat (flee): %+v", d)
+	}
+	// Another: a Ferrengi warps in as the rival arrives, and it gives
+	// up its cargo.
+	d = replay(t, "103d_ferrengi_surrender.jsonl", 195, "surrender", `{}`)
+	if !d.OK {
+		t.Errorf("surrender: %+v", d)
+	}
+}
+
+func TestReplayShipyards(t *testing.T) {
+	// A rival at the StarDock in a registered game reads the catalogue,
+	// then trades its Merchant Cruiser in for a Colonial Transport.
+	d := replay(t, "103d_shipyard_actions.jsonl", 8, "ship_specs", `{}`)
+	if !d.OK {
+		t.Errorf("ship_specs: %+v", d)
+	}
+	d = replay(t, "103d_shipyard_actions.jsonl", 32, "buy_ship", `{"ship":"Colonial Transport","name":"Big Hauler"}`)
+	if !d.OK || d.Ship == nil || *d.Ship != (events.ShipBought{Class: "Colonial Transport", Name: "Big Hauler", Cost: 54400, TradeIn: 160367}) {
+		t.Errorf("buy_ship: %+v %+v", d, d.Ship)
+	}
+	// Away from the StarDock.
+	d = replay(t, "103d_shipyard_actions.jsonl", 5, "buy_ship", `{"ship":"6","name":"X"}`)
+	if d.OK || d.Reason != events.ReasonNoPort {
+		t.Errorf("buy_ship away from the StarDock: %+v", d)
+	}
+	if _, err := newActions().New("buy_ship", []byte(`{"ship":"6"}`)); err == nil {
+		t.Error("buy_ship with no name: no error")
+	}
+}

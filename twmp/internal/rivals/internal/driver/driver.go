@@ -44,6 +44,8 @@ type Driver struct {
 	exited  bool
 	Actions int // actions and sends run, for limits and reports
 	Turns   int // turns read: each a wait for input
+	// Seq is the latest turn's seq: the game waits at its prompt.
+	Seq int64
 }
 
 // New makes a driver that reads the stream from r (on a goroutine of
@@ -109,6 +111,7 @@ func (d *Driver) pump(ctx context.Context, stop func(h *head, line []byte) (bool
 		case events.TypeTurn:
 			d.prompt = h.Prompt.Kind
 			d.Turns++
+			d.Seq = h.Seq
 		case events.TypeExit:
 			d.exited = true
 			return ErrExited
