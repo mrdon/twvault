@@ -74,11 +74,15 @@ func gear(w *world.World, holds, fighters, shields, maxF int) {
 func TestDefenceShopping(t *testing.T) {
 	w := threatened(true)
 	w.Status.ShipType = "Atomo Ind StarMaster"
-	c := int64(500000)
+	c := int64(90000) // under a careful rival's cloak line (cloak.go)
 	w.Status.Credits = &c
 	gear(w, 70, 100, 300, 5000)
 	if got := DefenceFighters(w, agent.Presets["careful"], 5000); got != 1350 {
 		t.Errorf("defence fighters %d, want 9/10 of 1500", got)
+	}
+	c = 500000 // rich and hunted: an army (richFighters)
+	if got := DefenceFighters(w, agent.Presets["careful"], 5000); got != 4500 {
+		t.Errorf("rich: defence fighters %d, want 4500", got)
 	}
 	if got := Shopping(w, agent.Presets["careful"])["fighters"]; got < 1250 {
 		t.Errorf("careful buys %d fighters, want at least 1250", got)

@@ -153,8 +153,11 @@ holds, a scanner and a cloak.
   cloaked ship reads 0; 1.03d's density scan has no anomaly column),
   and a photon doesn't uncover it: a hunter that fired one and moved in
   within the wave, and again after it, was told "There are no other
-  ships in this sector". Careful rivals with credits aboard and a
-  threat sleep cloaked.
+  ships in this sector". A ship carries 5. Any rival with enough
+  credits aboard sleeps cloaked (goals/cloak.go): the line falls with
+  Caution (squared) and a hunter seen, and an evil trader always
+  counts itself hunted; rich and hunted, it also flies a StarMaster
+  with an army aboard.
 - Planets: a Genesis torpedo (25,000; a Merchant Cruiser carries 5)
   always makes a class M planet, +25 experience and +10 alignment.
   Terra's colonists are free, 1,000 a hold. Per 1,000 colonists a class

@@ -137,10 +137,14 @@ type World struct {
 	// Blips are today's density readings that hint at a ship (density.go).
 	Blips map[int]bool
 	// Cloaked: the rival quits tonight with its cloak engaged.
-	Cloaked   bool
-	bubbles   []Bubble
-	adj       map[int][]int
-	bubblesAt int
+	Cloaked bool
+	// ForgetCloak: tonight the rival forgets to cloak, whatever it
+	// carries (knobs.CloakLapse), so hunters get a chance at a rich
+	// rival. Rolled once a day; not remembered.
+	ForgetCloak bool
+	bubbles     []Bubble
+	adj         map[int][]int
+	bubblesAt   int
 
 	// Estate is the rival's planets (estate.go).
 	Estate Estate

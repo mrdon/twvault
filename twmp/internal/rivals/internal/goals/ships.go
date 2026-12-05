@@ -35,8 +35,17 @@ func score(s events.ShipSpec) int {
 // very careful rival (9) prefer a StarMaster (5,000 fighters, ~11%
 // less trade); a merchant (4) keeps its Freighter, as UpgradeGain asks
 // a clear gain to change.
+//
+// A rich rival that knows it is hunted (richFighters, cloak.go) wants
+// an army aboard, not a share of one: a ship that can't carry it is
+// marked down in proportion, so it flies a StarMaster (70 holds, 333
+// moves, 5,000 fighters, 1,000 shields: ~89% of a Freighter's trade)
+// rather than a Freighter (300 fighters) a hunter takes for free.
 func worth(w *world.World, p agent.Persona, s events.ShipSpec) int {
 	sc := shipScore(w, p, s)
+	if army := richFighters(w, p); army > s.MaxFighters {
+		sc = sc * s.MaxFighters / army
+	}
 	m, _ := menace(w, p)
 	c := p.Caution()
 	want := m * c / 10

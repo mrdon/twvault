@@ -13,6 +13,7 @@ import (
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/driver"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
@@ -317,6 +318,12 @@ func avoidDanger(ctx context.Context, r *agent.Rival) {
 func retire(ctx context.Context, r *agent.Rival) error {
 	if r.D.Exited() {
 		return nil
+	}
+	if !r.W.Cloaked && goals.CloakTonight(r.W, r.P) {
+		// The day ran out before it parked (a steal or a hunt took the
+		// last turns): the cloak hides the ship wherever it is.
+		r.W.Cloaked = true
+		r.Logf("quit: cloaking in %d, %d credits aboard", r.W.Here, goals.AtRisk(r.W))
 	}
 	// A Ferrengi fled from can hail again at once, and q typed at its
 	// hail would wait for a command prompt that never comes.

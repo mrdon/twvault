@@ -49,8 +49,7 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	// holds, not after: a new ship comes with room for holds and no
 	// fighters, and a day's shop trips can all go on holds, leaving it
 	// to park unguarded with everything aboard.
-	m, _ := menace(w, p)
-	defend := m*p.Caution()/10 > 0
+	defend := DefenceFighters(w, p, lim.Fighters) > 0
 	if room := lim.Holds - holds; room > 0 {
 		// The last few holds are worth a trip too, and in an escape pod
 		// (room for 4, about 1,000 credits each) every one: a pod's
@@ -89,6 +88,9 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	// mines in a sector it wanders into.
 	if sh := w.Status.Shields; sh != nil {
 		want := min(lim.Shields, shieldFloor(p)) - *sh
+		if richFighters(w, p) > 0 {
+			want = lim.Shields - *sh // the army's first line: shields absorb first
+		}
 		if n := int(min(int64(want), spare/price("shields"))); n >= knobs.K.MinBuy {
 			out["shields"] = n
 			spare -= int64(n) * price("shields")
@@ -105,12 +107,20 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	}
 	budget := spare * int64(gearSpend(p)) / 100
 	fs, ss := gearSplit(p)
+	maxF := lim.Fighters
+	if army := armySize(p); army > 0 && hunted(w, p) {
+		// A hunted rival's army is sized against a hunter (cloak.go),
+		// rich or not today (buying it can take it under the line);
+		// past it, fighters bought at ~200 earn nothing, and a
+		// StarMaster would sink a million into filling its 5,000.
+		maxF = min(maxF, army)
+	}
 	for _, g := range []struct {
 		item  string
 		have  *int
 		max   int
 		share int
-	}{{"fighters", w.Status.Fighters, lim.Fighters, fs}, {"shields", w.Status.Shields, lim.Shields, ss}} {
+	}{{"fighters", w.Status.Fighters, maxF, fs}, {"shields", w.Status.Shields, lim.Shields, ss}} {
 		if g.have == nil || g.max <= *g.have {
 			continue
 		}

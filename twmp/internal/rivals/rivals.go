@@ -24,6 +24,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/brain"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/driver"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
 
@@ -104,6 +105,7 @@ type Report struct {
 	// The evil path today: alignment at the day's end, steals that
 	// worked and holds stolen, busts, planets blown up.
 	Alignment, Steals, Stolen, Busts, PlanetsBusted int
+	Cloaked                                         bool          // it quit with its cloak engaged
 	Wall                                            time.Duration // the whole session, start to exit
 	CPU                                             time.Duration // the emulator's busy time
 	Instructions                                    uint64        // emulated instructions
@@ -143,9 +145,13 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 		return rep, err
 	}
 	w.Date = d.Date
+	w.ForgetCloak = lapses(d)
 	r := &agent.Rival{Name: d.Name, Ship: d.Ship, W: w, Rand: rand.New(seed(d)), P: persona(d),
 		Plan: rand.New(seed(d, "plan")),
 		Logf: func(f string, a ...any) { d.Logf(d.Name+": "+f, a...) }}
+	if w.ForgetCloak {
+		r.Logf("lapse: forgets to cloak tonight")
+	}
 	var stream io.Reader = pr
 	if d.Tap != nil {
 		stream = io.TeeReader(pr, d.Tap)
@@ -197,6 +203,7 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	rep.Persona, rep.Kills, rep.Loot, rep.KilledBy = r.P, w.Fights.Kills, w.Fights.Loot, w.Fights.KilledBy
 	rep.Focus, rep.Ambition, rep.Ports = string(r.Focus), w.Ambition, portsTraded(w)
 	rep.Planets, rep.Treasury = len(w.Estate.Planets), w.Treasuries()
+	rep.Cloaked = w.Cloaked
 	for _, p := range w.Estate.Planets {
 		n := w.Now(p)
 		rep.Citadel, rep.Colonists = max(rep.Citadel, n.Citadel), rep.Colonists+n.Population()
@@ -267,6 +274,13 @@ func seed(d Day, stream ...string) *rand.PCG {
 		fmt.Fprintf(h, "|%s", s)
 	}
 	return rand.NewPCG(d.Seed, h.Sum64())
+}
+
+// lapses says whether the rival forgets to cloak tonight
+// (knobs.CloakLapse). Its own stream, so the roll never shifts the
+// goals' draws.
+func lapses(d Day) bool {
+	return rand.New(seed(d, "lapse")).IntN(100) < knobs.K.CloakLapse
 }
 
 // portsTraded lists the sectors the rival traded at today, in order of

@@ -21,8 +21,9 @@ import (
 //     holo scan or the density reading (10,000 with 2,000 guards
 //     cloaked, 10,040 uncloaked), and a photon does not uncover it:
 //     a hunter who fired one and went in found nothing to attack.
-//     So it is the careful trader's answer to photons, at a price a
-//     night, and only worth it with credits aboard.
+//     So it is the answer to photons and hunters, at a price a night,
+//     and worth it with enough credits aboard (cloak.go). A ship
+//     carries five.
 const (
 	photonPrice = 40000
 	cloakPrice  = 25000
@@ -47,8 +48,8 @@ func CarriesPhotons(w *world.World) bool {
 	return ok && c.PhotonMissiles && w.PhotonsOn() && !w.InPod()
 }
 
-// stealthGear adds a hunter's photons and a careful rival's cloak to
-// what it buys at the Emporium, from the credits left.
+// stealthGear adds a hunter's photons and a rich rival's cloaks
+// (cloak.go) to what it buys at the Emporium, from the credits left.
 func stealthGear(w *world.World, p agent.Persona, out map[string]int, left int64) {
 	if n := knobs.K.PhotonsKept - w.Photons; p.Hunts() && CarriesPhotons(w) && n > 0 {
 		if afford := int(left / photonPrice); afford > 0 {
@@ -56,18 +57,7 @@ func stealthGear(w *world.World, p agent.Persona, out map[string]int, left int64
 			left -= int64(out["photon_missiles"]) * photonPrice
 		}
 	}
-	if WantCloak(w, p) && w.Status.Gear.Cloaks == 0 && left >= cloakPrice {
-		out["cloaks"] = 1
+	if n := cloaksToBuy(w, p, left); n > 0 {
+		out["cloaks"] = n
 	}
-}
-
-// WantCloak says whether the rival means to sleep cloaked: careful
-// enough, threatened (or on a defend day's grudge), and with credits
-// worth hiding.
-func WantCloak(w *world.World, p agent.Persona) bool {
-	if p.Caution() < knobs.K.CloakFrom || w.InPod() {
-		return false
-	}
-	m, _ := menace(w, p)
-	return m > 0 && w.Wealth() >= int64(knobs.K.CloakAboard)
 }

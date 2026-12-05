@@ -2,6 +2,7 @@ package goals
 
 import (
 	"context"
+	"fmt"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
@@ -30,11 +31,12 @@ const turnsPerHop = 2
 
 // DefenceFighters is the fighters the rival wants aboard against the
 // threat: Caution tenths of what the threat could bring (guards fight
-// about 2:1, so half of it holds a parked ship), as far as maxFighters
+// about 2:1, so half of it holds a parked ship), or, carrying a lot
+// and hunted, an army (richFighters, cloak.go), as far as maxFighters
 // goes. 0 when nothing threatens it.
 func DefenceFighters(w *world.World, p agent.Persona, maxFighters int) int {
 	m, _ := menace(w, p)
-	return min(maxFighters, m*p.Caution()/10)
+	return min(maxFighters, max(m*p.Caution()/10, richFighters(w, p)))
 }
 
 // menace is the threat as this rival sees it (world.Menace): only a
@@ -48,12 +50,20 @@ func menace(w *world.World, p agent.Persona) (int, string) {
 // further from its pair it is willing to go.
 func parkHops(p agent.Persona) int { return p.Caution() / 2 }
 
-// Wary says whether the rival should end today parked: it is careful
-// at all, hasn't parked yet, and is threatened, or the day's focus is
-// defending (the Strategist chose it for an old grudge or the credits
-// aboard): a guarded night out of the way is what a defend day buys.
+// Wary says whether the rival should end today parked: it hasn't
+// parked yet, and it has a cloak to sleep in tonight (cloak.go, any
+// persona), or it is careful at all and threatened, or the day's focus
+// is defending (the Strategist chose it for an old grudge or the
+// credits aboard): a guarded night out of the way is what a defend day
+// buys.
 func Wary(r *agent.Rival) bool {
-	if r.P.Caution() <= 0 || r.W.Parked || r.W.InPod() {
+	if r.W.Parked || r.W.InPod() {
+		return false
+	}
+	if CloakTonight(r.W, r.P) {
+		return true
+	}
+	if r.P.Caution() <= 0 {
 		return false
 	}
 	m, _ := menace(r.W, r.P)
@@ -95,7 +105,10 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		}
 		g.spot = spot
 		_, why := menace(w, r.P)
-		if why == "" {
+		switch {
+		case CloakTonight(w, r.P):
+			why = fmt.Sprintf("%d credits aboard (cloaking; hunter: %q)", AtRisk(w), why)
+		case why == "":
 			why = "nobody (a defend day)"
 		}
 		r.Logf("park: wary of %s: parking in %d (%s), %d moves (%d turns left, %d hops allowed)", why, spot, styleName(g.style), len(path), w.Turns(), hops)
@@ -123,7 +136,7 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		return agent.Running, nil
 	}
 	w.Parked = true
-	if g := w.Status.Gear; g != nil && g.Cloaks > 0 && WantCloak(w, r.P) {
+	if CloakTonight(w, r.P) {
 		// Hidden completely: guards would only show someone is here.
 		w.Cloaked = true
 		w.ParkedAt, w.ParkedWith = w.Here, 0

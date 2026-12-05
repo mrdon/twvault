@@ -52,7 +52,7 @@ func TestSeason(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tsv.Close()
-	fmt.Fprintln(tsv, "day\trival\tturns\ttrades\tcredits_before\tcredits_after\tholds\texperience\trank\tsectors\tpair\tfailures\tstopped\twall_s\terror\tbank\tship\tfighters\tshields\tstardock\tprofit\tsold\tpersona\tkills\tloot\tkilled_by\tfocus\tambition\ttrait\tports\thunt_turns\tattacks\tfighters_lost\tfighters_bought\tplanets\tcitadel\ttreasury\tcolonists\talignment\tsteals\tstolen\tbusts\tplanets_busted")
+	fmt.Fprintln(tsv, "day\trival\tturns\ttrades\tcredits_before\tcredits_after\tholds\texperience\trank\tsectors\tpair\tfailures\tstopped\twall_s\terror\tbank\tship\tfighters\tshields\tstardock\tprofit\tsold\tpersona\tkills\tloot\tkilled_by\tfocus\tambition\ttrait\tports\thunt_turns\tattacks\tfighters_lost\tfighters_bought\tplanets\tcitadel\ttreasury\tcolonists\talignment\tsteals\tstolen\tbusts\tplanets_busted\tcloaked")
 	logf := func(string, ...any) {}
 	if os.Getenv("TWMP_RIVALS_VERBOSE") != "" {
 		f, err := os.Create(filepath.Join(out, "season.log"))
@@ -108,14 +108,14 @@ func TestSeason(t *testing.T) {
 				errText = err.Error()
 				t.Errorf("day %d %s: %v", day, rep.Name, err)
 			}
-			fmt.Fprintf(tsv, "%d\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%d\t%s\t%d\t%s\t%.1f\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%d\t%d\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", day, rep.Name,
+			fmt.Fprintf(tsv, "%d\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%s\t%d\t%s\t%d\t%s\t%.1f\t%s\t%d\t%s\t%d\t%d\t%d\t%d\t%d\t%s\t%d\t%d\t%s\t%s\t%s\t%s\t%s\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\t%d\n", day, rep.Name,
 				rep.TurnsUsed, rep.Trades, rep.CreditsBefore, rep.CreditsAfter, rep.Holds, rep.Experience,
 				rep.Rank, rep.SectorsSeen, rep.Pair, rep.Failures, rep.Stopped, rep.Wall.Seconds(), errText,
 				rep.Bank, rep.ShipType, rep.Fighters, rep.Shields, rep.StarDock, rep.Profit, rep.Sold,
 				personas[i%len(personas)], rep.Kills, rep.Loot, rep.KilledBy, rep.Focus, rep.Ambition,
 				rep.Persona.Trait, rep.Ports, rep.HuntTurns, rep.Attacks, rep.FightersLost, rep.FightersBought,
 				rep.Planets, rep.Citadel, rep.Treasury, rep.Colonists,
-				rep.Alignment, rep.Steals, rep.Stolen, rep.Busts, rep.PlanetsBusted)
+				rep.Alignment, rep.Steals, rep.Stolen, rep.Busts, rep.PlanetsBusted, b2i(rep.Cloaked))
 			if day%7 == 0 || day == days || day == 1 {
 				t.Logf("day %2d %-14s credits %8d holds %3d exp %6d %-22s sectors %4d pair %-18s (%s, %.1fs)",
 					day, rep.Name, rep.CreditsAfter, rep.Holds, rep.Experience, rep.Rank, rep.SectorsSeen,
@@ -135,4 +135,11 @@ func tapOf(f *os.File) io.Writer {
 		return nil
 	}
 	return f
+}
+
+func b2i(b bool) int {
+	if b {
+		return 1
+	}
+	return 0
 }

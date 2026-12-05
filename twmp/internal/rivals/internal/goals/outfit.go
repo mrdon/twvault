@@ -23,14 +23,21 @@ const (
 // gear is lost with it at a trade-in.
 func Outfitting(w *world.World, p agent.Persona) map[string]int {
 	g, lim := w.Status.Gear, w.Status.ShipLimits
-	if g == nil || lim == nil || w.Holds() < lim.Holds/2 {
-		return nil // gear unknown, or holds still pay better
-	}
-	if !BestShip(w, p) {
-		return nil // gear goes with the ship: buy it for the last one
+	if g == nil || lim == nil {
+		return nil
 	}
 	out := map[string]int{}
 	left := w.Wealth() - int64(knobs.K.OutfitSpare)
+	if w.Holds() < lim.Holds/2 || !BestShip(w, p) {
+		// Holds still pay better, or gear would go with this ship at a
+		// trade-in: buy it for the last one. Tonight's cloak can't
+		// wait, though: the cash aboard is at risk now.
+		if cloaksToBuy(w, p, left) > 0 {
+			out["cloaks"] = 1
+			return out
+		}
+		return nil
+	}
 	if lim.HoloScanner && g.Scanner != "holo" && left >= holoPrice {
 		out["holo_scanner"] = 1
 		left -= holoPrice

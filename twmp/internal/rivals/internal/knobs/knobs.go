@@ -100,13 +100,24 @@ type Knobs struct {
 	HuntRest int
 
 	// Photons, cloaks and hiding (goals/gear.go, goals/park.go).
-	PhotonWar     int // tenths: a hunter's weight on a ship that carries photon missiles, in games with them on
-	HuntEvil      int // target score a trader below 0 alignment gets (cash aboard: no login tax)
-	PhotonWalled  int // times guards kept a hunter from a ship before it wants a photon ship
-	PhotonsKept   int // photon missiles a hunter carries
-	PhotonFrom    int // credits a target must look worth before a hunter spends a photon (40,000) on it
-	CloakFrom     int // Caution from which a threatened rival buys a cloak and sleeps cloaked
-	CloakAboard   int // credits aboard (after banking) from which a cloak (25,000 a night) is worth it
+	PhotonWar    int // tenths: a hunter's weight on a ship that carries photon missiles, in games with them on
+	HuntEvil     int // target score a trader below 0 alignment gets (cash aboard: no login tax)
+	PhotonWalled int // times guards kept a hunter from a ship before it wants a photon ship
+	PhotonsKept  int // photon missiles a hunter carries
+	PhotonFrom   int // credits a target must look worth before a hunter spends a photon (40,000) on it
+	// Cloaks (goals/cloak.go): credits aboard from which a rival sleeps
+	// cloaked (25,000 a night), leaned by Caution and Hoard; when it
+	// knows it is hunted (a threat seen, or it is evil), and when it
+	// has seen no sign of a hunter.
+	CloakAboard int
+	CloakQuiet  int
+	// CloakLapse is the percent of nights a rival forgets to cloak: a
+	// difficulty dial, as a cloak in 1.03d can't be broken, so a rich
+	// rival that never lapses can never be caught asleep.
+	CloakLapse int
+	// RichFighters is the fighters a rich, hunted Caution-5 rival
+	// carries (by Caution: none at 0, twice at 10).
+	RichFighters  int
 	MineHit       int // shields a hunter allows per mine in a target's sector (a guess: not probed yet)
 	TrickleGuards int // fewer guards than this are a flag, not danger: a rival fights its way in
 
@@ -151,7 +162,7 @@ var Default = Knobs{
 	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7,
 	WarFighters: 2000, HuntFrom: 500, HuntPerRaid: 6, HuntProbes: 4, HuntAge: 0,
 	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500,
-	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakFrom: 6, CloakAboard: 100000, TrickleGuards: 20, MineHit: 10,
+	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
 	GenesisAt: 150000, VaultAt: 400000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 1000000, RestTurns: 100,
 	StarShipSpare: 300000,
