@@ -15,12 +15,13 @@ const planetNameMax = 39
 type genesis struct {
 	st       *state
 	name     string
+	corp     bool // a corporation's member: make it the corp's
 	launched bool
 	named    bool
 	made     *events.Notice
 }
 
-func newGenesis(st *state, name string) (events.Actor, error) {
+func newGenesis(st *state, name string, corp bool) (events.Actor, error) {
 	n, err := mailLine(name)
 	switch {
 	case err != nil:
@@ -28,7 +29,7 @@ func newGenesis(st *state, name string) (events.Actor, error) {
 	case len(n) > planetNameMax:
 		return nil, fmt.Errorf("name is %d characters; the game takes %d", len(n), planetNameMax)
 	}
-	return &genesis{st: st, name: n}, nil
+	return &genesis{st: st, name: n, corp: corp}, nil
 }
 
 func (g *genesis) Start() []string { return []string{events.PromptCommand} }
@@ -46,6 +47,9 @@ func (g *genesis) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	if strings.HasPrefix(line, "[-") && g.launched && !g.named {
 		g.named = true
 		return keys(g.name + "\r")
+	}
+	if strings.HasPrefix(line, corpAsk) && g.named {
+		return keys(whose(g.corp))
 	}
 	switch t.Prompt.Kind {
 	case events.PromptYesNo:
@@ -78,7 +82,21 @@ func (g *genesis) Step(t *events.Turn, evs []events.Semantic) events.Step {
 // trader who was destroyed, or anyone's the player can land on.
 type claim struct {
 	st      *state
+	corp    bool // a member of a corporation: claim it for the corp
 	claimed bool
+}
+
+// corpAsk starts the question a corporation's member is asked about a
+// planet claimed ("(C)orporate or (P)ersonal planet?") or just made
+// ("(C)orporate planet or (P)ersonal planet?").
+const corpAsk = "Should this be a (C)orporate"
+
+// whose answers corpAsk.
+func whose(corp bool) string {
+	if corp {
+		return "c"
+	}
+	return "p"
 }
 
 func (c *claim) Start() []string { return []string{events.PromptPlanet} }
@@ -89,6 +107,8 @@ func (c *claim) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		return keys("o")
 	case t.Prompt.Kind == events.PromptPause:
 		return keys("\r")
+	case strings.HasPrefix(strings.TrimSpace(t.Prompt.Line), corpAsk):
+		return keys(whose(c.corp))
 	case t.Prompt.Kind != events.PromptPlanet:
 		return unexpected(t)
 	case noticeOf(evs, "planet_claimed") == nil:

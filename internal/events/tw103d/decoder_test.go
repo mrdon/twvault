@@ -173,3 +173,14 @@ func TestShipLimits(t *testing.T) {
 		t.Errorf("limits = %+v, want %+v", s.ShipLimits, want)
 	}
 }
+
+// A trader asleep in a citadel overnight: 1.03d records the planet's
+// sector plus 1,000 (1400 for sector 400, measured on registered 1.03d
+// in December 2026); the status gives the sector.
+func TestStatusInCitadel(t *testing.T) {
+	rec := append([]byte(nil), records(t)[1]...)
+	rec[offSector], rec[offSector+1] = 1400&0xff, 1400>>8
+	if s := Status(rec); *s.Sector != 400 {
+		t.Errorf("sector = %d, want 400", *s.Sector)
+	}
+}

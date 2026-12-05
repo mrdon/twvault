@@ -57,6 +57,15 @@ func (l *login) Step(t *events.Turn, _ []events.Semantic) events.Step {
 		s := ok()
 		s.Done.Sector = events.Ptr(l.st.sector)
 		return s
+	case events.PromptPlanet:
+		// A trader who remained overnight in a citadel wakes on its
+		// planet, after its display.
+		s := ok()
+		s.Done.Sector = events.Ptr(l.st.sector)
+		if p := l.st.planet; p != nil {
+			s.Done.Sector, s.Done.Planet = events.Ptr(p.Sector), events.Ptr(p.Number)
+		}
+		return s
 	case events.PromptPause:
 		return keys("\r")
 	case events.PromptMenu:

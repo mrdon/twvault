@@ -113,6 +113,7 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		Items    json.RawMessage `json:"items"`
 		Take     json.RawMessage `json:"take"`
 		Leave    json.RawMessage `json:"leave"`
+		Corp     bool            `json:"corp"`
 	}
 	if err := json.Unmarshal(line, &args); err != nil {
 		return nil, fmt.Errorf("bad arguments: %v", err)
@@ -179,9 +180,9 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 	case "announce":
 		return newAnnounce(st, args.Body)
 	case "genesis":
-		return newGenesis(st, args.Name)
+		return newGenesis(st, args.Name, args.Corp)
 	case "claim":
-		return &claim{st: st}, nil
+		return &claim{st: st, corp: args.Corp}, nil
 	case "rankings":
 		return newRankings(st, args.By)
 	case "scan":
@@ -357,10 +358,18 @@ func (k *keyed) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	return unexpected(t)
 }
 
-// planetMoved keeps the planet's amounts up to date as products and
+// planetMoved keeps the planet's amounts and place up to date as products and
 // fighters are taken and left, between its displays.
 func (st *state) planetMoved(n *events.Notice) {
 	pl := st.planet
+	if n.Kind == "planet_warped" && n.Sector != nil {
+		// The planet jumped, and the ship landed on it with it.
+		st.sector = *n.Sector
+		if pl != nil {
+			pl.Sector = *n.Sector
+		}
+		return
+	}
 	if pl == nil || n.Count == nil || (n.Kind != "planet_take" && n.Kind != "planet_leave") {
 		return
 	}

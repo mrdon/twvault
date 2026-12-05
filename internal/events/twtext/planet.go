@@ -12,6 +12,8 @@ var (
 	planetHeadRe = regexp.MustCompile(`^Planet #(\d+) in sector (\d+): (.+)$`)
 	// "Class M, Earth Type"
 	planetClassRe = regexp.MustCompile(`^Class (\w+), (.+)$`)
+	// "Claimed by: Corp #1, Krell Corp": a corporation's planet.
+	corpOwnerRe = regexp.MustCompile(`^Corp #(\d+), `)
 	// "Fuel Ore       0          0          0          0": colonists
 	// (n/a for fighters), daily product, on the planet, on the ship.
 	planetRowRe = regexp.MustCompile(`^(Fuel Ore|Organics|Equipment|Fighters)\s+(n/a|[\d,]+)\s+([\d,]+)\s+([\d,]+)\s+([\d,]+)$`)
@@ -39,6 +41,10 @@ func ParsePlanet(text string) *events.PlanetInfo {
 			p.CreatedBy = v
 		} else if v, ok := strings.CutPrefix(l, "Claimed by: "); ok {
 			p.Owner = v
+			if m := corpOwnerRe.FindStringSubmatch(v); m != nil {
+				n, _ := atoi(m[1])
+				p.OwnerCorp = &n
+			}
 		} else if m := planetRowRe.FindStringSubmatch(l); m != nil {
 			it := events.PlanetItem{}
 			it.Daily, _ = atoi(m[3])
@@ -63,9 +69,13 @@ func ParsePlanet(text string) *events.PlanetInfo {
 }
 
 var (
-	nameRe     = regexp.MustCompile(`What do you want to name this planet\?`)
-	builtRe    = regexp.MustCompile(`^For building this planet you receive`)
-	claimRe    = regexp.MustCompile(`^<Claim Ownership of this Planet>`)
+	nameRe  = regexp.MustCompile(`What do you want to name this planet\?`)
+	builtRe = regexp.MustCompile(`^For building this planet you receive`)
+	claimRe = regexp.MustCompile(`^<Claim Ownership of this Planet>`)
+	// A corporation's member is asked whose a planet is: after a claim
+	// "(C)orporate or (P)ersonal planet?", after a Genesis torpedo
+	// "(C)orporate planet or (P)ersonal planet?".
+	corpAskRe  = regexp.MustCompile(`^Should this be a \(C\)orporate`)
 	terraRe    = regexp.MustCompile(`<Land on (.+)>`)
 	planetOpRe = regexp.MustCompile(`^How many (?:(Fighters)|groups of (Colonists)|holds of (.+?)) do you want to (leave|take)\b`)
 	// What the game says when the transfer went through.
@@ -73,6 +83,15 @@ var (
 	// <Take all>: "You took 30 holds of equipment."
 	tookRe = regexp.MustCompile(`^You took ([\d,]+) holds of (.+)\.$`)
 )
+
+// planetNumber is the registry number of the planet landed on, once
+// its display was shown.
+func (d *Decoder) planetNumber() *int {
+	if d.planet == nil || d.planet.Number == 0 {
+		return nil
+	}
+	return events.Ptr(d.planet.Number)
+}
 
 // planetNotices returns what the player did to a planet in t.
 func (d *Decoder) planetNotices(t *events.Turn, prev *events.Turn) []*events.Notice {
@@ -84,14 +103,24 @@ func (d *Decoder) planetNotices(t *events.Turn, prev *events.Turn) []*events.Not
 	if p := d.planet; p != nil {
 		name, sector = p.Name, events.Ptr(p.Sector)
 	}
-	if l, m := findLine(t.Text, builtRe); m != nil && prev != nil && nameRe.MatchString(prev.Text) {
+	if prev != nil && nameRe.MatchString(prev.Text) {
+		// The name typed; a corporation's member is asked whose the
+		// planet is before it is made.
+		d.naming = strings.TrimSpace(strings.TrimRight(t.Keys, "\r"))
+	}
+	if l, m := findLine(t.Text, builtRe); m != nil && d.naming != "" {
 		n := notice("planet_created", l)
-		n.Planet, n.Sector = strings.TrimSpace(strings.TrimRight(t.Keys, "\r")), sectorOf(d.sector)
+		n.Planet, n.Sector = d.naming, sectorOf(d.sector)
+		d.naming = ""
 		out = append(out, n)
 	}
-	if l, m := findLine(t.Text, claimRe); m != nil && strings.Contains(t.Text, "Done!") {
+	l, m := findLine(t.Text, claimRe)
+	if m == nil && promptMatch(prev, corpAskRe) != nil {
+		l, m = findLine(prev.Text, claimRe) // answered whose it is
+	}
+	if m != nil && strings.Contains(t.Text, "Done!") {
 		n := notice("planet_claimed", l)
-		n.Planet, n.Sector = name, sector
+		n.Planet, n.Sector, n.Number = name, sector, d.planetNumber()
 		out = append(out, n)
 	}
 	for _, l := range lines(t.Text) {

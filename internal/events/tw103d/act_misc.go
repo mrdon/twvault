@@ -73,8 +73,10 @@ func (l *land) Step(t *events.Turn, evs []events.Semantic) events.Step {
 }
 
 // registryRe finds the planets the game lists to land on: "    <  1>
-// Terra", the name ending at the citadel column's gap.
-var registryRe = regexp.MustCompile(`(?m)^\s*<\s*(\d+)>\s(.*?)(?:\s{2,}|$)`)
+// Terra", the name ending at the citadel column's gap. Blanks only, not
+// \s: a row's trailing gap must not run into the next row, which would
+// then not start a line.
+var registryRe = regexp.MustCompile(`(?m)^[ \t]*<[ \t]*(\d+)>[ \t](.*?)(?:[ \t]{2,}|[ \t]*$)`)
 
 // deploy leaves fighters (F) or mines (H) in the sector.
 type deploy struct {

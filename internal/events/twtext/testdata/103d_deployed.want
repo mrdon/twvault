@@ -1,0 +1,6 @@
+{"item":"fighters","sectors":[],"seq":13,"type":"deployed"}
+{"count":50,"item":"fighters","mode":"defensive","on_board":2450,"sector":20,"seq":20,"type":"deploy"}
+{"count":70,"item":"fighters","mode":"offensive","on_board":2430,"sector":20,"seq":23,"type":"deploy"}
+{"count":70,"item":"fighters","mode":"toll","on_board":2430,"sector":20,"seq":26,"type":"deploy"}
+{"item":"fighters","sectors":[{"count":70,"mode":"toll","owner":"personal","sector":20}],"seq":27,"type":"deployed"}
+{"item":"fighters","sectors":[{"count":50,"mode":"defensive","owner":"personal","sector":20},{"count":1500,"mode":"offensive","owner":"personal","sector":21},{"count":49,"mode":"defensive","owner":"personal","sector":22},{"count":75,"mode":"toll","owner":"personal","sector":23},{"count":50,"mode":"defensive","owner":"personal","sector":300},{"count":1,"mode":"toll","owner":"personal","sector":301},{"count":300,"mode":"offensive","owner":"personal","sector":999}],"seq":12,"type":"deployed"}

@@ -191,7 +191,7 @@ func Status(rec []byte) *events.Status {
 	holds, col := w(offHolds), w(offColonists)
 	s := &events.Status{
 		Trader:       events.PString(rec[offName : offName+42]),
-		Sector:       events.Ptr(w(offSector)),
+		Sector:       events.Ptr(sector(w(offSector))),
 		Turns:        events.Ptr(w(offTurns)),
 		Credits:      events.Ptr(int64(events.Real48(rec[offCredits:]))),
 		Holds:        &holds,
@@ -207,6 +207,18 @@ func Status(rec []byte) *events.Status {
 	}
 	s.Source = events.SourceFile
 	return s
+}
+
+// sector is the sector a record's sector word stands for. A ship left
+// overnight in a citadel (R, "Remain here overnight") is recorded at its
+// planet's sector plus 1,000 until the next login (registered 1.03d,
+// December 2026 probes: 1400 for sector 400; 1117 once the planet
+// jumped to 117). 1.03d's universes have at most 1,000 sectors.
+func sector(w int) int {
+	if w > 1000 {
+		return w - 1000
+	}
+	return w
 }
 
 // Gear decodes a ship record's equipment.

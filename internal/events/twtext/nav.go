@@ -17,8 +17,9 @@ var (
 	avoidsHead   = "<List Avoided Sectors>"
 	noAvoidsLine = "No Sectors are currently being avoided."
 	deployedHead = regexp.MustCompile(`^Deployed\s+Fighter\s+Scan$`)
-	// "   211           1       Personal    Defensive          50"
-	deployedRow = regexp.MustCompile(`^(\d+)\s+([\d,]+)\s+(Personal|Corp)\s+(Defensive|Offensive|Toll)(?:\s+([\d,]+))?$`)
+	// "   211           1       Personal    Defensive          50";
+	// toll fighters' mode is "Charge Toll" (registered 1.03d).
+	deployedRow = regexp.MustCompile(`^(\d+)\s+([\d,]+)\s+(Personal|Corp)\s+(Defensive|Offensive|Charge Toll|Toll)(?:\s+([\d,]+))?$`)
 	// "Sector 276 has warps to sector(s) :  955 - 122 - 569"
 	computerWarpsRe = regexp.MustCompile(`^Sector (\d+) has warps to sector\(s\) :\s*([\d -]+)$`)
 	numbersRe       = regexp.MustCompile(`^[\d\s]+$`)
@@ -75,7 +76,11 @@ func (n *navList) add(l string) {
 		if m := deployedRow.FindStringSubmatch(l); m != nil {
 			s, _ := atoi(m[1])
 			c, _ := atoi(m[2])
-			ds := events.DeployedSector{Sector: s, Count: c, Owner: strings.ToLower(m[3]), Mode: strings.ToLower(m[4])}
+			mode := strings.ToLower(m[4])
+			if strings.HasSuffix(mode, "toll") {
+				mode = "toll"
+			}
+			ds := events.DeployedSector{Sector: s, Count: c, Owner: strings.ToLower(m[3]), Mode: mode}
 			if m[5] != "" {
 				v, _ := atoi(m[5])
 				ds.Tolls = &v

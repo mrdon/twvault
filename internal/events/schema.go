@@ -330,12 +330,14 @@ type Msg struct {
 // Notice is something that happened to the player.
 type Notice struct {
 	L2
-	Kind    string `json:"kind"` // open-ended, see docs/events.md
-	Text    string `json:"text"` // the line(s) it was read from
-	Sector  *int   `json:"sector,omitempty"`
-	Who     string `json:"who,omitempty"`
-	Count   *int   `json:"count,omitempty"`
-	Planet  string `json:"planet,omitempty"`
+	Kind   string `json:"kind"` // open-ended, see docs/events.md
+	Text   string `json:"text"` // the line(s) it was read from
+	Sector *int   `json:"sector,omitempty"`
+	Who    string `json:"who,omitempty"`
+	Count  *int   `json:"count,omitempty"`
+	Planet string `json:"planet,omitempty"`
+	// Number is the planet's registry number, when its display showed it.
+	Number  *int   `json:"number,omitempty"`
 	Product string `json:"product,omitempty"`
 }
 
@@ -352,36 +354,6 @@ type Confirm struct {
 	Planet string `json:"planet,omitempty"`
 	Max    *int   `json:"max,omitempty"`
 	Text   string `json:"text"` // the prompt line
-}
-
-// PlanetInfo is a planet's display.
-type PlanetInfo struct {
-	L2
-	Number    int          `json:"number"`
-	Sector    int          `json:"sector"`
-	Name      string       `json:"name"`
-	Class     string       `json:"class,omitempty"`
-	ClassName string       `json:"class_name,omitempty"`
-	CreatedBy string       `json:"created_by,omitempty"`
-	Owner     string       `json:"owner,omitempty"`
-	Products  []PlanetItem `json:"products"`
-	Fighters  *PlanetItem  `json:"fighters,omitempty"`
-	// The citadel (registered games), when the display shows one:
-	// its level, the credits in its treasury, and what is under
-	// construction with the days left (schema_planet.go).
-	Citadel   *int   `json:"citadel,omitempty"`
-	Treasury  *int64 `json:"treasury,omitempty"`
-	Building  string `json:"building,omitempty"`
-	BuildDays *int   `json:"build_days,omitempty"`
-}
-
-// PlanetItem is a line of a planet display.
-type PlanetItem struct {
-	Product   string `json:"product,omitempty"`   // absent for fighters
-	Colonists *int   `json:"colonists,omitempty"` // absent for fighters
-	Daily     int    `json:"daily"`
-	Amount    int    `json:"amount"`
-	OnBoard   int    `json:"on_board"`
 }
 
 // Deploy is fighters or mines the player left in a sector.

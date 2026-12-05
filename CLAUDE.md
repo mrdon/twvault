@@ -26,7 +26,9 @@ conform to [docs/events.md](docs/events.md):
 - Respect fog of war: L2 events carry only what the player was shown, or
   their own state. Decode only the player's own records from data files,
   never other players', sectors or ports the game is not displaying.
-  Raw file I/O stays behind `--events-raw`.
+  Raw file I/O stays behind `--events-raw`. Only a referee may read all
+  records (`internal/tw103d/census`), and what it reads never feeds
+  events, players or rivals.
 - Test parsers and decoders against output captured from a real session
   (testdata), not invented samples, wherever one can be produced.
 

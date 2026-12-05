@@ -25,6 +25,8 @@ type Decoder struct {
 	attack    *events.Confirm    // the attack under way
 	planet    *events.PlanetInfo // the planet landed on, once displayed
 	landed    string             // the planet landed on, by name (Terra)
+	naming    string             // a new planet's name, typed, until it is made
+	hops      *int               // the hops of a planetary TransWarp asked about
 	scanner   string             // the scanner chosen at the Emporium
 	holds     int                // holds a class 0 port priced
 	deploying *events.Deploy     // a deploy asked for, not yet done
@@ -133,7 +135,7 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 			// displayed.
 			n.Sector = sectorOf(before)
 			if d.planet != nil {
-				n.Planet = d.planet.Name
+				n.Planet, n.Number = d.planet.Name, d.planetNumber()
 			}
 		case "retreated", "fed_attacked":
 			// The sector shown before: the fighters held it, or were

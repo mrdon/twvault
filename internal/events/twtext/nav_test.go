@@ -25,3 +25,13 @@ func TestNav(t *testing.T) {
 	}
 	golden(t, "103d_nav.want", got)
 }
+
+// Deployed fighters in every mode (registered 1.03d): none deployed;
+// one sector deployed defensive, then offensive, then toll, which G
+// lists as "Charge Toll"; and seven sectors set up in TWDATA.DAT, the
+// three modes among them.
+func TestDeployedModes(t *testing.T) {
+	got := decodeSession(t, "103d_deployed_toll.jsonl", events.TypeDeployed, events.TypeDeploy) +
+		decodeSession(t, "103d_deployed_modes.jsonl", events.TypeDeployed)
+	golden(t, "103d_deployed.want", got)
+}

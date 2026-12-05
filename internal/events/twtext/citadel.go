@@ -25,6 +25,20 @@ var (
 	// has 0" with "How much to transfer?" and after a transfer.
 	treasuryRe = regexp.MustCompile(`(?m)^Citadel treasury contains ([\d,]+) credits\.`)
 	transferRe = regexp.MustCompile(`(?m)^You have ([\d,]+) credits, and the Treasury has ([\d,]+)`)
+
+	// The armed levels' lines under the citadel's (registered 1.03d,
+	// December 2026 probes):
+	//
+	//	Military reaction=100%, QCannon power=30%, AtmosLvl=50%, SectLvl=50%
+	//	      -=-=-=-=-=- TransWarp power = 22 hops -=-=-=-=-=-
+	//	  ████  Planetary Defense Shielding Power Level = 0  ████
+	militaryRe  = regexp.MustCompile(`^Military reaction=(\d+)%(?:, QCannon power=(\d+)%, AtmosLvl=(\d+)%, SectLvl=(\d+)%)?`)
+	warpPowerRe = regexp.MustCompile(`TransWarp power = (\d+) hops`)
+	shieldRe    = regexp.MustCompile(`Planetary Defense Shielding Power Level = (\d+)`)
+	// The planetary TransWarp: "Sector 117 is 10 hops away from here."
+	// asks to engage; "Planet is now in sector 117" once it jumped.
+	warpHopsRe = regexp.MustCompile(`(?m)^Sector \d+ is (\d+) hops away from here\.`)
+	warpedRe   = regexp.MustCompile(`Planet is now in sector (\d+)`)
 )
 
 // planetCitadel reads the citadel lines that follow a planet display's
@@ -42,8 +56,22 @@ func planetCitadel(p *events.PlanetInfo, ls []string) {
 		} else if m := underWayRe.FindStringSubmatch(l); m != nil {
 			days, _ := atoi(m[2])
 			p.Building, p.BuildDays = m[1], &days
+		} else if m := militaryRe.FindStringSubmatch(l); m != nil {
+			p.MilitaryReaction = intp(m[1])
+			if m[2] != "" {
+				p.QCannonPower, p.QCannonAtmos, p.QCannonSector = intp(m[2]), intp(m[3]), intp(m[4])
+			}
+		} else if m := warpPowerRe.FindStringSubmatch(l); m != nil {
+			p.WarpHops = intp(m[1])
+		} else if m := shieldRe.FindStringSubmatch(l); m != nil {
+			p.PlanetShields = intp(m[1])
 		}
 	}
+}
+
+func intp(s string) *int {
+	n, _ := atoi(s)
+	return &n
 }
 
 // citadel returns what a turn in or around a citadel showed: a build
@@ -57,6 +85,18 @@ func (d *Decoder) citadel(t *events.Turn, prev *events.Turn) []events.Semantic {
 		n.Count = &days
 		if p := d.planet; p != nil {
 			n.Planet, n.Sector = p.Name, events.Ptr(p.Sector)
+		}
+		out = append(out, n)
+	}
+	if m := warpHopsRe.FindStringSubmatch(t.Text); m != nil {
+		d.hops = intp(m[1])
+	}
+	if m := warpedRe.FindStringSubmatch(t.Text); m != nil {
+		n := notice("planet_warped", m[0])
+		n.Sector, n.Count, d.hops = intp(m[1]), d.hops, nil
+		if p := d.planet; p != nil {
+			n.Planet, n.Number = p.Name, d.planetNumber()
+			p.Sector = *n.Sector
 		}
 		out = append(out, n)
 	}

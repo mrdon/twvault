@@ -97,4 +97,16 @@ func TestRegistryNames(t *testing.T) {
 	if len(ns) != 2 || ns[0][1] != "3" || ns[0][2] != "Colony" || ns[1][1] != "12" || ns[1][2] != "Oro Prime" {
 		t.Errorf("registry: %q", ns)
 	}
+	// Rows one after another, as 1.03d lists another trader's planets
+	// (103d_planet_claim.jsonl): each is found.
+	text = "Registry# and Planet Name                    \n" +
+		"-----------------------------------------------\n" +
+		"    <  3> Zed Home                           \n" +
+		"    <  4> Zed Fort                           \n" +
+		"    <  5> Zed Field                          \n" +
+		"    <  6> Zed Ruin                           \n"
+	ns = registryRe.FindAllStringSubmatch(text, -1)
+	if len(ns) != 4 || ns[1][1] != "4" || ns[1][2] != "Zed Fort" || ns[3][2] != "Zed Ruin" {
+		t.Errorf("rows: %q", ns)
+	}
 }

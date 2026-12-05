@@ -17,8 +17,10 @@ import (
 // 200 organics, 250 equipment, 4 days) or enters the citadel, where U
 // builds the next level (2: a combat control computer, 1,000,000
 // colonists, 200/50/250, 4 days; 3: a quasar cannon, 2,000,000
-// colonists, 500/250/500, 5 days) and T moves credits to (T) or from
-// (F) its treasury, which pays 4% a night.
+// colonists, 500/250/500, 5 days; 4: a planetary TransWarp drive,
+// 3,000,000 colonists, 1,000/1,200/1,000, 10 days; 5, the last: a
+// planetary shield, 3,000,000 colonists, 300/400/1,000, 5 days) and T
+// moves credits to (T) or from (F) its treasury, which pays 4% a night.
 
 // moreActions are actions made in their own files, so the version's
 // action list in actions.go needn't grow for each.
@@ -26,12 +28,15 @@ var moreActions = map[string]func(st *state, line []byte) (events.Actor, error){
 	"build_citadel": func(st *state, _ []byte) (events.Actor, error) { return &buildCitadel{st: st}, nil },
 	"treasury":      newTreasuryAction,
 	"commission":    func(st *state, _ []byte) (events.Actor, error) { return &commission{st: st}, nil },
+	"planet_warp":   newPlanetWarp,
+	"remain":        newRemain,
 }
 
 // buildCitadel builds a planet's citadel, or its next level, with what
 // is on the planet; it ends at the planet prompt.
 type buildCitadel struct {
 	st       *state
+	upgrade  bool   // U typed in the citadel
 	answered bool   // yes typed to the construction question
 	begun    bool   // a citadel_building notice came
 	why      string // the game's words when nothing was begun
@@ -44,6 +49,7 @@ func (b *buildCitadel) Start() []string {
 func (b *buildCitadel) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	if t == nil {
 		if b.st.prompt.Kind == events.PromptCitadel {
+			b.upgrade = true
 			return keys("u")
 		}
 		return keys("c")
@@ -62,8 +68,14 @@ func (b *buildCitadel) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			return keys("y")
 		}
 	case events.PromptCitadel:
-		if !b.answered {
+		switch {
+		case !b.answered && !b.upgrade:
+			b.upgrade = true
 			return keys("u")
+		case !b.answered && b.why == "":
+			// U asked nothing: "You may not upgrade while the Combat
+			// Control Computer is being built."
+			b.why = firstSaid(t)
 		}
 		return keys("l") // out of the citadel
 	case events.PromptPause:
@@ -72,6 +84,7 @@ func (b *buildCitadel) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		switch {
 		case b.begun:
 			return ok()
+		case b.why != "":
 		case !b.answered:
 			// "Be patient, your Citadel is not yet finished"
 			return fail(events.ReasonRefused, said(t))
@@ -79,6 +92,17 @@ func (b *buildCitadel) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		return fail(events.ReasonRefused, b.why)
 	}
 	return unexpected(t)
+}
+
+// firstSaid is the first line the game printed after echoing the key.
+func firstSaid(t *events.Turn) string {
+	ls := strings.Split(t.Text, "\n")
+	for _, l := range ls[min(1, len(ls)):] {
+		if l = strings.TrimSpace(l); l != "" {
+			return l
+		}
+	}
+	return ""
 }
 
 // needs is what the game says is missing: "You need 250 units of
