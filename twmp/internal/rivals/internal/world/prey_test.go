@@ -4,6 +4,9 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
 // A hunter's day (a registered 1.03d session): it found Vic Target's
@@ -49,5 +52,33 @@ func TestWorldFromGuards(t *testing.T) {
 	w.Dare(21)
 	if w.Unsafe(21) {
 		t.Error("21 dared but still unsafe")
+	}
+}
+
+// A session's date carries its wall-clock time and zone. In the evening
+// in MST it is already tomorrow in UTC; a ship seen then is still seen
+// today, or a HuntAge 0 hunter finds no prey all evening.
+func TestSeenTodayInTheEvening(t *testing.T) {
+	w := New()
+	w.Date = time.Date(2026, 12, 9, 22, 30, 0, 0, time.FixedZone("MST", -7*3600))
+	fighters := 300
+	w.see(&events.SectorView{Sector: 155, Traders: []events.Trader{
+		{Name: "Varn Hauler", ShipType: "Dzerhinsky Merchant Freighter", Fighters: &fighters}}})
+	if got := w.Prey(0); len(got) != 1 || got[0].Age != 0 {
+		t.Errorf("prey seen this evening: %+v", got)
+	}
+	if a := w.Age(day(w, 1)); a != 1 {
+		t.Errorf("yesterday's age: %d", a)
+	}
+	w.Ports[155] = &PortInfo{}
+	w.report(w.Ports[155], []events.Product{{}})
+	if !w.ReportedToday(155) {
+		t.Error("a port report from this evening is not today's")
+	}
+	p := Pair{Buy: 155, Sell: 843, Product: "fuel_ore"}
+	w.Drop(p)
+	w.Date = w.Date.AddDate(0, 0, knobs.K.RetryAfter)
+	if w.Resting(p) {
+		t.Errorf("pair still resting after RetryAfter (%d) days", knobs.K.RetryAfter)
 	}
 }

@@ -75,11 +75,11 @@ func (w *World) ReportedToday(sector int) bool {
 }
 
 func (w *World) reportAge(pi *PortInfo) int {
-	t, err := time.Parse(time.DateOnly, pi.ReportDate)
-	if err != nil || w.Date.IsZero() {
+	n, ok := w.daysSince(pi.ReportDate)
+	if !ok || w.Date.IsZero() {
 		return 0 // undated (an older memory): taken as it is
 	}
-	return int(w.Date.Sub(t).Hours() / 24)
+	return n
 }
 
 // capacity is the most of a product the port holds, from a report that

@@ -131,11 +131,29 @@ func (w *World) Age(date string) int {
 	if date == "" {
 		return 1 << 20
 	}
-	t, err := time.Parse(time.DateOnly, date)
-	if err != nil {
+	n, ok := w.daysSince(date)
+	if !ok {
 		return 1 << 20
 	}
-	return int(w.Date.Sub(t).Hours() / 24)
+	return n
+}
+
+// daysSince counts calendar days from a date dayKey wrote to today's.
+// Both sides are dates, not instants: w.Date carries the wall-clock
+// time and zone of the session, and subtracting a UTC midnight from it
+// made a sighting from today a day old whenever the local evening was
+// already tomorrow in UTC (after 17:00 in MST), so hunters with
+// HuntAge 0 found no prey.
+func (w *World) daysSince(date string) (int, bool) {
+	t, err := time.Parse(time.DateOnly, date)
+	if err != nil {
+		return 0, false
+	}
+	today, err := time.Parse(time.DateOnly, dayKey(w))
+	if err != nil {
+		return 0, false
+	}
+	return int(today.Sub(t).Hours() / 24), true
 }
 
 // OthersByName lists the traders seen, by name.

@@ -134,6 +134,6 @@ func (w *World) Resting(p Pair) bool {
 	if !ok {
 		return false
 	}
-	t, err := time.Parse(time.DateOnly, d)
-	return err == nil && w.Date.Sub(t) < time.Duration(knobs.K.RetryAfter)*24*time.Hour
+	n, ok := w.daysSince(d)
+	return ok && n < knobs.K.RetryAfter
 }
