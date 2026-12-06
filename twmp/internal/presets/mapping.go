@@ -2,6 +2,7 @@ package presets
 
 import (
 	"fmt"
+	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"sort"
 	"strconv"
 	"strings"
@@ -255,16 +256,16 @@ func clamped(v string, f settings.Field) (int, string, bool) {
 	}
 	switch {
 	case n > f.Max:
-		return f.Max, fmt.Sprintf("%s: %s became %s, the most 1.03d allows", f.Name, comma(n), comma(f.Max)), true
+		return f.Max, fmt.Sprintf("%s: %s became %s, the most 1.03d allows", f.Name, textfmt.Comma(n), textfmt.Comma(f.Max)), true
 	case n < f.Min:
-		return f.Min, fmt.Sprintf("%s: %s became %s, the least 1.03d allows", f.Name, comma(n), comma(f.Min)), true
+		return f.Min, fmt.Sprintf("%s: %s became %s, the least 1.03d allows", f.Name, textfmt.Comma(n), textfmt.Comma(f.Min)), true
 	}
 	return n, "", true
 }
 
 func turns(v string, f settings.Field) (int, string, bool) {
 	if strings.EqualFold(v, "Unlimited") {
-		return f.Max, fmt.Sprintf("%s: unlimited became %s, the most 1.03d allows", f.Name, comma(f.Max)), true
+		return f.Max, fmt.Sprintf("%s: unlimited became %s, the most 1.03d allows", f.Name, textfmt.Comma(f.Max)), true
 	}
 	return clamped(v, f)
 }
@@ -295,25 +296,13 @@ func boolean(invert bool) func(string, settings.Field) (int, string, bool) {
 	}
 }
 
-// comma formats 12000 as "12,000".
-func comma(n int) string {
-	s := strconv.Itoa(n)
-	if n < 0 {
-		return "-" + comma(-n)
-	}
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
-}
-
 // DroppedSummary lists, in plain words, what of the edit 1.03d can't
 // have: the universe size, the ship and planet types, then each group of
 // dropped settings with a count.
 func (r Result) DroppedSummary() []string {
 	var out []string
 	if r.Sectors != 0 && r.Sectors != 1000 {
-		out = append(out, fmt.Sprintf("%s sectors (1.03d always has 1,000)", comma(r.Sectors)))
+		out = append(out, fmt.Sprintf("%s sectors (1.03d always has 1,000)", textfmt.Comma(r.Sectors)))
 	}
 	if r.TurnsChanged {
 		out = append(out, "Its ships' turns per warp (1.03d counts moves its own way)")

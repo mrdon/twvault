@@ -101,7 +101,7 @@ func (r *Referee) settle(ctx context.Context, universeID string, now time.Time) 
 	lead, ok := Leader(scores)
 	text := NoWinner
 	if ok {
-		who, err := handle(ctx, tx, lead.UserID)
+		who, err := handle(ctx, tx, universeID, lead.UserID)
 		if err != nil {
 			return false, err
 		}

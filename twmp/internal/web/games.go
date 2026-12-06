@@ -187,8 +187,8 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 }
 
 // turnsPerDay is the game's turns a day, which the wins' defaults
-// scale with.
-func turnsPerDay(v settings.Values) int { return v["turns_per_day"] }
+// scale with: BIGBANG's default when the game doesn't set it.
+func turnsPerDay(v settings.Values) int { return v.Get("turns_per_day") }
 
 func has(list []string, s string) bool {
 	for _, x := range list {

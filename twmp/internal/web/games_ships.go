@@ -2,6 +2,7 @@ package web
 
 import (
 	"fmt"
+	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"math"
 	"net/url"
 	"strconv"
@@ -90,7 +91,7 @@ func shipStatsFromForm(form url.Values) (stats *[ships.Classes]ships.ClassStats,
 		if err != nil && problem == "" {
 			problem = fmt.Sprintf("%s price needs a number.", ships.StockNames[c])
 		} else if err := cs.SetPrice(p, stock[c]); err != nil && problem == "" {
-			problem = fmt.Sprintf("%s: %s.", ships.StockNames[c], strings.Replace(err.Error(), strconv.Itoa(ships.MaxPrice), comma(ships.MaxPrice), 1))
+			problem = fmt.Sprintf("%s: %s.", ships.StockNames[c], strings.Replace(err.Error(), strconv.Itoa(ships.MaxPrice), textfmt.Comma(ships.MaxPrice), 1))
 		}
 		for _, f := range ships.StatFields {
 			if f.IsCost() {
@@ -140,7 +141,7 @@ func changedStats(s universes.Ships) []changedStat {
 		}
 		got := s.Stats[c]
 		if p, sp := got.Price(), stock[c].Price(); p != sp {
-			row.Changes = append(row.Changes, fmt.Sprintf("price %s (stock %s)", comma(p), comma(sp)))
+			row.Changes = append(row.Changes, fmt.Sprintf("price %s (stock %s)", textfmt.Comma(p), textfmt.Comma(sp)))
 		}
 		for _, f := range ch[c] {
 			switch {
@@ -163,13 +164,5 @@ func statNumber(f ships.StatField, n int) string {
 	if f.Tenths {
 		return tenths(n)
 	}
-	return comma(n)
-}
-
-func comma(n int) string {
-	s := strconv.Itoa(n)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
+	return textfmt.Comma(n)
 }

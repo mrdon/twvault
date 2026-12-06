@@ -76,9 +76,10 @@ func (s *Service) Read(ctx context.Context, universeID, userID, snapshotKey stri
 	s.sem <- struct{}{}
 	defer func() { <-s.sem }()
 	var version, handle string
-	if err := s.Pool.QueryRow(ctx, `SELECT u.version,
-			coalesce(nullif(p.handle, ''), nullif(p.display_name, ''), 'Player')
-		FROM universes u, users p WHERE u.id = $1 AND p.id = $2`, universeID, userID).
+	// The trader name fixed on joining: the game knows the player by it.
+	if err := s.Pool.QueryRow(ctx, `SELECT u.version, m.trader_name
+		FROM universes u JOIN universe_members m ON m.universe_id = u.id
+		WHERE u.id = $1 AND m.user_id = $2`, universeID, userID).
 		Scan(&version, &handle); err != nil {
 		return err
 	}

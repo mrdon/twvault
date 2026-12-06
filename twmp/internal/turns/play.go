@@ -22,6 +22,12 @@ func (p playSessions) Open(ctx context.Context, universeID, userID string) (play
 		return nil, play.ErrNotMember
 	case errors.Is(err, ErrGameOver):
 		return nil, play.ErrGameOver
+	case errors.Is(err, ErrNotReady):
+		return nil, play.ErrNotReady
+	case errors.Is(err, ErrNotFound):
+		return nil, play.ErrNotFound
+	case errors.Is(err, ErrShuttingDown):
+		return nil, play.ErrRestarting
 	case err != nil:
 		return nil, err
 	}

@@ -19,9 +19,8 @@ type member struct {
 // census), then the rest in the order they joined, so who is judged
 // first, and wins a census two could win, never depends on map order.
 func members(ctx context.Context, tx pgx.Tx, universeID, actor string) ([]member, error) {
-	rows, err := tx.Query(ctx, `SELECT m.user_id::text,
-			coalesce(nullif(u.handle, ''), nullif(u.display_name, ''), 'Player')
-		FROM universe_members m JOIN users u ON u.id = m.user_id
+	rows, err := tx.Query(ctx, `SELECT m.user_id::text, m.trader_name
+		FROM universe_members m
 		WHERE m.universe_id = $1
 		ORDER BY m.user_id::text = $2 DESC, m.joined_at, m.user_id`, universeID, actor)
 	if err != nil {
@@ -63,10 +62,10 @@ func saveProgress(ctx context.Context, tx pgx.Tx, universeID, userID string, p P
 
 // handle is the name everyone in the game knows a player by: the
 // caller name their trader plays under.
-func handle(ctx context.Context, tx pgx.Tx, userID string) (string, error) {
+func handle(ctx context.Context, tx pgx.Tx, universeID, userID string) (string, error) {
 	var h string
-	err := tx.QueryRow(ctx, `SELECT coalesce(nullif(handle, ''), nullif(display_name, ''), 'Player')
-		FROM users WHERE id = $1`, userID).Scan(&h)
+	err := tx.QueryRow(ctx, `SELECT trader_name FROM universe_members
+		WHERE universe_id = $1 AND user_id = $2`, universeID, userID).Scan(&h)
 	return h, err
 }
 

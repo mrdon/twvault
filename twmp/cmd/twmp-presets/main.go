@@ -16,6 +16,7 @@ import (
 	"encoding/json"
 	"flag"
 	"fmt"
+	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"os"
 	"path/filepath"
 	"sort"
@@ -122,7 +123,7 @@ func build(dir, srcPath, out string) error {
 
 // highlights are the values a veteran recognises an edit by.
 func highlights(v settings.Values) []string {
-	turns := fmt.Sprintf("%s turns a day", comma(v["turns_per_day"]))
+	turns := fmt.Sprintf("%s turns a day", textfmt.Comma(v["turns_per_day"]))
 	if v["turns_per_day"] == 9999 {
 		turns = "9,999 turns a day (the most 1.03d allows)"
 	}
@@ -133,17 +134,9 @@ func highlights(v settings.Values) []string {
 	return []string{
 		turns,
 		fmt.Sprintf("Start with %s fighters, %s credits, %d holds",
-			comma(v["initial_fighters"]), comma(v["initial_credits"]), v["initial_holds"]),
+			textfmt.Comma(v["initial_fighters"]), textfmt.Comma(v["initial_credits"]), v["initial_holds"]),
 		corp,
 	}
-}
-
-func comma(n int) string {
-	s := fmt.Sprint(n)
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
 }
 
 // runSurvey prints, for each archive, how many settings map, and for each

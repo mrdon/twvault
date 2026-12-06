@@ -87,6 +87,15 @@ func Defaults() Values {
 }
 
 // Validate checks every value is a known field within its range.
+// Get is the game's value for key: v's, or BIGBANG's default, which a
+// game made without the setting has (Write changes only what v holds).
+func (v Values) Get(key string) int {
+	if n, ok := v[key]; ok {
+		return n
+	}
+	return Defaults()[key]
+}
+
 func (v Values) Validate() error {
 	for k, n := range v {
 		f, ok := Lookup(k)

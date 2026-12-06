@@ -136,7 +136,7 @@ type universe struct {
 	version string
 	name    string
 	blobKey string // the latest state
-	handle  string // the player's, as the caller name
+	handle  string // the member's trader name (universe_members), as the caller name
 	helper  string // the player's stored choice, if helpers are allowed (helpers.Chosen)
 }
 
@@ -148,8 +148,7 @@ func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*
 	var key *string
 	err := db.QueryRow(ctx, `SELECT u.version, u.name, u.status, coalesce(u.latest_blob, u.initial_blob),
 			EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2),
-			coalesce((SELECT nullif(p.handle, '') FROM users p WHERE p.id = $2),
-			         (SELECT nullif(p.display_name, '') FROM users p WHERE p.id = $2), 'Player'),
+			coalesce((SELECT m.trader_name FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2), ''),
 			CASE WHEN u.allow_helpers THEN coalesce((SELECT m.helper FROM universe_members m
 				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE 'none' END,
 			u.ended_at IS NOT NULL OR coalesce(u.ends_at <= now(), false)

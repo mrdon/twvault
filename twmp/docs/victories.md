@@ -133,7 +133,8 @@ end date settles it.
     through `turns.Referee.Look(dir, universe, user, time)` after the
     night's maintenance and once the turn is saved; it takes the
     census then, and judges it only once the turn is saved. It judges
-    every member by matching their handle to the player record's BBS
+    every member by matching their trader name (the handle they joined
+    with, kept in `universe_members.trader_name`) to the player record's BBS
     name, writes bulletins, ends a won game (new turns get
     `ErrGameOver`), and settles games past their end date every few
     minutes from each member's last measured progress.

@@ -57,7 +57,12 @@ func (s *Server) join(w http.ResponseWriter, r *http.Request, u *universes.Unive
 		s.errorPage(w, r, http.StatusConflict, "That game isn't ready yet. Try again in a minute.")
 		return
 	}
-	if err := universes.Join(r.Context(), s.auth.Pool, u.ID, auth.From(r.Context()).User.ID); err != nil {
+	err := universes.Join(r.Context(), s.auth.Pool, u.ID, auth.From(r.Context()).User.ID)
+	if errors.Is(err, universes.ErrOver) {
+		s.errorPage(w, r, http.StatusConflict, "That game is over.")
+		return
+	}
+	if err != nil {
 		log.Error("twmp: join game", "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't join the game. Please try again.")
 		return

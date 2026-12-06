@@ -2,6 +2,7 @@ package presets
 
 import (
 	"fmt"
+	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/tw103d/ships"
@@ -47,7 +48,7 @@ func shipStats(types []ShipType, names ships.Renames) shipStatsResult {
 			want, ok := scalePrice(cs, p, sp)
 			if !ok {
 				out.Notes = append(out.Notes, fmt.Sprintf("%s price: %s at 1.03d's prices became %s, the most 1.03d allows",
-					label, comma(want), comma(cs.Price())))
+					label, textfmt.Comma(want), textfmt.Comma(cs.Price())))
 			}
 			scaled = true
 		}
@@ -117,5 +118,5 @@ func statText(f ships.StatField, n int) string {
 	if f.Tenths {
 		return fmt.Sprintf("%d.%d", n/10, n%10)
 	}
-	return comma(n)
+	return textfmt.Comma(n)
 }

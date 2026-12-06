@@ -3,6 +3,7 @@ package replays
 import (
 	"encoding/json"
 	"fmt"
+	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"strings"
 	"time"
 
@@ -157,13 +158,13 @@ func (t *Tagger) notice(n *events.Notice) {
 	case "busted":
 		t.add(n.Seq, KindBusted, "", "Busted at a port")
 	case "robbed":
-		t.add(n.Seq, KindRobbery, "", fmt.Sprintf("Robbed %s credits from a port%s", commas(count), sector))
+		t.add(n.Seq, KindRobbery, "", fmt.Sprintf("Robbed %s credits from a port%s", textfmt.Comma(count), sector))
 	case "stole":
 		t.add(n.Seq, KindTheft, "", fmt.Sprintf("Stole %s of %s", plural(count, "hold"), product(n.Product)))
 	case "fed_attacked":
 		t.add(n.Seq, KindFed, "", "The Federation shot down your fighters"+sector)
 	case "reward_claimed":
-		t.add(n.Seq, KindReward, who, fmt.Sprintf("Collected a %s credit reward for %s", commas(count), who))
+		t.add(n.Seq, KindReward, who, fmt.Sprintf("Collected a %s credit reward for %s", textfmt.Comma(count), who))
 	}
 }
 
@@ -195,7 +196,7 @@ func (t *Tagger) combat(c *events.Combat) {
 	m.sums[1] += deref(c.Killed)
 	m.Text = fmt.Sprintf("Attacked %s: lost %s", what, plural(m.sums[0], "fighter"))
 	if m.sums[1] > 0 {
-		m.Text += fmt.Sprintf(", destroyed %s", commas(m.sums[1]))
+		m.Text += fmt.Sprintf(", destroyed %s", textfmt.Comma(m.sums[1]))
 	}
 }
 
@@ -208,7 +209,7 @@ func (t *Tagger) trade(tr *events.Trade) {
 		verb = "Bought"
 	}
 	t.add(tr.Seq, KindTrade, "", fmt.Sprintf("%s %s of %s for %s credits", verb,
-		plural(deref(tr.Quantity), "hold"), product(tr.Product), commas(int(*tr.Price))))
+		plural(deref(tr.Quantity), "hold"), product(tr.Product), textfmt.Comma(int(*tr.Price))))
 }
 
 // add tags a moment in turn seq, or returns the recent one of the same
@@ -293,18 +294,7 @@ func plural(n int, unit string) string {
 	if n == 1 {
 		return "1 " + unit
 	}
-	return commas(n) + " " + unit + "s"
-}
-
-func commas(n int) string {
-	s := fmt.Sprint(n)
-	if n < 0 {
-		return "-" + commas(-n)
-	}
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return s
+	return textfmt.Comma(n) + " " + unit + "s"
 }
 
 func possessive(name string) string {

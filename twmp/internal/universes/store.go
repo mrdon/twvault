@@ -99,12 +99,16 @@ type Universe struct {
 	Victory *victory.Rules
 	EndsAt  *time.Time
 	EndedAt *time.Time
+	over    bool // by the database's clock, as turns judge it (overSQL)
 }
 
-// Over reports whether the game has ended: won, or past its end date.
-func (u *Universe) Over() bool {
-	return u.EndedAt != nil || u.EndsAt != nil && !time.Now().Before(*u.EndsAt)
-}
+// overSQL says whether universe u has ended: won, or past its end date.
+// Every check uses the database's clock, so the page, joining and
+// opening a turn never disagree about a game ending this minute.
+const overSQL = `(u.ended_at IS NOT NULL OR coalesce(u.ends_at <= now(), false))`
+
+// Over reports whether the game has ended, as of when it was loaded.
+func (u *Universe) Over() bool { return u.over }
 
 // ChosenHelper is the helper the asking member has chosen ("" for
 // none), with the default for one who hasn't (helpers.Chosen).
@@ -228,7 +232,7 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
-		u.victory, u.ends_at, u.ended_at
+		u.victory, u.ends_at, u.ended_at, ` + overSQL + `
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
 	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
@@ -239,7 +243,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
-		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt)
+		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt, &u.over)
 	return u, err
 }
 
@@ -291,13 +295,22 @@ func Search(ctx context.Context, db users.DB, q string, limit, offset int) ([]*U
 }
 
 // Join adds the user as a player. Joining twice is harmless.
+// A game that has ended takes no one new: ErrOver.
 func Join(ctx context.Context, db users.DB, universeID, userID string) error {
-	_, err := db.Exec(ctx, `WITH j AS (INSERT INTO universe_members (universe_id, user_id, role)
-			VALUES ($1, $2, 'player') ON CONFLICT DO NOTHING RETURNING universe_id)
-		UPDATE universes SET last_active_at = now() WHERE id IN (SELECT universe_id FROM j)`,
-		universeID, userID)
+	var over bool
+	err := db.QueryRow(ctx, `WITH j AS (INSERT INTO universe_members (universe_id, user_id, role)
+			SELECT u.id, $2, 'player' FROM universes u WHERE u.id = $1 AND NOT `+overSQL+`
+			ON CONFLICT DO NOTHING RETURNING universe_id),
+		a AS (UPDATE universes SET last_active_at = now() WHERE id IN (SELECT universe_id FROM j))
+		SELECT `+overSQL+` FROM universes u WHERE u.id = $1`, universeID, userID).Scan(&over)
+	if err == nil && over {
+		err = ErrOver
+	}
 	return err
 }
+
+// ErrOver is joining a game that has ended.
+var ErrOver = errors.New("this game is over")
 
 // MaxDescription is the longest description, in characters: enough for
 // a pitch, short enough to fit a card in Browse games.

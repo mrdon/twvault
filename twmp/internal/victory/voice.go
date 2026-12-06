@@ -2,6 +2,7 @@ package victory
 
 import (
 	"fmt"
+	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"strconv"
 )
 
@@ -60,14 +61,4 @@ func plural(n int, unit string) string {
 func Credits(n int64) string { return Comma(n) }
 
 // Comma writes n with thousands separators.
-func Comma(n int64) string {
-	s := strconv.FormatInt(n, 10)
-	neg := ""
-	if n < 0 {
-		neg, s = "-", s[1:]
-	}
-	for i := len(s) - 3; i > 0; i -= 3 {
-		s = s[:i] + "," + s[i:]
-	}
-	return neg + s
-}
+func Comma(n int64) string { return textfmt.Comma(n) }
