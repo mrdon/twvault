@@ -136,7 +136,7 @@ func TestDefaults(t *testing.T) {
 	if b, _ := short.Target(Bases); b.Amount != 1 || b.Level != 1 {
 		t.Errorf("5 days bases = %+v", b)
 	}
-	if a, _ := d.Target(Area); a != (Target{Win: Area, Amount: 70, Fighters: 50, Hold: 2}) {
+	if a, _ := d.Target(Area); a != (Target{Win: Area, Amount: 75, Fighters: 50, Hold: 2}) {
 		t.Errorf("30 days area = %+v", a)
 	}
 	if a, _ := short.Target(Area); a.Amount != 5 { // the curve's day 5

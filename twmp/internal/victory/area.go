@@ -26,8 +26,10 @@ const (
 // 5-21; a realm grows slowly at first, so a straight line from day 30
 // was too hard for short games. Round 3 (December 2026): warlords
 // that claim at 50, refill first and thicken where hunted won 65%
-// alone on day 26-27 in every seed, so the curve is scaled to 70%.
-var areaCurve = []float64{5, 10, 18, 28, 50, 70}
+// alone on day 26-27 in every seed, so the curve was scaled to 70%.
+// Round 4: 70% was won on day 27 (medians 6/13/24/37/58/84% at days
+// 5-30); 75% was reached on day 27-29, so the curve is scaled to 75%.
+var areaCurve = []float64{5, 11, 20, 31, 53, 75}
 
 const (
 	areaMinPercent = 5

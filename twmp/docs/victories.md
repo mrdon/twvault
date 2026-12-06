@@ -138,8 +138,8 @@ end date settles it.
 * **Capitals** (not built): no founding for traders without one;
   destroying isn't capturing; traders only; all capitals while there
   are 4 or fewer, else all but one.
-* **Area of control:** X = 70% at 30 days, following a curve for
-  shorter games (5/10/18/28/50/70% at days 5/7/10/14/21/30, never below
+* **Area of control:** X = 75% at 30 days, following a curve for
+  shorter games (5/11/20/31/53/75% at days 5/7/10/14/21/30, never below
   5%), F = 50, D = 2; all fighter modes count, personal fighters only;
   all sectors is the universe's 1000. Round 1 (December 2026): a solo
   warlord's medians were 4/10/17/27/47/62%; beside two merchants about
@@ -176,7 +176,11 @@ end date settles it.
   Barons stacking all 4 planets in one sector and sleeping in level 1
   citadels won 4 at level 3 on day 22-23 solo (5/5), 23-27 beside two
   merchants (5/5) and 24-29 in mixed tables (4/5); 5 at level 3 won on
-  day 24-25. 3 at level 4 was reached on day 30 solo.
+  day 24-25. 3 at level 4 was reached on day 30 solo. Round 4: area
+  75%. Warlords won 70% alone on day 27 (4 of 5 seeds) and reached 75%
+  on day 27-29. Bases 3 at level 4 stands: reached on day 29 solo, a
+  day or two short because barons buy one Genesis torpedo a trip.
+  Experience 26,000 stands (won day 29-30 solo, 5 of 5).
 * **No TransWarp rule.**
 
 ### Built
