@@ -22,13 +22,15 @@ const (
 // Round 3 of the rival improvement loop (December 2026): barons that
 // race the target build every planet at once, and won 3 at level 3 on
 // day 21-23 solo, 22-26 beside two merchants (3 at level 3 reached on
-// day 20). A level takes days to build whatever the colonists, so a
-// fourth planet is the raise, not a fourth level.
+// day 20). Round 3b: with 4 planets stacked in one sector they won 4
+// at level 3 on day 22-23 solo, 23-27 beside two merchants; 3 at level
+// 4 was reached on day 30, since level 4 takes about 10 days to build.
 var baronBases = []struct{ upTo, planets, level int }{
 	{10, 1, 1}, // level 2 takes 8 days to build after the colonists
 	{14, 1, 2},
 	{21, 2, 3}, // level 2: a combat computer, so nobody can land
-	{30, 4, 3}, // level 3: a quasar cannon
+	{25, 4, 3}, // level 3: a quasar cannon
+	{30, 3, 4},
 }
 
 func init() { register(20, bases{}) }

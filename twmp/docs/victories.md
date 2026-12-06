@@ -128,8 +128,8 @@ end date settles it.
 * **Money** is credits aboard, the Galactic Bank (GALABANK.DAT; no
   interest, capped at 100,000) and the citadel treasuries of the
   planets the trader owns, all as the files hold them.
-* **Planet bases:** 4 planets with level 3 citadels by default (2 at
-  level 3 in games of 15-21 days, 1 at level 2 in 11-14, 1 at level 1
+* **Planet bases:** 3 planets with level 4 citadels by default (4 at
+  level 3 in games of 22-25 days, 2 at level 3 in 15-21, 1 at level 2 in 11-14, 1 at level 1
   under 10: level 2 takes 8 days of building), held 2 days. Level 5 is 1.03d's top.
 * **Ownership** is the files' owner of each planet and sector's
   fighters: a planet or fighters a corporation owns count for no
@@ -172,7 +172,11 @@ end date settles it.
   every seed (67.8% median beside two merchants, 56% in mixed).
   Experience 26,000 and money 12M stand: merchants that convert on time
   won experience on day 30 in every solo seed, and money on day 29-30
-  in 3 of 5 when racing it.
+  in 3 of 5 when racing it. Round 3b: bases 3 planets at level 4.
+  Barons stacking all 4 planets in one sector and sleeping in level 1
+  citadels won 4 at level 3 on day 22-23 solo (5/5), 23-27 beside two
+  merchants (5/5) and 24-29 in mixed tables (4/5); 5 at level 3 won on
+  day 24-25. 3 at level 4 was reached on day 30 solo.
 * **No TransWarp rule.**
 
 ### Built

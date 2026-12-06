@@ -118,7 +118,7 @@ func TestDefaults(t *testing.T) {
 	exp, _ := d.Target(Experience)
 	bases, _ := d.Target(Bases)
 	if money.Amount != 12_000_000 || exp != (Target{Win: Experience, Amount: 26_000, Hold: 1}) ||
-		bases.Amount != 4 || bases.Level != 3 || bases.Hold != DefaultHold {
+		bases.Amount != 3 || bases.Level != 4 || bases.Hold != DefaultHold {
 		t.Errorf("30 days = %+v", all)
 	}
 	if want := all.Without(Money); !reflect.DeepEqual(d, want) {
