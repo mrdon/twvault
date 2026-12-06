@@ -59,7 +59,9 @@ func (s *scan) Step(t *events.Turn, evs []events.Semantic) events.Step {
 
 // probe sends a SubSpace Ether Probe (E) to a sector; it reports each
 // sector on its way (a probe scan event) until it self-destructs there
-// or is destroyed.
+// or is destroyed. A probe that went out always makes a scan, one
+// destroyed on its first hop too (destroyed_in, no sectors), so seen
+// tells a probe spent from none sent.
 type probe struct {
 	st     *state
 	sector int

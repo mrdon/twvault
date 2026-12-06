@@ -78,7 +78,7 @@ func (p *prowl) probe(ctx context.Context, r *agent.Rival) (sent bool, err error
 func sendProbe(ctx context.Context, r *agent.Rival, dest int, route []int) (ok bool, err error) {
 	w := r.W
 	before := w.Probes()
-	w.Probe.Route = nil
+	w.Probe.Route, w.Probe.DiedIn = nil, 0
 	d, err := r.Do(ctx, "probe", map[string]any{"sector": dest})
 	if d == nil || !d.OK && w.Probes() >= before {
 		return false, err // none went out: none aboard, or no such sector
@@ -87,11 +87,15 @@ func sendProbe(ctx context.Context, r *agent.Rival, dest int, route []int) (ok b
 		w.Status.Gear.EtherProbes-- // the status after it didn't say
 	}
 	// Refused with one fewer aboard: it died entering its first sector,
-	// so it reported none.
+	// so it reported none. The guesses below are for a scan that did not
+	// name where it died.
 	got := w.Probe.Route
 	switch {
 	case len(got) > 0 && got[len(got)-1] == dest:
 		r.Logf("hunt: probe to %d: %d sectors", dest, len(got))
+	case w.Probe.DiedIn != 0:
+		// The scan named it; world noted it lost.
+		r.Logf("hunt: probe to %d destroyed entering %d: someone's fighters", dest, w.Probe.DiedIn)
 	case lostAt(route, got) != 0 && len(got) > 0 || len(route) == 1 && len(got) == 0:
 		s := lostAt(route, got)
 		w.ProbeLost(s)

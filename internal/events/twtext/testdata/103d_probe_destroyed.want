@@ -1,0 +1,5 @@
+{"destroyed_in":846,"kind":"probe","sectors":[{"cluster":"uncharted space","port":{"class":3,"name":"Melior","trade":"SBB"},"sector":423,"traders":[{"fighters":133,"kind":"alien","name":"Annoyance Mitho Thiudic","ship":"Esoit Gikezov","ship_type":"Talos Merchant Freighter"}],"unexplored":true}],"seq":12,"type":"scan"}
+{"destroyed_in":846,"kind":"probe","sectors":[{"cluster":"uncharted space","port":{"class":3,"name":"Melior","trade":"SBB"},"sector":423,"traders":[{"fighters":133,"kind":"alien","name":"Annoyance Mitho Thiudic","ship":"Esoit Gikezov","ship_type":"Talos Merchant Freighter"}]}],"seq":14,"type":"scan"}
+{"kind":"probe","sectors":[{"cluster":"uncharted space","port":{"class":3,"name":"Melior","trade":"SBB"},"sector":423,"traders":[{"fighters":133,"kind":"alien","name":"Annoyance Mitho Thiudic","ship":"Esoit Gikezov","ship_type":"Talos Merchant Freighter"}]}],"seq":16,"type":"scan"}
+{"destroyed_in":846,"kind":"probe","sectors":[],"seq":20,"type":"scan"}
+{"destroyed_in":846,"kind":"probe","sectors":[],"seq":22,"type":"scan"}

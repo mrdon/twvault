@@ -1,0 +1,62 @@
+{"v":1,"t":0,"type":"start","game":"tw2002","version":"1.03d-reg","player":"Pro Probe","node":1,"raw":false}
+{"v":1,"t":144,"type":"status","seq":1,"source":"file","trader":"Pro Probe","sector":593,"turns":9988,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0}
+{"v":1,"t":144,"type":"turn_end","seq":1}
+{"v":1,"t":147,"type":"news","seq":2,"source":"","kind":"ferrengi","date":"12/05/38","text":"The Ferrengi moved at 11:47:42 PM, on 12/05/38"}
+{"v":1,"t":147,"type":"turn_end","seq":2}
+{"v":1,"t":160,"type":"turn_end","seq":3}
+{"v":1,"t":161,"type":"status","seq":4,"source":"file","trader":"Pro Probe","sector":593,"turns":9988,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":6,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":161,"type":"turn_end","seq":4}
+{"v":1,"t":165,"type":"sector","seq":5,"source":"text","sector":593,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Stargate Alpha I","class":9},"traders":[{"name":"Admiral Nelson","kind":"federal","ship":"The U.S.S. Lexington","ship_type":"Martin Ind Federation StarShip","fighters":65000}],"warps":[230,87,380,96,423,712]}
+{"v":1,"t":165,"type":"status","seq":5,"source":"text","turns":9988}
+{"v":1,"t":165,"type":"done","id":"r1","action":"login","ok":true,"seq":5,"sector":593}
+{"v":1,"t":165,"type":"turn_end","seq":5}
+{"v":1,"t":168,"type":"status","seq":6,"source":"text","trader":"Pro Probe","rank":"Civilian","ship":"Hull","ship_type":"Axis Industries Merchant Cruiser","sector":593,"turns":9988,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":6,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":168,"type":"notice","seq":6,"source":"text","kind":"entered_sector","text":"Lila Xuagar warps into the sector.","who":"Lila Xuagar"}
+{"v":1,"t":168,"type":"done","id":"r2","action":"info","ok":true,"seq":6,"sector":593}
+{"v":1,"t":168,"type":"turn_end","seq":6}
+{"v":1,"t":184,"type":"game","seq":7,"source":"text","turns_per_day":9999,"initial_fighters":30,"initial_credits":32767,"initial_holds":20,"inactive_days":21,"max_players":150,"sectors":1000,"ports":400,"planets":150,"max_planets_sector":5,"max_corp_members":5,"stardock":593,"registered":true,"days_running":6,"photon_wave":0}
+{"v":1,"t":184,"type":"done","id":"r3","action":"game_status","ok":true,"seq":7,"sector":593}
+{"v":1,"t":184,"type":"turn_end","seq":7}
+{"v":1,"t":186,"type":"turn_end","seq":8}
+{"v":1,"t":204,"type":"avoids","seq":9,"source":"","sectors":[]}
+{"v":1,"t":204,"type":"turn_end","seq":9}
+{"v":1,"t":206,"type":"notice","seq":10,"source":"text","kind":"left_sector","text":"Lila Xuagar warps out of the sector.","who":"Lila Xuagar"}
+{"v":1,"t":206,"type":"done","id":"r4","action":"avoid","ok":true,"seq":10}
+{"v":1,"t":206,"type":"turn_end","seq":10}
+{"v":1,"t":207,"type":"turn_end","seq":11}
+{"v":1,"t":214,"type":"status","seq":12,"source":"file","trader":"Pro Probe","sector":593,"turns":9988,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":5,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":214,"type":"scan","seq":12,"source":"text","kind":"probe","sectors":[{"sector":423,"cluster":"uncharted space","unexplored":true,"port":{"name":"Melior","class":3,"trade":"SBB"},"traders":[{"name":"Annoyance Mitho Thiudic","kind":"alien","ship":"Esoit Gikezov","ship_type":"Talos Merchant Freighter","fighters":133}]}],"destroyed_in":846}
+{"v":1,"t":215,"type":"done","id":"r5","action":"probe","ok":true,"seq":12,"sector":936}
+{"v":1,"t":215,"type":"turn_end","seq":12}
+{"v":1,"t":216,"type":"turn_end","seq":13}
+{"v":1,"t":221,"type":"status","seq":14,"source":"file","trader":"Pro Probe","sector":593,"turns":9988,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":4,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":221,"type":"scan","seq":14,"source":"text","kind":"probe","sectors":[{"sector":423,"cluster":"uncharted space","port":{"name":"Melior","class":3,"trade":"SBB"},"traders":[{"name":"Annoyance Mitho Thiudic","kind":"alien","ship":"Esoit Gikezov","ship_type":"Talos Merchant Freighter","fighters":133}]}],"destroyed_in":846}
+{"v":1,"t":221,"type":"done","id":"r6","action":"probe","ok":true,"seq":14,"sector":846}
+{"v":1,"t":221,"type":"turn_end","seq":14}
+{"v":1,"t":223,"type":"turn_end","seq":15}
+{"v":1,"t":228,"type":"status","seq":16,"source":"file","trader":"Pro Probe","sector":593,"turns":9988,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":3,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":228,"type":"scan","seq":16,"source":"text","kind":"probe","sectors":[{"sector":423,"cluster":"uncharted space","port":{"name":"Melior","class":3,"trade":"SBB"},"traders":[{"name":"Annoyance Mitho Thiudic","kind":"alien","ship":"Esoit Gikezov","ship_type":"Talos Merchant Freighter","fighters":133}]}]}
+{"v":1,"t":228,"type":"done","id":"r7","action":"probe","ok":true,"seq":16,"sector":423}
+{"v":1,"t":228,"type":"turn_end","seq":16}
+{"v":1,"t":230,"type":"turn_end","seq":17}
+{"v":1,"t":233,"type":"status","seq":18,"source":"file","trader":"Pro Probe","sector":423,"turns":9987,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":3,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":233,"type":"sector","seq":18,"source":"text","sector":423,"cluster":"uncharted space","port":{"name":"Melior","class":3,"trade":"SBB"},"traders":[{"name":"Annoyance Mitho Thiudic","kind":"alien","ship":"Esoit Gikezov","ship_type":"Talos Merchant Freighter","fighters":133}],"warps":[747,241,846]}
+{"v":1,"t":233,"type":"done","id":"r8","action":"move","ok":true,"seq":18,"sector":423}
+{"v":1,"t":233,"type":"turn_end","seq":18}
+{"v":1,"t":234,"type":"turn_end","seq":19}
+{"v":1,"t":237,"type":"status","seq":20,"source":"file","trader":"Pro Probe","sector":423,"turns":9987,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":2,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":237,"type":"scan","seq":20,"source":"text","kind":"probe","sectors":[],"destroyed_in":846}
+{"v":1,"t":237,"type":"done","id":"r9","action":"probe","ok":true,"seq":20,"sector":846}
+{"v":1,"t":237,"type":"turn_end","seq":20}
+{"v":1,"t":238,"type":"turn_end","seq":21}
+{"v":1,"t":241,"type":"status","seq":22,"source":"file","trader":"Pro Probe","sector":423,"turns":9987,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":1,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":241,"type":"scan","seq":22,"source":"text","kind":"probe","sectors":[],"destroyed_in":846}
+{"v":1,"t":241,"type":"done","id":"r10","action":"probe","ok":true,"seq":22,"sector":21}
+{"v":1,"t":241,"type":"turn_end","seq":22}
+{"v":1,"t":245,"type":"status","seq":23,"source":"text","trader":"Pro Probe","rank":"Civilian","ship":"Hull","ship_type":"Axis Industries Merchant Cruiser","sector":423,"turns":9987,"credits":14767,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":1,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":245,"type":"done","id":"r11","action":"info","ok":true,"seq":23,"sector":423}
+{"v":1,"t":245,"type":"turn_end","seq":23}
+{"v":1,"t":245,"type":"done","id":"r12","action":"escape","ok":true,"seq":23,"sector":423}
+{"v":1,"t":246,"type":"turn_end","seq":24}
+{"v":1,"t":275,"type":"turn_end","seq":25}
+{"v":1,"t":275,"type":"exit"}

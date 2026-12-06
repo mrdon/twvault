@@ -1,6 +1,9 @@
 package tw103d
 
-import "testing"
+import (
+	"fmt"
+	"testing"
+)
 
 // The rankings by values, then by titles.
 func TestReplayRankings(t *testing.T) {
@@ -26,5 +29,20 @@ func TestReplayScan(t *testing.T) {
 	}
 	if d := replay(t, "103d_scan_probe.jsonl", 5, "probe", `{"sector":569}`); !d.OK || *d.Sector != 569 {
 		t.Errorf("probe: %+v", d)
+	}
+}
+
+// Probes destroyed by another trader's fighter in 846: past 423 on the
+// way to 936, and from 423 on the first hop (no sector shown). Each was
+// spent, so each is ok, not refused.
+func TestReplayProbeDestroyed(t *testing.T) {
+	for _, c := range []struct {
+		start int64
+		dest  int
+	}{{10, 936}, {12, 846}, {18, 846}, {20, 21}} {
+		args := fmt.Sprintf(`{"sector":%d}`, c.dest)
+		if d := replay(t, "103d_probe_destroyed.jsonl", c.start, "probe", args); !d.OK || *d.Sector != c.dest {
+			t.Errorf("probe at %d to %d: %+v", c.start, c.dest, d)
+		}
 	}
 }

@@ -503,9 +503,10 @@ and carries `HuntFrom` fighters, scored by Raid × ("prey" seen lately
   and self-destructs at its destination; fighters in a sector it enters
   destroy it, any number and mode ("Probe entering sector : 846" then
   "Probe Destroyed!"), and their owner gets `probe_destroyed`. The
-  `scan` event doesn't say where it died, so the hunter reckons it from
-  the course it expected (or, when the game's course left that one,
-  notes the last sector reported) and for `GuardDays` sends no probe
+  `scan` event says where it died (`destroyed_in`, a first hop too);
+  when it doesn't, the hunter reckons it from the course it expected
+  (or, when the game's course left that one, notes the last sector
+  reported). For `GuardDays` it sends no probe
   through there, nor to any sector at least as near by way of it: the
   game plots courses over warps the hunter may not know.
   Players take turns, so no ship moves while the hunter plays: a ship

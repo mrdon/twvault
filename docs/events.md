@@ -399,6 +399,10 @@ player is: a helper tracking its position uses `sector` and `status`.
 |-------|------|-|
 | `kind` | string | `density` (long range density scan), `holo` (holographic scan), `probe` (an ether probe's route) |
 | `sectors` | list | one object per sector, in the order shown |
+| `destroyed_in` | int | `probe`: the sector the probe was destroyed entering ("Probe entering sector : 846 ... Probe Destroyed!"), by fighters there not the player's; not in `sectors`, since a probe shows nothing of the sector it dies in. Absent when the probe reached its destination |
+
+A probe destroyed entering the first sector of its course still makes a
+`probe` scan: `destroyed_in` with empty `sectors`.
 
 Each `density` entry is `{sector, density, warp_count}` (and `nav_haz`,
 `anomaly` where a version shows them). Each `holo` and `probe` entry has
@@ -945,7 +949,7 @@ Actions (1.03d):
 | `game_status` | `command` | | the game's configuration and status (`V`): a `game` event, with `stardock` when the game shows it. Ends at the command prompt |
 | `scan` | `command` | optional `kind`: `density` (default) or `holo` (with a holo scanner) | a long range scan (`S`); a `scan` event carries it; ends at the command prompt. Not ok (`refused`) when no scan of that kind was shown (no scanner, or no holo scanner) |
 | `photon` | `command`, `computer` | `sector`: next door | fires a photon missile from the computer (`C`, `P`) into the sector; a `photon_fired` notice says how long its wave lasts; ends at the command prompt, `sector` in `done`. Move in before the wave ends: the sector's fighters and mines do not stop the ship. Only Missile Frigates and Imperial StarShips carry them (registered games, with the sysop's `photon_wave` above 0; 40,000 credits each at the Hardware Emporium). Not ok (`refused`, the game's words) when none was launched: none aboard, or a sector not next door |
-| `probe` | `command` | `sector` | sends an ether probe (`E`); a `scan` event (`probe`) carries the sectors it saw; ends at the command prompt, `sector` in `done` the destination. Not ok (`refused`) when none was sent (none aboard, or a sector that does not exist: "Launch aborted") |
+| `probe` | `command` | `sector` | sends an ether probe (`E`); a `scan` event (`probe`) carries the sectors it saw, and `destroyed_in` when fighters destroyed it on the way (also on its first hop: the probe is spent all the same); ends at the command prompt, `sector` in `done` the destination. ok whenever a probe went out, destroyed or not. Not ok (`refused`) when none was sent (none aboard, or a sector that does not exist: "Launch aborted") |
 | `bank` | `command` (at the StarDock), `stardock` | `deposit` or `withdraw`: credits or `"all"` (a deposit of all aboard, up to the account's 100,000 limit; a withdrawal of the balance); neither shows the balance | docks, uses the Galactic Bank, leaves; `bank` events carry the amounts and balance; ends at the command prompt. Not ok: `no_port` away from the StarDock, `refused` (with the game's reason) when nothing moved |
 | `ship_specs` | `command` (at the StarDock), `stardock` | | docks, examines every ship in the Shipyards' catalogue (`S`, `E`), leaves; a `ship_spec` event per ship; ends at the command prompt. Costs no turns beyond landing. Not ok: `no_port` away from the StarDock, `refused` when the Shipyards are closed (unregistered) |
 | `buy_ship` | `command` (at the StarDock), `stardock` | `ship`: a class's number or name, as a string ("6", "Colonial Transport"); `name`: the new ship's (one line, at most 30 characters) | docks, takes the Shipyards' trade-in offer for the current ship, buys the class and names it (`S`, `B`), leaves; `ship` in `done`. The new ship comes with the class's `min_holds` and none of the old one's cargo or gear: the trade-in pays for them. Ends at the command prompt. Not ok: `no_port`, `credits` or `refused` (the game's words) when no ship was bought |

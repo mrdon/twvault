@@ -25,6 +25,11 @@ func (w *World) scan(s *events.Scan) {
 	prev := w.Here // a probe leaves from the ship's sector
 	if s.Kind == "probe" {
 		w.Probe.Route = w.Probe.Route[:0]
+		w.Probe.DiedIn = 0
+		if d := s.DestroyedIn; d != nil {
+			w.Probe.DiedIn = *d
+			w.ProbeLost(*d)
+		}
 	}
 	for i := range s.Sectors {
 		ss := &s.Sectors[i]
@@ -61,9 +66,13 @@ type Probing struct {
 	// destination; one that ends short was destroyed entering the next
 	// sector ("Probe entering sector : 846 ... Probe Destroyed!",
 	// measured in 1.03d): someone's fighters, any number of them, in
-	// any mode. The scan event does not say where, so the hunter
-	// reckons it from the course it expected (goals/probe.go). Today's.
+	// any mode. Today's.
 	Route []int `json:"-"`
+	// DiedIn is the sector the latest probe was destroyed entering, as
+	// the scan event says (destroyed_in), 0 if it was not or the event
+	// did not say: then the hunter reckons it from the course it
+	// expected (goals/probe.go).
+	DiedIn int `json:"-"`
 	// Lost is the sectors a probe died entering, End those it died just
 	// past (where to, unknown: the game's course left the one the rival
 	// expected), with the day. Fighters often stay (planets, realms), so

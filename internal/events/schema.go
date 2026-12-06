@@ -381,6 +381,8 @@ type Scan struct {
 	L2
 	Kind    string       `json:"kind"` // density, holo, probe
 	Sectors []ScanSector `json:"sectors"`
+	// DestroyedIn is the sector a probe was destroyed entering.
+	DestroyedIn *int `json:"destroyed_in,omitempty"`
 }
 
 // ScanSector is one sector of a scan.
