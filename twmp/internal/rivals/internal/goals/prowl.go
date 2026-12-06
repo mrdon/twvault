@@ -9,20 +9,24 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
-// prowl looks for ships where traders work: first where each was seen
-// in the last few days (stale), then the ports of the pairs the hunter
-// knows. Ether probes go first (they cost no turns and report
-// every sector on their way), then long autopilot trips from lane to
-// lane (the autopilot shows every sector it passes, traders and all),
-// with a holo scan at each stop when the ship has a scanner. It stops
-// after knobs.K.ProwlTurns, so looking never eats the day.
+// prowl looks for ships where traders work. Ether probes go first, up
+// to huntProbes a day: they cost no turns and report every sector on
+// their way, so each goes where its route shows the most of what the
+// hunter hasn't looked at today (probe.go). Then, for a share of
+// knobs.K.ProwlTurns (all of it if no probe went out), long autopilot
+// trips from lane to lane (the autopilot shows every sector it passes,
+// traders and all): first where each trader was seen in the last few
+// days (stale), then the ports of the pairs the hunter knows, with a
+// holo scan at each stop when the ship has a scanner.
 type prowl struct {
 	start   int
 	probes  int
 	dest    int
-	looked  map[int]bool // lane sectors probed, visited or scanned from today
+	looked  map[int]bool // sectors probed, visited or scanned from today
 	dense   map[int]bool // sectors density-scanned from today
 	bubbles int          // bubbles looked in today
+	lost    map[int]int  // probes destroyed on their way, by the sector they left
+	lostAll int          // and in all
 }
 
 // blip is a sector next door a density scan hinted holds a ship, not
@@ -44,22 +48,19 @@ func (p *prowl) step(ctx context.Context, r *agent.Rival) (ok bool, err error) {
 	if p.looked == nil {
 		p.start, p.looked = w.Turns(), map[int]bool{}
 	}
-	if p.start-w.Turns() >= knobs.K.ProwlTurns {
-		return false, nil
-	}
-	if w.Probes() > 0 && p.probes < huntProbes(w) {
-		if s := p.lane(r, 5); s != 0 {
-			p.probes++
-			p.looked[s] = true
-			d, err := r.Do(ctx, "probe", map[string]any{"sector": s})
-			if d != nil && d.OK {
-				r.Logf("hunt: probe to %d", s)
-				w.Status.Gear.EtherProbes--
-			} else {
-				p.probes = huntProbes(w) // out of probes: stop asking
-			}
+	if p.probes < huntProbes(w, r.P) && w.Probes() > 0 {
+		if sent, err := p.probe(ctx, r); sent {
 			return true, err
 		}
+	}
+	walk := knobs.K.ProwlTurns
+	if p.probes > 0 && 2*p.lostAll < p.probes {
+		// The probes saw most of what a walk would. Not where fighters
+		// destroyed most of them (a warlord's realm): walk as before.
+		walk = walk * knobs.K.ProwlProbed / 10
+	}
+	if p.start-w.Turns() >= walk {
+		return false, nil
 	}
 	if w.Here == p.dest || p.dest == 0 {
 		p.looked[w.Here] = true

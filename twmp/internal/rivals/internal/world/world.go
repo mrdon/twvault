@@ -65,6 +65,8 @@ type World struct {
 	Scanned map[int]*events.SectorView
 	Links   map[int][]int
 	HoloAt  map[int]bool
+	// Probe is today's ether probes (scan.go).
+	Probe Probing
 
 	// Dock is the StarDock's sector as the game status lists it, when
 	// the sysop shows it there; 0 otherwise.

@@ -80,14 +80,31 @@ func bubbleLook(r *agent.Rival, looked map[int]bool) int {
 	return s
 }
 
+// probeMax is the most ether probes a ship holds in 1.03d: 25, in a
+// Merchant Cruiser and a Scout Marauder alike ("Your ship can only
+// carry 25 probes"; SHIPSTAT.DAT has no field for it). Measured in the
+// rival lab, December 2026.
+const probeMax = 25
+
 // huntProbes is the ether probes a hunter carries and sends a day:
-// twice as many in a ship with no long range scanner (a Missile
-// Frigate), which finds ships only by probe or by going there.
-func huntProbes(w *world.World) int {
+// HuntProbes by Raid, twice as many in a ship with no long range
+// scanner (a Missile Frigate), which finds ships only by probe or by
+// going there; at most what a ship holds, and what ProbeSpend of its
+// wealth buys. A probe costs no turns and shows every sector on its
+// way, so a hunter looks with probes, not moves. Seasons (December
+// 2026): with a baron or merchants 20 a day found no more ships than
+// 10, for about 230,000 more a season; in the five-rival table they
+// found more (3.2 contacts a season, not 2.0) and a pirate ended with
+// about 8,000 experience, not 5,200.
+func huntProbes(w *world.World, p agent.Persona) int {
+	n := knobs.K.HuntProbes * p.Raid / 10
 	if c, ok := CurrentShip(w); ok && !c.LongRangeScan {
-		return 2 * knobs.K.HuntProbes
+		n *= 2
 	}
-	return knobs.K.HuntProbes
+	if price := Price(w, "ether_probes"); price > 0 {
+		n = min(n, int(w.Wealth()*int64(knobs.K.ProbeSpend)/1000/price))
+	}
+	return max(0, min(n, probeMax))
 }
 
 // stale is where a trader was seen in the last ThreatDays and not

@@ -89,7 +89,17 @@ type Knobs struct {
 	WarFighters int // fighters an attack is credited with at most when ships are compared
 	HuntFrom    int // fighters aboard before a hunter goes hunting
 	HuntPerRaid int // percent of the day's turns hunted, per point of Raid
-	HuntProbes  int // ether probes a hunter carries
+	// HuntProbes is the ether probes a Raid-10 hunter carries and sends
+	// a day (less for less Raid; twice as many in a ship with no long
+	// range scanner), up to the 25 any ship holds, and no more than
+	// ProbeSpend per mille of its wealth buys: probes cost no turns, so
+	// a hunter looks with them and spends turns only to strike.
+	HuntProbes int
+	ProbeSpend int // per mille of its wealth a hunter spends on a day's probes
+	// ProwlProbed is the tenths of ProwlTurns a hunter still walks the
+	// lanes looking once its probes have found nothing: they saw most
+	// of what a walk would.
+	ProwlProbed int
 	HuntAge     int // days a sighting is worth chasing (0: today only; every trader plays daily, so older ones have moved)
 	HuntMargin  int // tenths: fighters taken against a ship's estimated defence
 	GuardMargin int // tenths: fighters taken against guards (they fight hard)
@@ -261,7 +271,7 @@ var Default = Knobs{
 	ShopTrips: 3, ShipyardTrips: 2, OutfitTrips: 1, BankTrips: 1,
 	ThreatDays: 3, GrudgeDays: 10,
 	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7,
-	WarFighters: 2000, HuntFrom: 500, HuntPerRaid: 6, HuntProbes: 4, HuntAge: 0,
+	WarFighters: 2000, HuntFrom: 500, HuntPerRaid: 6, HuntProbes: 20, ProbeSpend: 30, ProwlProbed: 3, HuntAge: 0,
 	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500, ArmTrip: 80,
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,

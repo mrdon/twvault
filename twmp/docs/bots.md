@@ -424,7 +424,10 @@ and carries `HuntFrom` fighters, scored by Raid × ("prey" seen lately
   `HuntKeep`, within the ship's limit; `HuntArmy` × Raid/10 when it
   knows no quarry that needs more. A pirate facing a thief's StarMaster
   (2,000 fighters, 1,000 shields) carries about 4,120, not a flat 2,500.
-  Ether probes (`HuntProbes`) come from the Emporium.
+  Ether probes come from the Emporium: `HuntProbes` × Raid/10 a day
+  (twice that in a ship with no long range scanner), at most the 25 any
+  ship holds and what `ProbeSpend` per mille of its wealth buys,
+  topped up once armed whenever it is down to half.
 * **A ship for the quarry:** a hunter marks down a ship that can't
   carry its quarry's army by Boldness fifths of the share it can't
   carry (never below a tenth): a pirate leaves its StarMaster for a
@@ -479,10 +482,34 @@ and carries `HuntFrom` fighters, scored by Raid × ("prey" seen lately
   `HuntMargin`/10. Grudges first, then experience and holds, then
   distance. It attacks with all but `HuntKeep` fighters until the ship
   is destroyed, it is losing, or `HuntRounds`. A victim rests
-  `HuntRest` days (7). With no target it prowls: probes and trips
-  first to where each trader was seen in the last `ThreatDays` (evil
-  traders first), then to the ports of known pairs, with a holo scan at
-  each stop, for `ProwlTurns` at most. Guards are fair game with
+  `HuntRest` days (7). With no target it prowls (`goals/prowl.go`,
+  `goals/probe.go`): probes first, which cost no turns. Each goes to the
+  sector whose course from here (over the warps it knows) shows the
+  most it hasn't looked at today: where a trader was seen in the last
+  `ThreatDays` and the sectors a move or two round it (traders park
+  near where they work; evil ones count more), the ports of known
+  pairs, bubbles and corridors (where ships hide overnight), any other
+  sector a little; never through fighters seen, which destroy a probe.
+  When no course would show much (about a lane of quiet sectors), it
+  sends no more. Only then does it walk: trips first to where each trader was seen lately,
+  then to the ports of known pairs, with a holo scan at each stop, for
+  `ProwlTurns`, or `ProwlProbed` tenths of it once probes have looked.
+  A ship that warps out after an attack is looked for next door by one
+  holo scan, or a probe to each neighbour, before any move.
+
+  Ether probes, measured in 1.03d (rival lab, December 2026): a ship
+  holds 25, whatever its class ("Your ship can only carry 25 probes"),
+  and loses them at a trade-in. A probe reports each sector it enters
+  and self-destructs at its destination; fighters in a sector it enters
+  destroy it, any number and mode ("Probe entering sector : 846" then
+  "Probe Destroyed!"), and their owner gets `probe_destroyed`. The
+  `scan` event doesn't say where it died, so the hunter reckons it from
+  the course it expected (or, when the game's course left that one,
+  notes the last sector reported) and for `GuardDays` sends no probe
+  through there, nor to any sector at least as near by way of it: the
+  game plots courses over warps the hunter may not know.
+  Players take turns, so no ship moves while the hunter plays: a ship
+  a probe shows is where the hunter will find it. Guards are fair game with
   `GuardMargin`/10 × their number to spare: it dares the sector
   (`World.Dare`) and fights them at the encounter.
 
@@ -921,8 +948,9 @@ Rivals with Raid from `PlanetRaidFrom` (3: a pirate, a warlord; not a
 baron or merchant) take other traders' planets they have seen
 (`world/prizes.go`, `goals/plunder.go`, `brain/plunder.go`), an errand
 of every day once armed (`HuntFrom`), at most `PlanetTrips` a day; on a
-hunting day after the hunt's share of turns. Fog of war: a sector
-display names a planet (and marks it shielded), never its owner;
+hunting day after the hunt's share of turns. Planets a probe or holo
+scan showed count as seen, so a hunter's probes find them too. Fog of
+war: a sector display names a planet (and marks it shielded), never its owner;
 landing shows owner, citadel, treasury and fighters, and a planet's
 fighters stopping the landing show how many (the new `encounter` kind
 `planet`). Facts from the probe (docs/events.md, measured December

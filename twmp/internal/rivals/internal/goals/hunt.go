@@ -50,6 +50,7 @@ type Hunt struct {
 	prowl       prowl
 	fired       int // the sector a photon was fired into for the target
 	pursuit     pursuit
+	contact     bool // attacked a ship this hunt
 }
 
 func (*Hunt) Name() string { return "hunt" }
@@ -113,8 +114,8 @@ func (g *Hunt) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 func (g *Hunt) over(r *agent.Rival, why string) (agent.Status, error) {
 	f := r.W.Fights
 	g.Left = max(0, g.Turns-(g.start-r.W.Turns()))
-	r.Logf("hunt: over (%s): %d turns, %d attacks, %d kills, loot %d, fighters lost %d, %d left",
-		why, g.start-r.W.Turns(), f.Attacks, f.Kills, f.Loot, f.FightersLost, r.W.Fighters())
+	r.Logf("hunt: over (%s): %d turns, %d probes, %d attacks, %d kills, loot %d, fighters lost %d, %d left",
+		why, g.start-r.W.Turns(), g.prowl.probes, f.Attacks, f.Kills, f.Loot, f.FightersLost, r.W.Fighters())
 	return agent.Done, nil
 }
 
@@ -165,6 +166,11 @@ func (g *Hunt) chase(ctx context.Context, r *agent.Rival) error {
 	if g.rounds >= knobs.K.HuntRounds || have <= 0 {
 		g.giveUp(r, fmt.Sprintf("%d attacks and still flying", g.rounds))
 		return nil
+	}
+	if !g.contact {
+		// For the season's report: how long finding a ship took.
+		g.contact = true
+		r.Logf("hunt: contact with %s in %d after %d turns, %d probes", t.Name, w.Here, g.start-w.Turns(), g.prowl.probes)
 	}
 	kills, loot := w.Fights.Kills, w.Fights.Loot
 	d, err := r.Do(ctx, "attack", map[string]any{"who": t.Name, "fighters": have})

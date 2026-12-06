@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
 // Sectors seen from afar: a holo scan shows the sectors next to the
@@ -22,6 +23,9 @@ func (w *World) scan(s *events.Scan) {
 		return
 	}
 	prev := w.Here // a probe leaves from the ship's sector
+	if s.Kind == "probe" {
+		w.Probe.Route = w.Probe.Route[:0]
+	}
 	for i := range s.Sectors {
 		ss := &s.Sectors[i]
 		v := ss.SectorView
@@ -40,10 +44,69 @@ func (w *World) scan(s *events.Scan) {
 			w.link(prev, v.Sector)
 		}
 		prev = v.Sector
+		if s.Kind == "probe" {
+			w.Probe.Route = append(w.Probe.Route, v.Sector)
+		}
 	}
 	if s.Kind == "holo" {
 		w.MarkHolo()
 	}
+}
+
+// Probing is what the rival's ether probes showed beyond the sectors
+// themselves.
+type Probing struct {
+	// Route is the sectors the latest probe reported, in order. A probe
+	// reports each sector it enters and self-destructs at its
+	// destination; one that ends short was destroyed entering the next
+	// sector ("Probe entering sector : 846 ... Probe Destroyed!",
+	// measured in 1.03d): someone's fighters, any number of them, in
+	// any mode. The scan event does not say where, so the hunter
+	// reckons it from the course it expected (goals/probe.go). Today's.
+	Route []int `json:"-"`
+	// Lost is the sectors a probe died entering, End those it died just
+	// past (where to, unknown: the game's course left the one the rival
+	// expected), with the day. Fighters often stay (planets, realms), so
+	// they are remembered, but only for knobs.K.GuardDays, like guards.
+	Lost map[int]string `json:"lost,omitempty"`
+	End  map[int]string `json:"end,omitempty"`
+}
+
+// ProbeLost notes that a probe was destroyed entering sector s.
+func (w *World) ProbeLost(s int) {
+	if w.Probe.Lost == nil {
+		w.Probe.Lost = map[int]string{}
+	}
+	w.Probe.Lost[s] = dayKey(w)
+}
+
+// ProbeEnded notes that a probe was destroyed just past sector s.
+func (w *World) ProbeEnded(s int) {
+	if w.Probe.End == nil {
+		w.Probe.End = map[int]string{}
+	}
+	w.Probe.End[s] = dayKey(w)
+}
+
+func (w *World) probeFresh(date string, ok bool) bool {
+	return ok && w.Age(date) < knobs.K.GuardDays
+}
+
+// ProbeStops says whether a probe sent into sector s would be destroyed
+// there: someone else's fighters were seen in it, or a probe died
+// entering it lately. Toll fighters and a lone flag destroy a probe
+// too, though a ship may pass them.
+func (w *World) ProbeStops(s int) bool {
+	_, guarded := w.Guards[s]
+	d, ok := w.Probe.Lost[s]
+	return guarded || w.probeFresh(d, ok)
+}
+
+// ProbeEnds says whether a probe died just past sector s lately: one
+// may go there, but no course is trusted beyond it.
+func (w *World) ProbeEnds(s int) bool {
+	d, ok := w.Probe.End[s]
+	return w.probeFresh(d, ok)
 }
 
 // MarkHolo records a holo scan from the ship's sector.
@@ -125,4 +188,27 @@ func (w *World) MaxSector() int {
 		m = max(m, id)
 	}
 	return m
+}
+
+// Warps is the warps out of sector s the rival knows: as displayed, or
+// those probes were seen to take. A probe follows the game's shortest
+// course, which these approximate.
+func (w *World) Warps(s int) []int { return w.warps(s) }
+
+// ProbeDeaths is the sectors where probes died lately, entering them or
+// just past them, in order.
+func (w *World) ProbeDeaths() []int {
+	var out []int
+	for _, s := range sortedKeys(w.Probe.Lost) {
+		if w.ProbeStops(s) {
+			out = append(out, s)
+		}
+	}
+	for _, s := range sortedKeys(w.Probe.End) {
+		if w.ProbeEnds(s) && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	slices.Sort(out)
+	return out
 }

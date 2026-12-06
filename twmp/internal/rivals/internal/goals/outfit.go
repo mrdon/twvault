@@ -40,9 +40,12 @@ func Outfitting(w *world.World, p agent.Persona) map[string]int {
 	if n := knobs.K.ProbesKept - g.EtherProbes; n > 0 && len(usable(w)) < knobs.K.PairsWanted && left >= int64(n)*price {
 		out["ether_probes"] = n
 	}
-	// A hunter looks for ships along the trade lanes with probes: they
-	// cost no turns.
-	if n := huntProbes(w) - g.EtherProbes; p.Hunts() && n > out["ether_probes"] && left >= int64(n)*price {
+	// A hunter looks for ships with probes: they cost no turns. It
+	// tops up once armed, when down to half a day's: the day's count
+	// grows with its wealth, and a trip for one or two costs more turns
+	// than they save.
+	want := huntProbes(w, p)
+	if n := want - g.EtherProbes; p.Hunts() && Armed(w) && 2*g.EtherProbes <= want && n > out["ether_probes"] && left >= int64(n)*price {
 		out["ether_probes"] = n
 	}
 	stealthGear(w, p, out, left)

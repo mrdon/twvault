@@ -51,23 +51,18 @@ func (w *World) Prizes() []*Prize {
 	for _, p := range e.Prizes {
 		byKey[prizeKey(p.Sector, p.Name)] = p
 	}
+	// Planets seen from afar count too: a probe's route or a holo scan
+	// shows a sector's planets as its display does.
 	for _, s := range sortedKeys(w.Sectors) {
 		v := w.Sectors[s]
 		if v == nil || w.FedSpace(s) {
 			continue
 		}
-		for _, pl := range v.Planets {
-			k := prizeKey(s, pl.Name)
-			if p := byKey[k]; p != nil {
-				p.Shielded = pl.Shielded
-				continue
-			}
-			if pl.Name == "" || strings.EqualFold(pl.Name, "Terra") || w.ownPlanet(s, pl.Name) {
-				continue
-			}
-			p := &Prize{Sector: s, Name: pl.Name, Shielded: pl.Shielded}
-			e.Prizes = append(e.Prizes, p)
-			byKey[k] = p
+		e.addPrizes(w, byKey, s, v.Planets)
+	}
+	for _, s := range sortedKeys(w.Scanned) {
+		if v := w.Scanned[s]; v != nil && w.Sectors[s] == nil && !w.FedSpace(s) {
+			e.addPrizes(w, byKey, s, v.Planets)
 		}
 	}
 	out := slices.Clone(e.Prizes)
@@ -209,5 +204,23 @@ func (w *World) applyPrizes(typ string, line []byte) {
 		if json.Unmarshal(line, &d) == nil && (d.Action == "liftoff" || d.Action == "move") {
 			e.onPrize = nil
 		}
+	}
+}
+
+// addPrizes adds the planets shown in sector s that the rival doesn't
+// know of yet, and refreshes the shield mark of those it does.
+func (e *Estate) addPrizes(w *World, byKey map[string]*Prize, s int, planets []events.Planet) {
+	for _, pl := range planets {
+		k := prizeKey(s, pl.Name)
+		if p := byKey[k]; p != nil {
+			p.Shielded = pl.Shielded
+			continue
+		}
+		if pl.Name == "" || strings.EqualFold(pl.Name, "Terra") || w.ownPlanet(s, pl.Name) {
+			continue
+		}
+		p := &Prize{Sector: s, Name: pl.Name, Shielded: pl.Shielded}
+		e.Prizes = append(e.Prizes, p)
+		byKey[k] = p
 	}
 }
