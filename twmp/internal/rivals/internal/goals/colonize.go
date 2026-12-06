@@ -2,7 +2,6 @@ package goals
 
 import (
 	"context"
-	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
@@ -207,33 +206,6 @@ func liftoff(ctx context.Context, r *agent.Rival, done *bool) error {
 
 // maxTripSteps bounds an estate trip's steps.
 const maxTripSteps = 40
-
-// starShipPrice is the Imperial StarShip's (1.03d): only the
-// commissioned may buy it (from alignment 500, the commission action).
-const starShipPrice = 128600
-
-// starShip says whether a ship class is the Imperial StarShip, which
-// only the commissioned may buy.
-func starShip(s events.ShipSpec) bool { return strings.Contains(s.Class, "Imperial StarShip") }
-
-// mayBuy says whether the Shipyards would sell the rival a class: the
-// Imperial StarShip only with a commission, and with
-// knobs.K.StarShipSpare to spare (its holds carry colonists; the rest is
-// a builder's money to keep working).
-func mayBuy(w *world.World, p agent.Persona, s events.ShipSpec) bool {
-	if w.Refused[s.Class] {
-		return false
-	}
-	if !starShip(s) {
-		return true
-	}
-	if knobs.K.StarShipStage > 0 {
-		// The ISS stage's own test (the planets first, the treasury
-		// counted), with the price at hand (WantDraw brings it aboard).
-		return wantStarShip(w, p) && w.Wealth() >= starShipCash(w)
-	}
-	return w.Estate.Commissioned && w.Wealth() >= int64(s.Cost+knobs.K.StarShipSpare)
-}
 
 // builderHolds is the most holds a builder credits a ship with: it
 // carries colonists, a hold each, as well as goods.

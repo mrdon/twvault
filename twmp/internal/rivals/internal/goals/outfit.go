@@ -2,21 +2,15 @@ package goals
 
 import (
 	"context"
-	"fmt"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
-	"slices"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
 
-// What the Hardware Emporium sells a merchant: a holo scanner (25,000
-// in 1.03d), which shows the ports and danger next door for a turn, and
-// ether probes, which map a route far off for no turns.
-const (
-	holoPrice  = 25000
-	probePrice = 3000 // a guess until one is bought
-)
+// What the Hardware Emporium sells a merchant: a holo scanner, which
+// shows the ports and danger next door for a turn, and ether probes,
+// which map a route far off for no turns (prices.go).
 
 // Outfitting is what the rival should buy at the Hardware Emporium now,
 // by item, once the rival flies the best ship it means to: a ship's
@@ -38,14 +32,11 @@ func Outfitting(w *world.World, p agent.Persona) map[string]int {
 		}
 		return nil
 	}
-	if lim.HoloScanner && g.Scanner != "holo" && left >= holoPrice {
+	if holo := Price(w, "holo_scanner"); lim.HoloScanner && g.Scanner != "holo" && left >= holo {
 		out["holo_scanner"] = 1
-		left -= holoPrice
+		left -= holo
 	}
-	price := int64(probePrice)
-	if p := w.Prices["ether_probes"]; p > 0 {
-		price = int64(p)
-	}
+	price := Price(w, "ether_probes")
 	if n := knobs.K.ProbesKept - g.EtherProbes; n > 0 && len(usable(w)) < knobs.K.PairsWanted && left >= int64(n)*price {
 		out["ether_probes"] = n
 	}
@@ -70,41 +61,12 @@ func (*Outfit) Name() string { return "outfit" }
 
 func (*Outfit) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
-	dock := w.StarDock()
-	want := Outfitting(w, r.P)
-	if dock == 0 || w.Unsafe(dock) || len(want) == 0 {
+	if len(Outfitting(w, r.P)) == 0 {
 		return agent.Done, nil
 	}
-	if w.Here != dock {
-		_, err := r.Do(ctx, "move", map[string]any{"sector": dock})
-		if agent.NoRoute(err) {
-			r.Logf("outfit: %v", err)
-			return agent.Done, nil // no way there today
-		}
-		return agent.Running, err
+	if here, st, err := goShop(ctx, r, "outfit", w.StarDock()); !here {
+		return st, err
 	}
-	items := map[string]any{}
-	var names []string
-	cost := int64(0)
-	for k, v := range want {
-		items[k] = v
-		names = append(names, fmt.Sprintf("%s %d", k, v))
-		cost += int64(v) * map[string]int64{"holo_scanner": holoPrice, "cloaks": cloakPrice, "photon_missiles": photonPrice}[k]
-		if k == "ether_probes" {
-			cost += int64(v) * probePrice
-		}
-	}
-	slices.Sort(names)
-	if err := withdraw(ctx, r, cost+1000); err != nil {
-		return agent.Done, err
-	}
-	d, err := r.Do(ctx, "buy", map[string]any{"items": items})
-	if d != nil {
-		r.Logf("outfit: asked %v, bought %v", names, bought(d.Bought))
-	}
-	err = declined(r, "outfit", err)
-	if _, ierr := r.Do(ctx, "info", nil); ierr != nil && err == nil {
-		err = ierr
-	}
+	_, err := acquire(ctx, r, "outfit", Outfitting(w, r.P))
 	return agent.Done, err
 }

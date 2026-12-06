@@ -2,20 +2,11 @@ package goals
 
 import (
 	"context"
-	"errors"
-	"fmt"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
-	"slices"
 
-	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
-
-// guessPrice is what one of each item is taken to cost before the rival
-// has bought any; the last price paid is used after that. Holds get
-// dearer the more a ship has, so their guess is padded.
-var guessPrice = map[string]int{"holds": 700, "fighters": 200, "shields": 200}
 
 // knobs.K.ShieldFloor is the shields a ship always carries if it can.
 
@@ -25,8 +16,9 @@ var guessPrice = map[string]int{"holds": 700, "fighters": 200, "shields": 200}
 // shields, once the holds are full: the rest stays as savings.
 
 // Shopping is what the rival should buy now at a class 0 port, by
-// item: holds first, as many as its credits cover above a reserve for
-// filling them with goods; once the ship carries all it can, fighters
+// item: holds first, as many as its credits cover above the goods to
+// fill them (load: holds pay best, so it spends down to that, below the
+// float working keeps); once the ship carries all it can, fighters
 // and shields with part of what is left. Empty: nothing worth a trip.
 // The persona leans the shield floor, the share spent on gear and its
 // split between fighters and shields (persona.go).
@@ -36,13 +28,10 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 		return nil
 	}
 	lim := w.Status.ShipLimits
-	spare := w.Credits() - int64(holds)*60 - 1000
+	spare := w.Credits() - load(w)
 	price := func(item string) int64 {
-		p := w.Prices[item]
-		if p == 0 {
-			p = guessPrice[item]
-		}
-		return int64(p + p/5) // the next ones may cost more
+		p := Price(w, item)
+		return p + p/5 // the next ones may cost more
 	}
 	out := map[string]int{}
 	// Under threat a careful rival buys its defence on the same trip as
@@ -151,64 +140,16 @@ func (*Shop) Name() string { return "shop" }
 func (*Shop) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
 	shop, path, ok := w.Shop()
-	if !ok {
-		return agent.Done, nil
+	if !ok || shop != w.Here && len(path)+2 > w.Turns() {
+		return agent.Done, nil // none known, or not worth the turns left today
 	}
-	if shop != w.Here {
-		if len(path)+2 > w.Turns() {
-			return agent.Done, nil // not worth the turns left today
-		}
-		_, err := r.Do(ctx, "move", map[string]any{"sector": shop})
-		if agent.NoRoute(err) {
-			r.Logf("shop: %v", err)
-			return agent.Done, nil // no way there today
-		}
-		return agent.Running, err
+	if here, st, err := goShop(ctx, r, "shop", shop); !here {
+		return st, err
 	}
 	want := Shopping(w, r.P)
 	if len(want) == 0 {
 		return agent.Done, nil
 	}
-	items := map[string]any{}
-	var names []string
-	for k, v := range want {
-		items[k] = v
-		names = append(names, fmt.Sprintf("%s %d", k, v))
-	}
-	slices.Sort(names)
-	d, err := r.Do(ctx, "buy", map[string]any{"items": items})
-	if d != nil {
-		r.Logf("shop: asked %v, bought %v", names, bought(d.Bought))
-	}
-	err = declined(r, "shop", err)
-	if _, ierr := r.Do(ctx, "info", nil); ierr != nil && err == nil { // what the ship has now
-		err = ierr
-	}
+	_, err := acquire(ctx, r, "shop", want)
 	return agent.Done, err
-}
-
-// bought lists what a buy got, with the prices paid, for the log.
-func bought(bs []events.BuyResult) []string {
-	var out []string
-	for _, b := range bs {
-		s := fmt.Sprintf("%s %d", b.Item, b.Count)
-		if b.Price != nil {
-			s += fmt.Sprintf(" for %d", *b.Price)
-		}
-		out = append(out, s)
-	}
-	return out
-}
-
-// declined turns a buy the game turned down (not sold here, or short of
-// credits) into a finished errand: the game is back at the command
-// prompt, and an error would have the brain step the goal again, buying
-// the same refused item until the day's failures run out.
-func declined(r *agent.Rival, goal string, err error) error {
-	var f *agent.Failed
-	if errors.As(err, &f) && (f.Done.Reason == events.ReasonRefused || f.Done.Reason == events.ReasonCredits) {
-		r.Logf("%s: %v", goal, err)
-		return nil
-	}
-	return err
 }

@@ -23,7 +23,7 @@ func WantCommission(w *world.World, p agent.Persona) bool {
 	}
 	// The commission is free: a rival going for the ISS applies as soon
 	// as its alignment allows, so the ship waits only on money.
-	return starShipStage(p) || w.Wealth() >= starShipPrice+int64(knobs.K.StarShipSpare)
+	return starShipStage(p) || w.Wealth() >= starShipPrice(w)+int64(knobs.K.StarShipSpare)
 }
 
 // Commission applies for one at the StarDock's police.
@@ -32,11 +32,8 @@ type Commission struct{}
 func (*Commission) Name() string { return "commission" }
 
 func (*Commission) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
-	if here, err := travel(ctx, r, r.W.StarDock()); !here {
-		if agent.NoRoute(err) || unsafe(err) {
-			return agent.Done, nil
-		}
-		return agent.Running, err
+	if here, st, err := goShop(ctx, r, "commission", r.W.StarDock()); !here {
+		return st, err
 	}
 	d, err := r.Do(ctx, "commission", nil)
 	if d != nil && d.OK {

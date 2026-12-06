@@ -23,19 +23,50 @@ import (
 // and steals more holds at a time; a hoarder keeps more back from
 // Genesis torpedoes.
 
-// Prices at the StarDock's Hardware Emporium (measured).
+// A planet bust's numbers (measured; prices in prices.go).
 const (
-	detonatorCost = 15000
 	// bustExp is the experience one planet bust gains: 25 for the
 	// Genesis torpedo, 50 for blowing the planet up.
 	bustExp = 75
 	// bustAlign is the alignment one planet bust takes: +10 for the
 	// torpedo, -50 for blowing the planet up.
 	bustAlign = 40
-	// maxGear is the most Genesis torpedoes or detonators the Emporium
-	// sells at once (and most ships carry).
-	maxGear = 5
+	// stockGenesis is the Genesis torpedoes most ships carry, for a
+	// ship whose class limits aren't known yet.
+	stockGenesis = 5
 )
+
+// bustCost is one planet bust's gear: a Genesis torpedo and an Atomic
+// Detonator.
+func bustCost(w *world.World) int64 {
+	return Price(w, "genesis_torpedoes") + Price(w, "atomic_detonators")
+}
+
+// genesisRoom is the Genesis torpedoes the ship carries: its class's
+// limit (0-10, ShipLimits).
+func genesisRoom(w *world.World) int {
+	if lim := w.Status.ShipLimits; lim != nil {
+		return lim.GenesisTorpedoes
+	}
+	return stockGenesis
+}
+
+// bustGear is what a trip for loops planet busts buys: a torpedo and a
+// detonator a bust, less any left aboard from a trip cut short.
+func bustGear(w *world.World, loops int) map[string]int {
+	var g events.Gear
+	if w.Status.Gear != nil {
+		g = *w.Status.Gear
+	}
+	out := map[string]int{}
+	if n := loops - g.GenesisTorpedoes; n > 0 {
+		out["genesis_torpedoes"] = n
+	}
+	if n := loops - g.AtomicDetonators; n > 0 {
+		out["atomic_detonators"] = n
+	}
+	return out
+}
 
 // StealExp is the experience a thief wants before it steals: fewer
 // busts (measured: about 2% a steal at experience/20 holds, a quarter
@@ -86,7 +117,7 @@ func bustLoops(w *world.World, p agent.Persona) int {
 		over := w.Alignment() - line - w.Holds()
 		need = max(need, (over+bustAlign-1)/bustAlign)
 	}
-	return max(0, min(maxGear, int(spare/(genesisPrice+detonatorCost)), need))
+	return max(0, min(genesisRoom(w), int(spare/bustCost(w)), need))
 }
 
 // WantJettison says whether to kill colonists today: the rival has the
@@ -242,32 +273,17 @@ func (g *PlanetBust) buy(ctx context.Context, r *agent.Rival) (agent.Status, err
 			return agent.Done, nil
 		}
 	}
-	dock := w.StarDock()
-	if dock == 0 || w.Unsafe(dock) {
-		return agent.Done, nil
-	}
-	if w.Here != dock {
-		_, err := r.Do(ctx, "move", map[string]any{"sector": dock})
-		if agent.NoRoute(err) {
-			return agent.Done, nil
-		}
-		return agent.Running, err
+	if here, st, err := goShop(ctx, r, "planet bust", w.StarDock()); !here {
+		return st, err
 	}
 	g.bought = true
-	if err := withdraw(ctx, r, int64(g.loops*(genesisPrice+detonatorCost))); err != nil {
-		return agent.Done, err
-	}
-	n := min(g.loops, int((w.Credits())/(genesisPrice+detonatorCost)))
-	if n == 0 {
-		return agent.Done, nil
-	}
 	r.Logf("planet bust: buying %d Genesis torpedoes and detonators (experience %d, wants %d)",
-		n, w.Experience(), StealExp(r.P))
-	if _, err := r.Do(ctx, "buy", map[string]any{"items": map[string]any{"genesis_torpedoes": n, "atomic_detonators": n}}); err != nil {
+		g.loops, w.Experience(), StealExp(r.P))
+	n, err := acquire(ctx, r, "planet bust", bustGear(w, g.loops))
+	if n == 0 || err != nil {
 		return agent.Done, err
 	}
-	_, err := r.Do(ctx, "info", nil)
-	return agent.Running, err
+	return agent.Running, nil
 }
 
 // stolen is the product sell-steal works: equipment pays most.

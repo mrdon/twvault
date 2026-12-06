@@ -192,7 +192,16 @@ that can. New work plugs a planner into the map and its focus starts
 competing. Every planner is built on the same day of errands and
 trading (`brain/merchant.go`: shipyard, bank, outfit, shop, scout, and
 a cautious rival's parking), so safety and upkeep never depend on the
-focus:
+focus. Every errand that shops (the Shipyards, the Emporium, the bank,
+the commission, Genesis and planet-bust gear, the drive, a class 0
+port, beacon fighters) is `goShop` then `acquire` (goals/stardock.go):
+one rule each for an unsafe or unreachable shop, refused moves,
+drawing on the bank, buying what the credits cover, a declined buy,
+the log and the refresh after; prices from goals/prices.go (paid last,
+else the list, ships from the catalogue). The Strategist's "upgrade"
+consideration (`UpgradeCost`) judges ships by the same `upgrade` test
+as the Shipyards errand (`NextShip`), so it never saves for a ship the
+errand won't buy:
 
 * trade and explore run the Merchant planner; an explore day spends
   its first moves exploring before choosing a pair, wants more pairs

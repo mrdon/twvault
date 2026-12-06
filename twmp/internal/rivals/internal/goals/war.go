@@ -1,8 +1,6 @@
 package goals
 
 import (
-	"strings"
-
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
@@ -103,7 +101,7 @@ func quarry(w *world.World) (world.Prey, bool) {
 	var best world.Prey
 	bs, found := 0, false
 	for _, t := range w.Prey(knobs.K.ThreatDays) {
-		if strings.Contains(t.ShipType, "Escape Pod") || t.Rested && t.Grudge == 0 {
+		if w.Pod(t.ShipType) || t.Rested && t.Grudge == 0 {
 			continue
 		}
 		if sc := preyScore(w, t); !found || sc > bs {

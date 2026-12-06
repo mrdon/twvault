@@ -30,10 +30,19 @@ func toBank(w *world.World) int64 {
 	return min(w.Credits()-working(w), BankRoom(w))
 }
 
-// working is the credits kept aboard to fill the holds with goods.
-func working(w *world.World) int64 {
-	return max(int64(knobs.K.KeepAboard), int64(w.Holds())*60)
-}
+// Working capital, the one rule for the credits a rival keeps aboard
+// rather than in the bank or a treasury, and draws back when it spends:
+//
+//   - load is the least that fills the holds with goods: 60 a hold and
+//     1,000 over. Shopping spends down to it, since holds pay best (a
+//     new trader starts with 300 credits; a pod buys its holds back one
+//     at a time).
+//   - working is load, and never less than knobs.K.KeepAboard: the float
+//     banking, the treasury and every purchase at the StarDock leave
+//     aboard, for dearer goods and the next shop.
+func load(w *world.World) int64 { return int64(w.Holds())*60 + 1000 }
+
+func working(w *world.World) int64 { return max(int64(knobs.K.KeepAboard), load(w)) }
 
 // WantBank says whether to go and bank now: the rival would log in taxed
 // tomorrow, and the day's turns are nearly down to the trip there.
@@ -69,17 +78,8 @@ func (*Bank) Name() string { return "bank" }
 
 func (*Bank) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
-	dock := w.StarDock()
-	if dock == 0 || w.Unsafe(dock) { // unknown, or where a ship died
-		return agent.Done, nil
-	}
-	if w.Here != dock {
-		_, err := r.Do(ctx, "move", map[string]any{"sector": dock})
-		if agent.NoRoute(err) {
-			r.Logf("bank: %v", err)
-			return agent.Done, nil // no way there today
-		}
-		return agent.Running, err
+	if here, st, err := goShop(ctx, r, "bank", w.StarDock()); !here {
+		return st, err
 	}
 	if w.Credits() < working(w)/4 {
 		return agent.Done, withdraw(ctx, r, 0)

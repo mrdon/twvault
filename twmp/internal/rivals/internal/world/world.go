@@ -10,7 +10,6 @@ package world
 import (
 	"encoding/json"
 	"slices"
-	"strings"
 	"time"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -456,7 +455,7 @@ func (w *World) SectorIDs() []int {
 
 // InPod says whether the rival flies an escape pod: its ship was
 // destroyed.
-func (w *World) InPod() bool { return strings.Contains(w.Status.ShipType, "Escape Pod") }
+func (w *World) InPod() bool { return w.Pod(w.Status.ShipType) }
 
 // Flee records fleeing from a ship's captain today.
 func (w *World) Flee(who string) {

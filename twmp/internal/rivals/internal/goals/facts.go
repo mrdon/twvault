@@ -1,36 +1,35 @@
 package goals
 
 import (
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
 
 // Facts the Strategist weighs at login (brain/strategist.go), here
 // because they share the goals' own judgement of ships and pairs.
 
-// UpgradeCost is what the next better ship costs, the cheapest that
-// would be an upgrade, if the rival can't afford it yet; 0 when it can,
-// or there is none, or the catalogue is unread.
-func UpgradeCost(w *world.World) int64 {
+// UpgradeCost is the wealth the next better ship takes (shipCash),
+// the cheapest upgrade the Shipyards errand would buy once the money is
+// there, if the rival can't afford one yet; 0 when NextShip finds one
+// today, or there is none, or the catalogue is unread. It judges ships
+// as NextShip does (worth, upgrade), so the two never disagree.
+func UpgradeCost(w *world.World, p agent.Persona) int64 {
 	if len(w.Ships) == 0 || w.NoShipyards {
 		return 0
 	}
-	cur := 0
-	reserve := knobs.K.PodReserve
-	if s, ok := CurrentShip(w); ok {
-		cur, reserve = score(s), knobs.K.UpgradeReserve
+	if _, ok := NextShip(w, p); ok {
+		return 0 // the Shipyards errand will buy it today
 	}
+	cur, reserve := flown(w, p)
 	cheapest := int64(0)
 	for _, n := range sortedShips(w) {
 		s := w.Ships[n]
-		if s.Class == "" || score(s)*10 <= cur*knobs.K.UpgradeGain {
+		if !upgrade(w, p, s, cur) {
 			continue
 		}
-		c := int64(s.Cost + reserve)
-		if c <= w.Wealth() {
-			return 0 // the Shipyards errand will buy it today
-		}
-		if cheapest == 0 || c < cheapest {
+		// One in reach that NextShip passed over waits on more than
+		// money (the ISS stage's treasuries): nothing to save for.
+		if c := shipCash(w, s, reserve); c > w.Wealth() && (cheapest == 0 || c < cheapest) {
 			cheapest = c
 		}
 	}

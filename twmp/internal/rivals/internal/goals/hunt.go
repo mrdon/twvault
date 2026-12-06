@@ -3,7 +3,6 @@ package goals
 import (
 	"context"
 	"fmt"
-	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
@@ -311,7 +310,7 @@ func huntable(w *world.World, t world.Prey) bool {
 	switch {
 	case w.FedSpace(s), s == w.StarDock():
 		return false
-	case strings.Contains(t.ShipType, "Escape Pod"):
+	case w.Pod(t.ShipType):
 		return false
 	case w.MinesIn(s)*knobs.K.MineHit >= max(w.Shields(), 1), w.Avoids[s] && !w.Danger[s]:
 		// More mines than its shields take, or where the rival's ship

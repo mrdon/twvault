@@ -80,10 +80,7 @@ func takeable(w *world.World, p agent.Persona, pr *world.Prize) bool {
 	if cost == 0 {
 		return true
 	}
-	price := int64(w.Prices["fighters"])
-	if price == 0 {
-		price = int64(guessPrice["fighters"])
-	}
+	price := Price(w, "fighters")
 	return cost*knobs.K.PlanetMargin/10 <= raidSpare(w) && int64(cost)*price <= planetHope(w, p, pr)
 }
 

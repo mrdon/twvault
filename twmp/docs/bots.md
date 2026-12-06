@@ -307,9 +307,22 @@ Built since:
   probes help them explore.
 * **Banking:** rivals bank at the StarDock before the day ends, because
   1.03d taxes 10% of the credits aboard at login from 50,000. They
-  keep working capital aboard (60 credits a hold, at least
-  `KeepAboard`) through every purchase, and draw on the bank when
-  short of it.
+  keep working capital aboard (60 credits a hold and 1,000 over, at
+  least `KeepAboard`; shopping for holds spends down to the 60 a hold)
+  through every purchase, and draw on the bank when short of it.
+* **One way to shop** (`goals/stardock.go`): the Shipyards, the
+  Emporium (gear, Genesis torpedoes, detonators, the TransWarp drive),
+  the bank, the commission, a class 0 port's holds and fighters and
+  Sol's beacon fighters are all the same errand. An unknown or unsafe
+  shop, no route, or a refused move ends it for the day; at the
+  StarDock it draws on the bank for the price and working capital,
+  buys what the credits then cover, logs what it asked and got, treats
+  a buy the game turns down as done, and refreshes the ship's state.
+  Prices (`goals/prices.go`) are what the rival last paid, else 1.03d's
+  list; a ship's are the catalogue's, so a game with other prices is
+  read as it is. Ship classes are known by number (the pod 0, the
+  Imperial StarShip 9), not name, so renamed classes don't fool them,
+  and a ship's Genesis room is its class's limit.
 * **Reflexes:** retreat from fighters; flee a Ferrengi once a day when
   the shields can take two of its shots (they grow with the ship's
   fighters) and that costs less than the cargo, else surrender (it

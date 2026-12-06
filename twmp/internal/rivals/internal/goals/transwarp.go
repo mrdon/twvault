@@ -17,9 +17,6 @@ import (
 // takes one a hop. The game's rules for the drive are in
 // world/transwarp.go (no jump into FedSpace, no blind jumps).
 
-// drivePrice is the TransWarp drive at the Emporium (measured).
-const drivePrice = 50000
-
 // starShipStage says whether the rival goes for the ISS: a builder
 // whose game is its planets. A hunter wants a warship; a careful
 // vault-minded rival keeps its planet as a safe and needs no ISS.
@@ -31,7 +28,7 @@ func starShipStage(p agent.Persona) bool {
 // ship and the drive with knobs.K.StarShipSpare to spare, counting the
 // treasuries, which it draws on for this (WantDraw).
 func starShipFunds(w *world.World) bool {
-	return w.Wealth()+w.Treasuries() >= int64(starShipPrice+drivePrice+starShipHolds+knobs.K.StarShipSpare)
+	return w.Wealth()+w.Treasuries() >= starShipPrice(w)+Price(w, "transwarp")+int64(starShipHolds+knobs.K.StarShipSpare)
 }
 
 // starShipHolds is about what the ISS's holds cost past the 40 it comes
@@ -41,7 +38,7 @@ const starShipHolds = 235000
 // starShipCash is what the Shipyards trip needs at hand (aboard or
 // in the bank): the ship and drive, and working capital.
 func starShipCash(w *world.World) int64 {
-	return int64(starShipPrice+drivePrice) + working(w)
+	return starShipPrice(w) + Price(w, "transwarp") + working(w)
 }
 
 // wantStarShip says whether the ISS is the ship the rival should buy
@@ -51,9 +48,13 @@ func starShipCash(w *world.World) int64 {
 // planets it wants and a citadel it trusts with its money, or the
 // ship's price would hold up the second planet and the treasury.
 func wantStarShip(w *world.World, p agent.Persona) bool {
-	return starShipStage(p) && w.Estate.Commissioned && !world.StarShip(w.Status.ShipType) &&
-		!w.InPod() && len(w.Ships) > 0 && starShipFunds(w) &&
-		vault(w, p) != nil && len(w.Estate.Planets) >= maxPlanets(w, p)
+	return starShipNext(w, p) && starShipFunds(w)
+}
+
+// starShipNext is wantStarShip, money aside.
+func starShipNext(w *world.World, p agent.Persona) bool {
+	return starShipStage(p) && w.Estate.Commissioned && !w.StarShip() &&
+		!w.InPod() && len(w.Ships) > 0 && vault(w, p) != nil && len(w.Estate.Planets) >= maxPlanets(w, p)
 }
 
 // WantDraw is what to take from the treasury for the ISS, 0 for none:
@@ -70,8 +71,8 @@ func WantDraw(w *world.World, p agent.Persona) int64 {
 
 // WantDrive says whether to buy a TransWarp drive for the ISS flown.
 func WantDrive(w *world.World, p agent.Persona) bool {
-	return starShipStage(p) && world.StarShip(w.Status.ShipType) && !w.Estate.Drive &&
-		w.StarDock() != 0 && w.Wealth() >= int64(drivePrice)+working(w)
+	return starShipStage(p) && w.StarShip() && !w.Estate.Drive &&
+		w.StarDock() != 0 && w.Wealth() >= Price(w, "transwarp")+working(w)
 }
 
 // Drive buys a TransWarp drive at the Emporium.
@@ -80,21 +81,11 @@ type Drive struct{}
 func (*Drive) Name() string { return "drive" }
 
 func (*Drive) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
-	w := r.W
-	if here, err := travel(ctx, r, w.StarDock()); !here {
-		if agent.NoRoute(err) || unsafe(err) {
-			return agent.Done, nil
-		}
-		return agent.Running, err
+	if here, st, err := goShop(ctx, r, "drive", r.W.StarDock()); !here {
+		return st, err
 	}
-	if err := withdraw(ctx, r, drivePrice); err != nil {
-		return agent.Done, err
-	}
-	d, err := r.Do(ctx, "buy", map[string]any{"items": map[string]any{"transwarp": 1}})
-	if d != nil {
-		r.Logf("drive: bought %v %s", bought(d.Bought), d.Error)
-	}
-	return agent.Done, declined(r, "drive", err)
+	_, err := acquire(ctx, r, "drive", map[string]int{"transwarp": 1})
+	return agent.Done, err
 }
 
 // beaconTargets is where the rival wants its beacons: its planets, and
@@ -147,15 +138,12 @@ func (b *Beacon) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 		if b.bought {
 			return agent.Done, nil // Sol wouldn't sell them
 		}
-		if here, err := travel(ctx, r, terra); !here {
-			return beaconStuck(r, err)
+		if here, st, err := goShop(ctx, r, "beacon", terra); !here {
+			return st, err
 		}
 		b.bought = true
-		d, err := r.Do(ctx, "buy", map[string]any{"items": map[string]any{"fighters": 3 * n}})
-		if d != nil {
-			r.Logf("beacon: bought %v", bought(d.Bought))
-		}
-		return agent.Running, declined(r, "beacon", err)
+		_, err := acquire(ctx, r, "beacon", map[string]int{"fighters": 3 * n})
+		return agent.Running, err
 	}
 	if here, err := travel(ctx, r, s); !here {
 		return beaconStuck(r, err)

@@ -27,10 +27,6 @@ import (
 // one once rich (vault.go); a Build-minded one builds for its own sake,
 // the rest only as far as keeps their money safe.
 
-// genesisPrice is a Genesis torpedo at the Emporium (measured); the
-// planet bust (evil.go) pays it too.
-const genesisPrice = 25000
-
 // Builder says whether building planets is the rival's own game.
 func Builder(p agent.Persona) bool { return p.Build >= 6 }
 
@@ -208,25 +204,14 @@ func (g *Genesis) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 }
 
 func (g *Genesis) buy(ctx context.Context, r *agent.Rival) (agent.Status, error) {
-	dock := r.W.StarDock()
-	if here, err := travel(ctx, r, dock); !here {
-		if agent.NoRoute(err) || unsafe(err) {
-			return agent.Done, nil
-		}
-		return agent.Running, err
+	if here, st, err := goShop(ctx, r, "genesis", r.W.StarDock()); !here {
+		return st, err
 	}
-	if err := withdraw(ctx, r, genesisPrice); err != nil {
+	n, err := acquire(ctx, r, "genesis", map[string]int{"genesis_torpedoes": 1})
+	if n == 0 || err != nil {
 		return agent.Done, err
 	}
-	d, err := r.Do(ctx, "buy", map[string]any{"items": map[string]any{"genesis_torpedoes": 1}})
-	if d != nil {
-		r.Logf("genesis: bought %v", bought(d.Bought))
-	}
-	if err = declined(r, "genesis", err); err != nil || d == nil || len(d.Bought) == 0 {
-		return agent.Done, err
-	}
-	_, err = r.Do(ctx, "info", nil) // the torpedo in the gear
-	return agent.Running, err
+	return agent.Running, nil // the torpedo is in the gear: on to the site
 }
 
 func unsafe(err error) bool {

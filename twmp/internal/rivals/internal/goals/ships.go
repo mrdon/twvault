@@ -75,21 +75,16 @@ func sortedShips(w *world.World) []int {
 }
 
 // NextShip is the ship the rival should buy now, if any, judged by
-// worth.
+// worth: the best upgrade it can pay for (shipCash).
 func NextShip(w *world.World, p agent.Persona) (events.ShipSpec, bool) {
 	if w.NoShipyards || len(w.Ships) == 0 {
 		return events.ShipSpec{}, false
 	}
-	cur := 0                      // an escape pod, or a ship not in the catalogue
-	reserve := knobs.K.PodReserve // a rival in an escape pod takes any ship it can
-	if s, ok := CurrentShip(w); ok {
-		cur, reserve = worth(w, p, s), knobs.K.UpgradeReserve
-	}
+	cur, reserve := flown(w, p)
 	var best events.ShipSpec
 	for _, n := range sortedShips(w) {
 		s := w.Ships[n]
-		if s.Class == "" || int64(s.Cost+reserve) > w.Wealth() || worth(w, p, s)*10 <= cur*knobs.K.UpgradeGain ||
-			!mayBuy(w, p, s) || dropsArmy(w, p, s) {
+		if !upgrade(w, p, s, cur) || shipCash(w, s, reserve) > w.Wealth() || !mayBuy(w, p, s) {
 			continue
 		}
 		if best.Class == "" || worth(w, p, s) > worth(w, p, best) {
@@ -97,6 +92,57 @@ func NextShip(w *world.World, p agent.Persona) (events.ShipSpec, bool) {
 		}
 	}
 	return best, best.Class != ""
+}
+
+// flown is the worth of the ship the rival flies and the reserve a
+// purchase leaves: an escape pod (or a ship not in the catalogue) is
+// worth nothing, and takes any ship it can (knobs.K.PodReserve).
+func flown(w *world.World, p agent.Persona) (cur, reserve int) {
+	if s, ok := CurrentShip(w); ok {
+		return worth(w, p, s), knobs.K.UpgradeReserve
+	}
+	return 0, knobs.K.PodReserve
+}
+
+// upgrade says whether s would be the rival's next ship, money aside: a
+// clear gain by worth, one the Shipyards sell it (the Imperial StarShip
+// only to the commissioned, and to a builder only once its planets
+// come first: starShipNext), and no step down for a hunter's army.
+// NextShip, BestShip and UpgradeCost all judge by it, so the
+// Strategist never saves for a ship the Shipyards errand won't buy.
+func upgrade(w *world.World, p agent.Persona, s events.ShipSpec, cur int) bool {
+	if s.Class == "" || w.Refused[s.Class] || worth(w, p, s)*10 <= cur*knobs.K.UpgradeGain || dropsArmy(w, p, s) {
+		return false
+	}
+	if !starShip(s) {
+		return true
+	}
+	if knobs.K.StarShipStage > 0 {
+		return starShipNext(w, p)
+	}
+	return w.Estate.Commissioned
+}
+
+// shipCash is the wealth (aboard and banked) a purchase of s takes: its
+// price and the reserve; for the Imperial StarShip, its holds and the
+// builder's working money too (knobs.K.StarShipSpare; in the ISS stage
+// the drive as well, starShipCash).
+func shipCash(w *world.World, s events.ShipSpec, reserve int) int64 {
+	n := int64(s.Cost + reserve)
+	if !starShip(s) {
+		return n
+	}
+	if knobs.K.StarShipStage > 0 {
+		return max(n, starShipCash(w))
+	}
+	return max(n, int64(s.Cost+knobs.K.StarShipSpare))
+}
+
+// mayBuy is what upgrade leaves out of a purchase that shipCash
+// doesn't cover: the ISS stage counts the treasuries too, which the
+// rival draws on for the ship (WantDraw).
+func mayBuy(w *world.World, p agent.Persona, s events.ShipSpec) bool {
+	return !starShip(s) || knobs.K.StarShipStage == 0 || starShipFunds(w)
 }
 
 // dropsArmy says whether a ship would be a step down for an armed
@@ -119,11 +165,18 @@ func BestShip(w *world.World, p agent.Persona) bool {
 		return w.NoShipyards
 	}
 	for _, n := range sortedShips(w) {
-		if mayBuy(w, p, w.Ships[n]) && !dropsArmy(w, p, w.Ships[n]) && worth(w, p, w.Ships[n])*10 > worth(w, p, cur)*knobs.K.UpgradeGain {
+		if s := w.Ships[n]; upgrade(w, p, s, worth(w, p, cur)) && mayBuy(w, p, s) && shipAffordable(w, s) {
 			return false
 		}
 	}
 	return true
+}
+
+// shipAffordable is BestShip's money test: it saves for any ship it
+// may buy, but the Imperial StarShip only counts once its price is in
+// reach (a builder's ISS is a stage, not a saving goal for gear).
+func shipAffordable(w *world.World, s events.ShipSpec) bool {
+	return !starShip(s) || shipCash(w, s, 0) <= w.Wealth()
 }
 
 // WantShipyard says whether a trip to the StarDock's Shipyards pays now:
@@ -149,17 +202,8 @@ func (*Shipyard) Name() string { return "shipyard" }
 
 func (*Shipyard) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
-	dock := w.StarDock()
-	if dock == 0 || w.Unsafe(dock) { // unknown, or where a ship died
-		return agent.Done, nil
-	}
-	if w.Here != dock {
-		_, err := r.Do(ctx, "move", map[string]any{"sector": dock})
-		if agent.NoRoute(err) {
-			r.Logf("shipyard: %v", err)
-			return agent.Done, nil // no way there today
-		}
-		return agent.Running, err
+	if here, st, err := goShop(ctx, r, "shipyard", w.StarDock()); !here {
+		return st, err
 	}
 	if len(w.Ships) == 0 {
 		d, err := r.Do(ctx, "ship_specs", nil)
@@ -198,10 +242,7 @@ func (*Shipyard) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 			err = nil
 		}
 	}
-	if _, ierr := r.Do(ctx, "info", nil); ierr != nil && err == nil {
-		err = ierr
-	}
-	return agent.Done, err
+	return agent.Done, refresh(ctx, r, err)
 }
 
 // Scout looks for the StarDock until it is found or Turns are spent.

@@ -64,7 +64,7 @@ func cloakAt(w *world.World, p agent.Persona) int64 {
 	if hunted(w, p) {
 		base = int64(knobs.K.CloakAboard)
 	}
-	return max(4*cloakPrice, base*cloakLean(p)/100)
+	return max(4*Price(w, "cloaks"), base*cloakLean(p)/100)
 }
 
 // Rich says whether the rival carries enough to be worth a cloak.
@@ -91,7 +91,8 @@ func cloaksToBuy(w *world.World, p agent.Persona, left int64) int {
 	if g == nil || g.Cloaks > 0 || !WantCloak(w, p) || hasBed(w, p) {
 		return 0 // a citadel to sleep in (remain.go) needs no cloak
 	}
-	n := int(min(int64(cloaksCarried), max(1, AtRisk(w)/(10*cloakPrice)), left/cloakPrice))
+	price := Price(w, "cloaks")
+	n := int(min(int64(cloaksCarried), max(1, AtRisk(w)/(10*price)), left/price))
 	return max(0, n)
 }
 

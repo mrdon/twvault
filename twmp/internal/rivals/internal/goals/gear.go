@@ -24,10 +24,8 @@ import (
 //     So it is the answer to photons and hunters, at a price a night,
 //     and worth it with enough credits aboard (cloak.go). A ship
 //     carries five.
-const (
-	photonPrice = 40000
-	cloakPrice  = 25000
-)
+//
+// Their prices are in prices.go.
 
 // photonWar is war, with a hunter's weight on photon missiles when the
 // game has them and guards have kept it from ships (PhotonWalled
@@ -52,9 +50,10 @@ func CarriesPhotons(w *world.World) bool {
 // (cloak.go) to what it buys at the Emporium, from the credits left.
 func stealthGear(w *world.World, p agent.Persona, out map[string]int, left int64) {
 	if n := knobs.K.PhotonsKept - w.Photons; p.Hunts() && CarriesPhotons(w) && n > 0 {
-		if afford := int(left / photonPrice); afford > 0 {
+		price := Price(w, "photon_missiles")
+		if afford := int(left / price); afford > 0 {
 			out["photon_missiles"] = min(n, afford)
-			left -= int64(out["photon_missiles"]) * photonPrice
+			left -= int64(out["photon_missiles"]) * price
 		}
 	}
 	if n := cloaksToBuy(w, p, left); n > 0 {

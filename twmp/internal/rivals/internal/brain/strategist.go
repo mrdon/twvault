@@ -166,7 +166,7 @@ type worldFacts struct {
 const easyPrey = 300
 
 func facts(p agent.Persona, w *world.World) worldFacts {
-	f := worldFacts{upgrade: goals.UpgradeCost(w), pairs: goals.GoodPairs(w)}
+	f := worldFacts{upgrade: goals.UpgradeCost(w, p), pairs: goals.GoodPairs(w)}
 	if top := w.MaxSector(); top > 0 {
 		f.unmapped = 15 * (top - min(top, len(w.Sectors))) / top
 	} else {

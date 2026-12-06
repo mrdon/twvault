@@ -3,7 +3,6 @@ package world
 import (
 	"encoding/json"
 	"slices"
-	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
 )
@@ -24,13 +23,13 @@ import (
 // JumpFuel is the fuel ore a jump takes for each hop.
 const JumpFuel = 3
 
-// StarShip says whether a ship type is the Imperial StarShip, the only
-// ship with a TransWarp drive.
-func StarShip(shipType string) bool { return strings.Contains(shipType, "Imperial StarShip") }
+// StarShip says whether the rival flies the Imperial StarShip, the
+// ship rivals buy a TransWarp drive for.
+func (w *World) StarShip() bool { return w.IsClass(w.Status.ShipType, StarShipClass) }
 
 // HasDrive says whether the ship has a TransWarp drive, as the rival
 // knows from buying one for the ship it flies.
-func (w *World) HasDrive() bool { return w.Estate.Drive && StarShip(w.Status.ShipType) }
+func (w *World) HasDrive() bool { return w.Estate.Drive && w.StarShip() }
 
 // Beacon says how many of its fighters the rival believes guard a
 // sector as a TransWarp beacon.
