@@ -252,7 +252,7 @@ type Knobs struct {
 // Default is what rivals play by.
 var Default = Knobs{
 	MaxTries: 3, PairsWanted: 3, ExploreMoves: 30, RetryAfter: 3,
-	ReportsPerChoice: 6, PickWithin: 10, SwitchGain: 30, ExploreBelow: 8, Haggle: 2, PortFloor: 30,
+	ReportsPerChoice: 6, PickWithin: 10, SwitchGain: 30, ExploreBelow: 11, Haggle: 2, PortFloor: 30,
 	MinBuy: 5, GearShare: 2, ShieldFloor: 300, FleeMargin: 50, FerrengiFight: 16,
 	UpgradeGain: 13, ScoreHolds: 60, UpgradeReserve: 20000, PodReserve: 2000, SpecsWorthAt: 30000,
 	ScoutAt: 10000, ScoutTurns: 60, RichScout: 100000,

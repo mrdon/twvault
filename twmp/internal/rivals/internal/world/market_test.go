@@ -3,6 +3,8 @@ package world
 import (
 	"testing"
 	"time"
+
+	"github.com/mrdon/twvault/internal/events"
 )
 
 // A port's report is dated and learns the port's capacity; a trade
@@ -51,5 +53,26 @@ func TestMargin(t *testing.T) {
 	}
 	if Margin("fuel_ore", 100, 100) >= Margin("equipment", 100, 100) {
 		t.Error("fuel ore pays as well as equipment")
+	}
+}
+
+// Others' trading between two reports is learned as a draw, and the
+// forecast regrows the port by less.
+func TestDrawFromReports(t *testing.T) {
+	w := New()
+	w.Date = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	pi := &PortInfo{Sector: 5, Trade: "SBB"}
+	w.Ports[5] = pi
+	w.report(pi, []events.Product{{Product: "fuel_ore", Amount: 1000, Percent: 50}})
+	w.Date = w.Date.AddDate(0, 0, 2)
+	// Two days' regrowth would make 60%; others left it at 50%.
+	w.report(pi, []events.Product{{Product: "fuel_ore", Amount: 1000, Percent: 50}})
+	if got := pi.Draw["fuel_ore"]; got != 25 {
+		t.Fatalf("draw %d, want 25 (half of 5%% a day, in tenths)", got)
+	}
+	w.Date = w.Date.AddDate(0, 0, 4)
+	// 50% + 4 days × (5% - 2.5%) = 60%.
+	if s := w.Stock(5, "fuel_ore"); s.Percent != 60 || s.Amount != 1200 {
+		t.Fatalf("stock %+v, want 60%% and 1200", s)
 	}
 }

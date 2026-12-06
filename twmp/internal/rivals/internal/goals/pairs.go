@@ -38,24 +38,61 @@ type option struct {
 	rate int // credits per turn, counting the trip there
 }
 
-// trip is what one round trip on the pair is expected to make, and the
-// units the ports have for it each way: what the selling port has,
-// what the buying one takes, up to the holds. The credits aboard cap
-// the outward load's worth, not its units: a rival short of credits
-// draws on the bank, it doesn't give up on a pair.
-func trip(w *world.World, p world.Pair) (credits, units, back int) {
+// lot is one product of a leg's load: units to carry and the credits
+// each is expected to make.
+type lot struct {
+	Product       string
+	Units, Margin int
+	Afford        int // of Units, what the credits cover
+}
+
+// leg is the load to carry from one port to the next: every product
+// the first sells and the next buys, best margin first, until room
+// holds are full. A pair's product is only its best: once that runs
+// low the holds fill with the others (a veteran's mixed load), so a
+// pair whose equipment is drained still pays in organics or fuel ore
+// rather than being left. units counts the holds the goods fill;
+// worth counts only what the credits aboard can buy.
+func leg(w *world.World, from, to, room int, credits int64) (lots []lot, units, worth, afford int) {
 	floor := knobs.K.PortFloor
-	holds := w.Holds()
-	a, b := w.Stock(p.Buy, p.Product), w.Stock(p.Sell, p.Product)
-	units = min(holds, a.Above(floor), b.Above(floor))
-	afford := int(min(int64(units), w.Credits()/int64(world.UnitCost(p.Product, a.Percent))))
-	credits = afford * world.Margin(p.Product, a.Percent, b.Percent)
-	if p.Back != "" {
-		c, d := w.Stock(p.Sell, p.Back), w.Stock(p.Buy, p.Back)
-		back = min(holds, c.Above(floor), d.Above(floor))
-		credits += back * world.Margin(p.Back, c.Percent, d.Percent)
+	for _, prod := range world.Products {
+		if !w.Sells(from, prod) || !w.Buys(to, prod) {
+			continue
+		}
+		a, b := w.Stock(from, prod), w.Stock(to, prod)
+		if n, m := min(a.Above(floor), b.Above(floor)), world.Margin(prod, a.Percent, b.Percent); n > 0 && m > 0 {
+			lots = append(lots, lot{Product: prod, Units: n, Margin: m})
+		}
 	}
-	return credits, units, back
+	slices.SortStableFunc(lots, func(x, y lot) int { return y.Margin - x.Margin })
+	out := lots[:0]
+	for _, l := range lots {
+		if room <= 0 {
+			break
+		}
+		l.Units = min(l.Units, room)
+		room -= l.Units
+		units += l.Units
+		cost := int64(world.UnitCost(l.Product, w.Stock(from, l.Product).Percent))
+		n := int(min(int64(l.Units), max(0, credits)/cost))
+		credits -= int64(n) * cost
+		worth += n * l.Margin
+		afford += n
+		l.Afford = n
+		out = append(out, l)
+	}
+	return out, units, worth, afford
+}
+
+// trip is what one round trip on the pair is expected to make, and the
+// units each way. The credits aboard cap the outward load's worth, not
+// its units: a rival short of credits draws on the bank, it doesn't
+// give up on a pair.
+func trip(w *world.World, p world.Pair) (credits, units, back int) {
+	holds := w.Holds()
+	_, units, credits, _ = leg(w, p.Buy, p.Sell, holds, w.Credits())
+	_, back, c, _ := leg(w, p.Sell, p.Buy, holds, 1<<40)
+	return credits + c, units, back
 }
 
 // pairTolls is the tolls a round trip on the pair pays, as the rival
@@ -83,18 +120,30 @@ func options(r *agent.Rival, least int) []option {
 		if credits -= pairTolls(r, p); credits <= 0 {
 			continue // its tolls eat the margin
 		}
-		a, b := w.Stock(p.Buy, p.Product), w.Stock(p.Sell, p.Product)
-		afford := w.Credits()/int64(world.UnitCost(p.Product, a.Percent)) + int64(w.Cargo(p.Product))
-		if units < least || afford < int64(min(least, fair(w))) {
+		_, _, _, afford := leg(w, p.Buy, p.Sell, holds, w.Credits())
+		if units < least || afford+w.Cargo(p.Product) < min(least, fair(w)) {
 			continue
 		}
-		n := max(1, min(maxTrips, min(a.Above(knobs.K.PortFloor), b.Above(knobs.K.PortFloor))/holds))
+		_, all, _, _ := leg(w, p.Buy, p.Sell, 1<<30, 1<<40)
+		n := max(1, min(maxTrips, all/holds))
 		there := route.Tolls * weight / 100
 		out = append(out, option{Pair: p, trip: credits, rate: (credits*n - there) / (d + tripTurns*n)})
 	}
 	slices.SortStableFunc(out, func(x, y option) int { return y.rate - x.rate })
 	return out
 }
+
+// mapKnown times the pairs wanted, known, is a map known well enough
+// that, when most of its ports are worked by others too (contestedFrom
+// percent, world.Contested), low pay means drained ports, not too few:
+// ports found further on are drained as well. Seasons with three
+// merchants found a pair or two in 20-30 steps of looking, every step
+// a move the known pairs would have paid for; alone, looking finds
+// full ports and pays.
+const (
+	mapKnown      = 8
+	contestedFrom = 50
+)
 
 // fair is the fewest units a dock should trade to be worth it: a third
 // of the holds, or any at all for a rival too poor to fill that many
@@ -153,7 +202,8 @@ func (g *Trade) choose(ctx context.Context, r *agent.Rival, mayExplore bool) boo
 			g.ask(ctx, r, stale)
 			continue
 		}
-		if mayExplore && g.explored < exploreMoves(r) && opts[0].rate < exploreBelow(r)*max(1, w.Holds()) {
+		if mayExplore && g.explored < exploreMoves(r) && opts[0].rate < exploreBelow(r)*max(1, w.Holds()) &&
+			(len(usable(w)) < mapKnown*pairsWanted(r) || w.Contested() < contestedFrom) {
 			r.Logf("trade: best pair pays %d/turn: exploring", opts[0].rate)
 			return false
 		}
@@ -184,8 +234,8 @@ func (g *Trade) start(r *agent.Rival, o option) {
 	r.W.LastPair = &p
 	r.W.TurnWorth = o.rate // what a move is worth now: a detour's cost
 	g.unload = stuck(r.W, p)
-	r.Logf("trade: pair %d -> %d (%s, back %q), trip %d, %d/turn; %d pairs known, %d explored", p.Buy, p.Sell, p.Product, p.Back,
-		o.trip, o.rate, len(usable(r.W)), g.explored)
+	r.Logf("trade: pair %d -> %d (%s, back %q), trip %d, %d/turn; %d pairs known, %d explored, %d%% contested", p.Buy, p.Sell, p.Product, p.Back,
+		o.trip, o.rate, len(usable(r.W)), g.explored, r.W.Contested())
 }
 
 // better says whether another pair pays clearly more per turn than one

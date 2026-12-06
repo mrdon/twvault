@@ -179,24 +179,44 @@ func ignoreFailed(err error) error {
 func (g *Trade) dock(ctx context.Context, r *agent.Rival) error {
 	p := g.pair
 	w := r.W
-	prod, next := p.Product, p.Sell
+	next := p.Sell
 	if g.target == p.Sell {
-		prod, next = p.Back, p.Buy
+		next = p.Buy
 	}
 	leaving := g.target == p.Sell && g.better(r)
 	buy := map[string]any{}
-	if prod != "" && !leaving {
-		// No more than the other port takes: the rest would ride
-		// back and forth unsold. With a floor, nor more than this
-		// port has above it.
-		n := w.Stock(next, prod).Above(knobs.K.PortFloor)
-		if knobs.K.PortFloor > 0 {
-			n = min(n, w.Stock(w.Here, prod).Above(knobs.K.PortFloor))
+	if !leaving {
+		// The best mix the next port takes (pairs.go leg), no more of
+		// each than it takes and this port has above the floor: the
+		// rest would ride back and forth unsold.
+		room := w.Holds() - g.carrying(w, func(prod string) bool { return !w.Buys(w.Here, prod) })
+		// The port trades fuel ore, organics, equipment in that order,
+		// whatever pays best: with credits short, ask for no more of
+		// each than the credits cover, best first, so a cheap filler
+		// doesn't spend what the best product needed.
+		lots, _, _, _ := leg(w, w.Here, next, room, spendable(w))
+		for _, l := range lots {
+			switch {
+			case l.Afford <= 0:
+			case len(lots) == 1 && l.Afford >= room:
+				buy[l.Product] = "max"
+			default:
+				buy[l.Product] = l.Afford
+			}
 		}
-		if n < w.Holds() {
-			buy[prod] = n
-		} else {
-			buy[prod] = "max"
+		// A veteran's trick for experience: each product traded is
+		// haggled, and a haggle won earns experience whatever the
+		// quantity. So on a dock made anyway, buy one unit of every
+		// other product the port sells; it sells at the next port
+		// that buys it, haggled again. Seasons: about 30% more
+		// experience a day, for a hold or two and no turns.
+		sells := g.carrying(w, func(prod string) bool { return w.Buys(w.Here, prod) })
+		if len(buy) > 0 || sells > 0 {
+			for _, prod := range world.Products {
+				if _, ok := buy[prod]; !ok && w.Sells(w.Here, prod) && room > w.Holds()/10 {
+					buy[prod] = 1
+				}
+			}
 		}
 	}
 	d, err := g.trade(ctx, r, buy)
@@ -209,9 +229,22 @@ func (g *Trade) dock(ctx context.Context, r *agent.Rival) error {
 		g.done = g.Until != nil && g.Until(r)
 		return nil
 	}
+	least := g.least(w)
+	carry := g.carrying(w, func(prod string) bool { return w.Buys(next, prod) })
+	// Nothing worth carrying to the other port, and nothing worth
+	// bringing back from it: the trip there would be a move and a dock
+	// for nothing. Leave from here.
+	if carry < least && d != nil && g.worthIt(r, d.Trades) {
+		if _, back, _, _ := leg(w, next, w.Here, w.Holds(), 1<<40); back < least {
+			r.Logf("trade: leaving pair %d -> %d: the ports ran low", p.Buy, p.Sell)
+			g.pair, w.LastPair = nil, nil
+			g.done = g.Until != nil && g.Until(r)
+			return nil
+		}
+	}
 	// A load aboard (bought here, or still aboard from before) goes to
 	// the other port even when this dock traded little.
-	if d != nil && (g.worthIt(r, d.Trades) || prod != "" && w.Cargo(prod) >= g.least(w)) {
+	if d != nil && (g.worthIt(r, d.Trades) || carry >= least) {
 		g.tries = 0
 		atSell := g.target == p.Sell
 		g.target = map[bool]int{true: p.Sell, false: p.Buy}[g.target == p.Buy]
@@ -224,7 +257,7 @@ func (g *Trade) dock(ctx context.Context, r *agent.Rival) error {
 	// run out of what the pair needs: then no second dock helps. The
 	// pair isn't rested: its ports' reports rank it low until they
 	// regrow.
-	if _, units, _ := trip(w, *p); units < g.least(w) {
+	if _, units, _ := trip(w, *p); units < least {
 		r.Logf("trade: leaving pair %d -> %d: the ports ran low", p.Buy, p.Sell)
 		g.pair, w.LastPair = nil, nil
 		return nil
@@ -234,6 +267,30 @@ func (g *Trade) dock(ctx context.Context, r *agent.Rival) error {
 		g.drop(r, fmt.Sprintf("%d docks without a trade", g.tries))
 	}
 	return nil // a refused dock is the market, not a failure
+}
+
+// spendable is the credits a dock here may buy with: those aboard,
+// less a tenth for prices moving, and at least what selling the cargo
+// here brings (a unit sells for more than it costs at a full port).
+func spendable(w *world.World) int64 {
+	c := w.Credits() * 9 / 10
+	for _, prod := range world.Products {
+		if w.Buys(w.Here, prod) {
+			c += int64(w.Cargo(prod) * world.UnitCost(prod, 100))
+		}
+	}
+	return c
+}
+
+// carrying is the holds of cargo aboard, of the products which picks.
+func (g *Trade) carrying(w *world.World, which func(string) bool) int {
+	n := 0
+	for _, prod := range world.Products {
+		if which(prod) {
+			n += w.Cargo(prod)
+		}
+	}
+	return n
 }
 
 // worthIt says whether a dock's trades were a fair load: a port nearly

@@ -5,23 +5,29 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
 // What a port has to trade, as the rival last saw it. Ports report each
 // product's amount and how full it is (percent of what the port holds
 // at most). Both sides regrow toward full, and prices follow how full a
-// port is: a full port sells cheap and buys dear, so a pair pays most
-// between full ports and next to nothing between drained ones.
+// port is: a full port sells cheap and buys dear.
 //
-// Facts about 1.03d, measured from seasons' trades: ports regrow about
-// regrowth percent of their capacity a day; a unit bought costs about
-// basePrice less swing*percent/100, and one sold fetches about
-// basePrice plus swing*percent/100.
+// Facts about 1.03d, measured from seasons' trades (December 2026,
+// 60,000 trades haggled hard): ports regrow about regrowth percent of
+// their capacity a day, however full; a unit bought costs about buyBase
+// less buySwing*percent/100. A unit sold fetches about 96+0.41p credits
+// for equipment, 60+0.24p for organics and 35+0.14p for fuel ore, so
+// drained ports still pay 40-80% of what full ones do. Pairs are ranked
+// by Margin, which instead counts only how full the ports are: seasons
+// earned 4-7% more with it than with the measured prices, since it
+// sends rivals to full ports and leaves drained ones to regrow.
 const regrowth = 5
 
 var (
-	basePrice = map[string]int{"fuel_ore": 26, "organics": 51, "equipment": 90}
-	swing     = map[string]int{"fuel_ore": 16, "organics": 27, "equipment": 40}
+	swing    = map[string]int{"fuel_ore": 16, "organics": 27, "equipment": 40}
+	buyBase  = map[string]int{"fuel_ore": 13, "organics": 43, "equipment": 81}
+	buySwing = map[string]int{"fuel_ore": 8, "organics": 29, "equipment": 37}
 )
 
 // Stock is what a port is believed to have of a product to trade now:
@@ -57,10 +63,15 @@ func (w *World) Stock(sector int, product string) Stock {
 	if days <= 0 {
 		return s
 	}
-	s.Percent = min(100, s.Percent+regrowth*days)
+	// Others trading the port take some of the regrowth: the forecast
+	// counts what they took a day before, never below the floor
+	// rivals leave ports at (or the report, if under it).
+	grow := regrowth*10 - pi.Draw[product]
+	pct := min(100, max(min(s.Percent, knobs.K.PortFloor), s.Percent+grow*days/10))
 	if c := pi.capacity(product); c > 0 {
-		s.Amount = min(c, s.Amount+c*regrowth*days/100)
+		s.Amount = min(c, max(0, s.Amount+c*(pct-s.Percent)/100))
 	}
+	s.Percent = pct
 	return s
 }
 
@@ -91,8 +102,29 @@ func (pi *PortInfo) capacity(product string) int {
 	return pi.Cap[product]
 }
 
-// report keeps a port's report, dated, and learns its capacities.
+// report keeps a port's report, dated, and learns its capacities and
+// how much others draw on it: what the report shows under the forecast
+// from the last one (regrowth only) others took, since nobody else
+// plays while this rival does. Ports sit near the floor when several
+// traders work them, so this ranks pairs others work below those they
+// leave alone, even before a fresh report.
 func (w *World) report(pi *PortInfo, ps []events.Product) {
+	if days := w.reportAge(pi); days > 0 && len(pi.Report) > 0 {
+		for _, p := range ps {
+			i := slices.IndexFunc(pi.Report, func(o events.Product) bool { return o.Product == p.Product })
+			if i < 0 || p.Percent <= 0 {
+				continue
+			}
+			want := min(100, pi.Report[i].Percent+regrowth*days)
+			took := max(0, min(regrowth*10, (want-p.Percent)*10/days))
+			if pi.Draw == nil {
+				pi.Draw = map[string]int{}
+			}
+			// Half the old estimate, half the new: one quiet day
+			// doesn't clear a port others work most days.
+			pi.Draw[p.Product] = (pi.Draw[p.Product] + took) / 2
+		}
+	}
 	pi.Report = ps
 	if !w.Date.IsZero() {
 		pi.ReportDate = w.Date.Format(time.DateOnly)
@@ -184,15 +216,16 @@ func (w *World) Cargo(product string) int {
 	return 0
 }
 
-// Margin is the credits a unit of a product is expected to make, bought
-// at a port this full and sold at one that full (percent).
+// Margin is what a unit of a product is reckoned to make, bought at a
+// port this full and sold at one that full (percent): a ranking that
+// favours full ports, under what trades fetch (see above).
 func Margin(product string, buyAt, sellAt int) int {
 	return swing[product] * (buyAt + sellAt) / 100
 }
 
 // UnitCost is a unit's expected price at a port this full.
 func UnitCost(product string, percent int) int {
-	return max(1, basePrice[product]-swing[product]*percent/100)
+	return max(1, buyBase[product]-buySwing[product]*percent/100)
 }
 
 // Buys says whether the port at sector buys the product, by its trade
@@ -231,4 +264,28 @@ func (w *World) DistFrom(from int) map[int]int {
 		}
 	}
 	return dist
+}
+
+// Contested is the percent of ports seen on two days or more that others
+// were seen drawing on (a percent a day or more of some product): how
+// likely a port not yet found is to be worked already.
+func (w *World) Contested() int {
+	seen, drawn := 0, 0
+	for _, s := range w.SectorIDs() {
+		pi := w.Ports[s]
+		if pi == nil || pi.Draw == nil {
+			continue
+		}
+		seen++
+		for _, prod := range Products {
+			if pi.Draw[prod] >= 10 {
+				drawn++
+				break
+			}
+		}
+	}
+	if seen == 0 {
+		return 0
+	}
+	return drawn * 100 / seen
 }

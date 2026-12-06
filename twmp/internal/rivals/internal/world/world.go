@@ -184,6 +184,9 @@ type PortInfo struct {
 	// product the port holds, learned from reports (market.go).
 	ReportDate string         `json:",omitempty"`
 	Cap        map[string]int `json:",omitempty"`
+	// Draw is the tenths of a percent of each product others trade
+	// away a day, learned from reports (market.go).
+	Draw map[string]int `json:",omitempty"`
 }
 
 // New returns an empty world.

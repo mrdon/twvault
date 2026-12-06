@@ -1169,3 +1169,68 @@ fighters aboard (that run predates the plunder change above).
 Deterring hunters (parking, guards) is `park.go`'s and is not changed
 here.
 
+
+### Trading loads and markets, December 2026
+
+Seasons showed merchants changing pairs about 20 times a day and
+spending about half their trading turns between pairs: with several
+traders, ports sit near `PortFloor` and a pair gives one or two loads.
+Port regrowth was measured flat at 5% of capacity a day however full,
+so this churn is partly the market. Built since (`goals/pairs.go`,
+`goals/trade.go`, `world/market.go`):
+
+* **Mixed loads:** a leg carries every product the port sells and the
+  next buys, best first, until the holds are full, so a pair whose
+  best product has run down still carries the rest. With credits
+  short, each product is asked for only what the credits cover, best
+  first (the port trades fuel ore first, whatever pays).
+* **No empty trips:** after a dock, a rival with nothing worth carrying
+  to the other port, and nothing worth bringing back from it, leaves
+  the pair from where it is instead of docking there for nothing.
+* **Others' draw:** each port's reports teach how much others trade
+  away a day; a port's forecast regrows by that much less (not below
+  the floor), so pairs others work rank lower before a fresh report.
+* **Exploring:** a rival that knows 8 times the pairs it wants, and
+  finds most ports drawn on by others (`world.Contested`, 50%), no
+  longer explores because pay is low: ports further on are worked as
+  well. Alone, it still looks (`ExploreBelow` 11).
+* **Experience from trading:** each product traded is haggled, and a
+  haggle won earns experience whatever the quantity. On a dock made
+  anyway, a rival buys one unit of every other product the port
+  sells, and sells it at the next port that buys it, haggled again.
+* **Prices:** a unit bought costs `buyBase - buySwing×percent/100`
+  (measured); the cost bounds what credits buy. Pairs are still ranked
+  by a margin proportional to how full both ports are: measured sale
+  prices (equipment 96 + 0.41p) said drained ports pay 40-80% of full
+  ones, but ranking by them earned 4-7% less, as they send rivals to
+  drained ports.
+
+Tried and left out: picking a pair by what it pays together with the
+best pair after it (a chain), and leaving ports 45% full; neither
+changed money beyond season noise.
+
+Seasons (30 days, seeds 7 11 13 17 19, money as the referee counts it,
+means; targets 9M and 7,000):
+
+| table | money | reached 9M | experience | reached 7,000 | credits a trade turn | turns earning | pairs a day | docks for nothing a day |
+|---|---|---|---|---|---|---|---|---|
+| solo merchant, before | 9.54M | 4/5, day 29.2 | 6,779 | 2/5, day 30 | 839 | 57% | 18.7 | 1.1 |
+| solo merchant, after | 10.11M | 5/5, day 28.8 | 8,283 | 5/5, day 26.0 | 863 | 63% | 15.8 | 0 |
+| merchant ×3, before | 5.79M | 0/15 | 5,549 | 0/15 | 610 | 47% | 21.3 | 3.1 |
+| merchant ×3, after | 6.20M | 1/15, day 28 | 7,227 | 9/15, day 28.1 | 618 | 53% | 20.9 | 0 |
+
+At day 20, merchant ×3 earned 2.59M before and 2.84M after, with
+3,779 and 4,987 experience. The poorest merchant of the three ended
+with 3.36M (1.21M before).
+
+Rerun after money went off the ship sooner (same seeds):
+
+| table | money | reached 9M | experience | reached 7,000 | credits a trade turn | turns earning |
+|---|---|---|---|---|---|---|
+| solo merchant, before | 12.17M | 5/5, day 25.4 | 6,672 | 1/5, day 30 | 828 | 57% |
+| solo merchant, after | 12.61M | 5/5, day 25.2 | 7,764 | 4/5, day 27.2 | 879 | 64% |
+| merchant ×3, before | 8.91M | 7/15, day 27.9 | 5,523 | 0/15 | 648 | 50% |
+| merchant ×3, after | 8.58M | 5/15, day 27.8 | 6,897 | 5/15, day 28.0 | 603 | 54% |
+
+Here merchant ×3 made 4% less money (its poorest merchant 6.14M,
+4.43M before), within what seasons vary by, but worth watching.
