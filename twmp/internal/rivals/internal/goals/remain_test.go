@@ -10,7 +10,7 @@ import (
 
 // A baron or careful rival sleeps in a citadel of level 2 or more in
 // reach of its turns, the nearest first; not at level 1 (anyone can
-// land and evict it), not a merchant, and not past its turns.
+// land and evict it), and not past its turns.
 func TestBed(t *testing.T) {
 	defer func(k knobs.Knobs) { knobs.K = k }(knobs.K)
 	bed := func(level, turns int, persona string) *world.Planet {
@@ -26,8 +26,8 @@ func TestBed(t *testing.T) {
 	if bed(1, 100, "baron") != nil {
 		t.Error("level 1: anyone can evict the sleeper")
 	}
-	if bed(2, 100, "merchant") != nil {
-		t.Error("a merchant keeps no planet to sleep in")
+	if bed(2, 100, "merchant") == nil {
+		t.Error("a merchant with a level 2 citadel sleeps in it too")
 	}
 	if bed(2, 10, "baron") != nil {
 		t.Error("6 moves away with 10 turns: out of reach")

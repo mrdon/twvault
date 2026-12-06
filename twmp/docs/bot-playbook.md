@@ -93,7 +93,11 @@ Detonator 15,000, no turns: make the planet, land, `Z`, `D`) gives 25 +
 50 experience and +10 - 50 alignment, and next day's news says `who
 DESTROYED the planet name`: not a kill. A trader below 0 alignment pays no login tax
 (seasons: none at -28, 10% at +21), the evil path's largest gain;
-alignment drifts back one point a day. In 1.03d a trader has one ship:
+alignment drifts back one point a day. Paying the login tax raises
+alignment by about 1 per 1,500 credits paid (seasons: 176,000 paid,
++118), so a good trader carrying millions drifts ever better; and
+destroying a ship moves it against the victim's alignment (+186 for a
+thief at -210, -146 for a merchant at +258). In 1.03d a trader has one ship:
 the Shipyards only trade in, `W` tows another trader's fighterless ship
 (4 turns a sector), and there is no transporter, so SST (two ships) is
 not possible for one trader. The StarDock's Underground (`U`) asks for

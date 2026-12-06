@@ -46,18 +46,14 @@ func roomy(p world.Planet) bool {
 }
 
 // WantColonize is the planet to take colonists to, or nil: the first of
-// the rival's planets short of knobs.K.ColonistGoal, once its number is
+// the rival's planets short of its colonistGoal, once its number is
 // known. A ship with few empty holds isn't worth the trip.
-func WantColonize(w *world.World) *world.Planet {
+func WantColonize(w *world.World, pr agent.Persona) *world.Planet {
 	if w.InPod() || w.Status.HoldsEmpty == nil || *w.Status.HoldsEmpty+colonistsAboard(w) < 15 {
 		return nil
 	}
-	goal := knobs.K.ColonistGoal
-	if w.HasDrive() {
-		goal = max(goal, knobs.K.ColonistGoalISS) // colonists are what the planets make goods with
-	}
 	for _, p := range w.Estate.Planets {
-		if n := w.Now(p); p.Number > 0 && n.Population() < goal && roomy(n) {
+		if n := w.Now(p); p.Number > 0 && n.Population() < colonistGoal(w, pr, n) && roomy(n) {
 			return p
 		}
 	}

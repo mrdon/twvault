@@ -204,8 +204,11 @@ focus:
   threatened cautious rival parks whatever its focus.
 * build runs the Builder planner (brain/builder.go): trips for
   colonists from Terra and hauls of the next citadel level's products
-  first, then trade. A vault-minded rival (a builder, Build 6+, or a
-  careful non-hoarder) runs the estate's quick errands on any day:
+  first, then trade. A rival that keeps its money on a planet (a
+  builder, Build 6+, from the start; anyone else once its wealth passes
+  `VaultAt` leaned by Caution, Build and Hoard: goals/vault.go) runs
+  the estate's errands on any day, a non-builder only to a level 2
+  citadel and `VaultTurns` a day:
   Genesis once rich, in a base site from the warps it has seen
   (world/sites.go on the hiding places' map, world/bubbles.go: a
   bubble's deepest free sector or a two-entrance sector, picked by a

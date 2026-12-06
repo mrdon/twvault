@@ -20,8 +20,9 @@ import (
 // can't wait for a defend day.
 type errands struct {
 	shops, yards, outfits, banks int
-	scouted                      bool
+	scouted, outlawed, busted    bool
 	estate                       estate
+	realm                        realm
 }
 
 func (e *errands) next(r *agent.Rival) agent.Goal {
@@ -36,6 +37,12 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 	case e.banks < knobs.K.BankTrips && goals.WantBank(r.W):
 		e.banks++
 		return &goals.Bank{}
+	case !e.busted && goals.Outlaw(r.P) && goals.WantPlanetBust(r.W, r.P):
+		e.busted = true // too good for one jettison: planet busts first
+		return &goals.PlanetBust{}
+	case !e.outlawed && goals.WantOutlaw(r.W, r.P):
+		e.outlawed = true // a hunter staying below 0 alignment (goals/outlaw.go)
+		return &goals.Jettison{}
 	case goals.WantRemain(r):
 		return &goals.Remain{} // a citadel in reach: before parking
 	case goals.WantPark(r):
@@ -54,7 +61,10 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		}
 		return &goals.Scout{Turns: turns}
 	}
-	return e.estate.next(r) // builder.go
+	if g := e.estate.next(r); g != nil { // builder.go
+		return g
+	}
+	return e.realm.next(r) // warlord.go
 }
 
 // Merchant is the trading rival's day: trade a pair, and leave it

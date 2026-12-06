@@ -59,10 +59,11 @@ func Evil(w *world.World) bool {
 // stealing with and money to spare above its reserve, and either short
 // of the experience it wants (only an impatient one, bolder than it is
 // thrifty, pays for experience; the others trade for it) or too good
-// for one jettison to make it evil: trading raises alignment (seasons:
-// about +100 a day), faster than a hold of colonists a day lowers it.
+// for one jettison to make it evil: the login tax raises alignment
+// (about 1 per 1,500 paid, outlaw.go), faster than a hold of colonists
+// a day lowers it.
 func WantPlanetBust(w *world.World, p agent.Persona) bool {
-	return p.Evil() && w.Holds() >= knobs.K.StealHolds && bustLoops(w, p) > 0 &&
+	return (p.Evil() || Outlaw(p)) && w.Holds() >= knobs.K.StealHolds && bustLoops(w, p) > 0 &&
 		w.StarDock() != 0 && !w.InPod()
 }
 
@@ -71,13 +72,18 @@ func WantPlanetBust(w *world.World, p agent.Persona) bool {
 // the money above the reserve goes.
 func bustLoops(w *world.World, p agent.Persona) int {
 	spare := w.Wealth() - int64(agent.Scale(knobs.K.BustReserve, p.Hoard))
-	need := 0
-	if p.Boldness >= p.Hoard {
+	need, line := 0, world.EvilAlignment
+	if Outlaw(p) {
+		// An outlaw (outlaw.go) busts only for alignment, to its own
+		// line: a kill of an evil trader raised a pirate's by 200 in a
+		// day, past what jettisons undo while the tax pushes it up.
+		line = outlawLine
+	} else if p.Boldness >= p.Hoard {
 		need = (StealExp(p) - w.Experience() + bustExp - 1) / bustExp
 	}
 	if w.Status.Alignment != nil {
 		// What the day's jettison can't do, at 40 a planet.
-		over := w.Alignment() - world.EvilAlignment - w.Holds()
+		over := w.Alignment() - line - w.Holds()
 		need = max(need, (over+bustAlign-1)/bustAlign)
 	}
 	return max(0, min(maxGear, int(spare/(genesisPrice+detonatorCost)), need))

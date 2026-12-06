@@ -102,6 +102,9 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	if w.StarDock() != 0 && BankRoom(w) > 0 && !BestShip(w, p) {
 		return out // save (in the bank, untaxed) for a better ship first
 	}
+	if Warlord(w, p) {
+		return realmShopping(w, p, out, spare, price) // realm.go
+	}
 	if p.Hunts() {
 		return arming(w, p, out, spare, price)
 	}

@@ -49,6 +49,7 @@ func worth(w *world.World, p agent.Persona, s events.ShipSpec) int {
 	if army := richFighters(w, p); army > s.MaxFighters {
 		sc = sc * s.MaxFighters / army
 	}
+	sc = realmShip(w, p, s, sc) // realm.go
 	m, _ := menace(w, p)
 	c := p.Caution()
 	want := m * c / 10

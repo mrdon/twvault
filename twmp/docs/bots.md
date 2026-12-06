@@ -540,7 +540,7 @@ compared as calendar dates, not a UTC midnight against local time).
   broken through or paid, density scans.
 * **Planets** (`goals/estate.go`, `brain/builder.go`): Genesis in a
   base site (`world/sites.go`), colonists, citadels, the untaxed
-  treasury (`TreasuryCap` 1M is a stand-in limiter, not a game rule),
+  treasury (no cap by default: `TreasuryCap` 0),
   the commission, the Imperial StarShip, TransWarp.
 * **Evil path** (`brain/thief.go`, `goals/evil.go`): the steal focus
   for an Evil persona (the `thief` preset): planet busts (the same
@@ -661,7 +661,7 @@ for the ISS is capped at `BuilderGear`: filling its 30,000 fighters and
 
 ### Sleeping in the citadel, December 2026
 
-Barons and careful rivals (`VaultMinded`) with a planet whose citadel
+Rivals with a planet (any rival once rich, below) whose citadel
 is level 2 or more end the day asleep in it (`remain`, ship trading
 off; `goals/remain.go`) instead of parking or cloaking, when the trip
 there fits in the turns left: they head there when the turns are down
@@ -682,3 +682,139 @@ cloaked. Its money was unchanged (3.19M with `CitadelSleep: 1`, 3.19M
 with 0); it cloaked 20 nights instead of 94. An Imperial StarShip is
 never asked whether to allow ship trading: the game exits straight
 after yes.
+
+### The warlord, December 2026
+
+A rival whose ambition is Area of control and that doesn't hunt (the
+`warlord` preset, and some careful traders and barons that pick the
+ambition) builds a realm: its own fighters left in sector after
+sector (`goals/realm.go`, `world/realm.go`, `brain/warlord.go`). It
+trades as a merchant does; once its holds are full and its ship is
+the one it wants, its shopping spends `ClaimShare`% of spare credits
+on fighters (the shared buy trip, `realmShopping`), and it marks down
+any ship that can't carry `ClaimTrip` sectors' worth (a Freighter's
+300), so it flies an Orion. After the day's errands it lists its
+fighters once (`deployed`, free) and makes up to `ClaimTrips` claim
+trips while it has a trip's worth aboard: it drops `ClaimFighters`
+(more for a defender) in the sector nearest the way from the ship to
+its pair and then around the pair (bubble sectors count nearer),
+refilling sectors that lost fighters first when they are nearest. It
+never claims FedSpace, the StarDock, a lane, a class 0 port's sector,
+a beacon or a sector others guard. Its fighters charge a toll (stop
+ships, `defensive`, at Boldness 7+; never `offensive`, which would kill
+pods and new traders). Its belief is corrected only from what its
+sessions show: its own sector displays, the listing, mail about its
+fighters.
+
+Measured in 1.03d: fighters about 166 credits each at Sol whatever the
+quantity, a turn to buy; deploying costs no turns; fighters off the
+lanes and outside FedSpace stay; deployed fighters escape the 10%
+login tax; a toll is 5 credits a fighter, named only once the player
+asks to pay.
+
+What it changed elsewhere: toll fighters are no longer danger
+(`world/guards.go`), as a realm walled off would leave traders no
+lanes; `breach` pays a toll it hasn't been told (5 a fighter) when it
+is a twentieth of its wealth or less; and `retreat`, `pay_toll` and
+`attack` met on an autopilot course answer the game's "Stop in this
+sector" (they used to fail `unexpected`, and merchants quit the day).
+
+Seasons (`TestSeasonVictory`, default targets, 30 days; area is
+sectors held with 50+ of its fighters, of 1000; "area reached" counts
+the 2 days held):
+
+| Season | Seed | Area d10 | d20 | d30 | Area reached | Warlord net d30 | Merchants net d30 |
+|---|---|---|---|---|---|---|---|
+| warlord alone | 7 | 170 | 502 | 743 | day 14 | 0.45M | |
+| | 11 | 203 | 498 | 752 | day 12 | 0.56M | |
+| | 13 | 171 | 455 | 689 | day 13 | 0.45M | |
+| warlord + 2 merchants | 7 | 130 | 360 | 522 | day 15 | 0.24M | 1.65M, 1.59M |
+| | 11 | 133 | 358 | 516 | day 14 | 0.27M | 1.87M, 1.48M |
+| | 13 | 134 | 319 | 466 | day 16 | 0.24M | 1.96M, 1.87M |
+
+The warlord spends nearly all it earns on the realm (about 55
+fighters a sector, 35,000 fighters by day 27). The default 20% is
+reached on day 12-16; about 50% (with 2 merchants) or 70% (alone)
+would land on day 30, so the default target is too low for 30 days
+rather than the warlord too fast. The merchants beside it pay the
+realm's tolls on their routes: 0.6-0.9M each over 30 days (2,200-3,500
+tolls). The warlord never recalls fighters to collect them.
+Merchant x3, 20 days, seeds 7 11 13: 1.65-2.38M at day 20 (seed 7
+stopped on day 19 at EXTERN.EXE exit 100, the known flake), as
+before.
+
+### Every rich rival keeps a planet, December 2026
+
+Credits aboard cost a good trader 10% at each login and are a
+hunter's loot; the bank holds 100,000. In 20-day seasons three
+merchants paid 2.27M each in login tax, a pirate 2.07M, and a thief
+lost 3.46M to one kill. So every rival makes a planet once rich, with
+the estate's one path (`goals/vault.go` on top of `estate.go`,
+`colonize.go`, `haul.go`, `remain.go`):
+
+* **When:** a builder (Build 6+) from `GenesisAt` as before; anyone
+  else once its wealth (aboard and banked) passes `VaultAt` (1M),
+  leaned by the persona: Caution counts twice, Build lowers it, Hoard
+  raises it (careful 0.21×, merchant 1×, raider and pirate 1×, thief
+  0.86×, reckless 1.36×). Its reasons are the tax and hunters: a rival
+  below 0 alignment that sees no hunter (and isn't evil by persona,
+  which always counts itself hunted) waits for twice that. This
+  replaces `VaultMinded`.
+* **How far:** a non-builder builds one planet to a level 2 citadel
+  (`VaultLevel`: its fighters keep landers off the treasury, and it
+  sleeps in it), carrying colonists a level at a time (550k for level
+  1, then 1,100k) and hauling the product the planet is shortest of
+  after a day of its own making. It spends at most `VaultTurns` (60 at
+  Build 5: a merchant 42, a pirate 36) a day on the planet's
+  colonists and products, never rests on a build day, and keeps
+  trading, hunting or stealing. It banks in the treasury from its
+  trusted level (1 below Caution 5) and sleeps in a level 2 citadel
+  instead of parking or cloaking. The baron is unchanged.
+* **Hunters' float:** a hunter keeps `HuntFloat` (600k at Raid 10)
+  aboard beyond working capital, so same-day arming (`goals/arm.go`)
+  still has credits to buy fighters with; a day's stash or night in
+  the citadel draws it back out when it runs short.
+* No `TreasuryCap` by default: a cap only left the rest aboard, taxed
+  and loot, which no player would do.
+
+**Alignment is a choice** (`goals/outlaw.go`). Pirates ended the
+arming seasons at +850 to +1,700, paying 10% a day: the login tax
+itself raises alignment, about 1 per 1,500 credits paid (176,000 paid
+gave +118), plus 1 a day; trading does nothing more. Destroying a
+ship moves it against the victim's: a pirate gained 186 for a thief
+at -210 and lost 146 for a merchant at +258 (and 500 for one far
+better). Being good buys the commission (500+), which only a builder
+uses (the ISS and TransWarp); being evil frees a trader of the tax and
+opens thievery at -100. So a hunter (`Outlaw`: Hunts, not on the
+thief's path, no ISS stage) stays below 0 on purpose: above -10 it
+jettisons Terra's colonists outside FedSpace (1 a hold, the day's
+first jettison; the cheapest act, a dozen turns), and when one
+jettison can't bring it back (a good kill) it busts planets as the
+thief does (-40 for 40,000 each). Pirates jettisoned 7 times in five
+seasons (88 turns) and ended at -96 on average, paying no tax.
+FedSpace's protection (alignment 0+, under 1,000 experience, 50
+fighters or fewer) never covered an armed hunter, and the evil thief
+docks at the StarDock all season unharmed, so nothing was relied on
+there. `Outlaw: 0` turns it off.
+
+Seasons (rival lab, seeds 7 11 13 17 19; net worth as the referee
+counts it, credits + bank + treasuries, mean and min-max; tax is the
+login tax paid over the season):
+
+| rivals, days | persona | before | after | tax before → after | planet turns | citadel |
+|---|---|---|---|---|---|---|
+| thief, pirate, merchant, 20 | thief | 3.59M (1.99-4.24) | 4.06M (3.77-4.39) | 0.03M → 0.02M | 246 | 0.8 |
+| | pirate | 1.38M (0.29-2.44) | 2.74M (1.33-4.48) | 2.07M → 0.00M | 154 | 0.2 |
+| | merchant | 0.83M (0.49-1.22) | 1.43M (0.37-3.67) | 0.75M → 0.45M | 151 | 0.4 |
+| merchant ×3, 20 | merchant | 1.86M (1.34-2.24) | 2.20M (1.45-2.81) | 2.27M → 1.94M | 357 | 1.3 |
+| baron, merchant ×2, 40 | baron | 2.56M (2.27-2.77) | 2.70M (2.40-2.88) | 1.96M → 2.03M | 1,852 | 3.0 |
+| | merchant | 2.34M (2.01-2.55) | 3.52M (3.34-3.76) | 6.53M → 5.94M | 344 | 2.0 |
+
+Deaths and kills were unchanged (thief group 2 deaths, 5 kills;
+merchants 2; baron group 1). A 20-day season barely sees the planet
+pay: a merchant reaches 1M about day 6, and with Terra's colonists
+scarce early its level 1 citadel takes a week, so in 20 days it saves
+only part of the tax; by day 40 merchants were 50% richer. `VaultAt`
+1.5M left them where they were at day 20 (1.85M). Without `TreasuryCap`
+(`0`), merchants ended day 20 at 2.56M (1.09-3.97M), 16% more, with
+2.17M in their treasuries, so the cap is now off by default.

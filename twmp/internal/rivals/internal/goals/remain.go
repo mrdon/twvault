@@ -23,11 +23,11 @@ import (
 const bedLevel = 2
 
 // Bed is the planet the rival sleeps in tonight, nil for none: a
-// vault-minded rival's (builders and careful ones, VaultMinded) nearest
+// vaulting rival's (Vaults) nearest
 // planet with a citadel of bedLevel or more, the trip there in reach
 // of the turns left. Not when the night's bed failed today (NoBed).
 func Bed(w *world.World, p agent.Persona) *world.Planet {
-	if knobs.K.CitadelSleep <= 0 || !VaultMinded(p) || w.InPod() || w.Estate.NoBed {
+	if knobs.K.CitadelSleep <= 0 || !Vaults(w, p) || w.InPod() || w.Estate.NoBed {
 		return nil
 	}
 	var bed *world.Planet
@@ -113,7 +113,7 @@ func (g *Remain) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 	}
 	if !g.stashed {
 		g.stashed = true
-		if n := toStash(w); max(n, -n) >= int64(knobs.K.StashMin) {
+		if n := toStash(w, r.P); max(n, -n) >= int64(knobs.K.StashMin) {
 			if err := settle(ctx, r, g.bed, "remain"); err != nil {
 				return agent.Running, err
 			}
@@ -144,7 +144,7 @@ func (g *Remain) noBed(ctx context.Context, r *agent.Rival, why string) (agent.S
 // hasBed says whether the rival has a citadel it sleeps in, in reach or
 // not: it buys no cloaks.
 func hasBed(w *world.World, p agent.Persona) bool {
-	if knobs.K.CitadelSleep <= 0 || !VaultMinded(p) {
+	if knobs.K.CitadelSleep <= 0 || !Vaults(w, p) {
 		return false
 	}
 	for _, pl := range w.Estate.Planets {

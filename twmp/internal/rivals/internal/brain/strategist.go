@@ -118,9 +118,9 @@ func FocusScores(p agent.Persona, w *world.World) []agent.Option {
 			{"wronged", on(f.grudge > 0, 15)}, {"credits aboard", on(w.Credits() >= 100000, 5)}}},
 		agent.Build: {"Build", p.Build, []term{{"base", 5},
 			{"funds", on(len(w.Estate.Planets) == 0 && w.Wealth() >= int64(knobs.K.GenesisAt), 15)},
-			{"colonists", on(goals.WantColonize(w) != nil, 20)},
-			{"products", on(goals.WantHaul(w), 10)},
-			{"waiting", on(knobs.K.RestTurns > 0 && goals.Waiting(w), 15)}}},
+			{"colonists", on(goals.WantColonize(w, p) != nil, 20)},
+			{"products", on(goals.WantHaul(w, p), 10)},
+			{"waiting", on(knobs.K.RestTurns > 0 && goals.Waiting(w, p), 15)}}},
 		agent.Steal: {"Villainy", villain, []term{{"base", 10}, {"evil", on(goals.Evil(w), 15)},
 			{"next stage", on(goals.WantPlanetBust(w, p) || goals.WantJettison(w, p), 15)}}},
 	}

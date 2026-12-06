@@ -9,11 +9,12 @@ import (
 // Builder is a build-focus day: the merchant's errands and trading,
 // with the estate's slow work (colonists from Terra, products for the
 // next citadel level) taking the turns first. The estate's errands run
-// on every day of a vault-minded rival (estate.next): a planet once
-// rich, a citadel level when ready, the treasury, a commission, and a
-// trip or two of the slow work, so its money is safe whatever the day
-// is about. Only a build day does the slow work in earnest, which is
-// why building starts slower than trading.
+// on every day of a rival that keeps its money on a planet
+// (goals.Vaults; every rival once rich): a planet, a citadel level when
+// ready, the treasury, a commission, and a few trips of the slow work,
+// so its money is safe whatever the day is about. Only a build day does
+// the slow work in earnest, which is why building starts slower than
+// trading; a non-builder never does more than goals.VaultTurns a day.
 func Builder() Planner { return plan(nil) }
 
 // estate is the day's planet errands, counted so none runs twice.
@@ -25,7 +26,7 @@ type estate struct {
 
 func (s *estate) next(r *agent.Rival) agent.Goal {
 	w, p := r.W, r.P
-	if !goals.VaultMinded(p) || w.InPod() {
+	if !goals.Vaults(w, p) || w.InPod() {
 		return nil
 	}
 	if !s.logged {
@@ -40,7 +41,7 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	case s.genesis < 1 && goals.WantGenesis(w, p):
 		s.genesis++
 		return &goals.Genesis{}
-	case s.citadel < 1 && goals.WantCitadel(w) != nil:
+	case s.citadel < 1 && goals.WantCitadel(w, p) != nil:
 		s.citadel++
 		return &goals.Citadel{}
 	case s.commission < 1 && goals.WantCommission(w, p):
@@ -66,6 +67,15 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	if r.Focus == agent.Build {
 		trips, hauls = knobs.K.ColonizeTrips, 3
 	}
+	if most := goals.VaultTurns(p); most > 0 {
+		// A non-builder's planet is a safe, not its game: a few trips
+		// a day until the citadel is up, bounded in turns, so trading
+		// (or hunting, or stealing) keeps the day.
+		trips, hauls = 4, 6
+		if w.EstateTurns() >= most {
+			trips, hauls = 0, 0
+		}
+	}
 	if w.HasDrive() {
 		// The ISS stage: the planets are the day's work, whatever its
 		// focus; a strong trader keeps half the day for its pairs.
@@ -74,7 +84,7 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 			trips, sells = trips/2, 3
 		}
 	}
-	if pl := goals.WantColonize(w); pl != nil && s.colonize < trips {
+	if pl := goals.WantColonize(w, p); pl != nil && s.colonize < trips {
 		s.colonize++
 		return &goals.Colonize{Planet: pl}
 	}
@@ -82,11 +92,11 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 		s.sell++
 		return &goals.Sell{}
 	}
-	if s.haul < hauls && goals.WantHaul(w) {
+	if s.haul < hauls && goals.WantHaul(w, p) {
 		s.haul++
 		return &goals.Haul{}
 	}
-	if r.Focus == agent.Build && goals.Waiting(w) && knobs.K.RestTurns > 0 && w.TurnsUsed() >= knobs.K.RestTurns {
+	if r.Focus == agent.Build && goals.Builder(p) && goals.Waiting(w, p) && knobs.K.RestTurns > 0 && w.TurnsUsed() >= knobs.K.RestTurns {
 		// Nothing to do for the estate but wait on a citadel: a builder
 		// plays a short day, as players do, after parking or going to its
 		// citadel's bed if it would.

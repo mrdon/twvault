@@ -16,7 +16,7 @@ import (
 // Shortage is the planet whose next citadel level lacks a product, the
 // product and how many; nil when nothing is short or colonists are
 // what it waits for (products bought before they are would sit idle).
-func Shortage(w *world.World) (*world.Planet, string, int) {
+func Shortage(w *world.World, pr agent.Persona) (*world.Planet, string, int) {
 	if w.HasDrive() {
 		// The capital keeps fuel ore for the jumps (refuel).
 		for _, p := range w.Estate.Planets {
@@ -28,13 +28,20 @@ func Shortage(w *world.World) (*world.Planet, string, int) {
 	for _, p := range w.Estate.Planets {
 		n := w.Now(p)
 		need, ok := citadelNeed[n.Citadel+1]
-		if !ok || p.Number == 0 || n.BuildDays > 0 || n.Population()*10 < need[0]*7 {
+		if !ok || n.Citadel >= topLevel(pr) || p.Number == 0 || n.BuildDays > 0 || n.Population()*10 < need[0]*7 {
 			continue
 		}
-		for g, prod := range world.Products {
-			if short := need[g+1] - n.Amount[g]; short > 0 {
-				return p, prod, short
+		// The product shortest after a day of the planet's own
+		// making: seasons hauled fuel ore first, which the planet makes
+		// fastest, while equipment held the citadel up for days.
+		best, most := -1, 0
+		for g := range world.Products {
+			if short := need[g+1] - n.Amount[g] - n.Daily[g]; short > most {
+				best, most = g, short
 			}
+		}
+		if best >= 0 {
+			return p, world.Products[best], most
 		}
 	}
 	return nil, "", 0
@@ -46,8 +53,8 @@ const jumpStock = 300
 
 // Waiting says whether the estate only waits: a citadel level under
 // construction, and no colonists or products wanted.
-func Waiting(w *world.World) bool {
-	if WantColonize(w) != nil || WantHaul(w) {
+func Waiting(w *world.World, p agent.Persona) bool {
+	if WantColonize(w, p) != nil || WantHaul(w, p) {
 		return false
 	}
 	for _, p := range w.Estate.Planets {
@@ -60,8 +67,8 @@ func Waiting(w *world.World) bool {
 
 // WantHaul says whether a haul pays now: something is short, a port
 // known to sell it is reachable, and the holds are mostly empty.
-func WantHaul(w *world.World) bool {
-	p, prod, _ := Shortage(w)
+func WantHaul(w *world.World, pr agent.Persona) bool {
+	p, prod, _ := Shortage(w, pr)
 	if p == nil || w.InPod() || w.Status.HoldsEmpty == nil || *w.Status.HoldsEmpty < 20 {
 		return false
 	}
@@ -94,7 +101,7 @@ func (h *Haul) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		return agent.Done, nil
 	}
 	if !h.bought {
-		p, prod, short := Shortage(w)
+		p, prod, short := Shortage(w, r.P)
 		if p == nil {
 			return agent.Done, nil
 		}

@@ -23,11 +23,9 @@ import (
 // the treasury; from level 2 the planet's fighters stop them.
 //
 // So a planet is where a rich rival's money goes, and a builder's
-// whole game: Genesis, colonists, citadel, treasury. Who goes that way
-// is the persona's: a Build-minded rival builds for its own sake; a
-// cautious one wants a safe store for its surplus once rich; a hoarder
-// keeps its cash aboard (the fat target players learn to hunt), and a
-// merchant trades on as before.
+// whole game: Genesis, colonists, citadel, treasury. Every rival makes
+// one once rich (vault.go); a Build-minded one builds for its own sake,
+// the rest only as far as keeps their money safe.
 
 // genesisPrice is a Genesis torpedo at the Emporium (measured); the
 // planet bust (evil.go) pays it too.
@@ -35,12 +33,6 @@ const genesisPrice = 25000
 
 // Builder says whether building planets is the rival's own game.
 func Builder(p agent.Persona) bool { return p.Build >= 6 }
-
-// VaultMinded says whether the rival keeps its money on a planet once
-// rich: builders, and cautious rivals that aren't hoarders.
-func VaultMinded(p agent.Persona) bool {
-	return Builder(p) || p.Caution() >= 7 && p.Hoard <= 7
-}
 
 // citadelNeed is what each level takes: colonists (thousands) on the
 // planet, then fuel ore, organics and equipment on it (1.03d).
@@ -88,14 +80,14 @@ const maxEstate = 4
 
 // WantGenesis says whether to make a planet now.
 func WantGenesis(w *world.World, p agent.Persona) bool {
-	if !VaultMinded(p) || len(w.Estate.Planets) >= maxPlanets(w, p) || w.StarDock() == 0 || w.InPod() {
+	if len(w.Estate.Planets) >= maxPlanets(w, p) || w.StarDock() == 0 || w.InPod() {
 		return false
 	}
-	at := knobs.K.VaultAt
+	at := vaultAt(w, p)
 	if Builder(p) {
-		at = knobs.K.GenesisAt * (len(w.Estate.Planets) + 1)
+		at = int64(knobs.K.GenesisAt * (len(w.Estate.Planets) + 1))
 	}
-	return w.Wealth() >= int64(at)
+	return w.Wealth() >= at
 }
 
 // travel moves toward a sector, by TransWarp when a jump pays
@@ -243,12 +235,13 @@ func unsafe(err error) bool {
 }
 
 // WantCitadel says which planet can build its citadel's next level now,
-// by the rival's own reckoning of what is on it; nil for none.
-func WantCitadel(w *world.World) *world.Planet {
+// by the rival's own reckoning of what is on it, up to the level the
+// persona builds to (topLevel); nil for none.
+func WantCitadel(w *world.World, pr agent.Persona) *world.Planet {
 	for _, p := range w.Estate.Planets {
 		n := w.Now(p)
 		need, ok := citadelNeed[n.Citadel+1]
-		if !ok || p.Number == 0 || n.BuildDays > 0 || n.Population() < need[0] {
+		if !ok || n.Citadel >= topLevel(pr) || p.Number == 0 || n.BuildDays > 0 || n.Population() < need[0] {
 			continue
 		}
 		if n.Amount[0] >= need[1] && n.Amount[1] >= need[2] && n.Amount[2] >= need[3] {
@@ -265,7 +258,7 @@ func (*Citadel) Name() string { return "citadel" }
 
 func (c *Citadel) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
-	p := WantCitadel(w)
+	p := WantCitadel(w, r.P)
 	if p == nil || c.tried {
 		if w.Landed() != nil {
 			_, err := r.Do(ctx, "liftoff", nil)
@@ -306,30 +299,19 @@ func vault(w *world.World, p agent.Persona) *world.Planet {
 	return nil
 }
 
-// toStash is what to put in the treasury: what is aboard above working
-// capital, as far as knobs.K.TreasuryCap goes; negative is what to take
-// out to bring the treasuries back to it.
-func toStash(w *world.World) int64 {
-	n := w.Credits() - working(w)
-	if c := int64(knobs.K.TreasuryCap); c > 0 {
-		n = min(n, c-w.Treasuries())
-	}
-	return n
-}
-
 // WantStash says whether to go to the treasury now: to put the day's
 // surplus away before tomorrow's tax, when the turns are nearly down to
 // the trip, or to draw working capital when nothing is left aboard or
 // in the bank.
 func WantStash(w *world.World, p agent.Persona) bool {
 	v := vault(w, p)
-	if v == nil || !VaultMinded(p) {
+	if v == nil || !Vaults(w, p) {
 		return false
 	}
 	if w.Credits() < working(w)/4 && w.Bank == 0 && w.Now(v).Treasury > 0 && w.Status.Credits != nil {
 		return true
 	}
-	if n := toStash(w); n < int64(knobs.K.StashMin) && -n < int64(knobs.K.StashMin) {
+	if n := toStash(w, p); n < int64(knobs.K.StashMin) && -n < int64(knobs.K.StashMin) {
 		return false
 	}
 	return w.Turns() >= 0 && w.Turns() <= turnsTo(w, v.Sector)+knobs.K.BankTurns
@@ -385,7 +367,7 @@ func (s *Stash) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 // Shared by Stash and Remain.
 func settle(ctx context.Context, r *agent.Rival, v *world.Planet, who string) error {
 	w := r.W
-	n := toStash(w)
+	n := toStash(w, r.P)
 	if n < 0 { // short of working capital, or over the cap
 		n = -min(w.Now(v).Treasury, -n) // no more than the treasury holds
 	}

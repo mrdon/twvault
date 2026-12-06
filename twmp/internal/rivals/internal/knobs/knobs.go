@@ -128,15 +128,32 @@ type Knobs struct {
 	TrickleGuards int // fewer guards than this are a flag, not danger: a rival fights its way in
 
 	// Planets (goals/estate.go, goals/colonize.go).
-	GenesisAt     int // wealth before a builder makes its first planet
-	VaultAt       int // wealth before a vault-minded non-builder makes one to keep its money in
+	GenesisAt int // wealth before a builder makes its first planet
+	// VaultAt is the wealth (aboard and banked) from which a merchant
+	// makes a planet to keep its money in; other non-builders lean it
+	// by Caution, Build and Hoard, and double it if they pay no tax
+	// and see no hunter (goals/vault.go). 1M: seasons of three
+	// merchants ended 16% richer than at 1.5M, which left too few days
+	// of a 20-day season to finish the citadel.
+	VaultAt int
+	// VaultLevel is the citadel level a non-builder builds its planet
+	// to: 2 keeps landers off the treasury and lets it sleep there.
+	VaultLevel int
+	// VaultTurns is the most turns a day a Build-5 non-builder spends
+	// on its planet's colonists and products (leaned by Build), so the
+	// planet never becomes its game.
+	VaultTurns int
+	// HuntFloat is the credits a Raid-10 hunter keeps aboard instead of
+	// in its treasury, to buy fighters the day it finds prey.
+	HuntFloat     int
 	ColonistGoal  int // colonists (thousands) wanted on a planet: enough for a level 2 citadel
 	ColonizeTrips int // trips from Terra a build day makes at most
 	StashMin      int // credits worth a trip to the treasury
 	// TreasuryCap is the most a rival keeps in its treasuries (0: no
-	// limit). Not a fact of the game, which pays 4% a night on any
-	// balance (50,000,000 measured): a limiter, so that compounding
-	// doesn't make a planet the only way to play.
+	// limit, the default). The game pays 4% a night on any balance
+	// (50,000,000 measured), and anything over a cap would ride aboard,
+	// taxed at login and loot for a hunter: a player wouldn't, so
+	// neither does a rival.
 	TreasuryCap   int
 	RestTurns     int // turns a builder plays on a day it only waits on a citadel (0: never rests)
 	StarShipSpare int // wealth kept beyond the Imperial StarShip's price before buying one
@@ -154,6 +171,19 @@ type Knobs struct {
 	// 2 or more when one is in reach (goals/remain.go); 0: they park
 	// or cloak as everyone else.
 	CitadelSleep int
+
+	// A realm (goals/realm.go): only rivals whose ambition is area of
+	// control.
+	ClaimFighters int // fighters left in each sector at Defend 5 (more for a defender, never under 50)
+	ClaimShare    int // percent of spare credits a Hoard-5 warlord spends on its realm at a shop
+	ClaimTrip     int // sectors' worth of fighters that make a trip to the shop and out
+	ClaimTrips    int // claim trips a day at most
+	ClaimTurns    int // turns a claim trip leaves above the trip to the StarDock
+
+	// Outlaw 1: a hunter with no use for the commission keeps its
+	// alignment below 0 on purpose (goals/outlaw.go), so it pays no
+	// login tax; 0: it drifts good from the tax it pays.
+	Outlaw int
 
 	// The evil path (goals/evil.go): only rivals whose persona is Evil.
 	StealExp    int // experience a Boldness-5 thief wants before it steals (bolder: less)
@@ -184,9 +214,10 @@ var Default = Knobs{
 	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500, ArmTrip: 80,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
-	GenesisAt: 150000, VaultAt: 400000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 1000000, RestTurns: 100,
+	GenesisAt: 150000, VaultAt: 1000000, VaultLevel: 2, VaultTurns: 60, HuntFloat: 600000, Outlaw: 1, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 100,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
+	ClaimFighters: 50, ClaimShare: 60, ClaimTrip: 8, ClaimTrips: 3, ClaimTurns: 15,
 	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,
 }
