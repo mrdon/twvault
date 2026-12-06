@@ -215,6 +215,8 @@ func typeOf(e Semantic) string {
 		return TypeGame
 	case *Treasury:
 		return TypeTreasury
+	case *PlanetScan:
+		return TypePlanetScan
 	}
 	panic("events: unknown semantic event")
 }

@@ -64,6 +64,10 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	if s := d.scan(t, prev); s != nil {
 		out = append(out, s)
 	}
+	if s := ParsePlanetScan(t.Text); s != nil {
+		s.Sector = sectorOf(d.sector)
+		out = append(out, s)
+	}
 	if p := ParsePlanet(t.Text); p != nil {
 		d.planet = p
 		out = append(out, p)

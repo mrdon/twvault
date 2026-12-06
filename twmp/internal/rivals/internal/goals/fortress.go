@@ -133,22 +133,76 @@ func arm(ctx context.Context, r *agent.Rival, pl *world.Planet) error {
 // carries a photon missile (they are off unless the sysop allows them).
 func photonReady(w *world.World) bool { return CarriesPhotons(w) && w.Photons > 0 }
 
-// cannonHit is the damage the rival expects pr's cannon to do it,
-// entering and landing: from its display (fuel ore and levels), at
-// least the most one shot took from it, and CannonGuess for a level 3
-// planet whose cannon it hasn't seen.
-func cannonHit(pr *world.Prize) int {
-	hit := 0
-	if pr.Cannon && pr.Fuel > 0 {
-		enter := pr.Fuel * pr.SectLvl / 300
-		left := pr.Fuel - pr.Fuel*pr.SectLvl/100
-		hit = enter + left*pr.Atmos/100
+// l3Days is the fewest days a citadel shown at level 0, 1 or 2 takes
+// to finish level 3: levels 1 and 2 take 4 days, level 3 five
+// (docs/events.md).
+var l3Days = [cannonLevel + 1]int{13, 9, 5, 0}
+
+// mayCannon says whether pr may have a quasar cannon by now: unless its
+// citadel was last shown (landed on, or a planet scanner's list) below
+// level 3, too lately for level 3 to be finished since. A planet never
+// looked at may have one: in seasons, raiders that took an unseen
+// planet for "citadel 0" lost 8,116 fighters and two ships to cannons.
+func mayCannon(w *world.World, pr *world.Prize) bool {
+	if pr.Cannon || pr.Citadel >= cannonLevel || pr.Looked == "" {
+		return true
 	}
-	hit = max(hit, pr.Blast)
-	if pr.Deadly || hit == 0 && (pr.Cannon || pr.Citadel >= cannonLevel) {
+	need := l3Days[pr.Citadel]
+	if pr.BuildDays > 0 {
+		need = pr.BuildDays + l3Days[pr.Citadel+1]
+	}
+	return w.Age(pr.Looked) >= need
+}
+
+// cannonFuel is the fuel ore pr's cannon fires from: as its display
+// showed it, else CannonGuess.
+func cannonFuel(pr *world.Prize) int {
+	if pr.Fuel > 0 {
+		return pr.Fuel
+	}
+	return knobs.K.CannonGuess
+}
+
+// enterHit is the damage the rival expects pr's cannon to do it as it
+// enters the sector: fuel ore × the sector level / 300, the sector
+// level as displayed, else the one rivals set (CannonSector).
+func enterHit(w *world.World, pr *world.Prize) int {
+	if !mayCannon(w, pr) {
+		return 0
+	}
+	lvl := knobs.K.CannonSector
+	if pr.Fuel > 0 {
+		lvl = pr.SectLvl
+	}
+	return cannonFuel(pr) * lvl / 300
+}
+
+// landHit is the damage it expects as it lands: the fuel ore left
+// after the sector's shot × the atmospheric level / 100, the level as
+// displayed or scanned, else 100. At least the most one shot took from
+// it, and CannonGuess once one destroyed its ship.
+func landHit(w *world.World, pr *world.Prize) int {
+	if !mayCannon(w, pr) {
+		return 0
+	}
+	fuel, atmos := cannonFuel(pr), 100
+	if pr.Fuel > 0 {
+		fuel -= fuel * pr.SectLvl / 100
+	}
+	if pr.Looked != "" && (pr.Cannon || pr.Citadel >= cannonLevel) {
+		atmos = pr.Atmos
+	}
+	hit := max(fuel*atmos/100, pr.Blast)
+	if pr.Deadly {
 		hit = max(hit, knobs.K.CannonGuess)
 	}
 	return hit
+}
+
+// cannonHit is the damage the rival expects pr's cannon to do it,
+// entering and landing.
+func cannonHit(w *world.World, pr *world.Prize) int {
+	return enterHit(w, pr) + landHit(w, pr)
 }
 
 // reactHit is the damage pr's military reaction is expected to do as
@@ -159,17 +213,27 @@ func reactHit(pr *world.Prize) int {
 }
 
 // strikeHit is what hits the rival before it may fight: the cannon and
-// the reaction, unless a photon silences them.
-func strikeHit(w *world.World, pr *world.Prize) int {
+// the reaction, unless a photon silences them. in: it is in the
+// sector already, past the sector's shot.
+func strikeHit(w *world.World, pr *world.Prize, in bool) int {
 	if photonReady(w) {
 		return 0
 	}
-	return cannonHit(pr) + reactHit(pr)
+	hit := landHit(w, pr) + reactHit(pr)
+	if !in {
+		hit += enterHit(w, pr)
+	}
+	return hit
 }
 
-// survives says whether the rival's fighters and shields outlast the
-// strike, PlanetMargin over: a ship hit for more is destroyed.
+// outlasts says whether the rival's fighters and shields outlast hit,
+// PlanetMargin over: a ship hit for more is destroyed.
+func outlasts(w *world.World, hit int) bool {
+	return hit == 0 || (w.Fighters()+w.Shields())*10 > hit*knobs.K.PlanetMargin
+}
+
+// survives says whether the rival outlasts pr's strike from outside
+// its sector.
 func survives(w *world.World, pr *world.Prize) bool {
-	h := strikeHit(w, pr)
-	return h == 0 || (w.Fighters()+w.Shields())*10 > h*knobs.K.PlanetMargin
+	return outlasts(w, strikeHit(w, pr, false))
 }

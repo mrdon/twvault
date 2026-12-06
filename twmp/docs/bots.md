@@ -1845,7 +1845,8 @@ about 3 each. So:
   or `CannonGuess` 5,000 for an unseen level 3; plus the reaction) must
   be outlasted by its fighters and shields with `PlanetMargin`, and
   what the shields don't take is added to the fight's cost; with a
-  photon aboard it fires one from next door first.
+  photon aboard it fires one from next door first. Since round 3 it
+  looks before it lands ("Looking before landing" below).
 
 **Vault safety below level 2** (round 2's third mistake: pirates took
 1.4-2.1M from level 1 treasuries in 3 of 10 mixed seasons, from a
@@ -1948,3 +1949,96 @@ day 6 before and finished at 67%; with fit both reach the target. The
 other three drew bases in both runs, so their later days are season
 noise. Spoilers barely fire in mixed: no trader becomes a contender
 before the last days, as nobody is near a target there.
+
+### Looking before landing: the planet scanner, December 2026
+
+Round 3's seasons found raiders landing blind. A planet the raider had
+only seen in a sector display was taken for "citadel 0, 0 fighters",
+so the cannon check passed. In five mixed seasons the cannon hit the
+pirate 6 times, costing it 8,116 fighters. Twice a warlord digging out
+a merchant on day 29 lost its ship to a 5,000-damage shot. A dig-out
+whose raid failed then rearmed to 50 fighters and went back.
+
+A veteran scans before landing: "Many a Trader have saved their hide
+by scanning a planet before trying to land on it", as the Emporium
+says. With a planet scanner (30,000), `L` lists the sector's planets
+with their citadel, fighters, military reaction and the cannon's
+atmospheric level. `Q` then lands nowhere. The list doesn't show the
+fuel ore. Engine: the `planet_scan` event and action (docs/events.md,
+captured December 2026).
+
+* **Buying** (`goals/gear.go`): a rival that raids planets or hunts
+  leaders buys one on its Emporium trip when its ship can carry it.
+  Most warships can; the Missile Frigate can't. A late spoiler
+  (brain/spoiler.go) hunts leaders too and buys one on its next trip;
+  until then it stays out of planets it hasn't looked at.
+* **Judging** (`goals/fortress.go`, `goals/plunder.go` `judge`): every
+  raid weighs the cannon and the fight together, not only dig-outs.
+  * A planet may have a cannon unless its citadel was shown below
+    level 3 too recently for level 3 to be finished. Levels 0, 1 and
+    2 need at least 13, 9 and 5 days.
+  * The shot is the displayed fuel ore, else `CannonGuess`, times the
+    scanned or displayed atmospheric level (100% if not known). At
+    least the biggest shot seen is assumed.
+  * With a scanner, the raider risks only the shot on entering the
+    sector. It looks, then judges the landing shot and the fight. A
+    dig-out that finds another trader's planet stops there.
+  * Without a scanner, a planet it hasn't looked at counts as a cannon
+    at its worst.
+* **Dig-outs** (`goals/digout.go`): a dig-out ends if the ship is lost.
+  After rearming, it goes back only if what it now carries outlasts
+  the strike and is worth the cost. Only a raid that fought the
+  planet's fighters is worth a refill. `digArmy` counts a cannon only
+  once seen, so hunters don't buy a fleet against a guess.
+* A photon aboard still silences the cannon first. Seasons have
+  photons off (`TWMP_RIVALS_PHOTON`, 0).
+
+**Scenarios** (registered 1.03d). The planet was level 3 with 6,000 fuel
+ore, sector level 10% and military reaction 0. The attacker was a
+BattleShip with no shields, landing with every fighter and attacking
+until it landed (12 rounds at most). Each cell shows fighters lost, or
+✗ when the landing failed (the ship was destroyed or ran out of
+fighters):
+
+| planet fighters, cannon atmospheric level | 1,000 aboard | 3,000 | 6,000 | 10,000 |
+|---|---|---|---|---|
+| 1,000, 20% | ✗ | ✗ | 3,240 | 3,171 |
+| 1,000, 50% | ✗ | ✗ | 4,831 | 4,788 |
+| 1,000, 100% | ✗ | ✗ | ✗ | 7,409 |
+| 3,000, 20% | ✗ | ✗ | ✗ | 6,916 |
+| 3,000, 50% | ✗ | ✗ | ✗ | 8,384 |
+| 3,000, 100% | ✗ | ✗ | ✗ | ✗ |
+| 5,000, any | ✗ | ✗ | ✗ | ✗ |
+
+The landing shot was 1,080, 2,700 or 5,400 (the fuel ore left after
+the shot entering the sector × the level). Each planet fighter then
+cost about 2 (3.1 / odds 1.6). A fortress pays only for a big treasury:
+1,000 fighters at 20% cost about 3,200 fighters (640,000 credits); at
+100%, 7,400 (1.5M). The same 36 setups through the rival's own
+`Plunder` with a scanner: it entered, looked and stayed out every time
+(each look cost the 200 the sector shot took), apart from a dig-out
+worth 3M at 1,000 fighters and 20%, which went in with 6,000. It lost
+3,174 fighters (1,280 to the cannon, which it expected at 1,000 + 200)
+and took the 2M treasury. Without a scanner it stayed out of every
+planet it hadn't looked at.
+
+**Seasons** (30 days, seeds 7 11 13 17 19, main 19c54d0 and this change
+on it; means a season; main's mixed and warlord tables are round 3's
+calib-3):
+
+| table | build | fighters lost to cannons (hits) | ships destroyed by cannons | looks | treasuries taken (each) | dig-outs evicting |
+|---|---|---|---|---|---|---|
+| mixed | main | 1,623 (1.2) | 0 | | 0.2 (1.76M) | 0.8 |
+| | this | 0 | 0 | 5.0 | 0 | 0.2 |
+| merchant ×2 + pirate | main | 1,094 (2.2) | 0.4 | | 3.2 (930k) | 3.8 |
+| | this | 0 | 0 | 4.2 | 1.4 (971k) | 1.4 |
+| warlord + merchant ×2 | main | 0 (0.4) | 0.4 | | 0 | 0 |
+| | this | 0 | 0 | 0.4 | 0 | 0 |
+
+No raider lost a fighter or a ship to a cannon, entering or landing.
+A treasury taken is worth as much as before, but the pirate takes
+fewer: on main its 16 takes came with 11 cannon hits and 2 ships lost.
+Two of the five seeds account for most of the drop. In seed 19 it found no
+other planets until day 30. In seed 13 the merchants' level 2
+planets held 2,200-3,700 fighters. The warlord kept its ship for its
+realm: area at day 30 629 sectors (main 576).

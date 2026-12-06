@@ -47,6 +47,12 @@ type Prize struct {
 	Military int  `json:"military,omitempty"`
 	Blast    int  `json:"blast,omitempty"`
 	Deadly   bool `json:"deadly,omitempty"`
+	// Looked is the day its citadel, fighters and cannon were last
+	// shown: landing on it (its display, with the cannon's fuel ore) or
+	// a planet scanner's list before landing (the cannon's atmospheric
+	// level, not its fuel ore). Shown before landing, nothing else is:
+	// not its treasury, so Seen stays.
+	Looked string `json:"looked,omitempty"`
 }
 
 // Plunder is what raiding planets has brought the rival, ever.
@@ -146,7 +152,7 @@ func (w *World) applyPrizes(typ string, line []byte) {
 			break
 		}
 		pr := w.prize(p.Sector, p.Name)
-		pr.Number, pr.Owner, pr.Seen, pr.Known = p.Number, p.Owner, dayKey(w), true
+		pr.Number, pr.Owner, pr.Seen, pr.Known, pr.Looked = p.Number, p.Owner, dayKey(w), true, dayKey(w)
 		pr.Citadel, pr.Treasury, pr.BuildDays = 0, 0, 0
 		if p.Citadel != nil {
 			pr.Citadel = *p.Citadel
@@ -170,8 +176,16 @@ func (w *World) applyPrizes(typ string, line []byte) {
 		if p.QCannonPower != nil && p.QCannonAtmos != nil && p.QCannonSector != nil {
 			// 1.03d: the power is the fuel ore / 100 (docs/events.md).
 			pr.Cannon, pr.Fuel, pr.Atmos, pr.SectLvl = true, *p.QCannonPower*100, *p.QCannonAtmos, *p.QCannonSector
+		} else if pr.Citadel < 3 {
+			// No cannon: a blast in its sector was another planet's.
+			pr.Cannon, pr.Blast, pr.Deadly, pr.Fuel = false, 0, false, 0
 		}
 		e.onPrize = pr
+	case events.TypePlanetScan:
+		var s events.PlanetScan
+		if json.Unmarshal(line, &s) == nil && s.Sector != nil {
+			w.scannedPrizes(*s.Sector, s.Planets)
+		}
 	case events.TypeSector:
 		var v events.Sector
 		if e.blast != nil && json.Unmarshal(line, &v) == nil && v.Sector == e.blast.sector {
@@ -256,6 +270,35 @@ func (w *World) applyPrizes(typ string, line []byte) {
 		var d events.Done
 		if json.Unmarshal(line, &d) == nil && (d.Action == "liftoff" || d.Action == "move") {
 			e.onPrize = nil
+		}
+	}
+}
+
+// scannedPrizes folds in a planet scanner's list of the planets in
+// sector s: the citadel, fighters, reaction and the cannon's landing
+// level, of each that is not the rival's own. A shielded planet shows
+// none of it, but only level 5 shows shields: a cannon, at its worst.
+func (w *World) scannedPrizes(s int, planets []events.ScanPlanet) {
+	for _, p := range planets {
+		if p.Name == "" || notPrize(p.Name) || w.ownPlanet(s, p.Name) || p.Owner != "" && p.Owner == w.Status.Trader {
+			continue
+		}
+		pr := w.prize(s, p.Name)
+		pr.Number, pr.Known, pr.Looked = p.Number, true, dayKey(w)
+		if p.Shielded {
+			pr.Shielded, pr.Citadel, pr.Cannon, pr.Atmos = true, max(pr.Citadel, 5), true, 100
+			continue
+		}
+		if p.Citadel != pr.Citadel {
+			pr.BuildDays = 0 // a level since its display: what it builds now isn't shown
+		}
+		pr.Owner, pr.Citadel, pr.Fighters, pr.Military = p.Owner, p.Citadel, p.Fighters, p.MilitaryReaction
+		pr.Cannon, pr.Atmos = p.QCannonAtmos != nil, 0
+		if p.QCannonAtmos != nil {
+			pr.Atmos = *p.QCannonAtmos
+		} else {
+			// No cannon: a blast in its sector was another planet's.
+			pr.Blast, pr.Deadly, pr.Fuel = 0, false, 0
 		}
 	}
 }

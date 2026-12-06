@@ -42,6 +42,7 @@ type DigOut struct {
 	// siege): shop and raid again, once.
 	resupply bool
 	before   int // the planet's fighters when the first raid set out, 0 if unknown
+	killed   int // ships cannons had destroyed when it set out
 }
 
 func (*DigOut) Name() string { return "dig out" }
@@ -157,8 +158,16 @@ func (g *DigOut) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 		}
 		g.shop = nil
 		if g.raid != nil && !g.look {
-			r.Logf("dig out: back to %s with %d fighters (%d of the planet's left)", g.raid.prize.Name, w.Fighters(), g.raid.prize.Fighters)
-			g.raid = &Plunder{Prize: g.raid.prize, Hope: g.raid.Hope, Evict: true, Siege: true}
+			raid := &Plunder{Prize: g.raid.prize, Hope: g.raid.Hope, Evict: true, Siege: true, For: g.Who}
+			pr := g.raid.prize
+			if cost := planetCost(w, pr, false); !survives(w, pr) || !raid.worth(w, r.P, pr, cost) {
+				// Rearmed short of what the planet costs: in seasons a
+				// dig-out went back with 50 fighters.
+				r.Logf("dig out: rearmed to %d fighters, short of %s's %d expected cost: giving up", w.Fighters(), pr.Name, cost)
+				return agent.Done, err
+			}
+			r.Logf("dig out: back to %s with %d fighters (%d of the planet's left)", pr.Name, w.Fighters(), pr.Fighters)
+			g.raid = raid
 			return agent.Running, err
 		}
 		if !ArmedFor(w, g.Who) {
@@ -185,8 +194,8 @@ func (g *DigOut) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 		if pr == nil {
 			return agent.Done, nil
 		}
-		g.raid = &Plunder{Prize: pr, Hope: digHope(w, g.Who), Evict: true, Siege: true}
-		g.before = pr.Fighters
+		g.raid = &Plunder{Prize: pr, Hope: digHope(w, g.Who), Evict: true, Siege: true, For: g.Who}
+		g.before, g.killed = pr.Fighters, w.Estate.Plunder.Killed
 		r.Logf("dig out: %s likely sleeps on %s in %d (owner %q, citadel %d, %d fighters, %d shields): worth %d",
 			g.Who, pr.Name, pr.Sector, pr.Owner, pr.Citadel, pr.Fighters, pr.Shields, g.raid.Hope)
 	}
@@ -195,7 +204,11 @@ func (g *DigOut) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 		if st != agent.Done {
 			return st, err
 		}
-		if pr := g.raid.prize; !g.raid.Evicted && !g.resupply && pr.Fighters > 0 && (g.before == 0 || pr.Fighters < g.before) {
+		if w.InPod() || w.Estate.Plunder.Killed > g.killed {
+			r.Logf("dig out: lost the ship at %s", g.raid.prize.Name)
+			return agent.Done, err
+		}
+		if pr := g.raid.prize; !g.raid.Evicted && !g.resupply && g.raid.rounds > 0 && pr.Fighters > 0 && (g.before == 0 || pr.Fighters < g.before) {
 			// The siege thinned them: refill and finish today, while the
 			// leader still sleeps there.
 			g.resupply, g.shop = true, &Shop{}
@@ -238,8 +251,13 @@ func digArmy(w *world.World, p agent.Persona, s events.ShipSpec) int {
 		}
 		loss := (float64(pr.Fighters)*float64(knobs.K.PlanetLoss)/10 + float64(pr.Shields)*float64(knobs.K.ShieldLoss)) / odds
 		// The quasar cannon's and military reaction's strike first, in
-		// fighters, whatever the odds (fortress.go).
-		loss += float64(cannonHit(pr) + reactHit(pr))
+		// fighters, whatever the odds (fortress.go): a cannon once seen,
+		// as the planet scanner's look settles one not yet seen
+		// (plunder.go), rather than a fleet bought against a guess.
+		if pr.Looked != "" || pr.Cannon {
+			loss += float64(cannonHit(w, pr))
+		}
+		loss += float64(reactHit(pr))
 		// Then the evicted ship, as last seen.
 		ship := knobs.K.HuntArmy / 2
 		if t, ok := lastSeen(w, n); ok {

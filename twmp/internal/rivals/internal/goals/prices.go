@@ -19,7 +19,7 @@ import (
 var listPrice = map[string]int{
 	"holds": 700, "fighters": 200, "shields": 200,
 	"holo_scanner": 25000, "ether_probes": 3000, "photon_missiles": 40000, "cloaks": 25000,
-	"genesis_torpedoes": 25000, "atomic_detonators": 15000, "transwarp": 50000,
+	"genesis_torpedoes": 25000, "atomic_detonators": 15000, "transwarp": 50000, "planet_scanner": 30000,
 }
 
 // Price is what the rival expects one item to cost.
