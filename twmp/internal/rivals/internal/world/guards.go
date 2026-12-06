@@ -37,6 +37,11 @@ func (w *World) MarkDanger(s int) {
 // sector then. (A warlord's realm is toll fighters across a fifth of
 // the universe: walled off, it would leave traders no lanes.)
 func (w *World) dangerFrom(v *events.SectorView) {
+	if ferrengal(v) {
+		w.danger(v.Sector)
+		delete(w.GuardSeen, v.Sector) // never forgiven
+		return
+	}
 	toll := v.Fighters != nil && v.Fighters.Mode == "toll"
 	mines, fighters := hostile(v.Mines), hostile(v.Fighters) && !Trickle(v.Fighters.Count) && !toll
 	if !mines && !fighters {
@@ -67,4 +72,30 @@ func (w *World) Forgive() []int {
 		out = append(out, s)
 	}
 	return out
+}
+
+// The Ferrengi home world, Ferrengal, destroyed rivals' ships on plain
+// trade moves through its sector (seasons, December 2026), though a
+// display or scan may show it as an unowned planet with no fighters.
+// Its sector is danger for good, never dared (Unsafe), so every course
+// and trade route goes around it.
+const ferrengalName = "Ferrengal"
+
+func ferrengal(v *events.SectorView) bool {
+	for _, p := range v.Planets {
+		if p.Name == ferrengalName {
+			return true
+		}
+	}
+	return false
+}
+
+// Deadly says whether sector s is one no rival enters, dared or not:
+// Ferrengal's, as last displayed or scanned.
+func (w *World) Deadly(s int) bool {
+	if v := w.Sectors[s]; v != nil && ferrengal(&v.SectorView) {
+		return true
+	}
+	v := w.Scanned[s]
+	return v != nil && ferrengal(v)
 }

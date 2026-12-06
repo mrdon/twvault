@@ -86,9 +86,18 @@ func plan(extra func(r *agent.Rival) agent.Goal) Planner {
 		return pending != nil
 	}, Urgent: func(r *agent.Rival) bool { return goals.WantPark(r) || goals.WantRemain(r) }}
 	var last agent.Goal
+	breaks := 0 // breakouts tried today (cornered.go)
 	return func(r *agent.Rival) agent.Goal {
 		if r.W.Parked || r.W.Estate.Resting {
 			return nil // parked for the night, guards out, or resting: the day is over
+		}
+		if _, out := last.(*breakout); !out && breaks < breakouts && Boxed(r.W) {
+			// Walled in by guards or tolls (cornered.go): no errand or
+			// pair outside can be reached until it breaks out.
+			breaks++
+			pending = nil
+			last = &breakout{}
+			return last
 		}
 		g := pending
 		pending = nil

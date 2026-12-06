@@ -103,8 +103,10 @@ func (w *World) Path(want func(int) bool) []int {
 
 // Unsafe reports whether the rival keeps out of a sector: the game
 // avoids it, or someone else's mines or fighters were seen there,
-// unless it dared to go in today.
-func (w *World) Unsafe(s int) bool { return (w.Avoids[s] || w.Danger[s]) && !w.Dared[s] }
+// unless it dared to go in today; or it is Deadly, dared or not.
+func (w *World) Unsafe(s int) bool {
+	return (w.Avoids[s] || w.Danger[s]) && !w.Dared[s] || w.Deadly(s)
+}
 
 // StarDock is the StarDock's sector, 0 if not yet seen, up close or
 // from afar: the game's autopilot finds the way to any sector.

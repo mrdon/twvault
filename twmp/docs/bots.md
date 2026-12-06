@@ -503,10 +503,9 @@ and carries `HuntFrom` fighters, scored by Raid × ("prey" seen lately
   and self-destructs at its destination; fighters in a sector it enters
   destroy it, any number and mode ("Probe entering sector : 846" then
   "Probe Destroyed!"), and their owner gets `probe_destroyed`. The
-  `scan` event says where it died (`destroyed_in`, a first hop too);
-  when it doesn't, the hunter reckons it from the course it expected
-  (or, when the game's course left that one, notes the last sector
-  reported). For `GuardDays` it sends no probe
+  `scan` event doesn't say where it died, so the hunter reckons it from
+  the course it expected (or, when the game's course left that one,
+  notes the last sector reported) and for `GuardDays` sends no probe
   through there, nor to any sector at least as near by way of it: the
   game plots courses over warps the hunter may not know.
   Players take turns, so no ship moves while the hunter plays: a ship
@@ -838,9 +837,10 @@ What the rivals do with it (`world/tolls.go`, `agent/tolls.go`,
   instead. Offensive ones kill pods and new traders.
 
 A move that answered the autopilot's "Stop in this sector" with "no"
-looped until the action's step limit (twice in 15 seasons, never
-explained), leaving the game at that question; `unstick` now answers
-it yes, which stops there at the command prompt.
+looped until the action's step limit (twice in 15 seasons), leaving
+the game at that question; `unstick` answers it yes, which stops there
+at the command prompt. The cause is now known and fixed in `move`
+(Walled in, below): a stale course.
 
 Seasons (`TestSeasonVictory` with defaults, warlord + 2 merchants, 30
 days, seeds 7 11 13 17 19; main and this change on the same tree;
@@ -1263,3 +1263,111 @@ Rerun after money went off the ship sooner (same seeds):
 
 Here merchant ×3 made 4% less money (its poorest merchant 6.14M,
 4.43M before), within what seasons vary by, but worth watching.
+
+### Walled in, December 2026
+
+Calibration seasons (mixed table, 30 days) lost 46 of 750 rival-days
+to rivals that could not get anywhere: a trader in a dead end behind
+toll fighters it would not pay (55 guards, 217 aboard), one with 3,599
+aboard behind a 300-credit toll in its parking bubble, one with 229
+fighters behind 65 guards (breach keeps `HuntKeep` back), and an
+escape pod with 25 credits between two guarded exits for 14 days.
+breach (`brain/breach.go`) is right for an ordinary day: a toll is
+paid from a twentieth of the rival's wealth, and guards are fought
+with fighters to spare. Walled in, there is no ordinary day.
+
+* **Walled in** (`brain/cornered.go` `Boxed`): the StarDock, known
+  and not itself unsafe, is out of reach over the warps the rival
+  takes (`Reach`, keeping out of `Unsafe`); with none known, fewer
+  than 40 sectors are.
+* **Breakout:** checked by the day's planner before each goal, at
+  most twice a day. It dares the cheapest wall: of the unsafe
+  sectors next to those in reach, never a mined one, the one that
+  opens the way to the StarDock, then the fewest guards seen, then the
+  most sectors opened. It walks there a sector at a time (the game's
+  plotter avoids the wall too). At the wall's fighters it pays the toll
+  from the credits aboard if they cover it, or fights with every
+  fighter if they beat the guards 2.2 to 1 (guards fight about 2:1;
+  breach's `GuardMargin` of 3 left a merchant with 136 fighters
+  walled in by 60 guards for days); otherwise settle
+  retreats. Retreats cost shields, and a ship out of them is destroyed
+  retreating (a baron lost two ships in two days so in a trial), so a
+  ship tries only a wall whose guards, as last seen, it can pay or
+  fight (one look where none were seen), and gives up after 2 tries; an
+  escape pod tries 12 times and heads on to the StarDock (`goShop`
+  then buys the ship). A pod with nothing to pay keeps going until it
+  is through or destroyed: a destroyed pod starts over the next day in
+  a new ship, with its bank, which beats two weeks in a pod.
+
+Engine (docs/events.md, captured on the emulator with fighters and
+mines set up in the data files and another player's session):
+
+* A retreat on a course: the game avoids the sector retreated from and
+  plots the rest of the course again; from a dead end there is none,
+  and it offers to clear every avoided sector. `retreat` says no (it
+  had ended `unexpected` there).
+* Waking in a citadel after another trader left toll fighters in the
+  sector overnight: `liftoff` meets them as a move does (`blocked`,
+  with an `encounter`); login settles it.
+* A holo scan that shows others' mines next door asks whether to
+  avoid the sector: `scan` says yes, as `move` does.
+* **A stale course:** asked for the destination of its last course,
+  1.03d engages that course without plotting one, even after the ship
+  left it a sector at a time (a detour paying tolls on next-door
+  moves). The autopilot then warps toward a sector not next door,
+  fails silently and asks "Stop in this sector" for ever. `move` now
+  declines a course the game did not plot, plots one with the computer,
+  and moves again.
+* The two "deaths at the BBS" were escape pods destroyed: retreating
+  costs shields, and a pod at 0 shields retreating from fighters it
+  can't pay is destroyed ("A fitting fate for you, coward"); the game
+  then exits. A `ship_destroyed` notice now says so, and the action
+  ends `exited` rather than at an unknown prompt.
+
+Seasons (`TestSeasonVictory` with defaults; stuck rival-days are days
+a rival used fewer than 50 turns; "unexpected" counts actions ending
+at a prompt they did not know; seasons are not reproducible run to
+run):
+
+| table | runs | stuck rival-days before → after | unexpected before → after | of which the prompts above |
+|---|---|---|---|---|
+| mixed (5 personas), 30 days, main 84e21c9 | seeds 7 11 13 17 19 | 10 of 703 → 2 of 750 | 129 → 60 | 29 → 0 |
+| warlord + 2 merchants, 30 days, main 8a4df46 | seeds 7 13 | 16 of 180 (one merchant 13 days running) → 0 | 66 → 19 | |
+| mixed, 30 days, main 52479cd | seeds 7 11 13 17 19 | 14 of 750 → 11 of 750 | 219 → 62 | 93 → 0 |
+| merchant ×3, 20 days, main 52479cd | seeds 7 11 13 | 0 → 0; net 4.28M → 4.87M | 16 → 17 | |
+
+The calibration round these numbers started from had 46 of 750
+mixed rival-days stuck. In the last mixed pair breakouts fired 32
+times and got out 5 times; the rest were walls of guards (often
+offensive, a warlord's realm) neither paid nor fought with what was
+aboard, money now kept off the ship. Ships destroyed rose from 8 to
+17, among them escape pods breaking out until destroyed (each bought a
+ship the next morning). Rivals left with a few hundred credits aboard
+and their money in the bank, walled in a toll realm, still lose days.
+
+### Ferrengal, December 2026
+
+Ships died on plain trade moves through the Ferrengi home world's
+sector on day 2, merchants and warlord alike, though a display or scan
+may show Ferrengal as an unowned planet with no fighters. Its sector is
+now danger for good as soon as a display or scan shows the planet
+(`world/guards.go` `Deadly`): never forgiven, never dared (not even by
+a breakout), and on the game's avoid list (`avoidDanger`), so the
+autopilot and the rival's own paths go around it.
+
+### Parked beside a young planet, December 2026
+
+A planet below citadel level 2 has no fighters to stop a lander, and
+pirates and warlords empty or claim such planets overnight. In 1.03d
+no one lands on a planet while its owner's ship is in the sector. So a
+rival that parks for the night (Wary: threatened, or a defend day)
+and has one parks in its sector (`goals/park.go`
+`Watch`): the nearest such planet in reach of the day's turns, in a
+sector it doesn't keep out of, over a way it doesn't keep out of, even
+past its usual parking hops; it leaves guards there as it would
+anywhere. Unthreatened rivals don't: in a first trial every rival with
+such a planet parked beside it every night, and three merchants alone
+made 15% less (4.62M to 3.96M in 20 days), starting each morning from
+their planets. A citadel of level 2 or more is a bed
+instead (`remain.go`), and a rival cloaking for the night (credits
+aboard) still hides where it would.

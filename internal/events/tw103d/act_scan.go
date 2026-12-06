@@ -47,6 +47,13 @@ func (s *scan) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		}
 	case events.PromptPause:
 		return keys("\r")
+	case events.PromptYesNo:
+		// A holo scan showing others' mines next door asks of each
+		// mined sector, as arriving in one does (measured December
+		// 2026): yes, as move answers it.
+		if strings.HasPrefix(strings.TrimSpace(t.Prompt.Line), "Mined Sector: Do you wish to Avoid") {
+			return keys("y")
+		}
 	case events.PromptCommand:
 		if s.seen {
 			return ok()
@@ -59,9 +66,7 @@ func (s *scan) Step(t *events.Turn, evs []events.Semantic) events.Step {
 
 // probe sends a SubSpace Ether Probe (E) to a sector; it reports each
 // sector on its way (a probe scan event) until it self-destructs there
-// or is destroyed. A probe that went out always makes a scan, one
-// destroyed on its first hop too (destroyed_in, no sectors), so seen
-// tells a probe spent from none sent.
+// or is destroyed.
 type probe struct {
 	st     *state
 	sector int

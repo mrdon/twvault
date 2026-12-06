@@ -20,6 +20,14 @@ import (
 //     (Unpark). Guards fight about 2:1 where the ship's own fighters
 //     fight 1:1, and hunters treat a guarded sector as danger.
 
+// A planet below citadel level 2 (bedLevel, remain.go) has no fighters
+// to stop a lander, and pirates and warlords empty or claim such
+// planets overnight. In 1.03d no one lands on a planet while its
+// owner's ship is in the sector, so a Wary rival with one parks beside
+// it for the night (Watch), where that is safe. Unthreatened, it
+// doesn't: three merchants alone lost 15% of their money to mornings
+// spent coming back from their planets.
+
 // minGuards is the fewest fighters worth leaving on guard: fewer stop
 // no hunter, yet block a lane for every escape pod, and stay for good
 // if the ship is lost overnight and never comes back for them.
@@ -71,11 +79,49 @@ func Wary(r *agent.Rival) bool {
 }
 
 // WantPark says whether to park for the night now: the rival is Wary
-// and its turns are down to the trip to a parking spot.
+// and its turns are down to the trip to a parking spot, or to its
+// planet's sector.
 func WantPark(r *agent.Rival) bool {
 	w := r.W
-	return w.Turns() >= 0 && w.Turns() <= parkHops(r.P)*turnsPerHop+knobs.K.ParkSlack && Wary(r) &&
+	trip := parkHops(r.P) * turnsPerHop
+	if pl := watching(w, r.P); pl != nil {
+		trip = max(trip, turnsTo(w, pl.Sector))
+	}
+	return w.Turns() >= 0 && w.Turns() <= trip+knobs.K.ParkSlack && Wary(r) &&
 		Bed(w, r.P) == nil // a citadel in reach beats parking (remain.go)
+}
+
+// Watch is the planet the rival parks beside tonight, nil for none:
+// the nearest of its planets below bedLevel, in a sector it doesn't
+// keep out of, the trip there in reach of the turns left.
+func Watch(w *world.World) *world.Planet {
+	if w.InPod() {
+		return nil
+	}
+	var watch *world.Planet
+	best := 0
+	for _, pl := range w.Estate.Planets {
+		if pl.Sector == 0 || w.Now(pl).Citadel >= bedLevel || w.Unsafe(pl.Sector) {
+			continue
+		}
+		if pl.Sector != w.Here && w.Path(func(n int) bool { return n == pl.Sector }) == nil {
+			continue
+		}
+		if t := turnsTo(w, pl.Sector); t <= w.Turns() && (watch == nil || t < best) {
+			watch, best = pl, t
+		}
+	}
+	return watch
+}
+
+// watching is the planet Park goes to: a cloaked night is hidden
+// wherever it is spent, and a cloak keeps a rich hold safe, so a
+// cloaking rival parks as before.
+func watching(w *world.World, p agent.Persona) *world.Planet {
+	if CloakTonight(w, p) {
+		return nil
+	}
+	return Watch(w)
 }
 
 // Park charts the space lanes it can (hide.go), picks a hiding place
@@ -87,6 +133,7 @@ type Park struct {
 	style           world.ParkStyle
 	chosen, retried bool
 	tested          bool
+	watch           bool // parking beside its own planet
 }
 
 func (*Park) Name() string { return "park" }
@@ -99,6 +146,13 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if !g.chosen {
 		g.chosen = true
 		hops := min(parkHops(r.P), max(0, (w.Turns()-4)/turnsPerHop))
+		if pl := watching(w, r.P); pl != nil {
+			// No back door to test, and no other spot: the planet is
+			// what it guards.
+			g.spot, g.watch, g.tested, g.retried = pl.Sector, true, true, true
+			r.Logf("park: beside %s in %d (citadel %d): no one lands while its ship is there", pl.Name, pl.Sector, w.Now(pl).Citadel)
+			return agent.Running, nil
+		}
 		g.style = parkStyle(r)
 		spot, path := w.ParkSpotStyled(hops, g.style)
 		if spot == 0 {
@@ -124,6 +178,9 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if w.Here != g.spot {
 		_, err := r.Do(ctx, "move", map[string]any{"sector": g.spot})
 		if err != nil {
+			if g.watch {
+				r.Logf("park: stopped on the way to %d: %v", g.spot, err)
+			}
 			g.spot = w.Here // stopped on the way: park where it is
 		}
 		return agent.Running, err

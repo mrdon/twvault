@@ -118,3 +118,60 @@ func TestWantPark(t *testing.T) {
 		t.Error("careful on a defend day: should park with no threat")
 	}
 }
+
+// A wary rival parks overnight beside its planet below citadel level 2
+// (no one lands while its ship is there): when its turns are down to
+// the trip, even past its usual parking hops; not at level 2 (it
+// sleeps in the citadel), nor where it keeps out of. Unthreatened, it
+// doesn't park.
+func TestWatchPlanet(t *testing.T) {
+	watch := func(level, turns int, edit func(*world.World)) (*world.Planet, bool) {
+		w := lineWorld() // planet 3 in 24, six moves from 1
+		w.Here = 1
+		w.Estate.Planets[0].Citadel = level
+		w.Status.Turns = &turns
+		if edit != nil {
+			edit(w)
+		}
+		return Watch(w), WantPark(&agent.Rival{W: w, P: cautious(3), Focus: agent.Defend})
+	}
+	if pl, park := watch(0, 20, nil); pl == nil || pl.Sector != 24 || !park {
+		t.Errorf("level 0, 20 turns: watch %v park %v, want 24 and park", pl, park)
+	}
+	if pl, park := watch(1, 100, nil); pl == nil || park {
+		t.Errorf("level 1, 100 turns: watch %v park %v, want 24 but not yet", pl, park)
+	}
+	w := lineWorld()
+	w.Here, w.Status.Turns = 1, new(20)
+	if WantPark(&agent.Rival{W: w, P: cautious(3)}) {
+		t.Error("unthreatened: parks")
+	}
+	if pl, _ := watch(2, 20, nil); pl != nil {
+		t.Error("level 2: the planet's fighters guard it")
+	}
+	if pl, _ := watch(0, 5, nil); pl != nil {
+		t.Error("6 moves away with 5 turns: out of reach")
+	}
+	if pl, _ := watch(0, 20, func(w *world.World) { w.Danger = map[int]bool{24: true} }); pl != nil {
+		t.Error("24 is unsafe: not parking there")
+	}
+	if pl, _ := watch(0, 20, func(w *world.World) { w.Danger = map[int]bool{22: true} }); pl != nil {
+		t.Error("the way to 24 is unsafe: not parking there")
+	}
+}
+
+// Park goes to the planet's sector, with no back door test.
+func TestParkBesidePlanet(t *testing.T) {
+	w := lineWorld()
+	w.Here = 1
+	n := 20
+	w.Status.Turns = &n
+	g := &Park{}
+	r := &agent.Rival{W: w, P: cautious(0), Logf: func(string, ...any) {}}
+	if _, err := g.Step(t.Context(), r); err != nil {
+		t.Fatal(err)
+	}
+	if g.spot != 24 || !g.watch || !g.tested {
+		t.Errorf("spot %d watch %v tested %v, want 24 beside the planet, untested", g.spot, g.watch, g.tested)
+	}
+}

@@ -141,6 +141,9 @@ func reflex(ctx context.Context, r *agent.Rival, g agent.Goal, err error) string
 			unstick(ctx, r)
 		}
 	}
+	if b, ok := g.(*breakout); ok && atEncounter(r) {
+		b.force(ctx, r) // walled in: this wall is worth what breach keeps back
+	}
 	if atEncounter(r) {
 		settle(ctx, r)
 	}
@@ -168,8 +171,9 @@ func unstick(ctx context.Context, r *agent.Rival) {
 	if r.D.Prompt() == events.PromptMenu && !atEncounter(r) {
 		// A menu with no encounter is the autopilot asking whether to
 		// stop in a sector, which a move (seen twice in 15 warlord
-		// seasons, on courses through toll fighters) can answer "no"
-		// to without end: yes stops it here, at the command prompt.
+		// seasons, on courses through toll fighters: a stale course,
+		// which move now plots afresh) can answer "no" to without
+		// end: yes stops it here, at the command prompt.
 		if t, err := r.D.Send(ctx, "y", events.PromptMenu); err == nil && t.Prompt.Kind == events.PromptCommand {
 			r.Logf("unstick: stopped the autopilot in %d", r.W.Here)
 			return
@@ -238,6 +242,9 @@ func login(ctx context.Context, r *agent.Rival) error {
 		// planet: the day's work starts in space.
 		if _, err := r.Do(ctx, "liftoff", nil); err != nil {
 			r.Logf("liftoff: %v", err)
+			if atEncounter(r) { // fighters left in the sector overnight
+				settle(ctx, r)
+			}
 		}
 	}
 	// The full status: turns, holds, credits. A Ferrengi met on waking

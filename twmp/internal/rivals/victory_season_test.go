@@ -71,10 +71,24 @@ func TestSeasonVictory(t *testing.T) {
 	for day := 1; day <= days; day++ {
 		date := game.GameNow(dir)
 		for i := range n {
+			// TWMP_RIVALS_TAP keeps each day's event stream that had
+			// failures in TWMP_RIVALS_OUT (all of them: "all"), as
+			// TestSeason does.
+			var tap *os.File
+			out := os.Getenv("TWMP_RIVALS_OUT")
+			if os.Getenv("TWMP_RIVALS_TAP") != "" && out != "" {
+				tap, _ = os.Create(filepath.Join(out, fmt.Sprintf("day%02d-%d.jsonl", day, i+1)))
+			}
 			rep, err := rivals.PlayDay(context.Background(), rivals.Day{Version: v, GameDir: dir,
 				Name: seasonNames[i], Ship: fmt.Sprintf("Hull %d", i+1), Seed: uint64(envInt("TWMP_RIVALS_SEED", 7)),
 				Persona: rivals.Presets[personas[i%len(personas)]], MaxTurns: envInt("TWMP_RIVALS_MAX_TURNS", 0),
-				Date: date, Logf: func(f string, a ...any) { logf("day %d "+f, append([]any{day}, a...)...) }})
+				Date: date, Logf: func(f string, a ...any) { logf("day %d "+f, append([]any{day}, a...)...) }, Tap: tapOf(tap)})
+			if tap != nil {
+				tap.Close()
+				if err == nil && rep.Failures == 0 && os.Getenv("TWMP_RIVALS_TAP") != "all" {
+					os.Remove(tap.Name())
+				}
+			}
 			if err != nil {
 				t.Fatalf("day %d %s: %v", day, seasonNames[i], err)
 			}

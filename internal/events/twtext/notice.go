@@ -54,6 +54,10 @@ var noticeRules = []struct {
 	// only place the wreck's sector shows.
 	{kind: "ship_destroyed", re: regexp.MustCompile(`You rush to (?:an|your) escape pod and abandon ship`),
 		more: regexp.MustCompile(`^Sector (?P<sector>\d+) will now be avoided in future navigation`)},
+	// seen: the escape pod destroyed (mines, or a retreat from fighters
+	// with no shields left): the trader starts over tomorrow, and the
+	// game goes back to the BBS. No sector or attacker is named.
+	{kind: "ship_destroyed", re: regexp.MustCompile(`^Your \*\*\* Escape Pod \*\*\* has been destroyed!`)},
 	// seen: the ANSI art ends "TARGET DESTROYED", then the spoils: "You
 	// find Alice's credits worth 647,539!".
 	{kind: "destroyed_ship", re: regexp.MustCompile(`TARGET DESTROYED`),

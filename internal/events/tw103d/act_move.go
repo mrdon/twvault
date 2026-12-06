@@ -19,6 +19,11 @@ type move struct {
 	// to jump (the jump costs fuel ore); otherwise the autopilot warps.
 	transwarp bool
 	blind     bool // a transwarp jump was declined as blind
+	// replot: the stages of plotting afresh with the computer a course
+	// the autopilot offered without plotting it (Step); 0 before.
+	replot  int
+	plotted bool // F typed at the computer
+	idle    int  // "Stop in this sector" asked again with no warp between
 }
 
 // clearAvoids is the course plotter's question when no route avoids the
@@ -48,6 +53,9 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	if strings.HasPrefix(line, "All Systems Ready, shall we engage?") && m.transwarp {
 		return keys("y") // the jump is locked on: go
 	}
+	if m.replot == 2 {
+		return m.plotting(t, line)
+	}
 	switch t.Prompt.Kind {
 	case events.PromptNumber:
 		if strings.HasPrefix(line, "To which Sector") && !m.asked {
@@ -56,6 +64,17 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		}
 	case events.PromptYesNo:
 		switch {
+		case strings.Contains(line, "Autopilot") && m.path == nil && m.replot == 0:
+			// 1.03d keeps the last course: asked for its destination
+			// again, it engages that one without plotting ("Computed."
+			// and the course are not shown), even after the ship left
+			// it a sector at a time paying tolls. The autopilot then
+			// warps toward a sector not next door, fails silently and
+			// asks "Stop in this sector" for ever (measured December
+			// 2026). Declined, a course plotted with the computer
+			// replaces it.
+			m.replot = 1
+			return keys("n")
 		case strings.Contains(line, "Autopilot"):
 			// "(Y/N/Single step/Express)": express does not stop at
 			// each port on the way to ask.
@@ -85,7 +104,15 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	case events.PromptMenu:
 		switch {
 		case strings.HasPrefix(line, "Stop in this sector"):
-			return keys("\r") // no: keep going
+			// No: keep going; but a course that can't go on (a stale
+			// one, above) asks again without a warp: stop here, and
+			// the move ends short of the goal.
+			if sectorShown(evs) {
+				m.idle = 0
+			} else if m.idle++; m.idle >= 3 {
+				return keys("y")
+			}
+			return keys("\r")
 		case strings.HasPrefix(line, hailPrompt):
 			s := fail(events.ReasonBlocked, "a ship hails the ship")
 			s.Done.Sector, s.Done.Path = events.Ptr(m.st.sector), m.path
@@ -98,8 +125,18 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	case events.PromptPause:
 		return keys("\r")
 	case events.PromptCommand:
-		if !m.asked {
-			break
+		switch {
+		case m.replot == 1:
+			m.replot = 2
+			return keys("c") // the stale course declined: plot afresh
+		case m.replot == 3 && m.noRoute:
+			s := fail(events.ReasonNoRoute, fmt.Sprintf("no course to %d around the avoided sectors", m.to))
+			s.Done.Sector = events.Ptr(m.st.sector)
+			return s
+		case m.replot == 3 && !m.asked:
+			return keys("m")
+		case !m.asked:
+			return unexpected(t)
 		}
 		if m.st.sector == m.to {
 			return m.arrived()
@@ -115,7 +152,49 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		s.Done.Sector, s.Done.Path = events.Ptr(m.st.sector), m.path
 		return s
 	}
+	if s, over := gameOver(t); over {
+		return s
+	}
 	return unexpected(t)
+}
+
+// plotting plots the course afresh with the computer (C, F, here, the
+// sector, Q), then types M again: the autopilot then engages the new
+// course.
+func (m *move) plotting(t *events.Turn, line string) events.Step {
+	switch t.Prompt.Kind {
+	case events.PromptComputer:
+		if !m.plotted {
+			m.plotted = true
+			return keys("f")
+		}
+		m.replot, m.asked = 3, false
+		return keys("q")
+	case events.PromptNumber:
+		switch {
+		case strings.HasPrefix(line, "What is the starting sector"):
+			return keys("\r")
+		case strings.HasPrefix(line, "What is the destination sector"):
+			return keys(fmt.Sprint(m.to, "\r"))
+		}
+	case events.PromptYesNo:
+		if strings.HasPrefix(line, clearAvoids) {
+			m.noRoute = true
+			return keys("n")
+		}
+	}
+	return unexpected(t)
+}
+
+// sectorShown says whether the turn displayed a sector: the autopilot
+// warped.
+func sectorShown(evs []events.Semantic) bool {
+	for _, e := range evs {
+		if _, ok := e.(*events.Sector); ok {
+			return true
+		}
+	}
+	return false
 }
 
 func (m *move) arrived() events.Step {

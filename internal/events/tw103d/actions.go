@@ -361,8 +361,37 @@ func (k *keyed) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		return keys("\r")
 	case k.typed && autopilotAsks(t):
 		return keys("y")
+	case k.typed && strings.HasPrefix(strings.TrimSpace(t.Prompt.Line), clearAvoids):
+		// A retreat on a course: the game avoids the sector retreated
+		// from and plots the rest of the course again; around the
+		// avoided sectors there may be none (measured December 2026,
+		// from a dead end). Clearing them is never the action's call.
+		return keys("n")
+	case k.typed && k.planetKeys != "" && (atStandoff(k.st) || atHail(k.st)):
+		// Lifting off into fighters deployed while the trader slept in
+		// its citadel (measured December 2026): stopped as a move is.
+		s := fail(events.ReasonBlocked, "fighters stopped the ship")
+		if atHail(k.st) {
+			s = fail(events.ReasonBlocked, "a ship hails the ship")
+		}
+		s.Done.Sector = events.Ptr(k.st.sector)
+		return s
+	}
+	if s, over := gameOver(t); over {
+		return s
 	}
 	return unexpected(t)
+}
+
+// gameOver ends an action whose turn ends the session: an escape pod
+// destroyed (retreating with no shields left, or warping into
+// fighters) kills the trader, and the game goes straight back to the
+// BBS ("You will have to start over from scratch tomorrow.").
+func gameOver(t *events.Turn) (events.Step, bool) {
+	if !strings.HasPrefix(strings.TrimSpace(t.Prompt.Line), "Returning to a Door.sys BBS") {
+		return events.Step{}, false
+	}
+	return fail(events.ReasonExited, said(t)), true
 }
 
 // autopilotAsks says whether the autopilot asks whether to stop in the
