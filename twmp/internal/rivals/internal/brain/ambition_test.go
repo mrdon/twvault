@@ -14,35 +14,52 @@ import (
 var season = world.Wins{Money: 12_000_000, Experience: 30_000, Bases: 3, BaseLevel: 2, Area: 65, AreaFighters: 50,
 	Sectors: 1000, Days: 30, Began: day1}
 
-// A baron that drew area of control on day one turns to bases once its
-// planets show it is on the way there and its realm is nowhere: seasons
-// had such barons keep area all month.
-func TestAmbitionFollowsProgress(t *testing.T) {
+// A baron that drew area of control on day one draws again among the
+// wins it can work: in seasons such barons built realms out of the
+// warlord's sectors. A stubborn one too, and one that remembers area
+// from before.
+func TestAmbitionFits(t *testing.T) {
 	var log []string
 	w := dayWorld(t, day1)
 	r := rival(t, "baron", "Krell Ashfang", 7, w, &log)
-	r.P.Ambition, r.P.Trait = agent.AreaOfControl, agent.Opportunist
-	w.Wins = season
-	Reconsider(r)
-	if w.Ambition != "area" {
-		t.Fatalf("day one: %q, want the persona's", w.Ambition)
-	}
-	w.Date = day1.AddDate(0, 0, 5)
-	today := w.Date.Format(time.DateOnly)
-	w.Estate.Planets = []*world.Planet{{Number: 3, Sector: 176, Name: "Ashfang Prime", BuildDays: 2, Seen: today}}
+	r.P.Ambition, r.P.Trait = agent.AreaOfControl, agent.Stubborn
 	w.Wins = season
 	Reconsider(r)
 	if w.Ambition != "bases" {
-		t.Errorf("day 6, a citadel building and no realm: kept %s, want bases\n%s", w.Ambition, strings.Join(log, "\n"))
+		t.Fatalf("day one: %q, want bases\n%s", w.Ambition, strings.Join(log, "\n"))
 	}
-	// Without the game's wins it weighs its flavors alone, and those
-	// say bases clearly enough too (20 against 11).
+	w.Ambition, w.AmbitionDate = "area", day1.Format(time.DateOnly)
+	w.Date = day1.AddDate(0, 0, 1)
+	Reconsider(r)
+	if w.Ambition != "bases" {
+		t.Errorf("remembered area: kept %s", w.Ambition)
+	}
+	// Without the game's wins too.
 	w.Ambition, w.AmbitionDate = "area", day1.Format(time.DateOnly)
 	w.Wins = world.Wins{}
 	Reconsider(r)
 	if w.Ambition != "bases" {
 		t.Errorf("no targets: kept %s", w.Ambition)
 	}
+	// A thief never reaches for area or bases, whatever it drew.
+	for _, seed := range []uint64{7, 11, 13, 17, 19} {
+		for _, a := range []agent.Ambition{agent.AreaOfControl, agent.PlanetBases} {
+			w := dayWorld(t, day1)
+			th := rival(t, "thief", "Odo Brack", seed, w, &log)
+			th.P.Ambition, th.P.Trait = a, agent.Stubborn
+			w.Wins = season
+			Reconsider(th)
+			if w.Ambition == "area" || w.Ambition == "bases" {
+				t.Errorf("thief, seed %d, drew %s: %s", seed, a, w.Ambition)
+			}
+		}
+	}
+}
+
+// The ambition follows progress among the wins a rival can work.
+func TestAmbitionFollowsProgress(t *testing.T) {
+	var log []string
+	w := dayWorld(t, day1)
 	// Close calls hold: a warlord's area (13 with its fighters) against
 	// experience (12) at the same pace.
 	wl := rival(t, "warlord", "Varn Hauler", 7, w, &log)
@@ -110,5 +127,38 @@ func TestMerchantWithoutMoney(t *testing.T) {
 	Reconsider(r)
 	if w.Ambition != "experience" {
 		t.Errorf("money off: %q, want experience\n%s", w.Ambition, strings.Join(log, "\n"))
+	}
+}
+
+// A warlord far behind the experience leader late in the game turns
+// spoiler for the day, so the leader's hunters take it up; a merchant
+// in the same place doesn't, nor the warlord early on or close behind.
+func TestSpoiler(t *testing.T) {
+	var log []string
+	at := func(preset string, day, leaderExp int) *agent.Rival {
+		w := dayWorld(t, day1.AddDate(0, 0, day-1))
+		w.Wins = season
+		w.Ambition, w.AmbitionDate = "area", w.Date.Format(time.DateOnly)
+		if preset == "merchant" {
+			w.Ambition = "experience"
+		}
+		w.Standings = map[string]*world.Standing{"Madame Oro": {Experience: leaderExp, Alignment: 100,
+			Date: w.Date.Format(time.DateOnly)}}
+		r := rival(t, preset, "Varn Hauler", 7, w, &log)
+		r.P.Trait = agent.Stubborn
+		Reconsider(r)
+		return r
+	}
+	if r := at("warlord", 21, 24000); r.P.Trait != agent.Spoiler {
+		t.Errorf("warlord, day 21, leader at 80%%: trait %s\n%s", r.P.Trait, strings.Join(log, "\n"))
+	}
+	if r := at("warlord", 10, 24000); r.P.Trait == agent.Spoiler {
+		t.Errorf("warlord spoils on day 10")
+	}
+	if r := at("warlord", 21, 1000); r.P.Trait == agent.Spoiler {
+		t.Errorf("warlord spoils against a leader at 3%%")
+	}
+	if r := at("merchant", 21, 24000); r.P.Trait == agent.Spoiler || r.P.Hunts() {
+		t.Errorf("merchant turned spoiler")
 	}
 }

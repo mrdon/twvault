@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
@@ -22,35 +23,46 @@ import (
 // knobs.K.AmbitionMargin percent, whichever is more (Civ V's
 // commitment, so it doesn't flip-flop); "just a trader" holds by both.
 // A stubborn rival never changes.
+//
+// A rival reaches only for wins its persona can work (fits): in seasons
+// a baron and a thief drew area of control, built realms out of the
+// warlord's sectors and never came near the win themselves. Stubborn
+// is stubborn among those: an ambition it can't work is drawn again.
 
 // Reconsider settles today's ambition in the rival's memory, and logs
-// it.
+// it; then whether the rival spoils today (spoiler.go).
 func Reconsider(r *agent.Rival) {
+	reconsider(r)
+	spoil(r)
+}
+
+func reconsider(r *agent.Rival) {
 	w := r.W
 	t := targets(w.Wins)
 	today := w.Date.Format(time.DateOnly)
 	if w.Ambition == "" {
 		w.Ambition, w.AmbitionDate = string(r.P.Ambition), today
 		opts := r.P.AmbitionScores(nil)
+		fit(r.P, opts)
 		if t.known() {
 			t.weigh(w, opts)
-			if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && !t.on(a) {
-				// Drawn for a win this game doesn't have: drawn again
-				// among those it has. A contender stays one, as on
-				// reconsidering: with money off in new games, merchants
-				// that drew it otherwise fell to "just a trader".
-				wins := slices.Clone(opts)
-				for i := range wins {
-					wins[i].Off = wins[i].Off || wins[i].Name == string(agent.NoAmbition)
-				}
-				w.Ambition = agent.Pick(wins, planRand(r)).Name
-				if w.Ambition == "" {
-					w.Ambition = string(agent.NoAmbition) // no win it can take
-				}
-				r.Logf("ambition %s is not a win in this game", r.P.Ambition)
-			}
+		}
+		if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && (t.known() && !t.on(a) || !fits(r.P, a)) {
+			redraw(r, opts, "ambition %s is not a win in this game or one it can work", r.P.Ambition)
 		}
 		r.Logf("ambition %s, from day one: %s", w.Ambition, scoresText(opts, w.Ambition))
+		return
+	}
+	if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && !fits(r.P, a) {
+		// Remembered from before rivals kept to wins they can work.
+		opts := r.P.AmbitionScores(w)
+		fit(r.P, opts)
+		if t.known() {
+			t.weigh(w, opts)
+		}
+		w.AmbitionDate = today
+		redraw(r, opts, "ambition %s is not one it can work", a)
+		r.Logf("ambition %s: %s", w.Ambition, scoresText(opts, w.Ambition))
 		return
 	}
 	if w.Age(w.AmbitionDate) < knobs.K.AmbitionDays {
@@ -62,6 +74,7 @@ func Reconsider(r *agent.Rival) {
 		return
 	}
 	opts := r.P.AmbitionScores(w)
+	fit(r.P, opts)
 	if t.known() && w.Ambition != string(agent.NoAmbition) {
 		t.weigh(w, opts)
 	}
@@ -104,6 +117,81 @@ func Reconsider(r *agent.Rival) {
 		}
 	}
 	r.Logf("ambition %s kept (%d, %d held): %s", w.Ambition, cur, held, agent.Brief(opts))
+}
+
+// redraw picks the ambition again among opts, a win before "just a
+// trader": a contender stays one, as on reconsidering (with money off in
+// new games, merchants that drew it otherwise fell to "just a trader").
+func redraw(r *agent.Rival, opts []agent.Option, format string, args ...any) {
+	wins := slices.Clone(opts)
+	for i := range wins {
+		wins[i].Off = wins[i].Off || wins[i].Name == string(agent.NoAmbition)
+	}
+	r.W.Ambition = agent.Pick(wins, planRand(r)).Name
+	if r.W.Ambition == "" {
+		r.W.Ambition = string(agent.NoAmbition) // no win it can take
+	}
+	r.Logf(format, args...)
+}
+
+// fits says whether a persona can work ambition a with the goals rivals
+// have, and if not, why. Area is worked by a realm (goals.Warlord), and
+// only a rival with no other path builds one well: a hunter's fighters
+// are its army, a builder's money goes to its planets, and a thief's
+// day to its evil path; in seasons barons and thieves that drew area
+// took the warlord's sectors (71 over 5 mixed seasons) and reached a
+// fifth of the target. Bases are worked by a builder's estate
+// (goals.Builder): a merchant that drew them only stopped racing for
+// experience (goals/veteran.go), and a thief busts planets rather than
+// keeps them. Experience is raced by a trader buying it with planet
+// busts, a hunter by its kills and a thief by its busts; a builder or a
+// warlord gains it only on the way. Money is raced by trading,
+// stealing or looting, not by a builder, whose money goes into its
+// planets. Capitals and "just a trader" suit anyone.
+func fits(p agent.Persona, a agent.Ambition) bool { return unfit(p, a) == "" }
+
+func unfit(p agent.Persona, a agent.Ambition) string {
+	switch a {
+	case agent.AreaOfControl:
+		switch {
+		case p.Hunts():
+			return "a hunter"
+		case goals.Builder(p):
+			return "a builder"
+		case p.Evil():
+			return "a thief"
+		}
+	case agent.PlanetBases:
+		switch {
+		case !goals.Builder(p):
+			return "not a builder"
+		case p.Evil():
+			return "a thief"
+		}
+	case agent.MostMoney:
+		if goals.Builder(p) {
+			return "a builder"
+		}
+	case agent.MostExperience:
+		if !p.Hunts() && !p.Evil() && (p.Trade < traderFrom || goals.Builder(p)) {
+			return "neither trader, hunter nor thief"
+		}
+	}
+	return ""
+}
+
+// traderFrom is the Trade from which a rival races for experience by
+// buying it (goals/veteran.go's trader).
+const traderFrom = 8
+
+// fit turns off the ambitions the persona can't work.
+func fit(p agent.Persona, opts []agent.Option) {
+	for i, o := range opts {
+		if why := unfit(p, agent.Ambition(o.Name)); why != "" {
+			opts[i].Score = 0
+			opts[i].Why += "; not for " + why
+		}
+	}
 }
 
 // scoresText is the chosen ambition's reasons and the others' scores.

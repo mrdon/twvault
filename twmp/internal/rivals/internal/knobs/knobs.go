@@ -83,6 +83,11 @@ type Knobs struct {
 	AmbitionMargin int // percent another ambition must score above the held one to replace it
 	AmbitionTilt   int // percent added to the scores of the foci an ambition leans toward
 	ExploreFocus   int // percent of the usual exploring an explore-focus day does
+	// SpoilFrom is the percent of the game from which a rival with no
+	// hope of its own win turns on the leader (brain/spoiler.go), and
+	// SpoilShare the percent of the leader's share of its target below
+	// which its own best share is hopeless; 0 turns spoiling off.
+	SpoilFrom, SpoilShare int
 
 	// Hunting (goals/hunt.go, goals/war.go): only rivals whose persona
 	// Hunts.
@@ -325,7 +330,7 @@ var Default = Knobs{
 	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500, ArmTrip: 80,
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
-	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
+	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200, SpoilFrom: 67, SpoilShare: 33,
 	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,

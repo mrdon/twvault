@@ -291,9 +291,9 @@ func login(ctx context.Context, r *agent.Rival) error {
 		r.Logf("game_status: %v", err)
 	}
 	// The rankings, daily for a rival that may hunt the experience
-	// leader: a trend needs a listing every day (world/standing.go).
-	// They cost no turns.
-	if goals.HuntsLeaders(r.P) && r.W.Wins.Experience > 0 {
+	// leader or spoil its race (spoiler.go): a trend needs a listing
+	// every day (world/standing.go). They cost no turns.
+	if (goals.HuntsLeaders(r.P) || maySpoil(r)) && r.W.Wins.Experience > 0 {
 		if _, err := r.Do(ctx, "rankings", nil); err != nil {
 			r.Logf("rankings: %v", err)
 		}

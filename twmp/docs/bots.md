@@ -411,7 +411,9 @@ different characters in one universe, some of which hunt the others.
   (`brain/merchant.go`), so banking, shopping and a threatened rival's
   parking never depend on the focus.
 * **Ambition** (`brain/ambition.go`): reconsidered every 5 days,
-  changed only when another clearly wins; stubborn never changes. Only
+  changed only when another clearly wins; stubborn never changes, but
+  only among the wins its persona can work (see "Ambition fit and
+  spoilers"). Only
   a scoring input and a log line so far.
 * **Goals read the persona** (`goals/persona.go`): how far to explore,
   pairs wanted, how picky about pairs, gear share and the fighter and
@@ -1888,3 +1890,61 @@ cost is colonists: merchants spent about 250 more turns a season
 colonizing (level 3 takes 2,000,000), about 3% of their trading. An
 earlier version hauled the cannon's fuel ore up to `CannonFuel` and
 cost merchants about 500 turns more (0.5-1.2M); it was dropped.
+
+### Ambition fit and spoilers, December 2026
+
+In mixed seasons a baron and a thief drew area of control (the baron's
+trait stubborn, so never reconsidered), built realms out of the
+warlord's sectors (71 taken in one season) and came nowhere near the
+win; the baron was under 50,000 net on 23 of 30 days. Now:
+
+* **Fit** (`brain/ambition.go` `fits`): a rival reaches only for wins
+  its persona can work with the goals it has. Area needs a realm
+  builder (`goals.Warlord`): not a hunter, builder or thief. Bases
+  need a builder (`goals.Builder`) that isn't a thief. Experience
+  needs a trader (Trade 8+, not a builder), a hunter or a thief. Money
+  isn't a builder's. An ambition it can't work scores 0, is drawn
+  again on day one (a win before "just a trader"), and one remembered
+  from before is replaced on the next login. Stubborn is stubborn among
+  the wins it can work.
+* **Spoilers** (`brain/spoiler.go`): from `SpoilFrom` (67%) of the
+  game, a rival whose best share of a win it can work is under
+  `SpoilShare` (33%) of the experience leader's share, while that
+  leader is a contender (`world.Contender`), turns spoiler for the day:
+  trait spoiler, Raid at least `PlanetRaidFrom`. The existing leader
+  goals take it up (`goals/leader.go`, `goals/digout.go`: its ship, the
+  bust ring, its citadel and treasury) through the Strategist's leader
+  term; nothing new hunts. Only a rival that is neither a trader at
+  heart, a builder nor already a hunter spoils (a warlord, a thief): a
+  merchant never turns pirate, and a baron keeps building. The
+  rankings are the only scoreboard a player is shown, so the experience
+  leader is the only one it spoils for. It lists the rankings from the
+  day before it may spoil (`brain/day.go`).
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults (experience
+26,000, 3 bases at level 3, area 65%), main 19c54d0 (calib-3) and this
+change on it.
+
+| mixed (5 personas) | before | after |
+|---|---|---|
+| baron / thief ambitions of area | 3 / 1 of 5 | 0 / 0 |
+| warlord sectors taken by other rivals | 71 (57 thief, 14 baron) | 0 |
+| baron bases share, day 30 (mean) | 49% | 65% |
+| baron planets at level 3, day 30 | 0 0 0 1 0 | 1 2 0 0 0 |
+| baron days under 50,000 net | 27 | 5 |
+| warlord area share, day 30 (mean) | 23% | 19% |
+| merchant / pirate experience share, day 30 (mean) | 42% / 30% | 47% / 37% |
+| winners | 0 | 0 |
+| spoiler days | | 2 (a warlord, days 28 and 30) |
+
+| baron + merchant ×2 | before | after |
+|---|---|---|
+| baron reached 3 at level 3 | 3/5 (26, 27, 30) | 5/5 (28, 29, 30, 30, 30) |
+| baron won (held) | 2/5 | 1/5 |
+| merchant experience share, day 30 (mean) | 79% | 80% |
+
+The two with2m barons that had drawn area (seeds 13, 19) kept it to
+day 6 before and finished at 67%; with fit both reach the target. The
+other three drew bases in both runs, so their later days are season
+noise. Spoilers barely fire in mixed: no trader becomes a contender
+before the last days, as nobody is near a target there.
