@@ -116,3 +116,10 @@ func bustScore(s events.ShipSpec) int {
 	g := s.MaxGenesis
 	return s.MovesPerDay * g * 10 / (bustTrip + g)
 }
+
+// ExpWithin is the experience the rival has and could buy with all its
+// riches: how near the experience win it is, now that experience can
+// be bought (brain/progress.go).
+func ExpWithin(w *world.World) int {
+	return w.Experience() + int(riches(w)/max(expCost(w), 1))
+}

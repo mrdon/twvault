@@ -58,11 +58,7 @@ func Strategist() Planner {
 // nothing can be chosen, as a rival always can trade.
 func ChooseFocus(r *agent.Rival) agent.Focus {
 	opts := FocusScores(r.P, r.W)
-	rnd := r.Plan
-	if rnd == nil {
-		rnd = r.Rand
-	}
-	o := agent.Pick(opts, rnd)
+	o := agent.Pick(opts, planRand(r))
 	if o.Name == "" {
 		o = agent.Option{Name: string(agent.Trade), Why: "nothing else can be chosen"}
 	}

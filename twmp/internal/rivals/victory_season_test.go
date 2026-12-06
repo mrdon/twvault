@@ -61,13 +61,7 @@ func TestSeasonVictory(t *testing.T) {
 		rules = victory.Rules{Days: 30, Targets: []victory.Target{
 			{Win: victory.Money, Amount: int64(envInt("TWMP_VICTORY_MONEY", 50_000))}}}
 	}
-	var wins rivals.Wins
-	if tg, ok := rules.Target(victory.Money); ok {
-		wins.Money = tg.Amount
-	}
-	if tg, ok := rules.Target(victory.Experience); ok {
-		wins.Experience = int(tg.Amount)
-	}
+	wins := winsOf(rules)
 	v, dir := newUniverse(t)
 	if !strings.HasSuffix(v.ID, "-reg") {
 		t.Skip("rivals are tuned for registered 1.03d: set TW_1X_KEY")
@@ -77,6 +71,9 @@ func TestSeasonVictory(t *testing.T) {
 	reached := map[string]int{}
 	for day := 1; day <= days; day++ {
 		date := game.GameNow(dir)
+		if day == 1 {
+			wins.Began = date
+		}
 		for i := range n {
 			// TWMP_RIVALS_TAP keeps each day's event stream that had
 			// failures in TWMP_RIVALS_OUT (all of them: "all"), as
@@ -146,4 +143,23 @@ func TestSeasonVictory(t *testing.T) {
 	if !calibrate && len(reached) == 0 {
 		t.Errorf("no rival reached %s", victory.Describe(rules.Targets[0]))
 	}
+}
+
+// winsOf is the rules as a rival knows them: what the game's page
+// shows every player.
+func winsOf(rules victory.Rules) rivals.Wins {
+	w := rivals.Wins{Days: rules.Days, Sectors: census.Sectors}
+	for _, g := range rules.Targets {
+		switch g.Win {
+		case victory.Money:
+			w.Money = g.Amount
+		case victory.Experience:
+			w.Experience = int(g.Amount)
+		case victory.Bases:
+			w.Bases, w.BaseLevel = int(g.Amount), g.Level
+		case victory.Area:
+			w.Area, w.AreaFighters = int(g.Amount), g.Fighters
+		}
+	}
+	return w
 }

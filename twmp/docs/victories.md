@@ -185,8 +185,10 @@ end date settles it.
 4. Test it in `check_test.go`; `TestEveryWinRoundTripsTheForm` covers
    its form and voice.
 
-`rivals.Day.Wins` carries the money and experience targets (public
-rules, as players see them); a trader buys the experience gap with
+`rivals.Day.Wins` carries the targets, the game's length, size and
+first day (public rules, as players see them). A rival weighs its
+ambition by its own progress against the pace of each win
+(bot-architecture.md, "Ambition"), and a trader buys the experience gap with
 planet busts once its money covers it and that costs less than the
 money target (bots.md, "Buying experience"). So experience is worth
 about 533 credits a point to a rich trader: set the experience target

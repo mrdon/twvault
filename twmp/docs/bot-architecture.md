@@ -264,11 +264,27 @@ trader": some rivals are the cast, not contenders.
 * **Reconsidered** every `AmbitionDays` (5) at login, from the flavors
   plus a little (+3) for being well on the way by the rival's own state
   (wealth, experience, fighters; fog of war: never the others'). The
-  current ambition gets `AmbitionHold` (5) for commitment, and another
-  must beat that by `AmbitionMargin` (30%) to replace it; `none` holds
-  twice as hard (seasons showed every "just a trader" turning to most
+  current ambition holds by `AmbitionHold` (5) or `AmbitionMargin`
+  (30%), whichever is more (both together let a weak area of control,
+  9, hold off a baron's bases, 18, all season); `none` holds by twice
+  the hold and the margin together (seasons showed every "just a trader" turning to most
   money within a week of getting rich). A stubborn rival never changes. The rival's memory keeps the ambition and when
   it was last weighed.
+* **Weighed by progress** when the rival knows the game's wins
+  (`rivals.Day.Wins`, what the game page shows every player;
+  `brain/progress.go`): each ambition's score is multiplied by its own
+  progress toward that win (wealth with treasuries, experience with what its riches would buy,
+  planets credited for each citadel level and half a level building,
+  realm sectors with the target's fighters) over the share an
+  unhindered rival of the matching persona has by the same day (pace
+  curves from round-1 seasons), bounded to ×0.25-×2 and trusted fully
+  from day 10. Since each target is set so its persona reaches it in
+  about 30 days, these factors compare across wins: the rival pursues
+  the win it is best placed to take, and the hold and margin still
+  apply. A win the game doesn't have (Capitals, for now) scores 0, and
+  a day-one draw of one is drawn again. "Just a trader" is left
+  unweighed, and a contender never falls back to it. Without targets,
+  flavors alone, as before.
 * **It tilts, never overrides:** the foci an ambition leans toward
   (victories.md's table) get `AmbitionTilt` (+25%) on their scores.
   Beyond that, rivals don't check wins, but a trader races by the
@@ -280,6 +296,7 @@ trader": some rivals are the cast, not contenders.
 ```
 ambition none kept (9, 18 held): money 16; experience 11; none 9; ...
 ambition none -> money: Trade 10 + Hoard 6 + wealth 3 beats 18 (9 held); ...
+ambition area -> bases: Build 10 + Defend 10; 8% of target, pace 8%: ×105% beats 14 (6 held); ...
 ```
 
 ### Goals: doing it

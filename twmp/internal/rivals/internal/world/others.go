@@ -99,20 +99,27 @@ func (w *World) fight(n *events.Notice) {
 			w.Fights.Loot += int64(*n.Count)
 		}
 	case weight > 0 && n.Who != "" && !strings.Contains(n.Who, "Ferrengi"):
-		if w.Grudges == nil {
-			w.Grudges = map[string]*Grudge{}
-		}
-		g := w.Grudges[n.Who]
-		if g == nil {
-			g = &Grudge{}
-			w.Grudges[n.Who] = g
-		}
-		g.Weight += weight
-		g.Date = dayKey(w)
+		w.Offended(n.Who, weight)
 		if n.Kind == "ship_destroyed" {
 			w.Fights.KilledBy = n.Who
 		}
 	}
+}
+
+// Offended holds a grudge of weight against who, dated today: an
+// attack the game reported, or one the rival found for itself (a
+// planet of its claimed while it was away, goals/estate.go).
+func (w *World) Offended(who string, weight int) {
+	if w.Grudges == nil {
+		w.Grudges = map[string]*Grudge{}
+	}
+	g := w.Grudges[who]
+	if g == nil {
+		g = &Grudge{}
+		w.Grudges[who] = g
+	}
+	g.Weight += weight
+	g.Date = dayKey(w)
 }
 
 // news notes who the public news says destroyed something or invaded

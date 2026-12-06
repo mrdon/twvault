@@ -32,6 +32,9 @@ type Prize struct {
 	// Known: the rival has seen its defences (landed, or stopped by
 	// them); before that a raider only knows it is there.
 	Known bool `json:"known,omitempty"`
+	// BuildDays is the days left on the citadel level under
+	// construction, as its display showed them on Seen; 0 for none.
+	BuildDays int `json:"build_days,omitempty"`
 }
 
 // Plunder is what raiding planets has brought the rival, ever.
@@ -44,7 +47,7 @@ type Plunder struct {
 // Prizes lists the other traders' planets the rival knows of: those it
 // has landed on or been stopped by, and those in the sector displays
 // it remembers that are not its own. Not Terra, nor any in Federation
-// space. In a fixed order: by sector, then name.
+// space, nor Ferrengal (notPrize). In a fixed order: by sector, then name.
 func (w *World) Prizes() []*Prize {
 	e := &w.Estate
 	byKey := map[string]*Prize{}
@@ -72,7 +75,17 @@ func (w *World) Prizes() []*Prize {
 		}
 		return strings.Compare(a.Name, b.Name)
 	})
-	return slices.DeleteFunc(out, func(p *Prize) bool { return w.ownPlanet(p.Sector, p.Name) || w.FedSpace(p.Sector) })
+	return slices.DeleteFunc(out, func(p *Prize) bool {
+		return w.ownPlanet(p.Sector, p.Name) || w.FedSpace(p.Sector) || notPrize(p.Name)
+	})
+}
+
+// notPrize says whether a planet is never a trader's to raid: Terra,
+// and Ferrengal, the Ferrengi's home (986 in the seasons' universe),
+// which shows as an unowned planet with no fighters: in seasons
+// warlords raided it and lost their ships.
+func notPrize(name string) bool {
+	return strings.EqualFold(name, "Terra") || strings.EqualFold(name, "Ferrengal")
 }
 
 func prizeKey(sector int, name string) string { return name + "@" + strconv.Itoa(sector) }
@@ -82,6 +95,10 @@ func prizeKey(sector int, name string) string { return name + "@" + strconv.Itoa
 func (w *World) ownPlanet(sector int, name string) bool {
 	return slices.ContainsFunc(w.Estate.Planets, func(p *Planet) bool { return p.Sector == sector && p.Name == name })
 }
+
+// Owns says whether the planet by that name in that sector is one of
+// the rival's.
+func (w *World) Owns(sector int, name string) bool { return w.ownPlanet(sector, name) }
 
 // prize finds (or starts) the record of the planet in a sector by name.
 func (w *World) prize(sector int, name string) *Prize {
@@ -114,9 +131,12 @@ func (w *World) applyPrizes(typ string, line []byte) {
 		}
 		pr := w.prize(p.Sector, p.Name)
 		pr.Number, pr.Owner, pr.Seen, pr.Known = p.Number, p.Owner, dayKey(w), true
-		pr.Citadel, pr.Treasury = 0, 0
+		pr.Citadel, pr.Treasury, pr.BuildDays = 0, 0, 0
 		if p.Citadel != nil {
 			pr.Citadel = *p.Citadel
+		}
+		if p.BuildDays != nil {
+			pr.BuildDays = *p.BuildDays
 		}
 		if p.Treasury != nil {
 			pr.Treasury = *p.Treasury
@@ -193,7 +213,8 @@ func (w *World) applyPrizes(typ string, line []byte) {
 				// display (owner and all the rest follow on the next).
 				e.Plunder.Claimed++
 				e.Planets = append(e.Planets, &Planet{Number: pr.Number, Sector: pr.Sector, Name: pr.Name,
-					Citadel: pr.Citadel, Treasury: pr.Treasury, Fighters: pr.Fighters, Seen: dayKey(w)})
+					Citadel: pr.Citadel, Treasury: pr.Treasury, Fighters: pr.Fighters, BuildDays: pr.BuildDays,
+					Seen: dayKey(w), Taken: true})
 				e.landed = e.Planets[len(e.Planets)-1]
 				e.Prizes = slices.DeleteFunc(e.Prizes, func(p *Prize) bool { return p == pr })
 				e.onPrize = nil
@@ -216,7 +237,7 @@ func (e *Estate) addPrizes(w *World, byKey map[string]*Prize, s int, planets []e
 			p.Shielded = pl.Shielded
 			continue
 		}
-		if pl.Name == "" || strings.EqualFold(pl.Name, "Terra") || w.ownPlanet(s, pl.Name) {
+		if pl.Name == "" || notPrize(pl.Name) || w.ownPlanet(s, pl.Name) {
 			continue
 		}
 		p := &Prize{Sector: s, Name: pl.Name, Shielded: pl.Shielded}

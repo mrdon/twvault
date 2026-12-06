@@ -1436,3 +1436,55 @@ Ferrengi were left alone: a kill is 45 experience and a 21,000-52,000
 bounty for some 400 fighters (about 67,000), so 400-700 credits a
 point, but only when one hails, and only with a ship that carries
 500+ fighters; busts buy experience at 533 on demand.
+
+### Ambition by progress, and contested planets, December 2026
+
+A baron that drew area of control on day one kept it all season,
+spreading a realm it never finished while its flavors and its planets
+both said bases; rivals that claimed each other's young planets took
+them back and forth all month. Now:
+
+* **Ambition by progress** (`brain/progress.go`, bot-architecture.md
+  "Ambition"): with the game's wins known (`rivals.Day.Wins`, now also
+  bases, area, the game's length, size and first day), each ambition's
+  score is moved by the rival's own progress toward it against the
+  pace of a rival made for it (the referee's default curves). Bought
+  experience counts at its price (`goals.ExpWithin`). The hysteresis
+  is the hold or the margin, whichever is more, not both; a contender
+  never falls back to "just a trader"; a win the game lacks is drawn
+  again on day one.
+* **Holdable claims** (`goals/plunder.go`): a keeper claims only a
+  planet it can hold: a level 2 citadel, or a level 1 finishing by
+  tomorrow (BuildDays, shown on landing). A planet it took and can no
+  longer hold it lets go; one taken from it it takes back once, with a
+  grudge (`world.Offended`), and a retaken planet stays its own (the
+  ping-pong came from the retake being recorded as a claim).
+* **Safer sites** (`goals/site.go`): no Genesis within 2 hops of
+  foreign fighters or next to a foreign planet; a site found claimed
+  on arrival is dropped. A planet near a raider, or whose treasury was
+  robbed lately (`Planet.Robbed`, inferred from its display), is built
+  to level 2 before money is stored there (`safeLevel`).
+* **Treasuries fund planets:** a builder's next Genesis counts its
+  treasuries (`genesisFunds`), so the third base comes in time.
+* Plunder never targets Ferrengal (`notPrize`).
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults (money
+12,000,000, experience 30,000, 3 bases at level 2, area 65%); net at
+day 30 (credits, bank, treasuries), mean.
+
+| table | persona | before: bases reached | after | net before | net after |
+|---|---|---|---|---|---|
+| solo baron | baron | 3/5 (days 15, 15, 20) | 5/5 (16, 17, 18, 21, 25) | 6.49M | 10.42M |
+| baron, merchant ×2 | baron | 2/5 (16, 19) | 5/5 (19, 20, 20, 21, 22) | 4.51M | 6.93M |
+| | merchant | | | 8.52M | 9.44M |
+| mixed (5 personas) | baron | 1/5 (26) | 0/5 (median 67% of target, was 33%) | 0.59M | 1.10M |
+| | merchant | | | 4.73M | 7.20M |
+| | pirate | | | 3.95M | 3.25M |
+| | warlord | | | 0.23M | 0.11M |
+
+Barons that drew area switched to bases by day 6 (2 of 5 in each
+baron table); before, none did. The pirate still raids (one raid in 5
+mixed seasons before and after) but finds less in the treasuries
+(1.10M to 0.31M); the warlord's realm is unchanged (median 63% of the
+area target). Parking beside a young planet (above) was the remaining
+counter to overnight claims.

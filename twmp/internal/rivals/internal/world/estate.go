@@ -72,7 +72,16 @@ type Planet struct {
 	Daily     [3]int `json:"daily"`
 	Fighters  int    `json:"fighters,omitempty"`
 	Seen      string `json:"seen,omitempty"`
+	// Taken: claimed from another trader (goals/plunder.go), not made.
+	Taken bool `json:"taken,omitempty"`
+	// Robbed is the day its display last showed the treasury emptied
+	// by someone else.
+	Robbed string `json:"robbed,omitempty"`
 }
+
+// robbedFrom is the treasury from which a loss is noticed: the
+// projection's interest rounding is far below it.
+const robbedFrom = 50000
 
 // applyEstate folds in the events about the rival's planets.
 func (w *World) applyEstate(typ string, line []byte) {
@@ -197,6 +206,12 @@ func (w *World) planet(p *events.PlanetInfo) {
 		}
 	}
 	if p.Treasury != nil {
+		if pl.Treasury >= robbedFrom && *p.Treasury < pl.Treasury/2 {
+			// Half of it gone that the rival didn't take: someone landed
+			// while it was away (below level 2 anyone may), and will
+			// again (goals.safeLevel). The game says nothing of it.
+			pl.Robbed = dayKey(w)
+		}
 		pl.Treasury = *p.Treasury
 	}
 	for _, it := range p.Products {

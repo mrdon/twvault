@@ -1,6 +1,7 @@
 package brain
 
 import (
+	"math/rand/v2"
 	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
@@ -10,21 +11,36 @@ import (
 // The ambition layer (victories.md): above the daily focus, the win a
 // rival reaches for. It starts as the persona's day-one draw, and every
 // knobs.K.AmbitionDays it is reconsidered from the flavors and the
-// rival's own state. It changes only when another clearly wins: the
-// current one gets knobs.K.AmbitionHold for the commitment, and the
-// other must beat that by knobs.K.AmbitionMargin percent (Civ V's
-// commitment, so it doesn't flip-flop). A stubborn rival never changes.
-// For now an ambition only tilts the focus scores and shows in the log;
-// nothing checks a win.
+// rival's own state. Where the rival knows the game's wins (world.Wins),
+// each ambition's score is moved by its progress toward that win
+// against the pace that takes it (progress.go), so a rival pursues the
+// win it is best placed to take: in seasons a baron that drew area of
+// control on day one kept it all season while its flavors and its
+// planets both said bases. It changes only when another clearly wins:
+// another must beat the current one by knobs.K.AmbitionHold or by
+// knobs.K.AmbitionMargin percent, whichever is more (Civ V's
+// commitment, so it doesn't flip-flop); "just a trader" holds by both.
+// A stubborn rival never changes.
 
 // Reconsider settles today's ambition in the rival's memory, and logs
 // it.
 func Reconsider(r *agent.Rival) {
 	w := r.W
+	t := targets(w.Wins)
 	today := w.Date.Format(time.DateOnly)
 	if w.Ambition == "" {
 		w.Ambition, w.AmbitionDate = string(r.P.Ambition), today
-		r.Logf("ambition %s, from day one: %s", w.Ambition, scoresText(r.P.AmbitionScores(nil), w.Ambition))
+		opts := r.P.AmbitionScores(nil)
+		if t.known() {
+			t.weigh(w, opts)
+			if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && !t.on(a) {
+				// Drawn for a win this game doesn't have: drawn again
+				// among those it has.
+				w.Ambition = agent.Pick(opts, planRand(r)).Name
+				r.Logf("ambition %s is not a win in this game", r.P.Ambition)
+			}
+		}
+		r.Logf("ambition %s, from day one: %s", w.Ambition, scoresText(opts, w.Ambition))
 		return
 	}
 	if w.Age(w.AmbitionDate) < knobs.K.AmbitionDays {
@@ -36,6 +52,9 @@ func Reconsider(r *agent.Rival) {
 		return
 	}
 	opts := r.P.AmbitionScores(w)
+	if t.known() && w.Ambition != string(agent.NoAmbition) {
+		t.weigh(w, opts)
+	}
 	cur := 0
 	for _, o := range opts {
 		if o.Name == w.Ambition {
@@ -50,9 +69,22 @@ func Reconsider(r *agent.Rival) {
 		hold *= 2
 	}
 	held := (cur + hold) * (100 + knobs.K.AmbitionMargin) / 100
+	if w.Ambition != string(agent.NoAmbition) {
+		// The hold or the margin, whichever is more, not both: on a
+		// weak ambition the two came to twice its score, and in seasons
+		// a baron's area of control (9) held off bases (18) all month,
+		// never building the planets that would have shown it the way.
+		held = max(cur+hold, cur*(100+knobs.K.AmbitionMargin)/100)
+	}
 	for _, o := range agent.Ranked(opts) {
 		if o.Name == w.Ambition {
 			break // nothing scores above the current one
+		}
+		if t.known() && o.Name == string(agent.NoAmbition) {
+			// A contender that is behind on its win picks another win,
+			// not a temperament: in seasons a warlord gave up its realm
+			// for "just a trader" (unweighed, 9) on day 15.
+			continue
 		}
 		if o.Score > held {
 			r.Logf("ambition %s -> %s: %s beats %d (%d held); %s", w.Ambition, o.Name, o.Why, held, cur,
@@ -73,4 +105,12 @@ func scoresText(opts []agent.Option, chosen string) string {
 		}
 	}
 	return why + "; all: " + agent.Brief(opts)
+}
+
+// planRand is the Strategist's seeded source.
+func planRand(r *agent.Rival) *rand.Rand {
+	if r.Plan != nil {
+		return r.Plan
+	}
+	return r.Rand
 }

@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -38,19 +39,20 @@ var citadelNeed = map[int][4]int{
 	3: {2000, 500, 250, 500},
 }
 
-// safeLevel is the citadel level the rival trusts with its money.
-// Below level 2 anyone may land and empty a treasury, and raiders do
-// (goals/plunder.go); but the money's other place is aboard, where the
-// login tax takes 10% every night for certain and a hunter takes it
-// all with the ship. So level 1 holds it while the rival knows of no
-// hunter or raider (hunted: a killer or invader in the news, an attack
-// on it, armed strangers for the most careful); once it does, a rival
+// safeLevel is the citadel level the rival trusts with its money on
+// planet pl. Below level 2 anyone may land and empty a treasury, and
+// raiders do (goals/plunder.go); but the money's other place is aboard,
+// where the login tax takes 10% every night for certain and a hunter
+// takes it all with the ship. So level 1 holds it while the rival knows
+// of no hunter or raider (hunted: a killer or invader in the news, an
+// attack on it or a claim on its planet, armed strangers for the most
+// careful) and none is near the planet (raiderNear); otherwise a rival
 // that isn't reckless waits for level 2, whose fighters must be
-// destroyed first (guard). Seasons before: merchants (level 1) lost
-// half a week's profit to the tax waiting for level 1, barons (level 2
-// always) another four days.
-func safeLevel(w *world.World, p agent.Persona) int {
-	if p.Caution() > 0 && hunted(w, p) {
+// destroyed first (guard), and races the planet there (Exposed).
+// Seasons before: merchants (level 1) lost half a week's profit to the
+// tax waiting for level 1, barons (level 2 always) another four days.
+func safeLevel(w *world.World, p agent.Persona, pl *world.Planet) int {
+	if p.Caution() > 0 && (hunted(w, p) || raiderNear(w, pl)) {
 		return 2
 	}
 	return 1
@@ -100,11 +102,19 @@ func WantGenesis(w *world.World, p agent.Persona) bool {
 	if len(w.Estate.Planets) >= maxPlanets(w, p) || w.StarDock() == 0 || w.InPod() {
 		return false
 	}
-	at := vaultAt(w, p)
+	return genesisFunds(w, p)
+}
+
+// genesisFunds says whether the rival is rich enough for another
+// planet: a builder GenesisAt for each, its treasuries counted (once
+// the first citadel holds its money, credits aboard and banked stay
+// under the bar, and in seasons a baron with millions in its treasury
+// never made the third planet its bases needed); anyone else vaultAt.
+func genesisFunds(w *world.World, p agent.Persona) bool {
 	if Builder(p) {
-		at = int64(knobs.K.GenesisAt * (len(w.Estate.Planets) + 1))
+		return w.Wealth()+w.Treasuries() >= int64(knobs.K.GenesisAt*(len(w.Estate.Planets)+1))
 	}
-	return w.Wealth() >= at
+	return w.Wealth() >= vaultAt(w, p)
 }
 
 // travel moves toward a sector, by TransWarp when a jump pays
@@ -131,8 +141,13 @@ func travel(ctx context.Context, r *agent.Rival, s int) (bool, error) {
 	return false, err
 }
 
-// landOn lands on one of the rival's planets.
+// landOn lands on one of the rival's planets. One lost since the goal
+// chose it (retake let it go) is left alone: the goal's own step bound
+// ends it.
 func landOn(ctx context.Context, r *agent.Rival, p *world.Planet) error {
+	if p.Number > 0 && !slices.Contains(r.W.Estate.Planets, p) {
+		return nil
+	}
 	args := map[string]any{"name": p.Name} // just made: no number yet
 	if p.Number > 0 {
 		args = map[string]any{"planet": p.Number}
@@ -146,18 +161,52 @@ func landOn(ctx context.Context, r *agent.Rival, p *world.Planet) error {
 		r.W.LosePlanet(p)
 		return nil // settle retreats
 	}
-	if pr := r.W.OnPrize(); err == nil && pr != nil && pr.Name == p.Name && pr.Citadel < 2 {
-		// Someone claimed it while it was below level 2, where anyone
-		// may: in seasons a warlord took merchants' planets of 1.2M
-		// colonists days before their citadels. The same claim takes it
-		// back, as cheap as it was to take; the goal goes on with it.
-		owner := pr.Owner
-		if _, err = r.Do(ctx, "claim", nil); err == nil {
-			r.Logf("estate: took %s in %d back from %s", p.Name, pr.Sector, owner)
+	if pr := r.W.OnPrize(); err == nil && pr != nil && pr.Name == p.Name {
+		return retake(ctx, r, p, pr)
+	}
+	return err
+}
+
+// retake answers finding one of its planets claimed by someone else
+// while it was away (it landed, so no fighters stopped it: anyone may
+// claim it). Seasons: a warlord claimed merchants' planets of 1.2M
+// colonists days before their citadels, and with both sides claiming
+// back on every landing one planet changed hands 28 times in a table.
+// Whoever owns it when its level 2 citadel finishes keeps it, as the
+// planet's fighters stop everyone else from then. So:
+//
+//   - a planet the rival made it claims back at once, and holds the
+//     claim against the claimer: a grudge, which makes it hunted, so it
+//     keeps its money out of a citadel below level 2 and races the
+//     planet to level 2 first (safeLevel, Exposed), and gives its
+//     hunters a target;
+//   - a planet it took from someone it claims back only while it can
+//     hold it (holdable); otherwise it lets it go, rather than fight
+//     the maker for a planet it would lose again.
+func retake(ctx context.Context, r *agent.Rival, p *world.Planet, pr *world.Prize) error {
+	owner := pr.Owner
+	if p.Taken && !holdable(pr) {
+		r.Logf("estate: %s in %d was claimed back by %s, citadel %d: not ours to hold, let go", p.Name, pr.Sector, owner, pr.Citadel)
+		r.W.LosePlanet(p)
+		_, err := r.Do(ctx, "liftoff", nil)
+		return err
+	}
+	_, err := r.Do(ctx, "claim", nil)
+	if err == nil {
+		r.Logf("estate: took %s in %d back from %s", p.Name, pr.Sector, owner)
+		if v := r.W.Landed(); v != nil {
+			v.Taken = p.Taken // the claim made it a new record: still its maker's
+		}
+		if !p.Taken {
+			r.W.Offended(owner, claimGrudge)
 		}
 	}
 	return err
 }
+
+// claimGrudge is the grudge a claimed planet leaves: as much as an
+// invasion's (planet_invaded mail).
+const claimGrudge = 3
 
 // makePlanet fires a Genesis torpedo here and looks at the sector
 // again: landing needs the new planet in the sector display. Shared by
@@ -230,6 +279,13 @@ func (g *Genesis) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 			return agent.Done, nil
 		}
 		return agent.Running, err
+	}
+	if claimed(w, w.Here) {
+		// What it sees on arrival beats what it knew when it chose:
+		// another trader built here today, or its fighters are near.
+		r.Logf("genesis: %d is in another trader's reach now: choosing again", w.Here)
+		e.Site = 0
+		return agent.Running, nil
 	}
 	name := planetName(r)
 	made, err := makePlanet(ctx, r, name)
@@ -316,7 +372,7 @@ func (c *Citadel) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 // citadel it trusts.
 func vault(w *world.World, p agent.Persona) *world.Planet {
 	for _, pl := range w.Estate.Planets {
-		if pl.Number > 0 && w.Now(pl).Citadel >= safeLevel(w, p) {
+		if pl.Number > 0 && w.Now(pl).Citadel >= safeLevel(w, p, pl) {
 			return pl
 		}
 	}

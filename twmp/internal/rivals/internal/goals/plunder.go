@@ -21,8 +21,9 @@ import (
 // shield ShieldLoss over its odds, and it attacks only with that, and
 // PlanetMargin over, to spare, and when what it loses is worth less
 // than what it hopes to find. Landed, it empties the treasury (anyone
-// may) and, if its persona keeps what it takes (PlanetClaim), claims
-// the planet; otherwise it leaves it to its owner to fill again.
+// may) and, if its persona keeps what it takes (PlanetClaim) and the
+// claim would hold (holdable), claims the planet; otherwise it leaves
+// it to its owner to fill again.
 
 // RaidsPlanets says whether a persona raids other traders' planets.
 func RaidsPlanets(p agent.Persona) bool {
@@ -31,6 +32,39 @@ func RaidsPlanets(p agent.Persona) bool {
 
 // keepsPlanets says whether a raider claims the planets it takes.
 func keepsPlanets(p agent.Persona) bool { return p.Build+p.Defend >= knobs.K.PlanetClaim }
+
+// holdable says whether a planet claimed now stays claimed: below a
+// level 2 citadel anyone lands and claims it back, and its maker does
+// whenever it comes to work it; from level 2 the planet's fighters (it
+// makes about one a day per 30,000 colonists) stop everyone but the
+// owner. So it holds at level 2, or when level 2 finishes within
+// claimLead days, before the maker is likely back. In seasons a warlord
+// claimed planets without citadels that their makers took back within
+// days, back and forth (28 claims in one table), and kept only those
+// whose level 2 finished while it owned them.
+func holdable(pr *world.Prize) bool {
+	return pr.Citadel >= 2 || pr.Citadel == 1 && pr.BuildDays > 0 && pr.BuildDays <= claimLead
+}
+
+// claimLead is how many days off a level 2 citadel may be for a claim
+// to hold.
+const claimLead = 1
+
+// l2Left is the days left on pr's level 2, as projected from its last
+// display, when it was seen building level 2.
+func l2Left(w *world.World, pr *world.Prize) (int, bool) {
+	if !pr.Known || pr.Citadel != 1 || pr.BuildDays <= 0 || pr.Seen == "" {
+		return 0, false
+	}
+	return pr.BuildDays - w.Age(pr.Seen), true
+}
+
+// mayHold says whether a planet may be holdable by the time the rival
+// gets there: one not seen lately, or seen with a citadel (level 1
+// builds level 2 in about four days).
+func mayHold(w *world.World, pr *world.Prize) bool {
+	return !pr.Known || pr.Seen == "" || w.Age(pr.Seen) >= 3*knobs.K.PlanetRetry || pr.Citadel >= 1
+}
 
 // planetCost is the fighters the rival expects to lose taking pr, as it
 // last saw its defences, in the ship it flies.
@@ -53,7 +87,7 @@ func raidSpare(w *world.World) int {
 // PlanetHope scaled by Boldness for one it hasn't landed on lately
 // (an owner fills its treasury), else the treasury it saw (nothing
 // without a citadel). A raider that keeps what it takes hopes for the
-// planet too: at least the unseen hope.
+// planet too, at least the unseen hope, while it may hold it (mayHold).
 func planetHope(w *world.World, p agent.Persona, pr *world.Prize) int64 {
 	unseen := int64(knobs.K.PlanetHope) * int64(max(p.Boldness, 1)) / 5
 	hope := unseen
@@ -63,7 +97,7 @@ func planetHope(w *world.World, p agent.Persona, pr *world.Prize) int64 {
 			hope = pr.Treasury
 		}
 	}
-	if keepsPlanets(p) {
+	if keepsPlanets(p) && mayHold(w, pr) {
 		hope = max(hope, unseen)
 	}
 	return hope
@@ -86,19 +120,31 @@ func takeable(w *world.World, p agent.Persona, pr *world.Prize) bool {
 
 // PickPrize is the planet to raid next: of those seen, not tried in
 // PlanetRetry days, in reach and judged takeable, the one with the most
-// hoped for per turn of travel; nil for none.
+// hoped for per turn of travel; nil for none. A raider that keeps what
+// it takes times its claims: a planet seen building level 2 it visits
+// the day the level is due (holdable), first and whenever it last
+// tried it, and not before unless its treasury is worth a trip.
 func PickPrize(w *world.World, p agent.Persona) *world.Prize {
 	var best *world.Prize
 	var bestScore int64
 	for _, pr := range w.Prizes() {
-		if pr.Tried != "" && w.Age(pr.Tried) < knobs.K.PlanetRetry || w.Unsafe(pr.Sector) {
+		left, building := l2Left(w, pr)
+		ripe := keepsPlanets(p) && building && left >= 0 && left <= claimLead
+		if !ripe && pr.Tried != "" && w.Age(pr.Tried) < knobs.K.PlanetRetry || w.Unsafe(pr.Sector) {
 			continue
+		}
+		if keepsPlanets(p) && building && left > claimLead && pr.Treasury < int64(knobs.K.StashMin) {
+			continue // its level 2 isn't near: back when it is, to claim it
 		}
 		t := turnsTo(w, pr.Sector)
 		if t > knobs.K.PlanetTurns || t+knobs.K.BankTurns > w.Turns() || !takeable(w, p, pr) {
 			continue
 		}
-		if sc := planetHope(w, p, pr) / int64(t+5); best == nil || sc > bestScore {
+		sc := planetHope(w, p, pr) / int64(t+5)
+		if ripe {
+			sc *= 4 // a planet's whole worth, today only
+		}
+		if best == nil || sc > bestScore {
 			best, bestScore = pr, sc
 		}
 	}
@@ -207,12 +253,17 @@ func (g *Plunder) loot(ctx context.Context, r *agent.Rival, pr *world.Prize) (ag
 			return agent.Running, err
 		}
 	}
-	if !g.claimed && keepsPlanets(r.P) {
+	if !g.claimed && keepsPlanets(r.P) && holdable(pr) {
 		g.claimed = true
 		owner := pr.Owner
 		_, err := r.Do(ctx, "claim", nil)
 		if err == nil {
-			r.Logf("plunder: claimed %s in %d from %s", pr.Name, pr.Sector, owner)
+			r.Logf("plunder: claimed %s in %d from %s (citadel %d, %d days to the next)", pr.Name, pr.Sector, owner, pr.Citadel, pr.BuildDays)
+			if v := r.W.Landed(); v != nil {
+				// Its fighters now hold it: a planet invaded has none
+				// left, and its maker would land and claim it back.
+				err = guard(ctx, r, v)
+			}
 		}
 		return agent.Running, err
 	}

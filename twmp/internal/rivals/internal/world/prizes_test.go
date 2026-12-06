@@ -18,6 +18,7 @@ func TestPrizes(t *testing.T) {
 	w.Here = 400
 	w.Sectors[400] = &events.Sector{SectorView: events.SectorView{Sector: 400, Planets: []events.Planet{{Name: "Bob Home", Class: "M"}}}}
 	w.Sectors[1] = &events.Sector{SectorView: events.SectorView{Sector: 1, Planets: []events.Planet{{Name: "Terra", Class: "M"}}}}
+	w.Sectors[986] = &events.Sector{SectorView: events.SectorView{Sector: 986, Planets: []events.Planet{{Name: "Ferrengal", Class: "M"}}}}
 	ps := w.Prizes()
 	if len(ps) != 1 || ps[0].Name != "Bob Home" || ps[0].Known {
 		t.Fatalf("prizes from the displays: %+v", ps)
@@ -38,7 +39,7 @@ func TestPrizes(t *testing.T) {
 	if pl.Invaded != 1 || pl.Stolen != 1020000 || pl.Claimed != 1 {
 		t.Errorf("plunder: %+v", pl)
 	}
-	if len(w.Prizes()) != 0 || len(w.Estate.Planets) != 1 || w.Landed() == nil || w.Landed().Citadel != 2 {
+	if len(w.Prizes()) != 0 || len(w.Estate.Planets) != 1 || w.Landed() == nil || w.Landed().Citadel != 2 || !w.Landed().Taken {
 		t.Errorf("claimed: prizes %+v, estate %+v", w.Prizes(), w.Estate.Planets)
 	}
 }

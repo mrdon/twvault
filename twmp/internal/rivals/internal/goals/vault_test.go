@@ -3,6 +3,7 @@ package goals
 import (
 	"github.com/mrdon/twvault/internal/events"
 	"testing"
+	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
@@ -138,11 +139,17 @@ func TestNextLevel(t *testing.T) {
 // is, for any but the reckless.
 func TestSafeLevel(t *testing.T) {
 	w := richWorld(0, 100)
-	if safeLevel(w, agent.Presets["baron"]) != 1 || safeLevel(w, agent.Presets["merchant"]) != 1 {
+	pl := &world.Planet{Number: 3, Sector: 20}
+	if safeLevel(w, agent.Presets["baron"], pl) != 1 || safeLevel(w, agent.Presets["merchant"], pl) != 1 {
 		t.Error("no hunter known: level 1")
 	}
-	if safeLevel(w, agent.Presets["thief"]) != 2 {
+	if safeLevel(w, agent.Presets["thief"], pl) != 2 {
 		t.Error("an evil persona always counts itself hunted: level 2")
+	}
+	// A claim on its planet is a grudge: hunted.
+	w.Offended("Varn Hauler", claimGrudge)
+	if safeLevel(w, agent.Presets["merchant"], pl) != 2 {
+		t.Error("a planet claimed: level 2")
 	}
 }
 
@@ -155,6 +162,12 @@ func TestBasesSpread(t *testing.T) {
 	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 0, BuildDays: 2}}
 	if maxPlanets(w, baron) != 2 {
 		t.Errorf("one planet building: want a second, got %d", maxPlanets(w, baron))
+	}
+	// Two building, its money in the first's treasury: the third all
+	// the same.
+	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 1, BuildDays: 2, Treasury: 2_000_000}, {Number: 4, BuildDays: 3}}
+	if !genesisFunds(w, baron) {
+		t.Error("money in the treasury: no third planet")
 	}
 	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 2, Colonists: [3]int{1000, 500, 600}, Amount: [3]int{900, 900, 900}}}
 	if WantCitadel(w, baron) != nil {
@@ -177,5 +190,49 @@ func TestClaimedSite(t *testing.T) {
 	}
 	if !claimed(w, 20) || claimed(w, 31) {
 		t.Errorf("claimed: 20 %v (next to a warlord's), 31 %v (next to its own)", claimed(w, 20), claimed(w, 31))
+	}
+	// Two hops from its fighters is still in their reach; three is not.
+	// Another trader's planet next door is.
+	w.Sectors = map[int]*events.Sector{
+		1: {SectorView: events.SectorView{Sector: 1, Fighters: &events.Deployed{Count: 50, Owner: "Varn Hauler"}}, Warps: []int{2}},
+		2: {SectorView: events.SectorView{Sector: 2}, Warps: []int{1, 3}},
+		3: {SectorView: events.SectorView{Sector: 3}, Warps: []int{2, 4}},
+		4: {SectorView: events.SectorView{Sector: 4}, Warps: []int{3, 5}},
+		5: {SectorView: events.SectorView{Sector: 5, Planets: []events.Planet{{Name: "Oro Prime"}}}, Warps: []int{4}},
+	}
+	w.Forget()
+	if !claimed(w, 3) || !claimed(w, 4) || claimed(w, 2) && !claimed(w, 3) {
+		t.Errorf("claimed: 3 %v (two hops from fighters), 4 %v (beside a planet)", claimed(w, 3), claimed(w, 4))
+	}
+	w.Sectors[5].Planets = nil
+	if claimed(w, 4) {
+		t.Error("claimed: 4, three hops from fighters, no planet near")
+	}
+	// A treasury someone emptied lately is a raider near.
+	w.Date = time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
+	pl := &world.Planet{Sector: 5, Robbed: "2026-12-03"}
+	if !raiderNear(w, pl) {
+		t.Error("raider near: a treasury robbed two days ago")
+	}
+}
+
+// A raider claims a planet only where the claim holds: from level 2, or
+// with level 2 finishing tomorrow; one it took and found claimed back
+// below that it lets go.
+func TestHoldable(t *testing.T) {
+	for _, c := range []struct {
+		pr   world.Prize
+		want bool
+	}{
+		{world.Prize{Citadel: 0}, false},
+		{world.Prize{Citadel: 0, BuildDays: 1}, false},
+		{world.Prize{Citadel: 1}, false},
+		{world.Prize{Citadel: 1, BuildDays: 3}, false},
+		{world.Prize{Citadel: 1, BuildDays: 1}, true},
+		{world.Prize{Citadel: 2}, true},
+	} {
+		if holdable(&c.pr) != c.want {
+			t.Errorf("holdable %+v: %v", c.pr, !c.want)
+		}
 	}
 }
