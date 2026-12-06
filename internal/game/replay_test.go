@@ -141,6 +141,7 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 			t.Fatalf("game ended early:\n%s", tail(out.String()))
 		}
 		fresh := ansiRE.ReplaceAllString(text[seen:], "")
+		prev := seen
 		seen = len(text)
 		lines := strings.Split(strings.TrimRight(fresh, " \r\n"), "\n")
 		last := strings.TrimSpace(lines[len(lines)-1])
@@ -207,6 +208,12 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 			default:
 				keys = step
 			}
+		case strings.HasPrefix(last, "To which Sector") && strings.HasSuffix(last, "?"):
+			// A move's sector is still being typed: keys go one at a
+			// time, and a slow CI runner can go quiet between them. Read
+			// this output again with the rest.
+			seen = prev
+			continue
 		case strings.Contains(last, "Returning to"):
 			return
 		default:

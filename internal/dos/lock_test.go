@@ -10,6 +10,7 @@ import (
 	"strconv"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mrdon/twvault/internal/cpu"
 )
@@ -196,7 +197,23 @@ func TestCounterHelperProcess(t *testing.T) {
 		t.Skip("helper process only")
 	}
 	m := newShareMachine(t, dir)
-	h := open(t, m, "COUNT.DAT", 0x42)
+	// Windows may refuse the first open of a file just written (error
+	// 32, a sharing violation) while a virus scanner reads it; the
+	// counting under locks is what's tested, so wait that out.
+	var h uint16
+	for try := 0; ; try++ {
+		putStr(m, 0, "COUNT.DAT")
+		m.CPU.S[cpu.DS], m.CPU.R[cpu.DX] = testSeg, 0
+		r, cf := call(t, m, 0x3D42)
+		if !cf {
+			h = r
+			break
+		}
+		if r != 32 || try == 50 {
+			t.Fatalf("open COUNT.DAT: error %d", r)
+		}
+		time.Sleep(100 * time.Millisecond)
+	}
 	for range counterRounds {
 		for {
 			if _, cf := lockH(t, m, h, 0, 0, 8); !cf {
