@@ -24,9 +24,12 @@ const (
 // finish day (curveDays). A solo warlord's measured medians
 // (calibration round 1, December 2026) are 4/10/17/27/47% at days
 // 5-21; a realm grows slowly at first, so a straight line from day 30
-// was too hard for short games. At 30 days the target stays above
-// the old warlord's ~62% median, because rivals keep getting faster.
-var areaCurve = []float64{5, 9, 17, 26, 46, 65}
+// was too hard for short games. Round 3 (December 2026): warlords
+// that claim at 50, refill first and thicken where hunted won 65%
+// alone on day 26-27 in every seed, so the curve was scaled to 70%.
+// Round 4: 70% was won on day 27 (medians 6/13/24/37/58/84% at days
+// 5-30); 75% was reached on day 27-29, so the curve is scaled to 75%.
+var areaCurve = []float64{5, 11, 20, 31, 53, 75}
 
 const (
 	areaMinPercent = 5

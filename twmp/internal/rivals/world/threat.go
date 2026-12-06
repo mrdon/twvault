@@ -97,7 +97,8 @@ func (w *World) Warship(shipType string) bool {
 // has been seen (never one with another ship in it, nor a space lane, where
 // the night's maintenance destroys guards: lanes.go), ideally a dead end (one way in, nobody passing
 // through); then fewer moves. Never FedSpace or the StarDock (towed
-// out, and fighters can't guard there), nor danger.
+// out, and fighters can't guard there), nor danger, nor beside one of
+// its planets a raider hit lately (Raided).
 func (w *World) ParkSpot(hops int) (int, []int) { return w.ParkSpotStyled(hops, "") }
 
 // ParkSpotStyled is ParkSpot leaning toward a style of hiding place
@@ -127,7 +128,7 @@ func (w *World) ParkSpotStyled(hops int, style ParkStyle) (int, []int) {
 	best := cand{s: -1}
 	consider := func(s int, path []int) {
 		sec := w.Sectors[s]
-		if w.FedSpace(s) || sec == nil || s == w.StarDock() || w.Unsafe(s) || w.Guards[s].Count > 0 || taken[s] || w.Lane(s) {
+		if w.FedSpace(s) || sec == nil || s == w.StarDock() || w.Unsafe(s) || w.Guards[s].Count > 0 || taken[s] || w.Lane(s) || w.Raided(s) {
 			return
 		}
 		cost := len(path)
@@ -188,4 +189,44 @@ func (w *World) ShipsHere() bool {
 		}
 	}
 	return false
+}
+
+// RaiderRanked is a trader today's rankings show evil, other than the
+// rival, or in a warship and seen lately in sector s, the planet's: one
+// that may land on a young planet and empty its treasury
+// (goals/vaultsafe.go). A warship alone is no sign: merchants and
+// warlords fly StarMasters, and flagging them kept merchants' money
+// out of their level 1 treasuries for days (round 3: 22 such holds,
+// mostly the warlord or the baron). "" when none, or the rankings are
+// unread today (they are not remembered).
+func (w *World) RaiderRanked(s int) string {
+	var names []string
+	for n := range w.Ranks {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	for _, n := range names {
+		r := w.Ranks[n]
+		if n == w.Status.Trader {
+			continue
+		}
+		o := w.Others[n]
+		seen := o != nil && o.Sector == s && w.Age(o.Date) <= knobs.K.ThreatDays
+		if r.Alignment != nil && *r.Alignment < 0 || w.Warship(r.Ship) && seen {
+			return n
+		}
+	}
+	return ""
+}
+
+// SeenAt is a trader other than the rival seen in sector s within
+// ThreatDays, "" when none: at a planet's sector, likely one that
+// landed or will.
+func (w *World) SeenAt(s int) string {
+	for _, n := range w.OthersByName() {
+		if o := w.Others[n]; o.Sector == s && n != w.Status.Trader && w.Age(o.Date) <= knobs.K.ThreatDays {
+			return n
+		}
+	}
+	return ""
 }

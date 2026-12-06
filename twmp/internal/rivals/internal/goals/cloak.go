@@ -56,12 +56,14 @@ func cloakLean(p agent.Persona) int64 {
 }
 
 // cloakAt is the credits aboard from which the rival sleeps cloaked:
-// knobs.K.CloakAboard when hunted, knobs.K.CloakQuiet when it has seen
-// no sign of a hunter (a hunter may still be out there, unseen), leaned
-// by cloakLean; never under four nights' cloaks.
+// knobs.K.CloakAboard when hunted or its table is hostile
+// (hostileTable, park.go: the early kills came before any news),
+// knobs.K.CloakQuiet when it has seen no sign of a hunter (a hunter
+// may still be out there, unseen), leaned by cloakLean; never under
+// four nights' cloaks.
 func cloakAt(w *world.World, p agent.Persona) int64 {
 	base := int64(knobs.K.CloakQuiet)
-	if hunted(w, p) {
+	if hunted(w, p) || hostileTable(w) != "" {
 		base = int64(knobs.K.CloakAboard)
 	}
 	return max(4*Price(w, "cloaks"), base*cloakLean(p)/100)

@@ -26,8 +26,8 @@ var promptRules = []struct {
 	// "(Y/N/Single step/Express)" is the autopilot's: Y or N will do.
 	{PromptYesNo, regexp.MustCompile(`(?i)\(y/n[/)]|\(yes/no\)|^Display (Menu|Planet)\?|are you sure .*\?$`)},
 	// "(A,B,C,Q,?)", "(H/D/Quit)": a choice of keys.
-	{PromptMenu, regexp.MustCompile(`(?i)^Enter your choice|\([A-Z0-9]\)\w.*(\[[A-Z0-9]\]|\([A-Z0-9]\)\w)|\((?:[A-Z?],)+[A-Z?]\)|\([A-Z](?:/[A-Z]\w*)+\)|^Planetary Attack Command`)},
-	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)|^What is the destination sector|^Land on which planet|^Which sector do you want to avoid\?|^Which ship are you interested in|^Launch a Photon Missile into which sector|^What sector do you want to warp this planet to\?`)},
+	{PromptMenu, regexp.MustCompile(`(?i)^Enter your choice|\([A-Z0-9]\)\w.*(\[[A-Z0-9]\]|\([A-Z0-9]\)\w)|\((?:[A-Z?],)+[A-Z?]\)|\([A-Z](?:/[A-Z]\w*)+\)|^Planetary Attack Command|^Qcannon Control Type`)},
+	{PromptNumber, regexp.MustCompile(`(?i)\[\d+\]\s*\??$|^How m(any|uch)|^To which Sector|destination for this probe|\(Enter Rank #\)|^What is the destination sector|^Land on which planet|^Which sector do you want to avoid\?|^Which ship are you interested in|^Launch a Photon Missile into which sector|^What sector do you want to warp this planet to\?|^What level do you want \(0-100\)`)},
 	// "[-----]" is the field a planet's name is typed into.
 	{PromptText, regexp.MustCompile(`(?i)\(\d+ (letters|characters|chars)\)|\[\d+ chars\]|^Enter .*(name|message)|alias|full or partial name|^\[-+\]$`)},
 	// Last resort: a question the game takes Y or N for. "I can let you

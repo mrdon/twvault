@@ -24,7 +24,7 @@ const exposedTrips = 15
 // estate is the day's planet errands, counted so none runs twice.
 type estate struct {
 	genesis, citadel, commission, stash, colonize, haul int
-	draw, drive, beacon, sell                           int
+	draw, drive, beacon, sell, raceDraw                 int
 	spares                                              int
 	parked, logged                                      bool
 }
@@ -42,11 +42,18 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 				n.Name, n.Sector, n.Citadel, n.Population(), n.Colonists, n.Daily, n.Amount, n.Treasury)
 		}
 	}
+	// A builder racing for planet bases makes each of them and starts
+	// each one's citadel level the day it can; anyone else one a day.
+	most := 1
+	racing := goals.Racing(w, p)
+	if racing {
+		most = len(w.Estate.Planets) + 1
+	}
 	switch {
-	case s.genesis < 1 && goals.WantGenesis(w, p):
+	case s.genesis < most && goals.WantGenesis(w, p):
 		s.genesis++
 		return &goals.Genesis{}
-	case s.citadel < 1 && goals.WantCitadel(w, p) != nil:
+	case s.citadel < most && goals.WantCitadel(w, p) != nil:
 		s.citadel++
 		return &goals.Citadel{}
 	case s.commission < 1 && goals.WantCommission(w, p):
@@ -55,6 +62,13 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	case s.draw < 1 && goals.WantDraw(w, p) > 0:
 		s.draw++
 		return &goals.Stash{Draw: goals.WantDraw(w, p)}
+	case s.raceDraw < 2 && goals.WantRaceDraw(w, p) > 0:
+		// Products wait on money banked or in a treasury (race.go).
+		s.raceDraw++
+		if w.Bank > 0 {
+			return &goals.RaceDraw{Need: goals.WantRaceDraw(w, p)}
+		}
+		return &goals.Stash{Draw: goals.WantRaceDraw(w, p)}
 	case s.drive < 1 && goals.WantDrive(w, p):
 		s.drive++
 		return &goals.Drive{}
@@ -97,7 +111,26 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 			trips, sells = trips/2, 3
 		}
 	}
+	if racing {
+		// The bases are the race: colonists and products take the day
+		// whenever a planet can use them, whatever the focus; trading
+		// keeps what they leave (the credits pay only for torpedoes
+		// and products, and the treasury holds millions).
+		trips, hauls = max(trips, knobs.K.BaseTrips), max(hauls, knobs.K.BaseTrips)
+		if goals.RaceShort(w, p) && w.Turns() >= 0 && w.EstateTurns()*100 >= (w.TurnsUsed()+w.Turns())*knobs.K.BaseShare {
+			// Short of the money for the next torpedo and products, it
+			// trades half the day: in a season a racing baron with 40
+			// holds spent six whole days on colonist trips, earned
+			// nothing, and its second and third planets waited a week
+			// for their products.
+			trips, hauls = 0, 0
+		}
+	}
 	if pl := goals.WantColonize(w, p); pl != nil && s.colonize < trips {
+		if s.haul < hauls && goals.HaulFirst(w, p, pl) {
+			s.haul++
+			return &goals.Haul{}
+		}
 		s.colonize++
 		return &goals.Colonize{Planet: pl}
 	}

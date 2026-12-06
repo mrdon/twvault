@@ -76,6 +76,7 @@ type Knobs struct {
 	ParkSlack     int // turns kept above the moves to the night's parking spot
 	GuardDays     int // days a sector seen guarded by fighters alone stays danger
 	WaryFrom      int // Caution from which armed strangers count as a threat, not only known attackers
+	ParkTable     int // traders at the table (the rival too) from which every night ends parked, from day 2; 0 never
 
 	// The Strategist and ambitions (brain/strategist.go, brain/ambition.go).
 	AmbitionDays   int // days between reconsidering the ambition
@@ -83,6 +84,11 @@ type Knobs struct {
 	AmbitionMargin int // percent another ambition must score above the held one to replace it
 	AmbitionTilt   int // percent added to the scores of the foci an ambition leans toward
 	ExploreFocus   int // percent of the usual exploring an explore-focus day does
+	// SpoilFrom is the percent of the game from which a rival with no
+	// hope of its own win turns on the leader (brain/spoiler.go), and
+	// SpoilShare the percent of the leader's share of its target below
+	// which its own best share is hopeless; 0 turns spoiling off.
+	SpoilFrom, SpoilShare int
 
 	// Hunting (goals/hunt.go, goals/war.go): only rivals whose persona
 	// Hunts.
@@ -184,10 +190,32 @@ type Knobs struct {
 	// for each, so a few hundred turn away a pirate's army.
 	VaultGuard int
 	// BasePlanets is how many planets a builder whose ambition is
-	// planet bases spreads to, each to VaultLevel, before it deepens
-	// any (the rival doesn't read the game's win rules: a stand-in for
-	// the default target).
+	// planet bases makes, each to VaultLevel, when the game's page
+	// gives no planet bases win (goals.Racing reads the win's own
+	// planets and level).
 	BasePlanets int
+	// BaseTorpedoAt is the wealth (treasuries counted) a builder racing
+	// for planet bases needs for each Genesis torpedo it buys: the
+	// torpedo (25,000) and a float for the colonist trips and the first
+	// hauls. At 100,000 each, a baron bought one a trip, and its third
+	// planet came on day 5 alone, on day 9 beside two merchants.
+	BaseTorpedoAt int
+	// BaseShipFloat is the credits a builder racing for planet bases
+	// keeps once every planet's first level is under way, to buy its
+	// ship back if it is destroyed (goals/race.go raceFloat): about a
+	// Taurean Mule's price.
+	BaseShipFloat int
+	// BaseHolds is the holds a builder racing for planet bases buys
+	// before the race's torpedoes and products (goals.Shopping).
+	BaseHolds int
+	// BaseShare is the percent of the day's turns a builder racing for
+	// planet bases gives its planets while short of the money they wait
+	// on (goals.RaceShort); trading takes the rest.
+	BaseShare int
+	// BaseTrips is the colonist trips, and as many hauls, a builder
+	// racing for planet bases makes a day at most, whatever its focus:
+	// a trip is 10-15 turns, so the day's turns, not the count, end it.
+	BaseTrips int
 	// HuntFloat is the credits a Raid-10 hunter keeps aboard instead of
 	// in its treasury, to buy fighters the day it finds prey.
 	HuntFloat     int
@@ -215,6 +243,20 @@ type Knobs struct {
 	ColonistGoalISS, ColonizeTripsISS int
 	SellMin                           int // units of a planet's surplus product worth a trip to sell
 	BuilderGear                       int // most fighters, and shields, a builder in the ISS stage buys with spare credits
+	// Fortresses (goals/fortress.go). FortressAt is the treasuries
+	// from which a non-builder takes its vault on to level 3, the
+	// quasar cannon (a third of it when hunted; 0: never); CannonFuel
+	// the fuel ore it keeps on a planet with a cannon (its landing shot
+	// does the fuel ore × the atmospheric level / 100 damage, measured);
+	// CannonAtmos, CannonSector and Military the levels it sets (the
+	// sector level only while the fuel ore is at CannonFuel); ShieldAt
+	// the treasuries from which a builder goes on to level 5 and leaves
+	// its ship's shields there (0: never).
+	FortressAt, CannonFuel, CannonAtmos, CannonSector, Military, ShieldAt int
+	// CannonGuess is the damage a raider expects from a level 3
+	// planet's cannon it has not yet seen fire; ReactLoss the tenths of
+	// a fighter a planet fighter sent by its military reaction takes.
+	CannonGuess, ReactLoss int
 	// CitadelSleep 1: vault-minded rivals sleep in a citadel of level
 	// 2 or more when one is in reach (goals/remain.go); 0: they park
 	// or cloak as everyone else.
@@ -222,7 +264,10 @@ type Knobs struct {
 
 	// A realm (goals/realm.go): only rivals whose ambition is area of
 	// control.
-	ClaimFighters int // fighters left in each sector at Defend 5 (more for a defender, never under 50)
+	ClaimFighters int // fighters left in each sector (never under 50, the area win's count)
+	ClaimThick    int // fighters a Defend-5 warlord leaves in a sector of its realm that was hit (ClaimHits), where hunters pass
+	ClaimHits     int // times a sector's fighters were destroyed from which its stack is thick (0: never)
+	ClaimRefill   int // moves nearer a sector of the realm that lost its fighters counts, so a claim trip refills before it spreads
 	ClaimShare    int // percent of spare credits a Hoard-5 warlord spends on its realm at a shop (at most all)
 	ClaimTrip     int // sectors' worth of fighters that make a trip to the shop and out (any sector's worth in the evening)
 	ClaimTrips    int // claim trips a day at most: a backstop only, as money and turns bound them
@@ -232,6 +277,12 @@ type Knobs struct {
 	ClaimKeep     int // fighters a Defend-5 warlord keeps aboard to fight past guards (at most a third of its ship's)
 	ClaimLoad     int // most fighters a warlord wants its ship to carry: about a day's buying, so one shop trip takes it
 	ConquerMax    int // most of another's toll fighters in a sector a warlord fights to take it (goals/conquer.go)
+	RealmReserve  int // most fighters a threatened warlord keeps aboard to guard its ship at night (goals/realmsafe.go)
+	RealmGuard    int // percent of the threat it knows of a warlord's night guards come to
+	RealmBedHops  int // most moves to the sector of its realm a threatened warlord sleeps in (0: it parks as other traders do)
+	RealmBedOpen  int // most neighbours of that sector the realm doesn't hold
+	RealmDraw     int // credits in its treasuries from which a warlord draws them in the morning for fighters (0: never)
+	RealmDrawTrip int // most turns to its treasury for that draw
 
 	// Tolls (world/tolls.go): what others' toll fighters cost a trader,
 	// and what a warlord's collect.
@@ -239,7 +290,13 @@ type Knobs struct {
 	TollWeight   int // percent of a toll a trader of Hoard + Caution 10 counts it at (more for a hoarder or a cautious one)
 	TollDetour   int // most moves a Caution-5 trader adds to a course to keep out of tolls
 	TollReserve  int // most of its wealth, in thousandths (treasuries included), a trader keeps aboard for the tolls on its ways (goals/bank.go)
-	TollFight    int // percent of what fighting a toll stack costs in fighters that a trader pays there in a day before it fights it instead (0: never)
+	TollFight    int // days a trader pays a toll stack before it fights it, if fighting costs less than that many days of its tolls (0: never; brain/breach.go)
+	TollRealm    int // percent of the sectors seen held by others' toll fighters from which a trader prefers toll-free pairs (goals/pairs.go)
+	TollRealmPct int // percent a toll counts at, on top of TollWeight, in such a realm: each toll also feeds the realm's owner
+	PirateStacks int // fighters from which a hunter destroys the area leader's toll stacks rather than pay them (brain/breach.go)
+	PirateLead   int // percent of the sectors a hunter has seen held by one owner's toll stacks from which it destroys them
+	PirateMax    int // most guards in a leader's stack a hunter destroys: a thicker one costs more fighters than the area it takes
+	PirateDay    int // toll stacks a hunter destroys a day at most
 	CollectMin   int // least tolls in one sector worth a warlord's trip there
 	CollectTrips int // collecting trips a day at most
 
@@ -251,6 +308,47 @@ type Knobs struct {
 	// ExpDraw the trips' worth a hunted rival draws from its treasury
 	// at a time.
 	BuyExperience, ExpSpare, ExpTrips, ExpDraw int
+	// ExpLate is the percent of spare time a racer for experience keeps:
+	// it buys once the days left at a day's busting cover no more than
+	// the gap and this much more (goals/veteran.go expDue).
+	ExpLate int
+	// ExpThreat is the riches from which a racer that knows of a
+	// hunter converts them as they come (goals/veteran.go): a pirate
+	// takes a whole treasury, a kill a tenth of experience. 0: never.
+	// ExpKeep is what it keeps back then: a ship and its holds, should
+	// the hunter destroy it.
+	ExpThreat, ExpKeep int
+
+	// Hunting the experience leader (goals/leader.go, world/standing.go):
+	// LeaderHunt is the score a ship gains as prey for leading the
+	// experience race (0: leaders are prey like any other, and nobody
+	// digs one out); LeaderNear the percent of the experience target
+	// from which a leader is close to winning; SurgeExp the experience
+	// gained between two days' rankings that marks a surge, BustAlign
+	// the alignment lost that marks planet busts; PodFrom the
+	// experience from which a destroyed ship's escape pod is worth a
+	// chase; DigTurns the most turns a trip to dig a leader out of its
+	// citadel may take.
+	LeaderHunt, LeaderNear, SurgeExp, BustAlign, PodFrom, DigTurns int
+	// BedGuard is the percent of its ship's fighters a hunted rival
+	// leaves on the planet it sleeps on, for the night (taken back in
+	// the morning): from level 2 they must all be destroyed before
+	// anyone lands to evict it, and they fight harder there than
+	// aboard (goals/remain.go).
+	BedGuard int
+
+	// Surviving hostile tables (world/scars.go, goals/survive.go,
+	// goals/vaultsafe.go). ScarDays is how long a sector where the ship
+	// died, or offensive fighters or mines hit it, stays danger;
+	// StruckDays how long such a hit has the rival buy shields before
+	// trading. ShakenDeaths ships lost within ShakenDays days make it
+	// trade only the safest pair. VaultThreatAt is the treasury a known
+	// raider makes worth guarding with VaultGuardShare percent of the
+	// raider's fighters, spending at most VaultGuardSpend percent of all
+	// its money and FortifyTurns turns a day on it; ArmedDays how long
+	// the most fighters a trader was seen with is remembered.
+	ScarDays, StruckDays, ShakenDeaths, ShakenDays                           int
+	VaultThreatAt, VaultGuardShare, VaultGuardSpend, FortifyTurns, ArmedDays int
 
 	// Outlaw 1: a hunter with no use for the commission keeps its
 	// alignment below 0 on purpose (goals/outlaw.go), so it pays no
@@ -281,17 +379,23 @@ var Default = Knobs{
 	KeepAboard: 10000, BankTurns: 10,
 	ShopTrips: 3, ShipyardTrips: 2, OutfitTrips: 1, BankTrips: 1,
 	ThreatDays: 3, GrudgeDays: 10,
-	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7,
+	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7, ParkTable: 4,
 	WarFighters: 2000, HuntFrom: 500, HuntPerRaid: 6, HuntProbes: 20, ProbeSpend: 30, ProwlProbed: 3, HuntAge: 0,
 	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500, ArmTrip: 80,
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
-	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
-	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200, SpoilFrom: 67, SpoilShare: 33,
+	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseTorpedoAt: 35000, BaseShipFloat: 60000, BaseHolds: 60, BaseShare: 50, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ExpThreat: 3000000, ExpKeep: 200000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
+	ScarDays: 10, StruckDays: 3, ShakenDeaths: 2, ShakenDays: 3,
+	VaultThreatAt: 1000000, VaultGuardShare: 150, VaultGuardSpend: 40, FortifyTurns: 150, ArmedDays: 30,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
-	ClaimFighters: 50, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,
-	TollTurn: 400, TollWeight: 100, TollDetour: 4, TollReserve: 50, TollFight: 0, CollectMin: 2000, CollectTrips: 2,
+	FortressAt: 1500000, CannonFuel: 6000, CannonAtmos: 100, CannonSector: 10, Military: 0, ShieldAt: 10000000,
+	CannonGuess: 5000, ReactLoss: 21,
+	ClaimFighters: 50, ClaimThick: 110, ClaimHits: 2, ClaimRefill: 8, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,
+	RealmReserve: 2000, RealmGuard: 50, RealmBedHops: 4, RealmBedOpen: 1, RealmDraw: 50000, RealmDrawTrip: 15,
+	TollTurn: 400, TollWeight: 100, TollDetour: 4, TollReserve: 50, TollFight: 3, TollRealm: 30, TollRealmPct: 300, PirateStacks: 2000, PirateLead: 30, PirateMax: 100, PirateDay: 2, CollectMin: 2000, CollectTrips: 2,
 	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,
 }

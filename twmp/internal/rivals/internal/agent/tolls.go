@@ -22,6 +22,21 @@ func (p Persona) TollWeight() int {
 	return knobs.K.TollWeight * (10 + p.Hoard + p.Caution()) / 20
 }
 
+// TollWeight is the percent of a toll the rival counts it at, on its
+// ways and in picking a pair: its persona's, and knobs.K.TollRealmPct
+// times that once others' toll fighters hold knobs.K.TollRealm percent
+// of the sectors it has seen. A realm that big is a race for area fed
+// by every toll paid in it: a veteran trades outside it, or where it
+// is thin, even for a little less, and walks round its stacks, rather
+// than pay it 15-25,000 a day (calibration, December 2026).
+func (r *Rival) TollWeight() int {
+	w := r.P.TollWeight()
+	if knobs.K.TollRealm > 0 && r.W.TollShare() >= knobs.K.TollRealm {
+		w = w * knobs.K.TollRealmPct / 100
+	}
+	return w
+}
+
 // TollDetour is the most moves the rival adds to a course to keep out
 // of tolls, by its Caution.
 func (p Persona) TollDetour() int { return Scale(knobs.K.TollDetour, p.Caution()) }
@@ -40,7 +55,7 @@ func (r *Rival) TurnWorth() int {
 // autopilot should go. It stops at the first move that fails, as the
 // autopilot would, and the caller sees that move's result.
 func (r *Rival) detour(ctx context.Context, to int) (ok bool, d *events.Done, err error) {
-	path, fewest := r.W.Detour(to, r.TurnWorth(), r.P.TollWeight(), r.P.TollDetour())
+	path, fewest := r.W.Detour(to, r.TurnWorth(), r.TollWeight(), r.P.TollDetour())
 	if path == nil {
 		return false, nil, nil
 	}

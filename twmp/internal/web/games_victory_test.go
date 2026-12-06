@@ -23,17 +23,19 @@ func TestNewGameFormHasWins(t *testing.T) {
 	for _, want := range []string{`name="length"`, `<option value="30" selected>`, `<option value="60">`,
 		`name="targets_for" value="30:250"`, `name="win_money" value="1" aria-label`,
 		`name="amount_money" value="` + itoa(money.Amount) + `"`,
-		`name="win_experience" value="1" checked`, `name="amount_experience" value="30000"`,
+		`name="win_experience" value="1" checked`, `name="amount_experience" value="26000"`,
 		`name="hold_experience" value="1"`,
 		`name="win_bases" value="1" checked`, `name="level_bases"`, `name="hold_bases" value="2"`,
-		`name="win_area" value="1" checked`, `name="amount_area" value="65"`, `name="fighters_area" value="50"`,
+		`name="win_area" value="1" checked`, `name="amount_area" value="75"`, `name="fighters_area" value="50"`,
 		`name="hold_area" value="2"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("form lacks %s", want)
 		}
 	}
-	if strings.Contains(body, "through a kill") {
-		t.Error("a note on the defaults")
+	// 26,000 is under what a capped leader keeps through a kill, so
+	// buying a buffer is a strategy, and the form says so.
+	if !strings.Contains(body, "through a kill") {
+		t.Error("no kill note on the defaults")
 	}
 }
 
@@ -96,7 +98,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	f.Set("amount_money", itoa(oldMoney.Amount))
 	f.Set("hold_money", "0")
 	f.Set("win_bases", "1")
-	f.Set("amount_bases", "4")
+	f.Set("amount_bases", "5") // not the 30-day default, so kept
 	f.Set("level_bases", "9")
 	f.Set("hold_bases", "7")
 	f.Set("amount_experience", "6000") // off: not checked
@@ -122,7 +124,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	money, _ := u.Victory.Target(victory.Money)
 	bases, _ := u.Victory.Target(victory.Bases)
 	if _, on := u.Victory.Target(victory.Experience); on || u.Victory.Days != 14 || money.Amount != want.Amount ||
-		bases != (victory.Target{Win: victory.Bases, Amount: 4, Level: 2, Hold: 7}) ||
+		bases != (victory.Target{Win: victory.Bases, Amount: 5, Level: 2, Hold: 7}) ||
 		area(u.Victory) != (victory.Target{Win: victory.Area, Amount: 30, Fighters: 100, Hold: 3}) {
 		t.Errorf("rules = %+v", u.Victory)
 	}
@@ -131,7 +133,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	}
 	_, _, body := b.get(loc)
 	for _, w := range []string{"To win", "Ends ", "Most money: " + victory.Comma(want.Amount) + " credits",
-		"Planet bases: 4 planets with level 2 citadels, held 7 days",
+		"Planet bases: 5 planets with level 2 citadels, held 7 days",
 		"Area of control: fighters in 30% of sectors, at least 100 in each, held 3 days", "/play"} {
 		if !strings.Contains(body, w) {
 			t.Errorf("game page lacks %q", w)

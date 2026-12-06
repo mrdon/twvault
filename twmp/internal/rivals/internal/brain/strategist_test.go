@@ -85,8 +85,9 @@ func TestStrategistDeterministic(t *testing.T) {
 		}
 	}
 	t.Logf("%s, %s:\n%s", f1, a1, strings.Join(l1, "\n"))
-	if !strings.Contains(l1[1], "focus "+string(f1)+": ") || !strings.Contains(l1[1], "revenge") {
-		t.Errorf("focus line doesn't give its reasons: %s", l1[1])
+	last := l1[len(l1)-1]
+	if !strings.Contains(last, "focus "+string(f1)+": ") || !strings.Contains(last, "revenge") {
+		t.Errorf("focus line doesn't give its reasons: %s", last)
 	}
 }
 

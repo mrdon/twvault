@@ -2,9 +2,9 @@ package goals
 
 import (
 	"context"
-	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // knobs.K.ProbesPerHunt is the most probes sent while looking for pairs, before

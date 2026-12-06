@@ -35,7 +35,7 @@ Schema version: **1**.
 |-------|--------|---------|
 | L0 raw | `open` `close` `read` `write` `lock` `unlock`; a turn's `keys`/`out` | file events only with `--events-raw` |
 | L1 turns | `turn`, `turn_end` | on |
-| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` `game` `explored` `deployed` `avoids` `treasury` | on |
+| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `planet_scan` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` `game` `explored` `deployed` `avoids` `treasury` | on |
 | session | `start` `exit` | on |
 | input channel | `error`, `done` | with `--events-in` |
 
@@ -326,7 +326,7 @@ Measured December 2026 (registered 1.03d):
   display and cannot be attacked ("no ship here"), and it costs
   nothing but the login tax every trader pays. At level 1 anyone may
   land; inside, the citadel's `D` lists the sleeping ship (with `L`:
-  locked) and `V` ("Evict the other Traders") blasts it off into the
+  locked) and `V` ("Evict the other Traders"; `evict`) blasts it off into the
   sector, where it can be attacked (a ship with fighters warps away
   after the first attack, as a parked one does). From level 2 a
   lander must first destroy all the planet's fighters ("You have to
@@ -356,6 +356,37 @@ Measured December 2026 (registered 1.03d):
   claims it; the treasury, products and eviction are open as at level
   1. The owner's mail tells of it (`planet_invaded`), the news
   (`invaded`), not of the claim or the treasury.
+- **Defences** (`planet_defense`, `planet_shields`; scenarios of a
+  lander against a planet set up in the game's files, a fresh universe
+  each, registered 1.03d). The quasar cannon fires before the planet's
+  fighters are met. On a ship landing it does the planet's fuel ore ×
+  AtmosLvl / 100 damage and spends half that in fuel ore; on a ship
+  entering the sector, fuel ore × SectLvl / 300, spending fuel ore ×
+  SectLvl / 100 (10,000 fuel ore: 10,000 landing at 100%, 3,333 entering
+  at 100%; 2,000 at 25%: 500 and 166). Damage takes the ship's shields,
+  then its fighters; more than both destroys the ship (`ship_destroyed`,
+  the trader in an escape pod; a BattleShip with 9,000 fighters fell to
+  10,000). Military reaction then sends that share of the planet's
+  fighters at the lander ("Fighter Attack!", an `attacked` notice):
+  about 2 damage each (2,000 fighters: 4,274), the rest staying to
+  defend, which cost a lander about 3 / its odds each; fighters sent
+  and destroyed are gone, and at 100% a lander that survives them lands
+  without a fight. Sent at a ship they can destroy, they stop once it
+  is (3,000 at 100% against 2,000 fighters: 2,500 spent). A photon
+  missile fired into the sector silences both the cannon (entering and
+  landing) and the reaction for its wave; the planet's defending
+  fighters and its shields still stop the landing. A planet's shields
+  fall first in the fight, 16-19 fighters each (Missile Frigate,
+  Merchant Cruiser), and stop nothing else: the cannon still fires. The
+  shield system takes shields at any citadel level (G), but only level
+  5 shows them or fights with them (a level 2 planet's 200 were never
+  met). The cannon's shot entering the sector sets off a photon
+  missile the ship carries ("Accidental Photon Missile Blast!", "The
+  Mains are down! Your ship won't be able to move for a while!"):
+  fire it first. A planet scanner shows the citadel, fighters, military
+  reaction and the cannon's atmospheric level from inside the sector
+  before landing (`planet_scan`), after the shot entering it; not the
+  fuel ore, so not the landing shot's damage.
 - **Planetary TransWarp** (level 4 up, `planet_warp`): the planet jumps
   to any sector where the player has fighters ("You cannot "Blind
   Jump" a planet."), within `warp_hops`, for 400 fuel ore a hop of the
@@ -364,6 +395,28 @@ Measured December 2026 (registered 1.03d):
   its citadel (the player's own included); ships parked in the old
   sector stay there. Nobody is told: no mail, no Daily Journal entry;
   the sectors' displays just show the planet in its new place.
+
+### planet_scan
+
+A planet scanner's list of the sector's planets, shown as a landing
+begins and before the game asks which planet (1.03d registered: a ship
+with a planet scanner, from the Hardware Emporium, sees it for a lone
+planet too; without one the game lands on a lone planet at once). It
+shows only the sector the player is in.
+
+| field | type | |
+|-------|------|-|
+| `sector` | int | |
+| `planets` | list | one object per planet, in the order shown |
+
+Each entry: `number` and `name`; `owner` (the "Owned by" line, absent
+when blank); `citadel` (the level, 0 for none); `fighters`;
+`military_reaction` (percent, the RLvl column); `qcannon_atmos` (the
+QCanRLvl column: the quasar cannon's atmospheric level in percent,
+absent for "None"); `class`. The list shows neither the cannon's power
+(the planet's fuel ore) nor its sector level. A planet whose level 5
+citadel's shields are up shows `<<<< SHIELDED PLANET >>>>` instead:
+`shielded` true, and only `number` and `name` mean anything.
 
 ### deploy
 
@@ -621,6 +674,7 @@ while the player was away. Defined so far:
 | `fighters_lost` | the player's fighters in `sector` (or, with `planet`, on that planet) lost `count` attacking `who` (mail) |
 | `escape_pod` | the player fled in an escape pod to `sector` |
 | `planet_created` | the player made `planet` in `sector` with a Genesis torpedo. 1.03d shows a new planet's number only once landed on: no `number` |
+| `evicted` | the player blasted `who`'s ship off the planet `planet` (in `sector`, `number` from its display) from its citadel, where it was asleep: it is in the sector now, and can be attacked (1.03d: "Captain's ships Blasting off:", one captain a line) |
 | `planet_claimed` | the player claimed ownership of the planet they are on: `planet`, `sector` and `number` from its display on landing (the display is not shown again by itself: the new owner shows on the next `D`). For a corporation's member the game asks whose it is first; the claim follows the answer |
 | `planet_warped` | the player's planet (`planet`, `number` from its display) jumped with its TransWarp drive to `sector`, `count` hops ("Planet is now in sector 117"); the player's ship went with it |
 | `citadel_building` | the player began building `planet`'s citadel or its next level, ready in `count` days; `text` says what ("your Combat Control Computer will be completed in 4 days!") |
@@ -932,13 +986,17 @@ Actions (1.03d):
 | `plot` | `command`, `computer` | `to`, optional `from` (default: here) | the computer's course plotter; `path` in `done` and a `course` event. Ends at the prompt it started from. `no_route` when there is none around the avoided sectors (declining to clear them) |
 | `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price), `"hard"` (open 7% the player's way and, while the port counters, close a third of the gap each time; take the port's price at its final offer), `"best"` (below) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices per port and product are remembered for the session, so `"max"` buys no more than the credits cover; when the first price for a buy is more than the player has (1.03d would ask it again forever), it offers 0, which ends the haggling (an offer of the credits far below the price only gets insults), then docks again, up to 3 times, for fewer than that (`credits` if none goes through). `busted` when a port that caught the player stealing busts them again on docking (it may, until it forgets) |
 | `land` | `command` | optional `planet`: the number to pick when the sector has several, or `name`: the planet's name (one just made has no known number) | lands (the game may list a lone planet and ask for it: its number is given); ends at the planet prompt, or on Terra at its colonists `menu`. `planet` in `done` is the planet's number, from its display. `blocked` (with `sector`) when the planet's fighters stop the landing: it ends at their `encounter` prompt, for `attack` or `retreat` |
+| `planet_scan` | `command` | | reads the sector's planets with the ship's planet scanner: `L`, a `planet_scan` event, then `Q` at "Land on which planet <Q to abort> ?"; ends at the command prompt without landing. Not ok: `refused` when the ship is not known to carry a planet scanner (nothing is typed: the game would land on a lone planet at once, into its quasar cannon); `no_planet` when the sector has none |
 | `liftoff` | `planet`, `menu` (Terra's) | | leaves the planet; ends at the command prompt. Stops with `blocked` at enemy fighters or a ship's hail met on lifting off (an `encounter` event says which; seen: toll fighters another trader left in the sector while the player slept in its citadel), as `move` does |
 | `planet` | `planet`, `menu` (Terra's) | `take`, `leave`: `{good: amount}`, goods `fuel_ore`, `organics`, `equipment`, `fighters`, `colonists`; amount a number or `"max"`/`"all"` (the most the game offers). On a planet, colonists are by production: `{"colonists": {"organics": 10}}`; on Terra a plain amount, alone | leaves first (to free holds), then takes, in the order of the goods above; takes no more than the planet's last display showed. Ends at the planet prompt, or (Terra, which lifts off) the command prompt; `moved` in `done`. Not ok (`refused`) when a move asked for did not happen; `no_planet` when not landed |
 | `claim` | `planet` | optional `corp`: true claims it for the player's corporation | takes ownership of the planet landed on (`O`); a corporation's member is asked "Should this be a (C)orporate or (P)ersonal planet?": personal unless `corp`. Ends at the planet prompt. Not ok (`refused`) when the game does not say `Done!` |
 | `build_citadel` | `planet`, `citadel` | | builds the planet's citadel (`C`, yes), or from inside it the next level (`U`, yes), from what is on the planet; a `citadel_building` notice. Ends at the planet prompt. Not ok (`refused`, the game's words: "You need 250 units of Equipment.", "Be patient, your Citadel is not yet finished", "You may not upgrade while the Combat Control Computer is being built.", "This Citadel cannot be upgraded further.") when nothing was begun |
 | `treasury` | `planet`, `citadel` | `deposit` or `withdraw`: credits or `"all"` (all aboard; the whole balance) | enters the citadel (`C`), moves the credits (`T`, then `T`o or `F`rom the treasury), leaves it; `treasury` events. Ends at the planet prompt. Not ok (`refused`): no citadel, one not finished, or the game's words ("There isn't that much in the Treasury.") |
 | `planet_warp` | `planet`, `citadel` | `sector` | moves the planet with its TransWarp drive (level 4 citadel): enters the citadel (`C`), `P`, the sector, engage: yes; a `planet_warped` notice; `sector` in `done` is the new one (the ship goes with the planet). Leaves the citadel: ends at the planet prompt. Not ok (`refused`, the game's words): no citadel or drive ("This Citadel does not have a Planetary TransWarp Drive system."), no fighters of the player's there ("You do not have any fighters in Sector 486. Your own fighters must be in the destination to make a safe jump. You cannot "Blind Jump" a planet."), too little fuel ore for the hops ("You do not have enough Fuel Ore on this planet to make the jump.") |
+| `planet_defense` | `planet`, `citadel` | `military`, `atmos`, `sector`: percents 0-100, at least one | enters the citadel (`C`) and sets the military reaction (`M`, level 2 up) and the quasar cannon's atmospheric and sector levels (`Q`, `A` or `S`, level 3 up), in that order; leaves the citadel and shows the planet (`D`, no turns): a `planet` event carries the levels. Ends at the planet prompt. Not ok (`refused`, the game's words: "This Citadel does not have a Combat Control Computer", "... a Quasar Cannon"): the levels before the refused one are set |
+| `planet_shields` | `planet`, `citadel` | `leave` or `take`: planetary shields (ten ship shields each), or `"max"` (every ten aboard; the whole system) | moves ship shields to or from the planet's shield system (`C`, `G`, `T` or `F`, the count), leaves the citadel and shows the planet (`D`). Any citadel level takes them; only level 5's display shows `planet_shields`. Ends at the planet prompt. Not ok (`refused`, the game's words): "You don't have the shields, you only have 180 tens of shields", "Your ship is structurally limited to 400 shield points." |
 | `remain` | `planet`, `citadel` | optional `trade`: true lets others in the citadel take the ship (and its credits) in exchange for theirs; default false | ends the day asleep in the citadel (`C`, `R`, yes, the trade answer; an Imperial StarShip is not asked, so `trade` does nothing for it, measured December 2026): the game exits. `ok` once the game shows the trader retiring; the next `login` ends at the planet prompt. Not ok (`refused`): no citadel, or one not finished |
+| `evict` | `planet`, `citadel` | | enters the citadel (`C`) and blasts every ship asleep in it off into the sector (`V`, yes; anyone landed may, owner or not, with no claim); an `evicted` notice per ship. Ends at the planet prompt. Not ok: `no_target` when nobody is asleep there ("There are no other Traders in the Citadel"), `refused` with no citadel |
 | `commission` | `command` (at the StarDock), `stardock` | | docks and applies for a Federal commission at the police (`P`, `A`): granted from alignment 500, it sets alignment to 1,000 and lets the Shipyards sell the Imperial StarShip ("Only those with Federal Commissions can buy a StarShip!"). ok when granted or already held; `refused` when "not worthy"; `no_port` away from the StarDock |
 | `genesis` | `command` | `name`: the new planet's (one line, at most 39 characters); optional `corp`, as `claim`'s | launches a Genesis torpedo (`U`) and names the planet (a corporation's member is asked whose it is, as by `claim`); ends at the command prompt. Not ok (`refused`) when no planet was made, e.g. with no torpedoes aboard |
 | `mail` | `command`, `computer` | `who`: the trader's whole name (any case); `body`: one line of at most 160 characters (line breaks become spaces) | sends it from the computer (`C`, `S`; as the player, when the sysop is asked whom from) for the trader's next login; ends at the command prompt. `no_target` when no trader has that name: a partial name the game offers to complete is declined |

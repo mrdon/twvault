@@ -95,6 +95,12 @@ func (g *Hunt) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 			return g.over(r, "arming for "+g.ArmFor)
 		}
 	}
+	if g.target == nil && g.Only != "" && !g.tried[g.Only] && w.Victims[g.Only] == w.Date.Format("2006-01-02") {
+		// Its ship destroyed, its pod is the one to find (leader.go).
+		if ok, err := g.prowl.step(ctx, r); ok {
+			return agent.Running, err
+		}
+	}
 	if g.target == nil && g.Only != "" {
 		if g.tried[g.Only] {
 			return g.over(r, "done with "+g.Only)
@@ -177,8 +183,15 @@ func (g *Hunt) chase(ctx context.Context, r *agent.Rival) error {
 	g.rounds++
 	if w.Fights.Kills > kills {
 		r.Logf("hunt: destroyed %s's %s in %d: loot %d; %d fighters left", t.Name, t.ShipType, w.Here, w.Fights.Loot-loot, w.Fighters())
-		g.tried[t.Name] = true
 		delete(w.Others, t.Name) // an escape pod now, elsewhere
+		// A rich trader's pod is worth finding: it costs the trader
+		// about half its experience more (leader.go). The prowl looks
+		// on; any other is done with for today.
+		if t.Pod || !podWorth(w, world.Prey{Name: t.Name, Experience: t.Experience * 9 / 10, Contender: t.Contender}) {
+			g.tried[t.Name] = true
+		} else {
+			r.Logf("hunt: looking for %s's escape pod", t.Name)
+		}
 		g.target = nil
 		return nil
 	}
@@ -272,7 +285,7 @@ func pickTarget(r *agent.Rival, tried map[string]bool, only string) (target *wor
 	var best *world.Prey
 	bestScore, armScore := 0, 0
 	for _, t := range w.Prey(knobs.K.HuntAge) {
-		if tried[t.Name] || only != "" && t.Name != only || !huntable(w, t) || t.Rested && t.Grudge == 0 {
+		if tried[t.Name] || only != "" && t.Name != only || !huntable(w, t) || t.Rested && t.Grudge == 0 && !t.Contender && !t.Pod {
 			continue
 		}
 		need := needAll(w, t)
@@ -316,7 +329,7 @@ func huntable(w *world.World, t world.Prey) bool {
 	switch {
 	case w.FedSpace(s), s == w.StarDock():
 		return false
-	case w.Pod(t.ShipType):
+	case w.Pod(t.ShipType) && !podWorth(w, t):
 		return false
 	case w.MinesIn(s)*knobs.K.MineHit >= max(w.Shields(), 1), w.Avoids[s] && !w.Danger[s]:
 		// More mines than its shields take, or where the rival's ship
@@ -327,10 +340,12 @@ func huntable(w *world.World, t world.Prey) bool {
 }
 
 // preyScore is how much a ship is worth going after, wherever it is:
-// a grudge, then signs of wealth (experience, evil, holds).
+// a grudge, then signs of wealth (evil, holds) and its experience,
+// itself loot: a kill pays the killer a quarter to a half of it, up to
+// the game's cap.
 func preyScore(w *world.World, t world.Prey) int {
-	sc := 100 + t.Grudge*knobs.K.HuntGrudge + min(max(t.Experience, 0), 10000)/100
-	sc += evilBonus(w, t.Name)
+	sc := 100 + t.Grudge*knobs.K.HuntGrudge + min(max(t.Experience, 0), maxExperience)/100
+	sc += evilBonus(w, t.Name) + leaderScore(t)
 	if c, ok := w.ShipClass(t.ShipType); ok {
 		sc += min(c.MaxHolds, 100) / 2 // a hauler: a trader's credits ride in it
 	}
@@ -375,3 +390,7 @@ func deref[T any](p *T) any {
 	}
 	return *p
 }
+
+// maxExperience is the most experience a trader keeps (the game's cap,
+// victory.MaxExperience).
+const maxExperience = 32_000

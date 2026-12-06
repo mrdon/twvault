@@ -39,9 +39,12 @@ const (
 // points, about 533 credits each. So a trader reaches target T once
 // its experience plus its riches/549 reach T, and the curve follows
 // money: solo medians of experience + riches/549 were 2.8k/4.5k/7.4k/
-// 11.2k/19k/32k, less about a day of busting. 8,000 fell on day 12
-// once rivals bought it (December 2026).
-var merchantExp = []float64{2_700, 4_300, 7_000, 10_500, 18_000, 30_000}
+// 11.2k/19k/32k without busting. Busting costs turns (about 2.5 a
+// bust) that would have traded: merchants converting in time held
+// 23-27k by day 30, a mean of 26k (round 2, December 2026), so the
+// curve is the money curve scaled to 26k. 8,000 fell on day 12 once
+// rivals bought it.
+var merchantExp = []float64{2_350, 3_750, 6_050, 9_100, 15_600, 26_000}
 
 func init() { register(30, experience{}) }
 

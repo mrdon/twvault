@@ -54,3 +54,34 @@ type PlanetItem struct {
 	Amount    int    `json:"amount"`
 	OnBoard   int    `json:"on_board"`
 }
+
+// TypePlanetScan is a planet scanner's readings of the sector's planets,
+// listed as a landing begins.
+const TypePlanetScan = "planet_scan"
+
+// PlanetScan is what a planet scanner shows of the planets in the
+// sector the player is in, before landing.
+type PlanetScan struct {
+	L2
+	Sector  *int         `json:"sector,omitempty"`
+	Planets []ScanPlanet `json:"planets"`
+}
+
+// ScanPlanet is a planet in a planet scanner's list. A shielded one
+// shows only its number and name.
+type ScanPlanet struct {
+	Number   int    `json:"number"`
+	Name     string `json:"name"`
+	Owner    string `json:"owner,omitempty"`
+	Citadel  int    `json:"citadel"` // 0: none
+	Fighters int    `json:"fighters"`
+	// MilitaryReaction is the citadel's fighters' reaction, in percent;
+	// QCannonAtmos the quasar cannon's atmospheric level, absent when
+	// the planet has no cannon. The list does not show the cannon's
+	// power (fuel ore) or its sector level.
+	MilitaryReaction int    `json:"military_reaction"`
+	QCannonAtmos     *int   `json:"qcannon_atmos,omitempty"`
+	Class            string `json:"class,omitempty"`
+	// Shielded: a level 5 citadel's shields hide the rest, owner too.
+	Shielded bool `json:"shielded,omitempty"`
+}

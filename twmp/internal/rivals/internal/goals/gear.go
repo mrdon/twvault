@@ -58,5 +58,20 @@ func stealthGear(w *world.World, p agent.Persona, out map[string]int, left int64
 	}
 	if n := cloaksToBuy(w, p, left); n > 0 {
 		out["cloaks"] = n
+		left -= int64(n) * Price(w, "cloaks")
 	}
+	if wantsPlanetScanner(w, p) && left >= Price(w, "planet_scanner") {
+		out["planet_scanner"] = 1
+	}
+}
+
+// wantsPlanetScanner says whether the rival should carry a planet
+// scanner (30,000): it raids planets or digs leaders out of them, and
+// its ship takes one. It shows a planet's citadel, fighters and the
+// cannon's landing level from inside the sector, before landing
+// (plunder.go): "Many a Trader have saved their hide by scanning a
+// planet before trying to land on it", as the Emporium says.
+func wantsPlanetScanner(w *world.World, p agent.Persona) bool {
+	g, lim := w.Status.Gear, w.Status.ShipLimits
+	return (RaidsPlanets(p) || HuntsLeaders(p)) && g != nil && lim != nil && lim.PlanetScanner && !g.PlanetScanner
 }

@@ -112,8 +112,9 @@ end date settles it.
   * A planet bust gives 75 for 40,000 credits; a kill takes 10% of a
     ship's experience (51% of a pod's) and gives the killer a quarter to
     a half of it. Experience is public in the game's rankings.
-  * Held 1 day, 30,000 at 30 days (the money curve's pace, never above
-    30,000 at more turns, room under the cap). Above 28,800 (90% of the
+  * Held 1 day, 26,000 at 30 days (the money curve's pace, less the
+    turns busting takes from trading; never above 30,000 at more turns,
+    room under the cap). Above 28,800 (90% of the
     cap) one kill breaks even a capped leader's hold, so a kill always
     answers it. The form notes a held target of 28,800 or less, and
     doesn't refuse it.
@@ -127,9 +128,9 @@ end date settles it.
 * **Money** is credits aboard, the Galactic Bank (GALABANK.DAT; no
   interest, capped at 100,000) and the citadel treasuries of the
   planets the trader owns, all as the files hold them.
-* **Planet bases:** level 2 citadels by default (level 1 in games under
-  10 days: level 2 takes 8 days of building), held 2 days. Level 5 is
-  1.03d's top.
+* **Planet bases:** 3 planets with level 4 citadels by default (4 at
+  level 3 in games of 22-25 days, 2 at level 3 in 15-21, 1 at level 2 in 11-14, 1 at level 1
+  under 10: level 2 takes 8 days of building), held 2 days. Level 5 is 1.03d's top.
 * **Ownership** is the files' owner of each planet and sector's
   fighters: a planet or fighters a corporation owns count for no
   trader, even its members. A citadel level counts from the day its
@@ -137,8 +138,8 @@ end date settles it.
 * **Capitals** (not built): no founding for traders without one;
   destroying isn't capturing; traders only; all capitals while there
   are 4 or fewer, else all but one.
-* **Area of control:** X = 65% at 30 days, following a curve for
-  shorter games (5/9/17/26/46/65% at days 5/7/10/14/21/30, never below
+* **Area of control:** X = 75% at 30 days, following a curve for
+  shorter games (5/11/20/31/53/75% at days 5/7/10/14/21/30, never below
   5%), F = 50, D = 2; all fighter modes count, personal fighters only;
   all sectors is the universe's 1000. Round 1 (December 2026): a solo
   warlord's medians were 4/10/17/27/47/62%; beside two merchants about
@@ -152,8 +153,34 @@ end date settles it.
   they haggled side trades). Round 1c: experience 30,000. Experience
   can be bought: a planet bust gives 75 points for 40,000 credits, so
   8,000 fell on day 12 once merchants traded, vaulted, then busted
-  planets for the gap. The experience target now tracks riches/549; bases unchanged at 3 planets at level 2 (no baron reached it;
-  rivals are being taught to spread to more planets).
+  planets for the gap. The experience target now tracks riches/549.
+  Round 2: bases 3 planets at level 3 at 30 days (3 at level 2 by
+  21, 1 at level 2 by 14, 1 at level 1 by 10). 3 at level 2 fell on
+  day 17-24 once barons spread their planets; 3 at level 3 was
+  reached on day 27 (solo, won about day 29) and 25.5 beside two
+  merchants. Experience stays 30,000: with money off, merchants
+  converted too late to reach it (16.8-25.5k by day 30), a rival
+  problem, not a target one. Round 2b: experience 26,000. Merchants
+  converting in time (busting from day 26-27) held 23-27k at day 30,
+  mean 26k: busting's turns cost trading income, so 30,000 was out of
+  reach for an unhindered merchant. Round 3: bases 4 planets at
+  level 3. Barons racing the target (every planet at once, stacked in
+  one sector) won 3 at level 3 on day 21-23 solo and 22-26 beside two
+  merchants; a fourth level adds about 10 days of building, so a
+  fourth planet is the raise. Area 70%: warlords that claim at 50,
+  refill first and thicken where hunted won 65% alone on day 26-27 in
+  every seed (67.8% median beside two merchants, 56% in mixed).
+  Experience 26,000 and money 12M stand: merchants that convert on time
+  won experience on day 30 in every solo seed, and money on day 29-30
+  in 3 of 5 when racing it. Round 3b: bases 3 planets at level 4.
+  Barons stacking all 4 planets in one sector and sleeping in level 1
+  citadels won 4 at level 3 on day 22-23 solo (5/5), 23-27 beside two
+  merchants (5/5) and 24-29 in mixed tables (4/5); 5 at level 3 won on
+  day 24-25. 3 at level 4 was reached on day 30 solo. Round 4: area
+  75%. Warlords won 70% alone on day 27 (4 of 5 seeds) and reached 75%
+  on day 27-29. Bases 3 at level 4 stands: reached on day 29 solo, a
+  day or two short because barons buy one Genesis torpedo a trip.
+  Experience 26,000 stands (won day 29-30 solo, 5 of 5).
 * **No TransWarp rule.**
 
 ### Built

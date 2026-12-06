@@ -41,7 +41,16 @@ type Planner func(r *agent.Rival) agent.Goal
 func Day(ctx context.Context, r *agent.Rival, next Planner, b Budget) (Outcome, error) {
 	var out Outcome
 	if err := login(ctx, r); err != nil {
-		return out, err
+		if !r.D.Exited() && !errors.Is(err, driver.ErrExited) {
+			return out, err
+		}
+		// Destroyed at login (fighters or a hunter where the ship was
+		// left): 1.03d throws the trader out until tomorrow. The day is
+		// over, not failed; a game that crashed instead still fails
+		// the day, by its exit (PlayDay).
+		out.Stopped = "the game exited at login"
+		r.Logf("day over: %s (%v)", out.Stopped, err)
+		return out, nil
 	}
 	out.Stopped = play(ctx, r, next, b, &out)
 	r.Logf("day over: %s; turns by goal %v, %d jumps", out.Stopped, r.W.TurnsBy, r.W.Jumps)
@@ -128,6 +137,9 @@ func interrupted(err error) bool {
 func reflex(ctx context.Context, r *agent.Rival, g agent.Goal, err error) string {
 	r.Logf("%s: %v", g.Name(), err)
 	var f *agent.Failed
+	if errors.Is(err, driver.ErrExited) {
+		return "the game exited" // destroyed mid-step: thrown out for the day
+	}
 	if !errors.As(err, &f) {
 		return "error: " + err.Error() // the session itself failed
 	}
@@ -238,6 +250,7 @@ func settle(ctx context.Context, r *agent.Rival) {
 }
 
 func login(ctx context.Context, r *agent.Rival) error {
+	r.W.HeedScars = goals.HeedsScars(r.P) // before any notice of the night's losses
 	if _, err := r.Do(ctx, "login", map[string]any{"ship": r.Ship}); err != nil {
 		return err
 	}
@@ -246,7 +259,14 @@ func login(ctx context.Context, r *agent.Rival) error {
 	}
 	if r.D.Prompt() == events.PromptPlanet {
 		// It slept in its citadel (goals/remain.go) and wakes on the
-		// planet: the day's work starts in space.
+		// planet: the day's work starts in space, with the fighters it
+		// left on guard.
+		if n := r.W.Estate.BedFighters; n > 0 {
+			r.W.Estate.BedFighters = 0
+			if _, err := r.Do(ctx, "planet", map[string]any{"take": map[string]any{"fighters": n}}); err != nil {
+				r.Logf("taking back %d fighters: %v", n, err)
+			}
+		}
 		if _, err := r.Do(ctx, "liftoff", nil); err != nil {
 			r.Logf("liftoff: %v", err)
 			if atEncounter(r) { // fighters left in the sector overnight
@@ -270,6 +290,14 @@ func login(ctx context.Context, r *agent.Rival) error {
 	// The game status: where the StarDock is, if the sysop shows it.
 	if _, err := r.Do(ctx, "game_status", nil); err != nil {
 		r.Logf("game_status: %v", err)
+	}
+	// The rankings, daily for a rival that may hunt the experience
+	// leader or spoil its race (spoiler.go): a trend needs a listing
+	// every day (world/standing.go). They cost no turns.
+	if (goals.HuntsLeaders(r.P) || maySpoil(r)) && r.W.Wins.Experience > 0 {
+		if _, err := r.Do(ctx, "rankings", nil); err != nil {
+			r.Logf("rankings: %v", err)
+		}
 	}
 	// The sectors the game's course plotter avoids: where the ship was
 	// destroyed, and danger the rival told it about.

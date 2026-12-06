@@ -57,10 +57,22 @@ more machinery than a handful of goals needs.
 ## How it fits the server
 
 Bots run in **catch-up**, as `docs/server.md` already plans: for each
-missed night, run EXTERN, then the mods, then each bot's day in slot
-order. The universe already holds the turn lease, so bots never
-overlap a human, and a bot plays at most once per game day, like a
-person with a daily turn limit.
+missed night, run EXTERN, then the mods, then each bot's day in the
+night's order (`rivals.Order`: the slots rotated by the date). The
+universe already holds the turn lease, so bots never overlap a human,
+and a bot plays at most once per game day, like a person with a daily
+turn limit.
+
+The order matters: the night restocks the ports, and whoever plays
+first finds them full. In fixed slot order, slot 1 of three merchants
+ended 30-day seasons with 1.46-1.73× slot 3's money. Rotating by the
+date gives every slot each place equally often, and stays
+deterministic. Humans take the lease first come, so no player is
+favoured over another; but catch-up plays every bot day before the
+first human turn of the day, so bots always get the restocked ports
+before any human. Open: play the bot days after the previous turn
+saves instead (below), or one bot day after each human turn, so humans
+and bots share first pick.
 
 A bot's day:
 
@@ -343,6 +355,7 @@ Built since:
   run with `TestSeason` (`TWMP_RIVALS_SEASON=1`, `TWMP_RIVALS_KNOBS`
   to try other values). They need registered 1.03d (`TW_1X_KEY`), and
   play with the StarDock shown in the game status (`show_stardock`).
+  See "Season harness" below for what they write.
 
 Seasons showed what matters most to a merchant's growth:
 
@@ -398,7 +411,9 @@ different characters in one universe, some of which hunt the others.
   (`brain/merchant.go`), so banking, shopping and a threatened rival's
   parking never depend on the focus.
 * **Ambition** (`brain/ambition.go`): reconsidered every 5 days,
-  changed only when another clearly wins; stubborn never changes. Only
+  changed only when another clearly wins; stubborn never changes, but
+  only among the wins its persona can work (see "Ambition fit and
+  spoilers"). Only
   a scoring input and a log line so far.
 * **Goals read the persona** (`goals/persona.go`): how far to explore,
   pairs wanted, how picky about pairs, gear share and the fighter and
@@ -1025,11 +1040,66 @@ The fix is to get a treasury early and to keep it.
   hunt leaves `VaultGuard` (600) fighters on the planet when it stashes
   and keeps 150 aboard. A raider has to destroy those fighters at
   about 3.1 / odds per fighter before it can land.
-* **Bases:** a builder whose ambition is bases spreads to
-  `BasePlanets` (3) planets at `VaultLevel` before it deepens any.
-  This is a stand-in until the planners read the win rules. `RestTurns`
-  is now 0: a builder with nothing to wait on trades the day instead of
-  resting.
+* **Bases:** a builder whose ambition is bases races for the win as
+  the game's page states it (`goals/race.go`, `Racing`): every planet
+  the win asks for at once, each built straight to the win's level
+  (`BasePlanets` at `VaultLevel` when the page gives no bases win).
+  The next planets are stacked in the first one's sector, up to
+  the game's default limit of 5, and their torpedoes are bought
+  together, at `BaseTorpedoAt` (35,000) of wealth each. Colonists and
+  products take up to `BaseTrips` (30) trips a day whatever the focus,
+  first for a planet that can start a level the day they arrive, but
+  only `BaseShare` (50%) of the day while short of the race's money
+  (`raceNeed`). Hauls skip emptied ports and keep a load's float. Gear
+  waits for the next torpedo; holds don't. Round 3 (bases 3 planets at level 3, held 2
+  days): solo baron won 5/5 on day 21-23, against 2/5 on day 27.
+  `RestTurns` is now 0: a builder with nothing to wait on trades the
+  day instead of resting. At 4 planets at level 3, a stack of 3 sent
+  the fourth planet looking for a site of its own for 1-5 days; now
+  all 4 share the first's sector, made by day 4-5. A racing builder
+  also sleeps in a level 1 citadel (`bedFrom`, remain.go): its
+  planets spend days 5-15 at level 1, and those nights it ran out of
+  turns or parked in space, where pirates destroyed its ship. Solo
+  won day 22-23 (mean 22.6, was 23.4), beside two merchants 23-27
+  (24.6, was 25.2), mixed 4/5 on day 23-28 (was 2/5).
+* **Bases fast start (round 4):** 3 planets at level 4, held 2 days,
+  is won the day the third planet's level 1 starts plus 25. Each piece
+  below moved that start (`goals/race.go`):
+  * Torpedoes: all the planets still to make on one trip, at
+    `BaseTorpedoAt` (35,000) of wealth each, not 100,000. The ship
+    comes first: no torpedo until the best ship (the Taurean Mule) is
+    bought.
+  * The race's money (`raceNeed`): the torpedoes still to buy plus
+    each planet's next-level products. Holds past `BaseHolds` (60),
+    gear and outfit wait for it. The first 60 holds don't.
+  * `RaceShort` compares wealth with `raceNeed`, not a flat 100,000.
+  * `RaceDraw`: products waiting on money in the bank or a treasury
+    draw it first. Seasons went to a port 21 times in a day with
+    100,000 banked and bought nothing.
+  * `HaulFirst`: the planet earlier in `buildOrder` gets its products
+    before a later one gets colonists. `buildOrder` puts the planet
+    with the lowest citadel first.
+  * Colonize counts a laden trade load as room (it is left on the
+    planet). On pairs that carry both ways, trading never freed the
+    holds and the planets got no trip all day.
+  * `BaseShipFloat` (60,000) is kept aboard or banked once every
+    first level is under way, so a lost Mule is bought back the same
+    day.
+
+  Seasons (30 days, seeds 7 11 13 17 19, referee defaults). Third
+  planet's level 1 start day, then won or reached:
+
+  | table | before (calib-4) | after |
+  |---|---|---|
+  | solo baron | L1 6-7; reached 29-30, 0/5 won | L1 5-6; won day 30 3/5, reached 29 2/5 |
+  | baron + 2 merchants | L1 6-11; 3@L3 by day 21 2/5; 0/5 won | L1 6-8; 3@L3 by day 21 5/5 (14-18); 0/5 won |
+  | mixed | L1 8-19 (4 racing); 0/5 won | L1 7-10 (4 racing; seed 17's baron chose experience); 0/5 won |
+
+  A win by day 29 needs the third level 1 by day 4. Colonist trips
+  bind from there. A day's ~210 turns carry about 1.2M colonists with
+  60-80 holds, and a 3-planet stack needs 1.65M at level 1. The best
+  single run of the variants tried, raising holds early, got 4/5 to
+  day 30 (third L1 on day 5) but no seed to day 4.
 * **Contested sites:** a rival doesn't pick a base site where another
   trader's fighters were seen in the sector or next to it.
 * **Taking it back:** below level 2 anyone can claim a planet. When a
@@ -1557,3 +1627,957 @@ Contested: the warlord's realm feeds on these tolls. With merchants
 paying 15% less, and no more toll loops, its area at day 30 fell from
 681 to 627 sectors (it reached its target on day 30 in 3 of 5 seeds on
 main, 1 of 5 here).
+
+## Season harness
+
+`TestSeason` and `TestSeasonVictory` share one harness
+(`twmp/internal/rivals/harness_test.go`):
+
+* Rivals play each day in `rivals.Order`, as catch-up does.
+* A rival's day that fails never ends the season. A game that exits
+  (a ship destroyed at login: 1.03d throws the trader out until
+  tomorrow) ends that rival's day, `stopped` "the game exited ...".
+  A day that returns an error, or a census that can't be read, is
+  logged as `FAILED`, counted, and listed in the summary at the end
+  (`season: N rival-days; ...`), and fails the test there. Only a night
+  that fails (`NextDay`) ends the season.
+* Both write `season.tsv` to `TWMP_RIVALS_OUT`: a row per rival per
+  day, written after that rival's day. Columns are only added at the
+  end, so older scripts keep working. The rival's own report:
+
+| column | meaning |
+|---|---|
+| `day`, `rival`, `persona`, `trait` | the season day (1 first), the trader, its preset and hidden trait |
+| `turns`, `trades`, `profit`, `sold` | turns used, trades, takings less costs at ports, units sold |
+| `credits_before`, `credits_after`, `bank`, `treasury` | credits at login and quitting, the bank, its planets' treasuries as it reckons them |
+| `holds`, `ship`, `fighters`, `shields`, `experience`, `rank`, `alignment` | its ship and standing at the day's end |
+| `sectors`, `stardock`, `pair`, `ports` | sectors seen, the StarDock's sector, the pair worked last, ports traded at |
+| `failures`, `stopped`, `error`, `wall_s` | failed steps, why the day ended, the day's error if it failed, wall seconds |
+| `focus`, `ambition` | the day's focus and the ambition it reaches for |
+| `kills`, `loot`, `killed_by`, `hunt_turns`, `attacks`, `fighters_lost`, `fighters_bought` | fighting |
+| `planets`, `citadel`, `colonists`, `commissioned`, `drive`, `jumps`, `estate_turns`, `product_sales`, `interest`, `citadel_slept` | planets, best citadel level, the ISS stage |
+| `steals`, `stolen`, `busts`, `planets_busted`, `cloaked` | the evil path |
+
+Then the play order and the referee's census of the rival after its
+day (empty if the census failed):
+
+| column | meaning |
+|---|---|
+| `seat` | its slot, 1 first (the persona list's order) |
+| `order` | its place in the day's play order, 1 first |
+| `net` | credits + bank + its planets' treasuries, as the money win counts it |
+| `census_credits`, `census_bank`, `treasuries`, `census_experience` | the parts, and experience as the experience win counts it |
+| `area_pct` | percent of all sectors holding at least the area win's fighters each (50) |
+| `planets_l0` .. `planets_l6` | its planets by citadel level (0: none) |
+| `tolls_paid` | tolls it paid others' fighters today (`toll_paid` notices) |
+| `login_tax` | the tax the game took at today's login (`taxed` notice) |
+
+
+### Realm walls and tolls, round 2, December 2026
+
+Calibration round 2 found merchants inside a warlord's realm paying
+17-24k of tolls a merchant-day, and rivals walled in on about one day
+a season. Built (`brain/breach.go`, `brain/cornered.go`,
+`goals/pairs.go`, `goals/tollfund.go`, `world/tolls.go`,
+`agent/tolls.go`):
+
+* **Fight or pay, measured.** An emulator scenario (toll stacks of
+  25-800 beside the StarDock, 1-3 times the guards sent an attack,
+  about 1,200 fights) found a stack costs about guards / the ship's
+  offensive odds fighters to destroy, whatever its size or the
+  fighters sent (those beyond the losses come back): 1.25 a guard for
+  a Merchant Freighter (odds 0.8), 0.9 for an Orion (1.1), 0.7 for a
+  StarMaster (1.4); single fights ran 0.24-2.1. A toll is 5 credits a
+  guard, so destroying a stack costs what 30-50 passes pay.
+* **Stacks on a worked way** (`TollFight`, now days: 3): the rival
+  keeps a log of the tolls it paid at each stack over the days
+  (`World.Tolled`). It fights a stack it paid on 3 or more days when
+  that costs less than 3 days of its tolls there, sending 2.2 times
+  the guards. Merchants paid at about 200 stacks a season, about 3,000
+  each, so this fires 2-5 times a season, in StarMasters.
+* **The pirate** (`PirateStacks`, 2,000): a hunter with that many
+  fighters destroys every toll stack in its way instead of paying it.
+  In mixed tables it destroyed 100-450 a season and paid about 20k of
+  tolls instead of 377k; the warlord's area there fell from 32% to
+  10-15%.
+* **A big realm** (`TollRealm` 30, `TollRealmPct` 300): once others'
+  toll fighters hold 30% of the sectors a trader has seen (merchants
+  see that from about day 14), it counts tolls at 3 times its
+  persona's weight, in picking a pair and on detours: every toll paid
+  feeds the realm's owner. A pair is still dropped only when its tolls
+  at the persona's own weight eat the margin.
+* **Walls** (`cornered.go`): a breakout draws a toll the credits
+  aboard can't pay from a treasury in reach (`goals.TollFund`); a wall
+  where no guards were ever seen (a stale danger mark) is dared, not
+  broken out of; a sector the ship was destroyed in
+  (`World.Deaths`, from `ship_destroyed`) is never a wall (a merchant
+  lost two ships breaking out through one); and a walled-in ship
+  fights with 1.5 / odds fighters a guard (at least 1.3, at most 2.2)
+  rather than 2.2 (a Freighter with 106 fighters sat 12 days behind
+  55 guards).
+
+Seasons (`TestSeasonVictory` with defaults, 30 days, seeds 7 11 13 17
+19; means; tolls a merchant-day; potential is a merchant's
+experience + net worth / 549 at day 30; walled days are any breakout,
+stuck ones a breakout that gave up; area at day 30 and the seeds
+reaching 65%). v1 has the stacks, the pirate, the big realm and
+the treasury draw; v2 adds stale walls; v3 adds deaths and the
+walled-in margin. v1 and v2 ran on main 2a4a942, v3 on b7d8fe6, each
+beside the main it ran on:
+
+| table | build | tolls | potential | merchant net | walled / stuck | warlord area | 65% by day 30 | pirate's tolls |
+|---|---|---|---|---|---|---|---|---|
+| warlord + 2 merchants | 2a4a942 | 23.8k | 18.6k | 6.66M | 0.8 / 0 | 657 | 3 of 5 | |
+| | v1 | 20.2k | 18.7k | 6.63M | 0.4 / 0 | 620 | 3 of 5 | |
+| | v2 (+ stale walls) | 20.0k | 19.5k | 7.18M | 2.6 / 2.4 | 629 | 0 of 5 | |
+| | b7d8fe6 | 24.3k | 21.6k | 8.02M | 1.2 / 0 | 644 | 1 of 5 | |
+| | v3 | 18.9k | 18.3k | 6.46M | 0 / 0 | 622 | 2 of 5 | |
+| mixed | 2a4a942 | 14.6k | 20.4k | 7.37M | 1.0 / 0 | 316 | | 377k |
+| | v1 | 3.5k | 20.9k | 7.66M | 2.2 / 1.2 | 95 | | 13k |
+| | v2 | 5.0k | 23.7k | 8.95M | 0.2 / 0.2 | 122 | | 25k |
+| | b7d8fe6 | 18.1k | 12.3k | 3.67M | 1.6 / 0.4 | 363 | | 511k |
+| | v3 | 6.3k | 14.0k | 4.58M | 1.4 / 1.2 | 153 | | 21k |
+
+The warlord's own world is unchanged: alone, it held 777 sectors at
+day 30 on main and 795 with this change, reaching 65% on day 25 both
+(seeds 7 and 11). With `TollRealmPct` 600, merchants beside a warlord
+paid 17.4k a day (area 626, 1 seed of 5 at 65%): weighting alone does
+not bring tolls under 10k while toll fighters hold 50-65% of the map,
+as most of the pairs are in the realm. Walls still left standing are
+not tolls: 1,000-2,400 fighters of a baron's or a parked rival's.
+
+### Hunting the experience leader, December 2026
+
+Experience is public: anyone may list the rankings (experience,
+alignment, ship; docs/events.md `rankings`), and a kill moves it. A
+ship kill costs the victim about a tenth (seasons: 5-14%), its escape
+pod about half more (48-55%) and a day; the killer gains a quarter to
+a half of what the victim had. So a veteran watches the race and goes
+after whoever is about to win it.
+
+* **Reading the race** (`world/standing.go`): a hunter (any persona
+  that hunts, and a planet raider whose trait is opportunist or
+  spoiler) lists the rankings each day once an experience win is set,
+  and keeps each trader's listing from day to day. A contender leads
+  it (or matches the rival itself) and is near the target
+  (`LeaderNear`, 60%), surging (`SurgeExp`, 1,500 overnight) or
+  busting planets (alignment down `BustAlign`, 200, while experience
+  rose). The server's warning and surge bulletins aren't fed to
+  rivals; the day-to-day listing tells them the same, inside fog of
+  war.
+* **Going after it** (`goals/leader.go`): a contender is worth
+  `LeaderHunt` (200) plus a point per 100 experience as prey, more
+  than any cargo; the strategist adds a `leader` term to Raid (30, half
+  again for spoilers and opportunists). Probes favour where it was
+  last seen and its neighbours, the bust ring round the StarDock while
+  it busts, and, while its planet is unknown, sectors never displayed;
+  it spends three times `ProbeSpend` on them. A hunter that destroys a
+  ship with `PodFrom` (3,000) experience or more follows the pod.
+  Every ship's experience counts as loot up to the game's cap.
+* **Digging it out** (`goals/digout.go`): a contender asleep in a
+  citadel is in no display. The hunter guesses the planet: one it saw
+  the trader own (best citadel first), one named after it ("Oro
+  Prime"), or one where its ship was last seen. It raids the planet
+  (plunder.go, worth what the kill would take from the leader), enters
+  the citadel and evicts the sleepers (the new `evict` action), then
+  hunts the evicted ship in the sector. Players take turns, so the
+  ship stays where it was blasted off: when the planet's fighters
+  leave too few for it, the hunter shops and comes back once, and a
+  planet whose fighters the first raid thinned is raided again after
+  shopping. Without a contender a pirate digs out the trader worth
+  most whose planet it knows (rivals sleep in level 2 citadels from
+  the second week, when hunts found nobody in space).
+* **The defence** (`goals/remain.go`, `veteran.go`): a rival that knows
+  of hunters sleeps in its best citadel; it, and a racer whose own
+  listing is near the target, leaves `BedGuard` (100) percent of its
+  fighters on the planet overnight and takes them back at waking. It draws no more of the price
+  than today's turns can bust (`ExpDraw` trips' worth when hunted),
+  and buys again after a kill while the money lasts.
+* **Converting in time** (`veteran.go`): with money off, merchants
+  waited for the whole price, started busting on days 29-30 and were
+  limited by turns (about 2.5 turns a bust, 9,000 experience a day).
+  Now a racer also buys once waiting a day would leave too few days
+  (less the one-day hold) to bust the gap at its ship's rate, with
+  `ExpLate` (25%) to spare: about day 27 for a 22,000 gap.
+
+Not done: a quiet bust site (players take turns, so where a trader
+busts matters only against fighters deployed there, which lane
+upkeep clears) and camping the bust ring with offensive fighters
+(they cost the victim 10% of its experience; the next step).
+
+Scenarios (a mp season saved on day 18, edited with twdata and the
+rivals' memories; the pirate plays, then the merchant):
+
+* Dig-out, the merchant asleep at 26,000 experience on a level 1-3
+  planet, 1,000 planet fighters and 2,500 aboard, or 3,500 on the
+  planet and none aboard; the pirate with 5,000 or 10,000 fighters
+  (12 runs, plus seed 11): the pirate destroyed the ship in every run
+  that knew the planet (26,000 to about 21,000; it took the treasury,
+  2.7M). With 5,000 it bought a BattleShip or shopped and came back.
+  Planet fighters or ship fighters cost the digger about the same.
+  Not knowing the planet, it found nothing (1 run). Level 3 cost no
+  more: this build has no quasar cannon yet.
+* Busting, the merchant converting 12M from 15,000 experience over
+  three days with the pirate after it (8,000 fighters): it reached
+  30,000 on day 2; the pirate found its planet by name on day 2,
+  thinned its fighters, came back on day 3 and destroyed the ship
+  (30,320 to 24,470). With `BedGuard` 0 it was killed on days 2 and 3
+  (21,493); with `LeaderHunt` 0 it kept 30,339; seed 11 never found it.
+
+Seasons (`TestSeasonVictory`, defaults, 30 days, seeds 7 11 13 17 19,
+main 2a4a942 and this change on it; experience at day 30, mean and
+range; deaths and experience lost summed over the five seeds):
+
+| table | build | merchant exp | merchant deaths / lost | pirate exp | pirate kills | treasury raids | dig-outs |
+|---|---|---|---|---|---|---|---|
+| solo merchant | main | 19,637 (12,582-25,970) | 0 | | | | |
+| | this | 26,017 (23,172-27,385) | 0 | | | | |
+| merchant + pirate | main | 8,074 (6,039-12,966) | 3 / 767 | 7,160 | 3 | 2, 4.1M | 0 |
+| | this | 12,088 (4,681-24,937) | 8 / 3,598 | 9,710 | 8 | 19, 23.7M | 22 |
+| merchant ×2 + pirate | main | 6,781 (5,349-7,683) | 5 / 1,250 | 6,972 | 5 | 1, 1.4M | 0 |
+| | this | 13,482 (4,366-26,290) | 18 / 5,866 | 12,913 | 18 | 26, 18.7M | 25 |
+| mixed | main | 6,613 (6,031-7,203) | 3 / 567 | 6,574 | 12 | 1, 0.9M | 0 |
+| | this | 14,786 (4,853-20,917) | 4 / 1,285 | 8,015 | 16 | 4, 6.5M | 6 |
+
+Nobody reached 30,000 in any table, before or after: a solo merchant
+spends everything and ends at 23,000-27,400, its riches being what
+limits it now, not turns. No pod was killed: a pod warps far (one
+measured 21 to 174) and nobody found one. Most dig-outs went after
+merchants that were not contenders (the pirate's fallback), and the
+treasuries those raids took kept merchants from converting: seven of
+the twenty merchants ended at 4,300-6,700, and six of them lost 3.5-
+10.4M from their treasuries to the pirate. A sleeper with millions in
+its treasury is now the pirate's best prize; the planet's defence is
+the fortress work's.
+
+### Fortresses: the quasar cannon and planetary shields, December 2026
+
+A level 3 citadel's quasar cannon, fed by the planet's fuel ore, and a
+level 5 one's shields are the strongest planet defences. Built: two
+engine actions, `planet_defense` (military reaction, the cannon's
+atmospheric and sector levels) and `planet_shields` (ship shields to or
+from the planet's shield system), in docs/events.md; the defender's and
+raider's rules in `goals/fortress.go`; vault safety below level 2 in
+`goals/vaultsafe.go`.
+
+**Scenarios.** Rather than whole seasons, a harness set up a planet
+and an attacker in the game's files (TEDIT-style edits of TWDATA.DAT:
+citadel level, fuel ore, levels, fighters, shields; the attacker's
+ship, fighters, shields, photons), had the owner sleep in the citadel
+and the attacker come in from two sectors away and land, and ran each
+setup several times (registered 1.03d, December 2026):
+
+| defence | attacker | result |
+|---|---|---|
+| 10,000 fuel ore, atmos 100 | BattleShip, 9,000 fighters | destroyed landing (10,000 damage) |
+| 10,000 fuel ore, atmos 100, sector 10, 3,000 fighters | 25,000 fighters | landed, lost about 18,350 |
+| 6,000 fuel ore, atmos 100, sector 10, 2,000 fighters, military 0 | 15,000 fighters | landed with 3,130-3,440 (6 runs) |
+| the same, military 100 | 15,000 fighters | landed with 5,270-5,410 (6 runs) |
+| level 5, 300 planetary shields, no fighters | 15,000 fighters | landed with 8,900-9,130 (about 20 a shield) |
+| 2,000 fighters, military 100 | 3,000 fighters | destroyed (2,500 sent) |
+| any cannon, photon fired from next door first | | cannon and reaction silent; fighters and shields still fight |
+| sector cannon, a photon carried in | | the missile blows up aboard; engines down |
+
+The cannon's damage was the same in every run: landing, fuel ore ×
+atmos / 100 (spending half that); entering the sector, fuel ore ×
+sector / 300 (spending three times that); shields then fighters take
+it. The military reaction sends that share of the planet's fighters at
+about 2 damage each and they are gone; fighters left to defend cost
+about 3 each. So:
+
+* **Defender:** atmos 100 (`CannonAtmos`); sector 10 (`CannonSector`)
+  only while the fuel ore is at `CannonFuel` (6,000), else 0; military
+  reaction 0 (`Military`). Set on every landing that finds them
+  otherwise (no turns). Fuel ore up to `CannonFuel` is never sold, nor
+  drawn below half for the ship; a fortress's colonists lean to fuel
+  ore (50/15/35). It is not hauled: hauling it cost a merchant about
+  500 turns of trading a season (seasons below). A builder
+  builds to level 3, and to level 5 from `ShieldAt` (10M treasuries),
+  leaving ship shields above `ShieldFloor` there; anyone else from
+  `FortressAt` (1.5M; a third of it when hunted). It sleeps in the
+  strongest citadel in reach.
+* **Raider:** the strike (cannon from the display, from blasts it took,
+  or `CannonGuess` 5,000 for an unseen level 3; plus the reaction) must
+  be outlasted by its fighters and shields with `PlanetMargin`, and
+  what the shields don't take is added to the fight's cost; with a
+  photon aboard it fires one from next door first. Since round 3 it
+  looks before it lands ("Looking before landing" below).
+
+**Vault safety below level 2** (round 2's third mistake: pirates took
+1.4-2.1M from level 1 treasuries in 3 of 10 mixed seasons, from a
+planet the pirate had landed on when it was empty). Money goes to a
+level 1 treasury only while the rankings (read once a day before
+stashing, no turns) show no evil trader and none in a warship, and no
+other trader was seen in the planet's sector in `ThreatDays`.
+
+**Against the dig-out hunter** (`goals/digout.go`): the same scenario
+harness, a merchant leader asleep in its best planet (3,500 planet
+fighters) and a pirate that knows it is there, three seeds each:
+
+| planet | pirate | pirate's fighters lost | leader |
+|---|---|---|---|
+| level 2 | 10,000 | about 7,400 | evicted, destroyed, 2.68M taken |
+| level 3, 6,000 fuel ore, cannon seen or not | 10,000 | 0: stays out | safe |
+| level 3, 6,000 fuel ore | 20,000 | 4,691 to the cannon, then about 10,000 | evicted, destroyed, 2.68M taken |
+| level 3, 10,000 fuel ore, unseen (guessed 5,000) | 10,000 | 8,425 to the cannon, then retreats | safe |
+| level 5, 300 shields, 6,000 fuel ore | 20,000 | 0: stays out | safe |
+
+The raider weighs the cannon and the planet's fighters together before
+it goes in (`planetCost`; `digArmy` arms for them), so a 10,000-fighter
+pirate no longer loses half its fighters to a cannon and then finds the
+planet too strong; that check came after the seasons below. `BedGuard`
+fits: the ship's fighters left on the planet for the night all defend,
+the military reaction being 0.
+
+Seasons (30 days, seeds 7 11 13 17 19, main 7980f73 and this change on
+it; means a season):
+
+| table | build | treasury raids (taken) | dig-outs evicting | cannon: pirate fighters lost, ships destroyed | merchant exp, day 30 | pirate exp | baron bases at day 30 |
+|---|---|---|---|---|---|---|---|
+| merchant ×2 + pirate | main | 4.4 (5.2M) | 4.8 | 0, 0 | 10.3k | 14.3k | |
+| | this | 3.2 (3.9M) | 3.4 | 1,925, 0.6 | 10.2k | 10.6k | |
+| mixed | main | 1.6 (2.7M) | 1.4 | 0, 0 | 8.5k | 7.9k | 0.2 |
+| | this | 0 | 0.4 | 1,278, 0.2 | 10.1k | 7.6k | 0.2 |
+| baron + merchant ×2 | main | 0 | 0 | | 20.6k | | 85% of target (2 won) |
+| | this | 0 | 0 | | 20.0k | | 87% (1 won, 1 at 100% not yet held) |
+
+Planets at level 3 or more (a season): 0-1.6 on main, 2.8-3.8 here. The
+cost is colonists: merchants spent about 250 more turns a season
+colonizing (level 3 takes 2,000,000), about 3% of their trading. An
+earlier version hauled the cannon's fuel ore up to `CannonFuel` and
+cost merchants about 500 turns more (0.5-1.2M); it was dropped.
+
+### Ambition fit and spoilers, December 2026
+
+In mixed seasons a baron and a thief drew area of control (the baron's
+trait stubborn, so never reconsidered), built realms out of the
+warlord's sectors (71 taken in one season) and came nowhere near the
+win; the baron was under 50,000 net on 23 of 30 days. Now:
+
+* **Fit** (`brain/ambition.go` `fits`): a rival reaches only for wins
+  its persona can work with the goals it has. Area needs a realm
+  builder (`goals.Warlord`): not a hunter, builder or thief. Bases
+  need a builder (`goals.Builder`) that isn't a thief. Experience
+  needs a trader (Trade 8+, not a builder), a hunter or a thief. Money
+  isn't a builder's. An ambition it can't work scores 0, is drawn
+  again on day one (a win before "just a trader"), and one remembered
+  from before is replaced on the next login. Stubborn is stubborn among
+  the wins it can work.
+* **Spoilers** (`brain/spoiler.go`): from `SpoilFrom` (67%) of the
+  game, a rival whose best share of a win it can work is under
+  `SpoilShare` (33%) of the experience leader's share, while that
+  leader is a contender (`world.Contender`), turns spoiler for the day:
+  trait spoiler, Raid at least `PlanetRaidFrom`. The existing leader
+  goals take it up (`goals/leader.go`, `goals/digout.go`: its ship, the
+  bust ring, its citadel and treasury) through the Strategist's leader
+  term; nothing new hunts. Only a rival that is neither a trader at
+  heart, a builder nor already a hunter spoils (a warlord, a thief): a
+  merchant never turns pirate, and a baron keeps building. The
+  rankings are the only scoreboard a player is shown, so the experience
+  leader is the only one it spoils for. It lists the rankings from the
+  day before it may spoil (`brain/day.go`).
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults (experience
+26,000, 3 bases at level 3, area 65%), main 19c54d0 (calib-3) and this
+change on it.
+
+| mixed (5 personas) | before | after |
+|---|---|---|
+| baron / thief ambitions of area | 3 / 1 of 5 | 0 / 0 |
+| warlord sectors taken by other rivals | 71 (57 thief, 14 baron) | 0 |
+| baron bases share, day 30 (mean) | 49% | 65% |
+| baron planets at level 3, day 30 | 0 0 0 1 0 | 1 2 0 0 0 |
+| baron days under 50,000 net | 27 | 5 |
+| warlord area share, day 30 (mean) | 23% | 19% |
+| merchant / pirate experience share, day 30 (mean) | 42% / 30% | 47% / 37% |
+| winners | 0 | 0 |
+| spoiler days | | 2 (a warlord, days 28 and 30) |
+
+| baron + merchant ×2 | before | after |
+|---|---|---|
+| baron reached 3 at level 3 | 3/5 (26, 27, 30) | 5/5 (28, 29, 30, 30, 30) |
+| baron won (held) | 2/5 | 1/5 |
+| merchant experience share, day 30 (mean) | 79% | 80% |
+
+The two with2m barons that had drawn area (seeds 13, 19) kept it to
+day 6 before and finished at 67%; with fit both reach the target. The
+other three drew bases in both runs, so their later days are season
+noise. Spoilers barely fire in mixed: no trader becomes a contender
+before the last days, as nobody is near a target there.
+
+### Looking before landing: the planet scanner, December 2026
+
+Round 3's seasons found raiders landing blind. A planet the raider had
+only seen in a sector display was taken for "citadel 0, 0 fighters",
+so the cannon check passed. In five mixed seasons the cannon hit the
+pirate 6 times, costing it 8,116 fighters. Twice a warlord digging out
+a merchant on day 29 lost its ship to a 5,000-damage shot. A dig-out
+whose raid failed then rearmed to 50 fighters and went back.
+
+A veteran scans before landing: "Many a Trader have saved their hide
+by scanning a planet before trying to land on it", as the Emporium
+says. With a planet scanner (30,000), `L` lists the sector's planets
+with their citadel, fighters, military reaction and the cannon's
+atmospheric level. `Q` then lands nowhere. The list doesn't show the
+fuel ore. Engine: the `planet_scan` event and action (docs/events.md,
+captured December 2026).
+
+* **Buying** (`goals/gear.go`): a rival that raids planets or hunts
+  leaders buys one on its Emporium trip when its ship can carry it.
+  Most warships can; the Missile Frigate can't. A late spoiler
+  (brain/spoiler.go) hunts leaders too and buys one on its next trip;
+  until then it stays out of planets it hasn't looked at.
+* **Judging** (`goals/fortress.go`, `goals/plunder.go` `judge`): every
+  raid weighs the cannon and the fight together, not only dig-outs.
+  * A planet may have a cannon unless its citadel was shown below
+    level 3 too recently for level 3 to be finished. Levels 0, 1 and
+    2 need at least 13, 9 and 5 days.
+  * The shot is the displayed fuel ore, else `CannonGuess`, times the
+    scanned or displayed atmospheric level (100% if not known). At
+    least the biggest shot seen is assumed.
+  * With a scanner, the raider risks only the shot on entering the
+    sector. It looks, then judges the landing shot and the fight. A
+    dig-out that finds another trader's planet stops there.
+  * Without a scanner, a planet it hasn't looked at counts as a cannon
+    at its worst.
+* **Dig-outs** (`goals/digout.go`): a dig-out ends if the ship is lost.
+  After rearming, it goes back only if what it now carries outlasts
+  the strike and is worth the cost. Only a raid that fought the
+  planet's fighters is worth a refill. `digArmy` counts a cannon only
+  once seen, so hunters don't buy a fleet against a guess.
+* A photon aboard still silences the cannon first. Seasons have
+  photons off (`TWMP_RIVALS_PHOTON`, 0).
+
+**Scenarios** (registered 1.03d). The planet was level 3 with 6,000 fuel
+ore, sector level 10% and military reaction 0. The attacker was a
+BattleShip with no shields, landing with every fighter and attacking
+until it landed (12 rounds at most). Each cell shows fighters lost, or
+✗ when the landing failed (the ship was destroyed or ran out of
+fighters):
+
+| planet fighters, cannon atmospheric level | 1,000 aboard | 3,000 | 6,000 | 10,000 |
+|---|---|---|---|---|
+| 1,000, 20% | ✗ | ✗ | 3,240 | 3,171 |
+| 1,000, 50% | ✗ | ✗ | 4,831 | 4,788 |
+| 1,000, 100% | ✗ | ✗ | ✗ | 7,409 |
+| 3,000, 20% | ✗ | ✗ | ✗ | 6,916 |
+| 3,000, 50% | ✗ | ✗ | ✗ | 8,384 |
+| 3,000, 100% | ✗ | ✗ | ✗ | ✗ |
+| 5,000, any | ✗ | ✗ | ✗ | ✗ |
+
+The landing shot was 1,080, 2,700 or 5,400 (the fuel ore left after
+the shot entering the sector × the level). Each planet fighter then
+cost about 2 (3.1 / odds 1.6). A fortress pays only for a big treasury:
+1,000 fighters at 20% cost about 3,200 fighters (640,000 credits); at
+100%, 7,400 (1.5M). The same 36 setups through the rival's own
+`Plunder` with a scanner: it entered, looked and stayed out every time
+(each look cost the 200 the sector shot took), apart from a dig-out
+worth 3M at 1,000 fighters and 20%, which went in with 6,000. It lost
+3,174 fighters (1,280 to the cannon, which it expected at 1,000 + 200)
+and took the 2M treasury. Without a scanner it stayed out of every
+planet it hadn't looked at.
+
+**Seasons** (30 days, seeds 7 11 13 17 19, main 19c54d0 and this change
+on it; means a season; main's mixed and warlord tables are round 3's
+calib-3):
+
+| table | build | fighters lost to cannons (hits) | ships destroyed by cannons | looks | treasuries taken (each) | dig-outs evicting |
+|---|---|---|---|---|---|---|
+| mixed | main | 1,623 (1.2) | 0 | | 0.2 (1.76M) | 0.8 |
+| | this | 0 | 0 | 5.0 | 0 | 0.2 |
+| merchant ×2 + pirate | main | 1,094 (2.2) | 0.4 | | 3.2 (930k) | 3.8 |
+| | this | 0 | 0 | 4.2 | 1.4 (971k) | 1.4 |
+| warlord + merchant ×2 | main | 0 (0.4) | 0.4 | | 0 | 0 |
+| | this | 0 | 0 | 0.4 | 0 | 0 |
+
+No raider lost a fighter or a ship to a cannon, entering or landing.
+A treasury taken is worth as much as before, but the pirate takes
+fewer: on main its 16 takes came with 11 cannon hits and 2 ships lost.
+Two of the five seeds account for most of the drop. In seed 19 it found no
+other planets until day 30. In seed 13 the merchants' level 2
+planets held 2,200-3,700 fighters. The warlord kept its ship for its
+realm: area at day 30 629 sectors (main 576).
+
+### Converting on time, round 3, December 2026
+
+At the 26,000 experience target (money off) no merchant won in round
+3's review: solo merchants ended at 24,100-26,040 on day 30, too late
+for the one-day hold, with their money spent. Changes
+(`goals/veteran.go`, one check in `goals/holds.go`):
+
+* **No gear from the race's money.** The day a racer drew its
+  treasury for busts, the rest aboard bought 5,000 fighters and 1,000
+  shields, about 1.1M (2,000 experience) in every solo season. A racer
+  that knows of no hunter now buys only holds and the shield floor.
+* **Starting soonest** (`expSoon`): it also starts once its riches,
+  with the interest the rest of its treasury earns over the days it
+  takes to bust the gap, cover the price. Interest is most of a
+  merchant's late income (370,000 of 550,000 a day at 9M). A start
+  made only because time presses (`expDue`) still busts only what
+  tomorrow can't: busting whole days then left no turns to trade and
+  missed the target by 100.
+* **Which race** with money on: compare the days, not the prices
+  (`richDays`). Money is won the day riches reach its target;
+  experience the day they reach the gap's price, plus the days of
+  busting it and the hold.
+* **The kill buffer** (`expAim`): with a hunter known (`hunted`), past
+  the target it buys up to target×10/9 (28,900 at 26,000), where one
+  kill can't break the hold; otherwise exactly the target.
+* **Converting under threat** (`expThreat`, `ExpThreat` 3,000,000,
+  `ExpKeep` 200,000): a pirate that digs a trader out takes its whole
+  treasury (4-7M at once in merchant + pirate seasons, then every
+  other day), a kill a tenth of its experience. A racer that knows of
+  a hunter converts from `ExpThreat` down to `ExpKeep`, and once one
+  of its treasuries was emptied (`Planet.Robbed`) converts whatever
+  comes in above it. `ExpKeep` is a ship and its holds: a merchant
+  that kept nothing back was destroyed and flew an escape pod for the
+  last 8 days.
+
+Where to bust doesn't matter much: players take turns, so a hunter
+never meets the buster at its site, only fighters it left there. What
+a hunter meets is the sleeper, and a planet's treasury.
+
+Seasons (`TestSeasonVictory`, defaults, 30 days, seeds 7 11 13 17 19;
+the merchant's experience at day 30, mean and range; won is the day
+the hold was met):
+
+| table | build | won | experience, day 30 | left, day 30 |
+|---|---|---|---|---|
+| solo merchant | main 0c2bc3f | 0/5 | 25.6k (24.9-26.3k) | 92-236k |
+| | this | 5/5: day 29 ×1, day 30 ×4 | 26.6k (26.5-26.6k) | 1.0-1.7M |
+| | this on f068750 | 5/5: day 30 | 26.4k (26.3-26.5k) | 0.5-1.2M |
+| merchant ×3 | main 19c54d0 | 0/15 | 18.8k (6.6-22.8k) | to 6.3M |
+| | this | 0/15 | 21.0k (18.4-24.6k) | to 0.2M |
+| merchant + pirate | main f068750 | 0/5 | 16.5k (5.7-22.6k), 4 deaths | |
+| | this | 0/5 | 18.4k (6.6-25.0k), 4 deaths | |
+| mixed | main 19c54d0 | 0/5 | 10.9k (3.1-14.3k) | |
+| | this | 0/5 | 11.2k (5.9-14.1k) | |
+
+No merchant was killed after it began to convert. With money on
+(12,000,000, a lab switch): main won 1 of 5 (experience, day 30);
+comparing the days, 3 of 5 by money (days 29, 30, 30), the other two
+ending at 11.2M and 11.7M.
+
+### Realm against the pirate, round 3, December 2026
+
+Calibration round 3 found the pirate fighting every toll stack in its
+way (155-326 a season, about 12,400 guards, 55% of what the warlord
+bought, at about 8,800 of its own fighters), the mixed warlord at
+12-20% area, 84-115 of its sectors standing empty, and every warlord
+spending 55-75 fighters a sector where 50 count. Built
+(`brain/breach.go`, `goals/realm.go`, `goals/conquer.go`,
+`world/realm.go`, `world/tolls.go`):
+
+* **Stack size, measured.** The round 2 scenario (a StarMaster against
+  toll stacks beside the StarDock, about 450 fights) loses 0.71
+  fighters a guard at every size: 25, 50, 100 and 200 guards cost
+  0.71, 0.71, 0.72 and 0.71 a guard. A thicker stack is no better a
+  trade per guard; it only makes each sector dearer to take. So
+  against a hunter that fights whatever it meets the best stack is the
+  thinnest that counts (50), and against one that weighs the area it
+  takes against its losses, a stack above what it fights is passed and
+  pays tolls.
+* **The pirate** (`stackWorthFighting`, `leaderStack`): a hunter with
+  `PirateStacks` (2,000) fighters fights the stacks a trader would
+  (paid on `TollFight` days and cheaper to destroy than 3 days of
+  tolls) and the area leader's: the owner of the most toll stacks it
+  has seen, once they hold `PirateLead` (30) percent of the sectors it
+  has seen, in stacks of at most `PirateMax` (100). At most `PirateDay`
+  (2) a day (`Fights.Stacks`). The leader is judged only from stacks
+  it was shown (`World.TollLeader`).
+* **Thin realm** (`holdFighters`): every new sector gets
+  `ClaimFighters` (50), no longer scaled up by Defend.
+* **Refill first** (`ClaimRefill` 8): a sector of the realm that lost
+  its fighters counts 8 moves nearer in `nextClaim`. Empty sectors at
+  day 30 in mixed: 84-115 before, 0-3 now.
+* **Thick where hit** (`holdIn`, `Realm.Hits`): a fall from a full
+  stack is a hit; a sector hit `ClaimHits` (2) times is held with
+  `ClaimThick` (110, Defend-scaled), above `PirateMax`. At 1 hit,
+  merchants' own stack fights made about 30 sectors a season thick for
+  nothing beside two merchants.
+* **Retake** (`takeMode`): a warlord takes back a sector of its realm
+  held by another's toll or defensive fighters (round 3: 71 lost to a
+  baron and a thief, never retaken; the ambition fit has since stopped
+  them drawing area).
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults. Before is
+calib-3 (main 19c54d0); after ran on 19c54d0 (v1, `ClaimHits` 1),
+0c2bc3f (v3) and f068750 (v4, with the ambition fit, the planet
+scanner and the baron race). Means; pirate stack losses are 0.71 a
+guard fought.
+
+| table | | before | v1 | v3 | v4 |
+|---|---|---|---|---|---|
+| mixed | warlord area, day 30 | 14.8% | 29.3% | 44.2% | 56.0% |
+| | warlord reached 65% | 0/5 | 0/5 | 0/5 | 1/5 (day 30) |
+| | pirate stacks fought | 209 | 9 | 17 | 27 |
+| | pirate fighters lost on them | 8,800 | 330 | 600 | 970 |
+| | tolls paid by others to the realm | 0.67M | 1.43M | 1.40M | 1.67M |
+| warlord + 2 merchants | area, day 30 | 57.6% | 62.0% | 65.8% | 67.8% |
+| | reached 65% (won) | 0 (0) | 1 (0) | 3 (3: 28 29 30) | 4 (1: 28) |
+| warlord alone | won | 4/5, 27 27 27 28 | 5/5, 25-27 | 5/5, 25-28 | 5/5, 26 26 26 26 27 |
+
+The pirate now pays 1,400-1,900 tolls a season (it paid 12-483) and
+its stack fights are capped well below the old ~11,000 fighters; its
+other losses are hunts and plunder. Merchants beside the warlord in
+mixed pay more tolls, as the realm is three to four times the size. If
+mixed area is to be harder, `PirateDay` and `PirateLead` are the
+pirate's dials.
+
+### Surviving hostile tables, round 3, December 2026
+
+A mixed season's merchant (calib-3, seed 7) kept 1.76M in a level 2
+treasury on 522 fighters while an evil pirate with 3,524 roamed. The
+pirate took it, killed the merchant twice on that planet, and the
+merchant then lost seven rebought freighters in ten days to offensive
+fighters and mines: the game avoided each sector, but a new ship's
+avoid list starts over, and the rival forgave guards after two days.
+Now:
+
+* **Scars** (`world/scars.go`): a sector where the ship died, mines hit
+  it, or offensive fighters attacked it (not where it chose to fight)
+  is danger for `ScarDays` (10), remembered across days and ships, and
+  told to the game's plotter each day. Only rivals that don't hunt heed
+  them.
+* **Shaken** (`goals/pairs.go`, `goals/trade.go`): after `ShakenDeaths`
+  (2) ships lost within `ShakenDays` (3), it trades the nearest usable
+  pair and doesn't explore or move to better pairs further off.
+* **Armour** (`goals/survive.go`): hit within `StruckDays` (3), it buys
+  shields up to its floor before trading on, keeping a load's worth.
+* **Known raiders** (`world.KnownRaider`): a trader evil in the
+  rankings, a killer in the news, or one who attacked the rival, with
+  the most fighters it was seen with (kept `ArmedDays`, 30) or
+  `WrongedThreat`. A rival with a treasury of `VaultThreatAt` (1M) or
+  more reads the rankings once a day before landing for the night.
+* **Fortify** (`goals/vaultsafe.go`): with a known raider about and
+  that much at stake (or `StashMin` once robbed), it guards the vault
+  with `VaultGuardShare` (150%) of the raider's fighters, paid from at
+  most `VaultGuardSpend` (40%) of all its money, `FortifyTurns` (150)
+  turns a day. A guard sized to the 2,500 a pirate was seen with met
+  4,642. It doesn't sleep on a vault whose guard is short, nor on one a
+  raider hit within `ThreatDays`, and doesn't park in a sector holding a
+  planet raided lately (`world.Raided`).
+* **Cash aboard** (`goals/park.go` `menace`): with `CloakAboard` (400k)
+  or more aboard, a known raider counts as a threat, so it parks and
+  cloaks. Merchants below level 2 had kept 0.83M and 1.69M aboard
+  uncloaked, and the pirate took both.
+* **Raider flag** (`world.RaiderRanked`): a StarMaster pilot counts as a
+  raider only if it is evil or was seen in the planet's sector lately.
+  Before, every trader in a StarMaster did, and the merchant kept money
+  aboard "below level 2" 22 times in one season.
+* **Way home** (`world.WayIn`, `goals.openWayHome`): when the only way
+  to one of its own planets crosses danger, the rival dares those
+  sectors for the day and has the plotter stop avoiding them. In a
+  with2m season a merchant lost a ship in the one sector before its
+  planet, and for its last five days couldn't reach its 6.3M treasury.
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults. A/B on main
+cb75d17 (`nbase3`) and this change on it (`v6`); merchant+pirate on
+f068750. "Robbed" counts treasury takings (`plunder: took`) from the
+merchant.
+
+| mixed (5 personas), merchant | before | after |
+|---|---|---|
+| ships lost a season (mean) | 1.6 (4 3 1 0 0) | 0.6 (3 0 0 0 0) |
+| treasuries robbed (mean) | 1.4 (2.8M in all) | 0 |
+| experience, day 30 (mean / median) | 9.7k / 12.1k | 12.0k / 12.4k |
+
+| merchant + pirate | before | after |
+|---|---|---|
+| ships lost a season (mean) | 1.4 | 0.8 |
+| treasuries robbed (mean) | 1.2 (2.95M in all) | 0 |
+| experience, day 30 (mean / median) | 16.2k / 17.7k | 17.4k / 17.3k |
+
+Merchant+pirate is an A/B on f068750. On cb75d17 the change alone
+(no base run) lost 1.2 ships and 0.4 treasuries (0.63M, one seed): a
+pirate of 5,216 fighters, never seen with more than a guess of 1,000,
+took a vault guarded by 2,545. A guard can only be sized to what the
+merchant has seen.
+
+Unhindered merchants keep their experience potential (experience +
+net/549, day 30): solo 28.5k before, 28.4k after; with2m 21.2k before,
+21.1k after.
+
+On calib-3's main (19c54d0), before the planet scanner, the same mixed
+merchant lost 1.4 ships and 1 treasury a season, and the
+merchant+pirate merchant 2.8 ships and 3.8 treasuries (3.6M).
+
+Not yet: a merchant still loses ships to a hunter that finds it parked
+(mixed seed 11: two to the pirate). The mixed merchant stays near 12k
+experience by day 30, against about 18k beside a pirate alone; most of
+the gap is tolls and contested pairs, not losses.
+
+### Evil rivals convert, round 4, December 2026
+
+Round 4's review found thieves and pirates hopeless at mixed tables:
+`goals/veteran.go`'s `trader` left them out of buying experience, so a
+thief ended the month with 3.3-6.5M in its treasuries at 4,900
+experience and a pirate with 1.7-4.9M at 9,700, and nobody contended.
+"Just a trader" also held all season in victory games. Now
+(`goals/veteran.go`, `brain/ambition.go`, one check in
+`goals/ships.go`):
+
+* **Thieves and experience pirates bust** (`trader`): a thief, and a
+  hunter whose ambition is experience, race for it as merchants do
+  (expSoon, expDue, the kill buffer). A pirate's money still buys its
+  fighters first (`arming`), and it keeps judging ships as warships on a
+  bust day.
+* **Alignment** (measured in seasons, not assumed): a bust is -40, and
+  the StarDock went on selling torpedoes to a merchant at -14,737.
+  Stealing only needs -100 or less, so busting costs the evil path
+  nothing: thieves ended at -6,300 to -11,300 and stole as often as
+  before.
+* **No early conversion for a thief** (`expThreat`): it counts itself
+  hunted always and is below 0 from stealing, not busting, so neither is
+  a sign. A kill takes a tenth of its experience, while its treasury
+  behind the citadel's fighters was never emptied (the pirate dug at it
+  for days, evicting nobody), so it converts only as the end presses or
+  once robbed. Converting above `ExpThreat` from day 14 left a solo
+  thief at 24,700, and under a hunter a mixed one at 14,100, below what
+  holding was worth. A pirate converts above `ExpThreat` when it knows of
+  a hunter; its outlaw alignment is no sign of having begun.
+* **"None" drawn again** (`brain/ambition.go` `idle`): in a game with a
+  win the rival can work, "just a trader" is drawn again on day one, and
+  at the next login when remembered. Without wins it stays a
+  temperament.
+* **Money or experience** (`ExpRace`): counting the experience race from
+  expSoon's start (riches plus the interest the treasury earns while
+  busting) was tried. Money-on solo merchants switched on day 27 and won
+  1 of 5 (one ended at 24,650 with its money spent): busting days trade
+  less, and the day's draw earns no interest. The whole price stays the
+  measure, and a tie goes to money, which has no hold.
+
+Seasons: 30 days, seeds 7 11 13 17 19, `TWMP_VICTORY_DEFAULTS=1`
+(experience 26,000), main 1ef0d5c before and after; experience at day
+30 from the referee's census.
+
+| mixed (5 personas) | before | after |
+|---|---|---|
+| thief experience, day 30 | 4.8k 4.9k 3.9k 4.6k 6.2k (mean 4.9k) | 12.6k 17.5k 17.0k 14.3k 12.3k (14.8k) |
+| pirate experience, day 30 | 10.2k 4.7k 8.3k 8.3k 7.4k (7.8k) | 16.0k 18.1k 13.4k 8.1k 15.3k (14.2k) |
+| best of thief and pirate | 10.2k 4.9k 8.3k 8.3k 7.4k | 16.0k 18.1k 17.0k 14.3k 15.3k (4 of 5 at 15k) |
+| merchant experience, day 30 (mean) | 8.2k | 10.9k |
+| table leader, day 30 | pirate, merchant, merchant, pirate, merchant | pirate, pirate, thief, thief, pirate |
+| sell-steal sessions / pirate kills | 110 / 11 | 136 / 8 |
+| spoiler days (warlord) | 2 | 6 |
+| rivals holding "none" past day 6 | 4 | 0 |
+
+| solo thief | before | after |
+|---|---|---|
+| experience, day 30 | 5.6k 6.9k 7.6k 7.3k 7.3k | 21.3k 26.1k 23.7k 26.1k 25.8k |
+| reached 26,000 | 0/5 | 2/5, day 30 (not held) |
+
+| money-on solo merchant | before | after |
+|---|---|---|
+| won | 4/5: money, days 28 30 30 30 | 3/5: money, days 29 29 30 |
+| net, day 30 (mean) | 12.37M | 12.43M |
+
+Money-on merchants race exactly as before; the difference is season
+noise (the two misses ended at 11.77M and 11.90M).
+
+Nobody wins mixed yet: the leaders reach 55-70% of the target. The
+pirate leads most tables, and only a spoiler hunts it (the thief and the
+merchant never turn on leaders); a leading thief draws the pirate's
+leader hunts, which fail against its citadel guard.
+
+### Sleep where it's safest, round 4, December 2026
+
+Round 4's mixed merchant died 2.2 times a season, 7 of 11 times parked
+in space: `sleepsOn` refused any citadel whose guard was short of 150%
+of the known raider's fighters, counted in planet fighters. A planet
+fighter costs a raider PlanetLoss (3.1) tenths of its own over its
+ship's odds, so that guard was about three times what it needed (mixed
+seed 11: 6,714 wanted against a pirate seen with 4,476; the 3,248-3,619
+it had would have cost that pirate 6,300-7,000 even in a BattleShip).
+
+Now (`goals/vaultsafe.go`, `goals/remain.go`):
+
+* **Guard counted as the raider counts it**: `digCost` is the planet's
+  fighters × PlanetLoss / 10 over a BattleShip's odds (1.6, the best
+  in 1.03d), plus the cannon's landing shot from level 3. Fortify's
+  want (`vaultWant`) makes taking the planet cost `VaultGuardShare`
+  (150%) of the raider's fighters.
+* **Sleep unless it can be dug out** (`sleepsOn`, `digsOut`): the
+  citadel is refused only when the known raider's most-seen fighters
+  outnumber `digCost` of the planet's fighters and the ship's own left
+  on guard, or a raider landed there within `ThreatDays`. A short guard
+  sends the rival fortifying by day, not into space at night.
+* **The ship's fighters guard the bed** (`bedGuard`): from level 2,
+  with any raider known (not only when hunted or a contender), the
+  ship leaves its fighters on the planet overnight. Round 4 seed 13: a
+  merchant kept 1,299 aboard over a planet of 671, and a pirate with
+  2,500 dug it out.
+
+**Scenarios** (a merchant+pirate season saved after day 13; the
+merchant's planet set to level 2, military reaction 0; the pirate set
+to 4,500 fighters, knowing the planet and where the merchant was last
+seen, playing 4-5 days with its real brain; each run a different
+seed):
+
+| merchant's night | runs | ships lost |
+|---|---|---|
+| citadel, 3,300 planet fighters | 10 × 5 days | 0 (pirate stayed out 19 times: "too strong") |
+| parked one hop away, 130 fighters | 10 × 5 days | 10 (each run) |
+| citadel, 2,500 | 6 × 4 days | 0 |
+| citadel, 1,800 | 6 × 4 days | 5 |
+| citadel, 1,200 | 6 × 4 days | 6 |
+| citadel, 1,300, 1,200 kept aboard | 6 × 4 days | 5 |
+| citadel, 1,300, 1,200 left on the planet | 6 × 4 days | 0 |
+
+The pirate dug out 1,800 though its own rule (PlanetMargin) says no,
+so `digsOut` gives the raider no margin: against 4,500 the rival sleeps
+from about 2,320 fighters on planet and ship together.
+
+Seasons (main 1ef0d5c and this change on it; 30 days unless said;
+cut short by the session, so few seeds):
+
+| table | build | merchant ships lost | citadel / L2+ nights | merchant experience |
+|---|---|---|---|---|
+| mixed, seeds 7 11 13 to day 21 | main | 1, 1, 1 | 23 / 26 | 3.3k, 3.5k, 2.0k |
+| | this | 0, 0, 0 | 20 / 26 (none in space) | 3.6k, 3.9k, 0.7k |
+| merchant + pirate, seeds 7 11, day 30 | main | 2, 0 | 20 / 38 | 9.2k, 21.2k |
+| | this | 0, 0 | 37 / 38 | 20.5k, 22.2k |
+
+Full main baselines (30 days, 5 seeds): mixed merchant 1.0 ships lost,
+76% citadel nights, 7.6k experience; merchant + pirate 0.4, 80%, 18.0k.
+Not yet measured: the full mixed and merchant + pirate matrices, and
+solo and with2m merchants (no raider is known there, so `sleepsOn` and
+`bedGuard` act as before; only Fortify's smaller want could differ).
+
+### Parking from the second day, round 4, December 2026
+
+Round 4's mixed seasons (calib-4): 10 of the pirate's 17 kills were
+ships that ended the day out of turns in space, 1.65M of its 1.73M ship
+loot, mostly days 5-7, before the victim had seen any deed (a merchant
+with 0.7M aboard in a space lane, its level 1 still building). Now:
+
+* **Hostile table** (`goals/park.go` `hostileTable`): a careful rival
+  that doesn't hunt reads the rankings once a day for no turns
+  (`goals/trade.go`), and parks every night (Wary) when an evil trader
+  is listed, or from the second day at a table of `ParkTable` (4)
+  traders or more (`world.Table`, `world.ListedEvil`). Before, only a
+  deed or an armed stranger made a merchant Wary.
+* **Reserve kept** (`goals.Strands`): a trade move is one action however
+  far, so trading stops before a move that would leave fewer turns
+  than the parking trip and `ParkSlack`. A planet-bust trip
+  (`goals/evil.go`) stops for tonight's bed or parking spot too.
+* **Where** (`Park`): with `CloakAboard` (400k) or more aboard it parks
+  in a bubble rather than off-lane, and cloaks from `CloakAboard`
+  (leaned) instead of `CloakQuiet` at a hostile table (`cloakAt`). With
+  nothing off-lane in its hops it looks further rather than stay in a
+  lane. Stopped on the way, it chooses once more near by: one merchant
+  blocked on its way to its planet was followed in and lost 0.56M.
+* **Beside a young planet** (`watching`) only with `minGuards` fighters
+  to leave, less than `CloakAboard` aboard, and a real threat (not the
+  table alone): unguarded beside the planet it visits every day, the
+  ship was where the pirate looked first (5 of 9 kills in one trial).
+* Tried and dropped: letting level 1 hold the money of a ship carrying
+  `CloakAboard` (the tax beats the loot on paper). The pirate found the
+  planets: 0.27M a season of treasury raids in merchant+pirate, 0.65M
+  in one mixed season, and the merchant's experience fell.
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults, on main
+1ef0d5c. "before" mixed is a rerun on 1ef0d5c (calib-4 on b3926bb in
+brackets).
+
+| mixed (5 personas) | before | after |
+|---|---|---|
+| pirate kills a season | 2.2 (3.4) | 1.6 |
+| kills of ships out of turns (all seasons) | 5 (10) | 1 (a baron) |
+| pirate ship loot a season | 0.27M (0.35M) | 0.03M |
+| treasury raids a season | 0.25M (0.20M) | 0 |
+| merchant experience, day 30 | 8.6k (7.9k) | 10.0k |
+| nights out of turns, merchant/thief/warlord | 32/30/24 | 0/3/1 |
+
+| merchant + pirate | before | after |
+|---|---|---|
+| kills (all seasons) | 3, 0.92M loot | 1, 10k loot |
+| merchant experience, day 30 | 18.7k | 18.8k |
+
+Solo merchant (no hostile table, so only the rankings read changes):
+experience potential 28.4k against calib-4's 28.9k (median 28.6k
+against 28.4k); 4 of 5 won on day 29-30, seed 17 ended 70 short.
+
+Not yet: parked ships are still found by the pirate's probes (7 of the
+8 mixed kills), barons out of turns while racing (their own goals), and
+a merchant whose stash or bank errand takes the last turns.
+
+### The warlord at hostile tables, round 4, December 2026
+
+Calibration round 4 found the mixed warlord destroyed by the pirate on
+days 5-11 in four of five seeds: out of turns at its pair with 0-333
+fighters aboard, or parked beside its young planet where the pirate
+had seen it (416 guards against 4,172). Its Caution (6) is below the
+one that fears armed strangers, so it slept wherever its turns ran out
+until the first kill, and from then carried a careful trader's
+`DefenceFighters` (600-1,750) that its claim trips couldn't use: the
+realm stood still for about five days a kill. Built
+(`goals/realmsafe.go`, `goals/realm.go`, `brain/warlord.go`, and three
+hooks in `goals/park.go`):
+
+* **Rankings daily** (`Survey`): among other traders a warlord reads
+  the rankings (free), so an evil trader is a known raider
+  (`world.KnownRaider`) from the first day. Its threat is that, an
+  attacker or a killer in the news (`world.Menace` without strangers):
+  merchants beside a warlord arm against its StarMaster (1,500 seen)
+  and never attack, and a night's reserve against them cost area for
+  nothing.
+* **Reserve** (`RealmReserve`): threatened, it keeps `RealmGuard`
+  (50)% of the threat aboard, at most `RealmReserve` (2,000) and half
+  its ship's, and leaves them on guard at night (guards fight about
+  2:1, and a hunter must beat them before the ship). This replaces
+  `DefenceFighters` in `realmKeep`: everything else is the realm's.
+* **A bed inside the realm** (`RealmBed`, `RealmWary`): threatened, it
+  parks every night in a sector of its realm that holds a full stack,
+  not a port's or its pair's (traders are seen there by day), with no
+  one else seen there lately, at most `RealmBedOpen` (1) neighbour it
+  doesn't hold and at most `RealmBedHops` (4) moves away; it prefers
+  that to watching its young planet. Probes die at its stacks, and
+  nobody passes through. A claim shares the sector with the guards: the
+  park deploys guards and claim together, and the morning's recall
+  leaves the claim in toll mode (`RealmStay`; before, a warlord that
+  parked in a sector of its own took the claim back aboard).
+* **The treasury's interest** (`WantRealmDraw`): a warlord that sleeps
+  in its citadel puts what is aboard into the treasury (remain.go), out
+  of the tax and earning 4% a night, and never took it out: solo
+  warlords ended with about 0.4M there. In the morning, with
+  `RealmDraw` (50,000) or more there, its vault within `RealmDrawTrip`
+  (15) turns and sectors to claim, it draws it all for fighters.
+
+Tried and dropped: holding a sector thick (as if hit) once its listed
+tolls reached 2,000. Toll income rose (1.48M a season in mixed, from
+1.0M), but busy sectors were most of the realm: 64-71 fighters a
+sector against 50-52, and area at day 30 fell to 29-42% in mixed and
+56-63% beside two merchants. Hoarding in the treasury (4% a night) and
+claiming in a late blitz was modelled and not built: with the realm's
+tolls forgone and a claim rate of 4,000-6,000 fighters a day it wins
+at most a day or two, and only when income is the limit.
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults (area 75%).
+Before is main 1ef0d5c ("base") and calib-4 (b3926bb: the same code
+but the target); after is this change on 1ef0d5c. Area is the
+warlord's at day 30; reached is the first day at 75%.
+
+| table | build | area d30, median (mean) | reached 75% | warlord deaths a season | fighters bought |
+|---|---|---|---|---|---|
+| solo | calib-4 | 84.3% (83.1%) | 5/5: days 27 27 27 28 29 | 0 | 44.5k |
+| | base | 82.6% (81.5%) | 4/5: days 27 27 28 28 | 0 | 44.3k |
+| | after | 85.6% (84.4%) | 5/5: days 26 26 27 27 29 | 0 | 45.7k |
+| warlord + 2 merchants | calib-4 + base (6) | 65.7% (66.0%) | 0/6 | 0 | 37.3k |
+| | after (8) | 66.1% (65.5%) | 0/8 | 0 | 37.0k |
+| mixed | calib-4 + base (10) | 45.9% (44.6%) | 0/10 | 0.4, all out of a citadel | 27.5k |
+| | after (12) | 47.0% (48.4%) | 0/12 | 0.33 (3 in its citadel, 1 before the reserve) | 31.1k |
+
+"After" pools builds that differ only where named: mixed v4 (3; armed
+strangers still counted), v5 (4) and v6 (5; the reserve bought before
+the realm starts, `DefenceFighters`); beside two merchants v4 (2), v5
+(5), v6 (1). With the thick busy stacks (v2/v3, dropped) mixed fell
+to 37% and with two merchants to 59%. Tolls collected in mixed: 0.98M
+a season (v6) against 0.80-1.02M before.
+
+Not yet: in mixed seed 17 the pirate dug the warlord out of its level 2
+citadel on day 21 (1,054 planet fighters against 1,517), and twice
+more in v6's seed 17: a citadel in reach beats parking (`remain.go`
+`Bed`), even where the realm would hide it. Mixed income is still half of solo's (contested pairs, and some
+300 turns of colonizing and hauling on days 3-5 for a planet whose
+treasury a warlord only passes money through).

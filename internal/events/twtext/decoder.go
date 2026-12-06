@@ -64,6 +64,10 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	if s := d.scan(t, prev); s != nil {
 		out = append(out, s)
 	}
+	if s := ParsePlanetScan(t.Text); s != nil {
+		s.Sector = sectorOf(d.sector)
+		out = append(out, s)
+	}
 	if p := ParsePlanet(t.Text); p != nil {
 		d.planet = p
 		out = append(out, p)
@@ -165,6 +169,10 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 				n.Sector = s
 			} else if len(sectors) > 0 {
 				n.Sector = events.Ptr(sectors[len(sectors)-1].Sector)
+			} else if s, ok := movedTo(prev, t); ok {
+				// A move next door (M, the sector typed): the blast
+				// comes before the new sector's display.
+				n.Sector = &s
 			}
 		case "retreated", "fed_attacked":
 			// The sector shown before: the fighters held it, or were
@@ -177,6 +185,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 		out = append(out, n)
 	}
 	out = append(out, d.citadel(t, prev)...)
+	for _, n := range d.evicted(t) {
+		out = append(out, n)
+	}
 	for _, n := range d.crimes(t, prev) {
 		out = append(out, n)
 	}
@@ -298,3 +309,12 @@ func (d *Decoder) portSector(p *events.Port, t *events.Turn) {
 
 // Sector returns the last sector displayed, or nil.
 func (d *Decoder) Sector() *events.Sector { return d.sector }
+
+// movedTo is the sector typed at the move's "To which Sector" prompt
+// that this turn answers.
+func movedTo(prev, t *events.Turn) (int, bool) {
+	if prev == nil || !strings.HasPrefix(strings.TrimSpace(prev.Prompt.Line), "To which Sector") {
+		return 0, false
+	}
+	return atoi(strings.TrimSpace(strings.TrimSuffix(t.Keys, "\r")))
+}

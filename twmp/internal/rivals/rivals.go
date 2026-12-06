@@ -59,7 +59,7 @@ type Day struct {
 	Wins Wins
 }
 
-// Wins is the targets a rival races for (internal/world).
+// Wins is the targets a rival races for (world).
 type Wins = world.Wins
 
 // Persona is a rival's leanings (internal/agent).
@@ -120,9 +120,12 @@ type Report struct {
 	Commissioned, Drive          bool
 	Jumps, EstateTurns           int
 	ProductSales, InterestEarned int64
-	Wall                         time.Duration // the whole session, start to exit
-	CPU                          time.Duration // the emulator's busy time
-	Instructions                 uint64        // emulated instructions
+	// Taxed is the login tax the game took today, Tolls the tolls the
+	// rival paid others' fighters.
+	Taxed, Tolls int64
+	Wall         time.Duration // the whole session, start to exit
+	CPU          time.Duration // the emulator's busy time
+	Instructions uint64        // emulated instructions
 }
 
 // PlayDay plays one rival's day in the game directory. The caller holds
@@ -170,7 +173,11 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	if d.Tap != nil {
 		stream = io.TeeReader(pr, d.Tap)
 	}
-	r.D = driver.New(stream, s.Events.Command, w.Apply)
+	var led ledger
+	r.D = driver.New(stream, s.Events.Command, func(typ string, line []byte) {
+		led.apply(typ, line)
+		w.Apply(typ, line)
+	})
 
 	start := time.Now()
 	play := game.Start(ctx, s, lim)
@@ -234,6 +241,7 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	rep.Commissioned, rep.Drive = w.Estate.Commissioned, w.HasDrive()
 	rep.Jumps, rep.EstateTurns = w.Jumps, w.EstateTurns()
 	rep.ProductSales, rep.InterestEarned = w.Estate.Sales, w.Estate.Interest
+	rep.Taxed, rep.Tolls = led.Taxed, led.Tolls
 	if serr := w.Save(d.Memory); serr != nil && err == nil {
 		err = fmt.Errorf("saving memory: %w", serr)
 	}

@@ -27,6 +27,9 @@ type state struct {
 	credits *int64
 	prompt  events.Prompt     // the prompt the game waits at
 	guard   *events.Encounter // a planet's fighters stopping the landing, until landed or back in space
+	// planetScanner: the ship carries a planet scanner, as its last
+	// status with gear showed.
+	planetScanner bool
 	// prices are the last price per unit paid for a product at a port,
 	// so a later "max" buy there fits the credits.
 	prices map[priceKey]float64
@@ -59,6 +62,9 @@ func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 			}
 			if e.Credits != nil {
 				st.credits = e.Credits
+			}
+			if e.Gear != nil {
+				st.planetScanner = e.Gear.PlanetScanner
 			}
 		case *events.Sector:
 			st.view, st.sector = e, e.Sector
@@ -140,6 +146,8 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		return newTrade(st, args.Buy, args.Sell, args.Haggle)
 	case "land":
 		return &land{st: st, planet: args.Planet, name: args.Name}, nil
+	case "planet_scan":
+		return &planetScan{st: st}, nil
 	case "liftoff":
 		// L leaves a planet; Q leaves Terra's colonists menu.
 		return &keyed{st: st, start: []string{events.PromptPlanet, events.PromptMenu}, keys: "q",

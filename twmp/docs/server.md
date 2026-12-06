@@ -65,7 +65,8 @@ behaviour, as on a real BBS. Retention bounds the gap, since a game
 untouched longer than `TWMP_GAME_RETENTION_DAYS` is deleted.
 
 To measure: one EXTERN plus mods per day, so up to 14 days by default
-should take well under a minute. Bots must catch up in a fixed order
+should take well under a minute. Bots must catch up in an order fixed by
+the date (`rivals.Order`, rotated daily so no bot always plays first)
 so the result is deterministic.
 
 ## Turns as built (December 2026)

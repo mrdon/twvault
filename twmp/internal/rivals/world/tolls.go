@@ -205,6 +205,7 @@ func (w *World) applyTolls(typ string, line []byte) {
 			w.TollsPaid = map[int]int{}
 		}
 		w.TollsPaid[*n.Sector] += *n.Count
+		w.noteToll(*n.Sector, *n.Count)
 	case events.TypeDeploy:
 		var d events.Deploy
 		if json.Unmarshal(line, &d) == nil && d.Item == "fighters" && d.Sector != nil {
@@ -219,3 +220,99 @@ func (w *World) Uncollected(s int) int { return w.Realm.Tolls[s] }
 
 // TollSectors is the sectors holding tolls to collect, in order.
 func (w *World) TollSectors() []int { return sortedKeys(w.Realm.Tolls) }
+
+// TollLog is what a rival has paid at one toll stack over the days:
+// the days it paid there, the last of them, and the credits in all. A
+// stack paid on many days lies on a way the rival keeps working, so
+// destroying it once saves every toll still to come (brain/breach.go).
+type TollLog struct {
+	Days int    `json:"days"`
+	Last string `json:"last"`
+	Paid int    `json:"paid"`
+}
+
+// noteToll adds a toll paid in sector s to its log.
+func (w *World) noteToll(s, credits int) {
+	if w.Tolled == nil {
+		w.Tolled = map[int]*TollLog{}
+	}
+	l := w.Tolled[s]
+	if l == nil {
+		l = &TollLog{}
+		w.Tolled[s] = l
+	}
+	if day := dayKey(w); l.Last != day {
+		l.Days++
+		l.Last = day
+	}
+	l.Paid += credits
+}
+
+// DailyToll is the tolls the rival pays in sector s on a day it pays
+// there at all, and the days it has; 0, 0 for a stack it never paid.
+func (w *World) DailyToll(s int) (credits, days int) {
+	l := w.Tolled[s]
+	if l == nil || l.Days == 0 {
+		return 0, 0
+	}
+	return l.Paid / l.Days, l.Days
+}
+
+// ForgetToll clears sector s's log: its stack is gone (destroyed), and
+// a new one there starts over.
+func (w *World) ForgetToll(s int) { delete(w.Tolled, s) }
+
+// TollShare is the percent of the sectors the rival has seen whose
+// fighters, last seen, were another's toll fighters: how much of its
+// map is somebody's realm. Only what it was shown (fog of war).
+func (w *World) TollShare() int {
+	if len(w.Sectors) == 0 {
+		return 0
+	}
+	n := 0
+	for _, s := range sortedKeys(w.Guards) {
+		if g := w.Guards[s]; g.Mode == "toll" && g.Count > 0 && w.Sectors[s] != nil {
+			n++
+		}
+	}
+	return n * 100 / len(w.Sectors)
+}
+
+// diedIn notes that the ship was destroyed in sector s: whatever did
+// it (mines, offensive fighters) is not a toll or guards to get past.
+// A season had a merchant's breakout dare such a sector, the game's
+// avoid list not yet read that day, and lose two ships there.
+func (w *World) diedIn(s int) {
+	if w.Deaths == nil {
+		w.Deaths = map[int]string{}
+	}
+	w.Deaths[s] = dayKey(w)
+}
+
+// TollLeader is the owner of the most toll stacks the rival has seen,
+// and the percent of the sectors it has seen that they hold: who leads
+// the area race, as far as the rival can tell (fog of war). Ties go to
+// the name first in order; "" for none.
+func (w *World) TollLeader() (string, int) {
+	if len(w.Sectors) == 0 {
+		return "", 0
+	}
+	n := map[string]int{}
+	for _, s := range sortedKeys(w.Guards) {
+		if g := w.Guards[s]; g.Mode == "toll" && g.Count > 0 && g.Owner != "" && w.Sectors[s] != nil {
+			n[g.Owner]++
+		}
+	}
+	owners := make([]string, 0, len(n))
+	for o := range n {
+		owners = append(owners, o)
+	}
+	slices.Sort(owners)
+	best := ""
+	for _, o := range owners {
+		if best == "" || n[o] > n[best] {
+			best = o
+		}
+	}
+	return best, n[best] * 100 / len(w.Sectors)
+}

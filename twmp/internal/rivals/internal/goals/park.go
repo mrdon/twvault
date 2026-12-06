@@ -28,6 +28,33 @@ import (
 // doesn't: three merchants alone lost 15% of their money to mornings
 // spent coming back from their planets.
 
+// A ship that ends its day out of turns stays where it stopped, often
+// in a space lane or on its pair, where a hunter's sector displays,
+// holo scans and probes find it. Round 4's mixed seasons: 10 of the
+// pirate's 17 kills were ships out of turns in space, 1.65M of its
+// 1.73M ship loot, mostly days 5-7 and before the victim had seen any
+// deed (a merchant with 0.7M aboard in a lane, before its level 1).
+// So at a crowded table, or with an evil trader in the rankings, a
+// veteran keeps the turns to park out of the way every night from
+// the second day (hostileTable), deed or no deed; and with a lot
+// aboard it parks where it is hardest to find (Park).
+
+// hostileTable is why the table itself is reason enough to park
+// tonight, "" if it isn't: an evil trader in the rankings (read daily
+// for no turns, trade.go), or from the second day knobs.K.ParkTable
+// traders or more listed. Unlisted, a rival knows only what it saw.
+func hostileTable(w *world.World) string {
+	if n := w.ListedEvil(); n != "" {
+		return n + " (evil in the rankings)"
+	}
+	if t := knobs.K.ParkTable; t > 0 {
+		if n, later := w.Table(); later && n+1 >= t {
+			return fmt.Sprintf("a table of %d", n+1)
+		}
+	}
+	return ""
+}
+
 // minGuards is the fewest fighters worth leaving on guard: fewer stop
 // no hunter, yet block a lane for every escape pod, and stay for good
 // if the ship is lost overnight and never comes back for them.
@@ -40,18 +67,30 @@ const turnsPerHop = 2
 // DefenceFighters is the fighters the rival wants aboard against the
 // threat: Caution tenths of what the threat could bring (guards fight
 // about 2:1, so half of it holds a parked ship), or, carrying a lot
-// and hunted, an army (richFighters, cloak.go), as far as maxFighters
-// goes. 0 when nothing threatens it.
+// and hunted, an army (richFighters, cloak.go), or a threatened
+// warlord's night guards (RealmReserve, realmsafe.go), as far as
+// maxFighters goes. 0 when nothing threatens it.
 func DefenceFighters(w *world.World, p agent.Persona, maxFighters int) int {
 	m, _ := menace(w, p)
-	return min(maxFighters, max(m*p.Caution()/10, richFighters(w, p)))
+	return min(maxFighters, max(m*p.Caution()/10, richFighters(w, p), RealmReserve(w, p)))
 }
 
 // menace is the threat as this rival sees it (world.Menace): only a
 // rival of knobs.K.WaryFrom Caution or more fears armed strangers;
-// others wait for a deed (an attack on them, a kill in the news).
+// others wait for a deed (an attack on them, a kill in the news). With
+// knobs.K.CloakAboard or more aboard, a trader known to raid
+// (world.KnownRaider: evil in the rankings) is a threat too: round 3's
+// merchant+pirate seasons had merchants keep their money aboard because
+// the pirate was evil in the rankings (vaultsafe.go), and then end the
+// day uncloaked, where the pirate found 0.83M and 1.69M aboard.
 func menace(w *world.World, p agent.Persona) (int, string) {
-	return w.Menace(p.Caution() >= knobs.K.WaryFrom)
+	m, why := w.Menace(p.Caution() >= knobs.K.WaryFrom)
+	if AtRisk(w) >= int64(knobs.K.CloakAboard) {
+		if n, f := w.KnownRaider(); n != "" && f > m {
+			m, why = f, fmt.Sprintf("%s (known to raid; %d credits aboard)", n, AtRisk(w))
+		}
+	}
+	return m, why
 }
 
 // parkHops is how far the rival goes to park: the more careful, the
@@ -60,10 +99,11 @@ func parkHops(p agent.Persona) int { return p.Caution() / 2 }
 
 // Wary says whether the rival should end today parked: it hasn't
 // parked yet, and it has a cloak to sleep in tonight (cloak.go, any
-// persona), or it is careful at all and threatened, or the day's focus
-// is defending (the Strategist chose it for an old grudge or the
-// credits aboard): a guarded night out of the way is what a defend day
-// buys.
+// persona), or it is careful at all and threatened, or its table is
+// hostile (hostileTable; hunters excepted: they are what it fears),
+// or the day's focus is defending (the Strategist chose it for an old
+// grudge or the credits aboard): a guarded night out of the way is
+// what a defend day buys.
 func Wary(r *agent.Rival) bool {
 	if r.W.Parked || r.W.InPod() {
 		return false
@@ -74,8 +114,11 @@ func Wary(r *agent.Rival) bool {
 	if r.P.Caution() <= 0 {
 		return false
 	}
+	if !r.P.Hunts() && hostileTable(r.W) != "" {
+		return true
+	}
 	m, _ := menace(r.W, r.P)
-	return m > 0 || r.Focus == agent.Defend
+	return m > 0 || r.Focus == agent.Defend || RealmWary(r.W, r.P)
 }
 
 // WantPark says whether to park for the night now: the rival is Wary
@@ -84,11 +127,27 @@ func Wary(r *agent.Rival) bool {
 func WantPark(r *agent.Rival) bool {
 	w := r.W
 	trip := parkHops(r.P) * turnsPerHop
-	if pl := watching(w, r.P); pl != nil {
+	if pl := watching(r); pl != nil {
 		trip = max(trip, turnsTo(w, pl.Sector))
+	}
+	if b := RealmBed(w, r.P); b != 0 {
+		trip = max(trip, turnsTo(w, b)) // realmsafe.go
 	}
 	return w.Turns() >= 0 && w.Turns() <= trip+knobs.K.ParkSlack && Wary(r) &&
 		Bed(w, r.P) == nil // a citadel in reach beats parking (remain.go)
+}
+
+// Strands says whether a trip to sector to would leave the rival, Wary
+// with no citadel in reach, short of the turns to park after it: a
+// trade move is one action however far, and a merchant that stashed
+// with 30 turns left set off for a pair 13 moves away and ended the
+// day out of turns on the way (round 4 fix seasons, mixed seed 19).
+func Strands(r *agent.Rival, to int) bool {
+	w := r.W
+	if w.Turns() < 0 || to == w.Here || !Wary(r) || Bed(w, r.P) != nil {
+		return false
+	}
+	return w.Turns()-turnsTo(w, to) < parkHops(r.P)*turnsPerHop+knobs.K.ParkSlack
 }
 
 // Watch is the planet the rival parks beside tonight, nil for none:
@@ -116,9 +175,22 @@ func Watch(w *world.World) *world.Planet {
 
 // watching is the planet Park goes to: a cloaked night is hidden
 // wherever it is spent, and a cloak keeps a rich hold safe, so a
-// cloaking rival parks as before.
-func watching(w *world.World, p agent.Persona) *world.Planet {
-	if CloakTonight(w, p) {
+// cloaking rival parks as before. Nor does a ship without minGuards
+// fighters to leave: unguarded beside its planet, where it is seen
+// every day, it is where a hunter looks first, and the hunter lands
+// after the kill anyway (round 4 fix seasons: 5 of 9 mixed kills,
+// barons and warlords with 0 fighters). Nor on a night parked for the
+// table alone (hostileTable): no lander is known, and mornings spent
+// coming back from the planet cost merchants 15% of their money.
+func watching(r *agent.Rival) *world.Planet {
+	w := r.W
+	if CloakTonight(w, r.P) || w.Fighters() < minGuards || AtRisk(w) >= int64(knobs.K.CloakAboard) {
+		return nil // a rich hold outweighs a young planet: it hides
+	}
+	if RealmBed(w, r.P) != 0 {
+		return nil // a warlord sleeps inside its realm (realmsafe.go)
+	}
+	if m, _ := menace(w, r.P); m == 0 && r.Focus != agent.Defend {
 		return nil
 	}
 	return Watch(w)
@@ -134,6 +206,7 @@ type Park struct {
 	chosen, retried bool
 	tested          bool
 	watch           bool // parking beside its own planet
+	near            bool // blocked on the way: a spot near by, not the planet
 }
 
 func (*Park) Name() string { return "park" }
@@ -146,7 +219,13 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if !g.chosen {
 		g.chosen = true
 		hops := min(parkHops(r.P), max(0, (w.Turns()-4)/turnsPerHop))
-		if pl := watching(w, r.P); pl != nil {
+		if b := RealmBed(w, r.P); b != 0 {
+			// Inside its realm, behind its stacks (realmsafe.go).
+			g.spot, g.tested, g.retried = b, true, true
+			r.Logf("park: in %d, inside the realm (threat %d, reserve %d)", b, realmThreat(w), RealmReserve(w, r.P))
+			return agent.Running, nil
+		}
+		if pl := watching(r); pl != nil && !g.near {
 			// No back door to test, and no other spot: the planet is
 			// what it guards.
 			g.spot, g.watch, g.tested, g.retried = pl.Sector, true, true, true
@@ -154,7 +233,18 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 			return agent.Running, nil
 		}
 		g.style = parkStyle(r)
+		if g.style == world.OffLane && AtRisk(w) >= int64(knobs.K.CloakAboard) {
+			// Loot worth a hunter's probes: a bubble's dead end
+			// takes the most finding.
+			g.style = world.InBubble
+		}
 		spot, path := w.ParkSpotStyled(hops, g.style)
+		if spot == 0 && w.Turns() > hops*turnsPerHop+2 {
+			// Nothing out of the way that near: further, as far as
+			// the turns go, rather than stay in a lane.
+			hops = (w.Turns() - 2) / turnsPerHop
+			spot, path = w.ParkSpotStyled(hops, g.style)
+		}
 		if spot == 0 {
 			spot = w.Here
 		}
@@ -163,6 +253,8 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		switch {
 		case CloakTonight(w, r.P):
 			why = fmt.Sprintf("%d credits aboard (cloaking; hunter: %q)", AtRisk(w), why)
+		case why == "" && hostileTable(w) != "":
+			why = hostileTable(w)
 		case why == "":
 			why = "nobody (a defend day)"
 		}
@@ -178,10 +270,15 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if w.Here != g.spot {
 		_, err := r.Do(ctx, "move", map[string]any{"sector": g.spot})
 		if err != nil {
-			if g.watch {
-				r.Logf("park: stopped on the way to %d: %v", g.spot, err)
-			}
+			r.Logf("park: stopped on the way to %d: %v", g.spot, err)
 			g.spot = w.Here // stopped on the way: park where it is
+			if !g.near && w.Turns() > 0 {
+				// Or choose once more, near by: stopped where it
+				// couldn't leave guards, a merchant on its way to
+				// its planet was followed in by a hunter that saw
+				// it warp out, and lost 0.56M.
+				g.near, g.chosen, g.tested = true, false, false
+			}
 		}
 		return agent.Running, err
 	}
@@ -205,6 +302,11 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if b := w.Beacon(w.Here); n > 0 && b > 0 {
 		n += b // deploy sets the sector's total: the beacon stays out
 	}
+	stay := 0
+	if n > 0 {
+		stay = RealmStay(w, w.Here) // so does a claim (realmsafe.go)
+		n += stay
+	}
 	if n == 0 || w.InPod() || w.FedSpace(w.Here) || w.Here == w.StarDock() || w.Lane(w.Here) {
 		r.Logf("park: in %d, no guards (%d fighters aboard)", w.Here, w.Fighters())
 		return agent.Done, nil
@@ -213,8 +315,8 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		r.Logf("park: deploy: %v", err)
 		return agent.Done, nil // the ship still rests out of the way
 	}
-	w.ParkedAt, w.ParkedWith = w.Here, n
-	r.Logf("park: %d fighters guard the ship in %d, %d aboard", n, w.Here, w.Fighters())
+	w.ParkedAt, w.ParkedWith = w.Here, n-stay
+	r.Logf("park: %d fighters guard the ship in %d, %d aboard", n-stay, w.Here, w.Fighters())
 	return agent.Done, nil
 }
 
@@ -246,7 +348,11 @@ func (*Unpark) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	}
 	before := w.Fighters()
 	// A TransWarp beacon parked beside stays (transwarp.go).
-	if _, err := r.Do(ctx, "deploy", map[string]any{"item": "fighters", "count": w.Beacon(at)}); err != nil {
+	args := map[string]any{"item": "fighters", "count": w.Beacon(at) + RealmStay(w, at)}
+	if m := RealmStayMode(w, r.P, at); m != "" {
+		args["mode"] = m // the realm's claim stays, as a toll again
+	}
+	if _, err := r.Do(ctx, "deploy", args); err != nil {
 		r.Logf("unpark: recall: %v", err)
 		return agent.Done, nil
 	}

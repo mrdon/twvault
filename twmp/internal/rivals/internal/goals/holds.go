@@ -29,6 +29,14 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	}
 	lim := w.Status.ShipLimits
 	spare := w.Credits() - load(w)
+	// Racing for bases, the torpedoes still to buy and the products the
+	// planets wait on come before holds past knobs.K.BaseHolds, and
+	// before gear: the last planet's first level sets the day of the
+	// win (race.go).
+	free, held := spare, raceNeed(w, p)+raceFloat(w, p)
+	if held > 0 {
+		spare = min(spare, w.Wealth()+w.Treasuries()-load(w)-held)
+	}
 	price := func(item string) int64 {
 		p := Price(w, item)
 		return p + p/5 // the next ones may cost more
@@ -50,9 +58,18 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 		// Each new hold needs goods to fill it too: a rival that spends
 		// its last credits on holds can't buy a load, and drops every
 		// pair it tries for the rest of the day.
-		if n := int(min(int64(room), spare/(price("holds")+60))); n >= need {
+		each := price("holds") + 60
+		n := int(min(int64(room), spare/each))
+		if held > 0 && holds < knobs.K.BaseHolds {
+			// A racing builder's first holds come before the race's
+			// money: each colonist trip and haul is a hold's worth, and
+			// a baron left at the Mule's 40 holds started its planets'
+			// first levels a day or two later.
+			n = max(n, int(min(int64(min(room, knobs.K.BaseHolds-holds)), free/each)))
+		}
+		if n >= need {
 			out["holds"] = n
-			spare -= int64(n) * (price("holds") + 60)
+			spare -= int64(n) * each
 		}
 		if !defend {
 			return out // holds before anything else
@@ -96,6 +113,13 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	}
 	if p.Hunts() {
 		return arming(w, p, out, spare, price)
+	}
+	if ExpRace(w, p) && !hunted(w, p) {
+		// Its money is experience (veteran.go): credits drawn for a
+		// day's busts bought 5,000 fighters and 1,000 shields with
+		// the rest, about 1.1M (2,000 experience) of every solo
+		// season, in a race lost by 1,000.
+		return out
 	}
 	budget := spare * int64(gearSpend(p)) / 100
 	fs, ss := gearSplit(p)

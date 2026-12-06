@@ -32,10 +32,19 @@ import (
 // being one it could otherwise claim.
 func conquerable(w *world.World, p agent.Persona, s int) bool {
 	sec := w.Sectors[s]
-	if sec == nil || !hostileFighters(sec) || sec.Fighters.Mode != "toll" || sec.Fighters.Count > knobs.K.ConquerMax {
+	if sec == nil || !hostileFighters(sec) || !takeMode(w, s, sec.Fighters.Mode) || sec.Fighters.Count > knobs.K.ConquerMax {
 		return false
 	}
 	return claimableBut(w, s) && claimSpare(w, p) >= conquerNeed(p, sec.Fighters.Count)
+}
+
+// takeMode says whether a warlord takes sector s from fighters in mode:
+// another realm's toll fighters anywhere, and any but offensive ones
+// in a sector that was its own. Rivals reaching for area took 71 of a
+// warlord's sectors in a round of mixed seasons, often with defensive
+// fighters (a bold rival's), and it never took them back.
+func takeMode(w *world.World, s int, mode string) bool {
+	return mode == "toll" || mode == "defensive" && w.IsClaimed(s)
 }
 
 // conquerNeed is the fighters a warlord carries to take a sector from
@@ -50,14 +59,14 @@ func conquerNeed(p agent.Persona, guards int) int {
 // guards fell, and the rival is back at the command prompt.
 func Conquer(ctx context.Context, r *agent.Rival, e *events.Encounter, s int) (bool, error) {
 	w, p := r.W, r.P
-	if !Warlord(w, p) || w.InPod() || e == nil || e.Fighters == nil || e.Mode != "toll" || e.Who == "" {
+	if !Warlord(w, p) || w.InPod() || e == nil || e.Fighters == nil || !takeMode(w, s, e.Mode) || e.Who == "" {
 		return false, nil
 	}
 	guards := *e.Fighters
 	if guards > knobs.K.ConquerMax || !claimableBut(w, s) || claimSpare(w, p) < conquerNeed(p, guards) {
 		return false, nil
 	}
-	r.Logf("realm: taking %d from %s (%d toll fighters) with %d", s, e.Who, guards, w.Fighters())
+	r.Logf("realm: taking %d from %s (%d %s fighters) with %d", s, e.Who, guards, e.Mode, w.Fighters())
 	for i := 0; i < knobs.K.HuntRounds && guards > 0; i++ {
 		send := min(w.Fighters()-holdFighters(p), max(1, guards*knobs.K.GuardMargin/10))
 		if send <= 0 {
@@ -82,12 +91,16 @@ func Conquer(ctx context.Context, r *agent.Rival, e *events.Encounter, s int) (b
 		sec.Fighters = nil
 	}
 	w.Realm.Taken++
-	if w.Here != s || claimSpare(w, p) < holdFighters(p) {
+	hold := holdIn(w, p, s)
+	if w.Here != s || claimSpare(w, p) < hold {
+		hold = holdFighters(p)
+	}
+	if w.Here != s || claimSpare(w, p) < hold {
 		return true, nil
 	}
-	d, err := r.Do(ctx, "deploy", map[string]any{"item": "fighters", "count": holdFighters(p), "mode": claimMode(p)})
+	d, err := r.Do(ctx, "deploy", map[string]any{"item": "fighters", "count": hold, "mode": claimMode(p)})
 	if d != nil && d.OK {
-		w.Claim(s, holdFighters(p))
+		w.Claim(s, hold)
 		r.Logf("realm: took %d; %d sectors", s, len(w.Claims()))
 	}
 	return true, ignoreFailed(err)

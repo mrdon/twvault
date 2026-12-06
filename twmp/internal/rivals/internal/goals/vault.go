@@ -57,34 +57,30 @@ func vaultAt(w *world.World, p agent.Persona) int64 {
 // +21). Unknown counts as taxed.
 func taxed(w *world.World) bool { return w.Status.Alignment == nil || w.Alignment() >= 0 }
 
-// topLevel is the citadel level the rival builds to: a builder all the
-// way (citadelNeed), anyone else knobs.K.VaultLevel: level 2's
+// topLevel is the citadel level the rival builds to: a builder to the
+// quasar cannon (cannonLevel), and on to the planetary shields once
+// rich (shieldMinded); anyone else knobs.K.VaultLevel (level 2's
 // fighters keep landers off the treasury and let it sleep in the
-// citadel (remain.go). A builder whose ambition is planet bases stops
-// at VaultLevel too until it has spread (spread).
+// citadel, remain.go), or the cannon once its treasuries are worth a
+// fortress (fortressMinded). A builder racing for planet bases
+// (Racing) builds every planet to the win's level first, and deepens
+// none past it until its bases are all under way.
 func topLevel(w *world.World, p agent.Persona) int {
-	if Builder(p) && !spreading(w, p) {
-		return len(citadelNeed)
+	if Racing(w, p) {
+		_, level := baseTarget(w)
+		return level
 	}
-	return min(knobs.K.VaultLevel, len(citadelNeed))
-}
-
-// spreading says whether a builder whose ambition is planet bases is
-// still making its bases: a win counts planets at a level, so it takes
-// knobs.K.BasePlanets planets to VaultLevel before it deepens any. In
-// seasons a baron built its first planet to level 3 and more while
-// its second waited, and never held three level 2 citadels.
-func spreading(w *world.World, p agent.Persona) bool {
-	if !Builder(p) || w.Ambition != string(agent.PlanetBases) {
-		return false
-	}
-	done := 0
-	for _, pl := range w.Estate.Planets {
-		if w.Now(pl).Citadel >= knobs.K.VaultLevel {
-			done++
+	if Builder(p) {
+		if shieldMinded(w, p) {
+			return shieldLevel
 		}
+		return cannonLevel
 	}
-	return done < knobs.K.BasePlanets
+	top := min(knobs.K.VaultLevel, cannonLevel)
+	if fortressMinded(w, p) {
+		top = max(top, cannonLevel)
+	}
+	return top
 }
 
 // colonistGoal is the colonists (thousands) the rival wants on planet
@@ -143,7 +139,7 @@ func VaultTurns(p agent.Persona) int {
 // float to buy fighters with on the day it finds a ship worth them
 // (arm.go buys with the credits aboard), knobs.K.HuntFloat at Raid 10.
 func keepAboard(w *world.World, p agent.Persona) int64 {
-	n := working(w)
+	n := working(w) + raceFloat(w, p)
 	if p.Hunts() {
 		n += int64(knobs.K.HuntFloat * p.Raid / 10)
 	}

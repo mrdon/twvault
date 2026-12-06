@@ -117,8 +117,8 @@ func TestDefaults(t *testing.T) {
 	money, _ := all.Target(Money)
 	exp, _ := d.Target(Experience)
 	bases, _ := d.Target(Bases)
-	if money.Amount != 12_000_000 || exp != (Target{Win: Experience, Amount: 30_000, Hold: 1}) ||
-		bases.Amount != 3 || bases.Level != 2 || bases.Hold != DefaultHold {
+	if money.Amount != 12_000_000 || exp != (Target{Win: Experience, Amount: 26_000, Hold: 1}) ||
+		bases.Amount != 3 || bases.Level != 4 || bases.Hold != DefaultHold {
 		t.Errorf("30 days = %+v", all)
 	}
 	if want := all.Without(Money); !reflect.DeepEqual(d, want) {
@@ -136,7 +136,7 @@ func TestDefaults(t *testing.T) {
 	if b, _ := short.Target(Bases); b.Amount != 1 || b.Level != 1 {
 		t.Errorf("5 days bases = %+v", b)
 	}
-	if a, _ := d.Target(Area); a != (Target{Win: Area, Amount: 65, Fighters: 50, Hold: 2}) {
+	if a, _ := d.Target(Area); a != (Target{Win: Area, Amount: 75, Fighters: 50, Hold: 2}) {
 		t.Errorf("30 days area = %+v", a)
 	}
 	if a, _ := short.Target(Area); a.Amount != 5 { // the curve's day 5

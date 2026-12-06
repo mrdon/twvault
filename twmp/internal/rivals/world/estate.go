@@ -47,6 +47,7 @@ type Estate struct {
 
 	landed  *Planet // the planet the rival is on now, if any
 	onPrize *Prize  // the other trader's planet it is on now, if any
+	blast   *blast  // a cannon's shot waiting for its sector's display
 	// Resting: the rival chose a short day (brain/builder.go); like
 	// parking, it ends the day. Not remembered.
 	Resting bool `json:"-"`
@@ -54,7 +55,10 @@ type Estate struct {
 	// NoBed: tonight's citadel failed, so the day ends as without one.
 	// Not remembered.
 	Slept bool `json:"-"`
-	NoBed bool `json:"-"`
+	// BedFighters is the ship's fighters left on the planet it slept
+	// on, to take back in the morning (goals/remain.go).
+	BedFighters int  `json:"bed_fighters,omitempty"`
+	NoBed       bool `json:"-"`
 }
 
 // Planet is one of the rival's planets, as last displayed, on Seen.
@@ -77,6 +81,15 @@ type Planet struct {
 	// Robbed is the day its display last showed the treasury emptied
 	// by someone else.
 	Robbed string `json:"robbed,omitempty"`
+	// The citadel's defences as its display last showed them
+	// (goals/fortress.go): the military reaction (level 2 up), the
+	// quasar cannon's atmospheric and sector levels (level 3 up; Armed
+	// once the display showed them), and the planetary shields.
+	Military int  `json:"military,omitempty"`
+	Armed    bool `json:"armed,omitempty"`
+	Atmos    int  `json:"atmos,omitempty"`
+	SectLvl  int  `json:"sect_lvl,omitempty"`
+	Shields  int  `json:"shields,omitempty"`
 }
 
 // robbedFrom is the treasury from which a loss is noticed: the
@@ -224,6 +237,15 @@ func (w *World) planet(p *events.PlanetInfo) {
 	}
 	if p.Fighters != nil {
 		pl.Fighters = p.Fighters.Amount
+	}
+	if p.MilitaryReaction != nil {
+		pl.Military = *p.MilitaryReaction
+	}
+	if p.QCannonAtmos != nil && p.QCannonSector != nil {
+		pl.Armed, pl.Atmos, pl.SectLvl = true, *p.QCannonAtmos, *p.QCannonSector
+	}
+	if p.PlanetShields != nil {
+		pl.Shields = *p.PlanetShields
 	}
 	e.landed = pl
 }

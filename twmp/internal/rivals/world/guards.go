@@ -1,6 +1,8 @@
 package world
 
 import (
+	"slices"
+
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
@@ -59,11 +61,13 @@ func (w *World) dangerFrom(v *events.SectorView) {
 }
 
 // Forgive drops the danger of sectors guarded by fighters alone and
-// not seen so for knobs.K.GuardDays, and returns them in order.
+// not seen so for knobs.K.GuardDays, and of scars healed (scars.go),
+// and returns them in order. A scarred sector's guards are not
+// forgiven: they hurt the rival.
 func (w *World) Forgive() []int {
-	var out []int
+	out := w.healScars()
 	for _, s := range sortedKeys(w.GuardSeen) {
-		if w.Age(w.GuardSeen[s]) < knobs.K.GuardDays {
+		if w.Age(w.GuardSeen[s]) < knobs.K.GuardDays || w.Scarred(s) {
 			continue
 		}
 		delete(w.GuardSeen, s)
@@ -71,6 +75,7 @@ func (w *World) Forgive() []int {
 		delete(w.Guards, s)
 		out = append(out, s)
 	}
+	slices.Sort(out)
 	return out
 }
 

@@ -96,6 +96,14 @@ type World struct {
 	// TollsPaid is the tolls the rival paid today, in credits, by
 	// sector: a stack on the way it works (tolls.go). Not remembered.
 	TollsPaid map[int]int
+	// Tolled is the tolls the rival has paid at each stack over the
+	// days (tolls.go).
+	Tolled map[int]*TollLog
+	// Deaths is the sectors the rival's ship was destroyed in, with the
+	// date: never a wall to break through (brain/cornered.go).
+	Deaths map[int]string
+	// Survival is what its losses taught it (scars.go).
+	Survival
 	// Detoured is the turns left when the rival last walked a detour
 	// from a sector to another, by the two (agent/tolls.go). Not
 	// remembered.
@@ -103,7 +111,10 @@ type World struct {
 	// Ranks is today's rankings, by name; LastCombat the latest result
 	// of the rival's own attack; Dared the guarded sectors it means to
 	// fight its way into today (prey.go).
-	Ranks      map[string]events.Ranked
+	Ranks map[string]events.Ranked
+	// Standings is other traders' rankings from day to day
+	// (standing.go).
+	Standings  map[string]*Standing
 	LastCombat *events.Combat
 	Dared      map[int]bool
 	// Killers is the traders the news says destroyed something, with
@@ -210,6 +221,7 @@ func New() *World {
 // know are ignored, so new kinds in the stream break nothing.
 func (w *World) Apply(typ string, line []byte) {
 	w.applyEstate(typ, line)
+	w.applyScars(typ, line)
 	w.applyDrive(typ, line)
 	w.applyRealm(typ, line)
 	switch typ {
@@ -260,6 +272,9 @@ func (w *World) Apply(typ string, line []byte) {
 				w.Busted[w.Here] = true
 			case n.Kind == "ship_destroyed":
 				w.Wrecked = true
+				if n.Sector != nil {
+					w.diedIn(*n.Sector)
+				}
 			}
 		}
 	case events.TypeCombat:
@@ -274,6 +289,7 @@ func (w *World) Apply(typ string, line []byte) {
 			for _, t := range rk.Traders {
 				w.Ranks[t.Name] = t
 			}
+			w.rank(&rk)
 		}
 	case events.TypeBuy:
 		var b events.Buy
@@ -397,6 +413,7 @@ func (w *World) sector(s *events.Sector) {
 	w.Here = s.Sector
 	delete(w.Scanned, s.Sector) // seen up close now
 	w.see(&s.SectorView)
+	w.gonePrizes(&s.SectorView)
 	w.dangerFrom(&s.SectorView)
 	if p := s.Port; p != nil && p.Trade != "" {
 		pi := w.port(s.Sector)

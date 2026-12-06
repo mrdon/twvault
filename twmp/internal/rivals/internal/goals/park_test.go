@@ -130,6 +130,8 @@ func TestWatchPlanet(t *testing.T) {
 		w.Here = 1
 		w.Estate.Planets[0].Citadel = level
 		w.Status.Turns = &turns
+		f := minGuards
+		w.Status.Fighters = &f
 		if edit != nil {
 			edit(w)
 		}
@@ -145,6 +147,9 @@ func TestWatchPlanet(t *testing.T) {
 	w.Here, w.Status.Turns = 1, new(20)
 	if WantPark(&agent.Rival{W: w, P: cautious(3)}) {
 		t.Error("unthreatened: parks")
+	}
+	if _, park := watch(0, 20, func(w *world.World) { w.Status.Fighters = new(0) }); park {
+		t.Error("no guards to leave: parks near by, not 6 moves off beside the planet")
 	}
 	if pl, _ := watch(2, 20, nil); pl != nil {
 		t.Error("level 2: the planet's fighters guard it")
@@ -164,14 +169,53 @@ func TestWatchPlanet(t *testing.T) {
 func TestParkBesidePlanet(t *testing.T) {
 	w := lineWorld()
 	w.Here = 1
-	n := 20
-	w.Status.Turns = &n
+	n, f := 20, minGuards
+	w.Status.Turns, w.Status.Fighters = &n, &f
 	g := &Park{}
-	r := &agent.Rival{W: w, P: cautious(0), Logf: func(string, ...any) {}}
+	r := &agent.Rival{W: w, P: cautious(0), Focus: agent.Defend, Logf: func(string, ...any) {}}
 	if _, err := g.Step(t.Context(), r); err != nil {
 		t.Fatal(err)
 	}
 	if g.spot != 24 || !g.watch || !g.tested {
 		t.Errorf("spot %d watch %v tested %v, want 24 beside the planet, untested", g.spot, g.watch, g.tested)
+	}
+}
+
+// With no deed seen, a merchant still parks for the night from the
+// second day at a table of four, or with an evil trader in the
+// rankings; not on the first day, at a table of three, nor a hunter.
+func TestHostileTablePark(t *testing.T) {
+	table := func(n int, later bool, evil bool) *world.World {
+		w := threatened(false)
+		left := 10
+		w.Status.Turns = &left
+		w.Standings = map[string]*world.Standing{}
+		for i := range n {
+			s := &world.Standing{Experience: 100, Alignment: 50, Date: "2026-12-10"}
+			if later {
+				s.PrevDate = "2026-12-09"
+			}
+			if evil && i == 0 {
+				s.Alignment = -100
+			}
+			w.Standings[string(rune('A'+i))] = s
+		}
+		return w
+	}
+	m := agent.Presets["merchant"]
+	if !WantPark(&agent.Rival{W: table(3, true, false), P: m}) {
+		t.Error("table of 4, day 2: should park")
+	}
+	if WantPark(&agent.Rival{W: table(3, false, false), P: m}) {
+		t.Error("table of 4, day 1: no parking")
+	}
+	if WantPark(&agent.Rival{W: table(2, true, false), P: m}) {
+		t.Error("table of 3: no parking")
+	}
+	if !WantPark(&agent.Rival{W: table(1, false, true), P: m}) {
+		t.Error("an evil trader ranked: should park")
+	}
+	if WantPark(&agent.Rival{W: table(3, true, true), P: agent.Presets["pirate"]}) {
+		t.Error("a hunter: no parking for the table")
 	}
 }

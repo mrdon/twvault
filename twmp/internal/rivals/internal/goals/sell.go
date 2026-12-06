@@ -19,13 +19,16 @@ var sellOrder = []int{2, 1, 0}
 
 // keep is what of a product a planet keeps: the next citadel level's
 // need, and fuel ore for the jumps.
-func keep(w *world.World, n world.Planet, g int) int {
+func keep(w *world.World, p *world.Planet, n world.Planet, g int) int {
 	k := 0
 	if need, ok := citadelNeed[n.Citadel+1]; ok {
 		k = need[g+1]
 	}
 	if g == 0 && w.HasDrive() {
 		k += jumpStock
+	}
+	if g == 0 {
+		k = max(k, cannonKeep(w, p)) // the cannon's (fortress.go)
 	}
 	return k
 }
@@ -39,7 +42,7 @@ func surplus(w *world.World) (*world.Planet, int, int) {
 				continue
 			}
 			n := w.Now(p)
-			if s := n.Amount[g] - keep(w, n, g); s >= knobs.K.SellMin {
+			if s := n.Amount[g] - keep(w, p, n, g); s >= knobs.K.SellMin {
 				return p, g, s
 			}
 		}

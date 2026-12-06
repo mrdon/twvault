@@ -43,9 +43,10 @@ func score(s events.ShipSpec) int {
 // rather than a Freighter (300 fighters) a hunter takes for free.
 //
 // On a day it buys experience (veteran.go) a trader judges ships by
-// the planet busts they make in a day instead.
+// the planet busts they make in a day instead; a hunter keeps judging
+// them as warships, as its fighters are its trade.
 func worth(w *world.World, p agent.Persona, s events.ShipSpec) int {
-	if WantExperience(w, p) {
+	if !p.Hunts() && WantExperience(w, p) {
 		return bustScore(s) // a day of planet busts (veteran.go)
 	}
 	sc := shipScore(w, p, s)

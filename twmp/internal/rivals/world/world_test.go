@@ -89,6 +89,9 @@ func TestMemory(t *testing.T) {
 // hold 986, and its status, an escape pod's.
 func TestWrecked(t *testing.T) {
 	w := replay(t, "day_wrecked.jsonl")
+	if _, ok := w.Deaths[986]; !ok {
+		t.Errorf("the ship's death in 986 not remembered: %v", w.Deaths)
+	}
 	if !w.Wrecked { // the brain clears it once it has reread the avoids
 		t.Error("the wreck went unnoticed")
 	}

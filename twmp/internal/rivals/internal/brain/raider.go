@@ -20,7 +20,7 @@ import (
 // tomorrow it may be cloaked.
 func Raider() Planner {
 	var hunt *goals.Hunt
-	shopped, back := false, false
+	shopped, back, dug := false, false, false
 	return plan(func(r *agent.Rival) agent.Goal {
 		w := r.W
 		switch {
@@ -33,6 +33,12 @@ func Raider() Planner {
 			hunt = &goals.Hunt{Turns: goals.HuntTurns(w, r.P)}
 			return hunt
 		case hunt.ArmFor == "" || back:
+			// The experience leader asleep in its citadel, out of the
+			// hunt's reach: dig it out (goals/digout.go).
+			if who, _ := goals.WantDigOut(w, r.P); who != "" && !dug {
+				dug = true
+				return &goals.DigOut{Who: who, Turns: goals.HuntTurns(w, r.P)}
+			}
 			return nil
 		case goals.ArmedFor(w, hunt.ArmFor):
 			back = true

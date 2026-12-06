@@ -1,9 +1,10 @@
 package world
 
 import (
-	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 	"slices"
 	"strings"
+
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // Exploring picks where to look next. A sector not yet visited is worth

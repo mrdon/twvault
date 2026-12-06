@@ -247,7 +247,8 @@ func refuel(ctx context.Context, r *agent.Rival, p *world.Planet) error {
 		return nil
 	}
 	want := tripFuel(w, p)
-	n := min(want-w.FuelAboard(), w.Now(p).Amount[0], *w.Status.HoldsEmpty)
+	// A cannon's fuel ore (fortress.go) is drawn down to half at most.
+	n := min(want-w.FuelAboard(), w.Now(p).Amount[0]-cannonKeep(w, p)/2, *w.Status.HoldsEmpty)
 	if n <= 0 {
 		return nil
 	}

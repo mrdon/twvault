@@ -45,6 +45,9 @@ type Fights struct {
 	// What hunting cost: attacks on ships, fighters lost in them,
 	// fighters bought, and turns spent hunting (goals/hunt.go).
 	Attacks, FightersLost, Bought, HuntTurns int
+	// Stacks is the toll stacks the rival chose to destroy today
+	// (brain/breach.go), which a hunter caps.
+	Stacks int
 }
 
 func dayKey(w *World) string { return w.Date.Format(time.DateOnly) }
@@ -61,9 +64,11 @@ func (w *World) see(v *events.SectorView) {
 			continue // the Ferrengi and aliens are no one's quarry here
 		}
 		here[t.Name] = true
+		w.sawAt(t.Name, v.Sector)
 		s := &Sighting{Sector: v.Sector, Date: dayKey(w), ShipType: t.ShipType}
 		if t.Fighters != nil {
 			s.Fighters = *t.Fighters
+			w.noteArmed(t.Name, s.Fighters)
 		}
 		w.Others[t.Name] = s
 	}

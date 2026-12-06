@@ -1,10 +1,10 @@
 package goals
 
 import (
-	"github.com/mrdon/twvault/internal/events"
 	"testing"
 	"time"
 
+	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/world"
@@ -155,13 +155,14 @@ func TestSafeLevel(t *testing.T) {
 
 // A baron after planet bases makes its planets, each to level 2, before
 // it deepens any; the next as soon as the last is building.
-func TestBasesSpread(t *testing.T) {
+func TestBasesRace(t *testing.T) {
 	baron := agent.Presets["baron"]
 	w := world.New()
 	w.Ambition = string(agent.PlanetBases)
+	w.Wins.Bases, w.Wins.BaseLevel = 3, 3
 	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 0, BuildDays: 2}}
-	if maxPlanets(w, baron) != 2 {
-		t.Errorf("one planet building: want a second, got %d", maxPlanets(w, baron))
+	if maxPlanets(w, baron) != 3 {
+		t.Errorf("racing for 3 bases: want all 3 at once, got %d", maxPlanets(w, baron))
 	}
 	// Two building, its money in the first's treasury: the third all
 	// the same.
@@ -169,13 +170,73 @@ func TestBasesSpread(t *testing.T) {
 	if !genesisFunds(w, baron) {
 		t.Error("money in the treasury: no third planet")
 	}
+	// A planet at level 2 goes on to the win's level 3 at once.
 	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 2, Colonists: [3]int{1000, 500, 600}, Amount: [3]int{900, 900, 900}}}
-	if WantCitadel(w, baron) != nil {
-		t.Error("one planet at level 2: spread before level 3")
+	if WantCitadel(w, baron) == nil {
+		t.Error("one planet at level 2: racing builds level 3")
+	}
+	// Colonists go first to a planet that can start a level, not to one
+	// still building.
+	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 1, BuildDays: 3, Colonists: [3]int{200, 200, 200}}, {Number: 4}}
+	if p := ShortColonists(w, baron); p == nil || p.Number != 4 {
+		t.Errorf("colonists: want the idle planet 4, got %+v", p)
+	}
+	// Three planets building level 3: the race is run.
+	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 2, BuildDays: 3}, {Number: 4, Citadel: 2, BuildDays: 1}, {Number: 5, Citadel: 3}}
+	if Racing(w, baron) {
+		t.Error("racing with all three bases at level 3 or building it")
 	}
 	w.Ambition = string(agent.MostMoney)
-	if WantCitadel(w, baron) == nil {
-		t.Error("a baron after money builds level 3")
+	if Racing(w, baron) {
+		t.Error("a baron after money races for bases")
+	}
+}
+
+// A racing baron stacks its next planets beside its first, buys the
+// torpedoes it can pay for in one trip, and keeps its gear money for
+// them; never more than maxStack in a sector.
+func TestBasesStack(t *testing.T) {
+	baron := agent.Presets["baron"]
+	w := richWorld(250_000, 50)
+	w.Ambition = string(agent.PlanetBases)
+	w.Wins.Bases, w.Wins.BaseLevel = 3, 3
+	w.Estate.Planets = []*world.Planet{{Number: 3, Sector: 40}}
+	if s := stackSite(w, baron); s != 40 {
+		t.Errorf("stack site %d, want 40", s)
+	}
+	if n := torpedoes(w, baron); n != 2 {
+		t.Errorf("torpedoes %d, want 2 for the two planets still to make", n)
+	}
+	if raceReserve(w, baron) != 2*int64(knobs.K.BaseTorpedoAt) {
+		t.Errorf("reserve %d, want the two torpedoes still to buy", raceReserve(w, baron))
+	}
+	// The money still needed adds two planets' first-level products
+	// (fuel ore 300, organics 200, equipment 250) to the first's, and
+	// the torpedoes; short of it, the baron trades part of the day.
+	first := int64(300*world.UnitCost("fuel_ore", 0) + 200*world.UnitCost("organics", 0) + 250*world.UnitCost("equipment", 0))
+	if n := raceNeed(w, baron); n != raceReserve(w, baron)+3*first {
+		t.Errorf("race need %d, want %d", n, raceReserve(w, baron)+3*first)
+	}
+	if RaceShort(w, baron) != (w.Wealth()+w.Treasuries() < raceNeed(w, baron)) {
+		t.Error("race short disagrees with race need")
+	}
+	w.Estate.Planets = append(w.Estate.Planets, &world.Planet{Number: 4, Sector: 40}, &world.Planet{Number: 5, Sector: 40})
+	if s := stackSite(w, baron); s != 0 {
+		t.Errorf("stack site %d with three there and none to make", s)
+	}
+	if raceReserve(w, baron) != 0 {
+		t.Error("a reserve with every planet made")
+	}
+	// Four to make: the fourth joins the three.
+	w.Wins.Bases = 4
+	if s := stackSite(w, baron); s != 40 {
+		t.Errorf("stack site %d, want 40 for the fourth", s)
+	}
+	// Five there: the game's limit, so the next goes apart.
+	w.Wins.Bases = 6
+	w.Estate.Planets = append(w.Estate.Planets, &world.Planet{Number: 6, Sector: 40}, &world.Planet{Number: 7, Sector: 40})
+	if s := stackSite(w, baron); s != 0 {
+		t.Errorf("stack site %d with five there", s)
 	}
 }
 
@@ -234,5 +295,36 @@ func TestHoldable(t *testing.T) {
 		if holdable(&c.pr) != c.want {
 			t.Errorf("holdable %+v: %v", c.pr, !c.want)
 		}
+	}
+}
+
+// Below level 2 an evil trader in the rankings, or a trader seen at
+// the planet, keeps the money off the treasury.
+func TestRaiderSign(t *testing.T) {
+	w := world.New()
+	m := agent.Presets["merchant"]
+	pl := &world.Planet{Number: 3, Sector: 349, Citadel: 1}
+	w.Estate.Planets = []*world.Planet{pl}
+	if safeLevel(w, m, pl) != 1 {
+		t.Fatal("quiet: level 1")
+	}
+	good, evil := 300, -40
+	w.Ranks = map[string]events.Ranked{"Mia Merchant": {Name: "Mia Merchant", Alignment: &good}}
+	if safeLevel(w, m, pl) != 1 {
+		t.Error("a good trader in the rankings")
+	}
+	w.Ranks["Tess Quillon"] = events.Ranked{Name: "Tess Quillon", Alignment: &evil}
+	if safeLevel(w, m, pl) != 2 {
+		t.Error("an evil one")
+	}
+	w.Ranks = nil
+	w.Date = time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
+	w.Others = map[string]*world.Sighting{"Tess Quillon": {Sector: 349, Date: "2026-12-03"}}
+	if safeLevel(w, m, pl) != 2 {
+		t.Error("seen at the planet yesterday")
+	}
+	w.Date = w.Date.AddDate(0, 0, 10)
+	if safeLevel(w, m, pl) != 1 {
+		t.Error("long ago")
 	}
 }

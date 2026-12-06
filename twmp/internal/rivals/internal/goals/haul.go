@@ -25,7 +25,7 @@ func Shortage(w *world.World, pr agent.Persona) (*world.Planet, string, int) {
 			}
 		}
 	}
-	for _, p := range w.Estate.Planets {
+	for _, p := range buildOrder(w) {
 		n := w.Now(p)
 		lv := nextLevel(n)
 		need, ok := citadelNeed[lv]
@@ -37,6 +37,12 @@ func Shortage(w *world.World, pr agent.Persona) (*world.Planet, string, int) {
 		// hauled fuel ore first, which the planet makes fastest, while
 		// equipment held the citadel up for days.
 		days := max(1, n.BuildDays)
+		if n.BuildDays == 0 && Racing(w, pr) {
+			// Racing, a planet with no level under way starts its next
+			// the day the products are there: seasons waited a day for
+			// the planet to make the last 7 equipment itself.
+			days = 0
+		}
 		best, most := -1, 0
 		for g := range world.Products {
 			if short := need[g+1] - n.Amount[g] - n.Daily[g]*days; short > most {
@@ -72,11 +78,33 @@ func Waiting(w *world.World, p agent.Persona) bool {
 // known to sell it is reachable, and the holds are mostly empty.
 func WantHaul(w *world.World, pr agent.Persona) bool {
 	p, prod, _ := Shortage(w, pr)
-	if p == nil || w.InPod() || w.Status.HoldsEmpty == nil || *w.Status.HoldsEmpty < 20 {
+	if p == nil || w.InPod() || w.Status.HoldsEmpty == nil || *w.Status.HoldsEmpty < 20 || haulable(w, pr, prod) < haulMin {
 		return false
 	}
-	return w.Path(func(s int) bool { return w.Sells(s, prod) }) != nil || w.Sells(w.Here, prod)
+	return w.Path(func(s int) bool { return stocked(w, s, prod) }) != nil || stocked(w, w.Here, prod)
 }
+
+// stocked says whether the port at s sells the product and is believed
+// to have some left: seasons emptied the nearest port of equipment and
+// went back to it 24 times in a day for nothing.
+func stocked(w *world.World, s int, prod string) bool {
+	return w.Sells(s, prod) && w.Stock(s, prod).Amount >= haulMin
+}
+
+// haulable is the most units of a product the credits aboard pay for
+// above a floor, a load's working capital (and what of a racing
+// builder's ship float the bank doesn't hold, floatAboard): seasons
+// left a racing baron with 1 credit after its hauls, and its day's
+// trading with nothing to buy. Money in the
+// bank buys nothing at a port: counted, a baron with its 100,000
+// banked went to the port 21 times in a day and bought nothing (a
+// racing builder draws it first: WantRaceDraw).
+func haulable(w *world.World, p agent.Persona, prod string) int {
+	return int(max(0, w.Credits()-load(w)-floatAboard(w, p)) / int64(world.UnitCost(prod, 0)))
+}
+
+// haulMin is the fewest units worth a haul's trip to a port.
+const haulMin = 10
 
 // Haul buys the short product at the nearest port that sells it and
 // leaves it on the planet.
@@ -109,8 +137,8 @@ func (h *Haul) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 			return agent.Done, nil
 		}
 		h.planet, h.prod = p, prod
-		if !w.Sells(w.Here, prod) {
-			path := w.Path(func(s int) bool { return w.Sells(s, prod) })
+		if !stocked(w, w.Here, prod) {
+			path := w.Path(func(s int) bool { return stocked(w, s, prod) })
 			if path == nil {
 				return agent.Done, nil
 			}
@@ -121,7 +149,10 @@ func (h *Haul) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 			return agent.Running, err
 		}
 		h.bought = true
-		n := min(short, *w.Status.HoldsEmpty)
+		n := min(short, *w.Status.HoldsEmpty, haulable(w, r.P, prod))
+		if n <= 0 {
+			return agent.Done, nil
+		}
 		d, err := r.Do(ctx, "trade", map[string]any{"buy": map[string]any{prod: n}})
 		if d != nil {
 			r.Logf("haul: %s for %s: %s", prod, p.Name, tradesText(d.Trades))
@@ -144,6 +175,9 @@ func (h *Haul) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	_, err := r.Do(ctx, "planet", map[string]any{"leave": map[string]any{h.prod: "all"}})
 	if unsafe(err) {
 		err = nil
+	}
+	if err == nil && h.prod == "fuel_ore" {
+		err = arm(ctx, r, h.planet) // the sector level follows the fuel ore
 	}
 	return agent.Running, err
 }

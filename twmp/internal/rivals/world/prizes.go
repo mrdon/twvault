@@ -35,6 +35,24 @@ type Prize struct {
 	// BuildDays is the days left on the citadel level under
 	// construction, as its display showed them on Seen; 0 for none.
 	BuildDays int `json:"build_days,omitempty"`
+	// Its quasar cannon, as its display showed it on Seen (Fuel the
+	// planet's fuel ore, its power × 100; the levels in percent) and as
+	// it fired on the rival: Blast is the most fighters one shot took,
+	// Deadly that one destroyed the ship. Military is the display's
+	// military reaction.
+	Cannon   bool `json:"cannon,omitempty"`
+	Fuel     int  `json:"fuel,omitempty"`
+	Atmos    int  `json:"atmos,omitempty"`
+	SectLvl  int  `json:"sect_lvl,omitempty"`
+	Military int  `json:"military,omitempty"`
+	Blast    int  `json:"blast,omitempty"`
+	Deadly   bool `json:"deadly,omitempty"`
+	// Looked is the day its citadel, fighters and cannon were last
+	// shown: landing on it (its display, with the cannon's fuel ore) or
+	// a planet scanner's list before landing (the cannon's atmospheric
+	// level, not its fuel ore). Shown before landing, nothing else is:
+	// not its treasury, so Seen stays.
+	Looked string `json:"looked,omitempty"`
 }
 
 // Plunder is what raiding planets has brought the rival, ever.
@@ -42,6 +60,10 @@ type Plunder struct {
 	Invaded int   `json:"invaded,omitempty"` // planets whose fighters it destroyed to land
 	Claimed int   `json:"claimed,omitempty"` // others' planets it claimed
 	Stolen  int64 `json:"stolen,omitempty"`  // credits taken from others' treasuries
+	// Blasted is the fighters others' quasar cannons took from it, and
+	// Killed the ships they destroyed.
+	Blasted int `json:"blasted,omitempty"`
+	Killed  int `json:"killed,omitempty"`
 }
 
 // Prizes lists the other traders' planets the rival knows of: those it
@@ -130,7 +152,7 @@ func (w *World) applyPrizes(typ string, line []byte) {
 			break
 		}
 		pr := w.prize(p.Sector, p.Name)
-		pr.Number, pr.Owner, pr.Seen, pr.Known = p.Number, p.Owner, dayKey(w), true
+		pr.Number, pr.Owner, pr.Seen, pr.Known, pr.Looked = p.Number, p.Owner, dayKey(w), true, dayKey(w)
 		pr.Citadel, pr.Treasury, pr.BuildDays = 0, 0, 0
 		if p.Citadel != nil {
 			pr.Citadel = *p.Citadel
@@ -147,7 +169,29 @@ func (w *World) applyPrizes(typ string, line []byte) {
 		if p.PlanetShields != nil {
 			pr.Shields = *p.PlanetShields
 		}
+		pr.Military = 0
+		if p.MilitaryReaction != nil {
+			pr.Military = *p.MilitaryReaction
+		}
+		if p.QCannonPower != nil && p.QCannonAtmos != nil && p.QCannonSector != nil {
+			// 1.03d: the power is the fuel ore / 100 (docs/events.md).
+			pr.Cannon, pr.Fuel, pr.Atmos, pr.SectLvl = true, *p.QCannonPower*100, *p.QCannonAtmos, *p.QCannonSector
+		} else if pr.Citadel < 3 {
+			// No cannon: a blast in its sector was another planet's.
+			pr.Cannon, pr.Blast, pr.Deadly, pr.Fuel = false, 0, false, 0
+		}
 		e.onPrize = pr
+	case events.TypePlanetScan:
+		var s events.PlanetScan
+		if json.Unmarshal(line, &s) == nil && s.Sector != nil {
+			w.scannedPrizes(*s.Sector, s.Planets)
+		}
+	case events.TypeSector:
+		var v events.Sector
+		if e.blast != nil && json.Unmarshal(line, &v) == nil && v.Sector == e.blast.sector {
+			e.markBlast(w, *e.blast, v.Planets)
+			e.blast = nil
+		}
 	case events.TypeEncounter:
 		var en events.Encounter
 		if json.Unmarshal(line, &en) != nil || en.Kind != "planet" {
@@ -201,6 +245,8 @@ func (w *World) applyPrizes(typ string, line []byte) {
 			break
 		}
 		switch n.Kind {
+		case "quasar_blast":
+			w.blasted(&n)
 		case "invaded_planet":
 			e.Plunder.Invaded++
 			if n.Sector != nil && n.Planet != "" {
@@ -228,6 +274,35 @@ func (w *World) applyPrizes(typ string, line []byte) {
 	}
 }
 
+// scannedPrizes folds in a planet scanner's list of the planets in
+// sector s: the citadel, fighters, reaction and the cannon's landing
+// level, of each that is not the rival's own. A shielded planet shows
+// none of it, but only level 5 shows shields: a cannon, at its worst.
+func (w *World) scannedPrizes(s int, planets []events.ScanPlanet) {
+	for _, p := range planets {
+		if p.Name == "" || notPrize(p.Name) || w.ownPlanet(s, p.Name) || p.Owner != "" && p.Owner == w.Status.Trader {
+			continue
+		}
+		pr := w.prize(s, p.Name)
+		pr.Number, pr.Known, pr.Looked = p.Number, true, dayKey(w)
+		if p.Shielded {
+			pr.Shielded, pr.Citadel, pr.Cannon, pr.Atmos = true, max(pr.Citadel, 5), true, 100
+			continue
+		}
+		if p.Citadel != pr.Citadel {
+			pr.BuildDays = 0 // a level since its display: what it builds now isn't shown
+		}
+		pr.Owner, pr.Citadel, pr.Fighters, pr.Military = p.Owner, p.Citadel, p.Fighters, p.MilitaryReaction
+		pr.Cannon, pr.Atmos = p.QCannonAtmos != nil, 0
+		if p.QCannonAtmos != nil {
+			pr.Atmos = *p.QCannonAtmos
+		} else {
+			// No cannon: a blast in its sector was another planet's.
+			pr.Blast, pr.Deadly, pr.Fuel = 0, false, 0
+		}
+	}
+}
+
 // addPrizes adds the planets shown in sector s that the rival doesn't
 // know of yet, and refreshes the shield mark of those it does.
 func (e *Estate) addPrizes(w *World, byKey map[string]*Prize, s int, planets []events.Planet) {
@@ -244,4 +319,62 @@ func (e *Estate) addPrizes(w *World, byKey map[string]*Prize, s int, planets []e
 		e.Prizes = append(e.Prizes, p)
 		byKey[k] = p
 	}
+}
+
+// blasted records a planet's quasar cannon firing on the rival: as it
+// entered the planet's sector or landed (docs/events.md). The planets
+// in that sector that aren't its own all get the mark; it seldom
+// matters which, as a sector rarely has two. A blast that names no
+// fighters destroyed the ship.
+func (w *World) blasted(n *events.Notice) {
+	e := &w.Estate
+	took := w.Fighters() + w.Shields()
+	if n.Count != nil {
+		took = *n.Count
+		e.Plunder.Blasted += took
+	} else {
+		e.Plunder.Killed++
+	}
+	if n.Sector == nil {
+		return
+	}
+	b := blast{sector: *n.Sector, took: took, deadly: n.Count == nil}
+	v := w.Sectors[*n.Sector]
+	if v == nil {
+		// Entering a sector not seen before, the blast comes before
+		// its display: marked when the display comes.
+		e.blast = &b
+		return
+	}
+	e.markBlast(w, b, v.Planets)
+}
+
+// blast is a quasar cannon's shot at the rival, waiting for its
+// sector's display.
+type blast struct {
+	sector, took int
+	deadly       bool
+}
+
+// markBlast marks the others' planets in the blast's sector.
+func (e *Estate) markBlast(w *World, b blast, planets []events.Planet) {
+	for _, pl := range planets {
+		if pl.Name == "" || notPrize(pl.Name) || w.ownPlanet(b.sector, pl.Name) {
+			continue
+		}
+		pr := w.prize(b.sector, pl.Name)
+		pr.Cannon, pr.Blast = true, max(pr.Blast, b.took)
+		if b.deadly {
+			pr.Deadly = true
+		}
+	}
+}
+
+// gonePrizes forgets the prizes in a sector its display no longer
+// lists: busted (a trader buying experience leaves "Dust" planets
+// behind) or destroyed. Raiding one would spend the trip on nothing.
+func (w *World) gonePrizes(v *events.SectorView) {
+	w.Estate.Prizes = slices.DeleteFunc(w.Estate.Prizes, func(p *Prize) bool {
+		return p.Sector == v.Sector && !slices.ContainsFunc(v.Planets, func(pl events.Planet) bool { return pl.Name == p.Name })
+	})
 }

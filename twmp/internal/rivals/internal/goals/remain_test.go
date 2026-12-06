@@ -13,11 +13,16 @@ import (
 // land and evict it), and not past its turns.
 func TestBed(t *testing.T) {
 	defer func(k knobs.Knobs) { knobs.K = k }(knobs.K)
+	racing := false
 	bed := func(level, turns int, persona string) *world.Planet {
 		w := lineWorld() // planet 3 in 24, five moves from 1
 		w.Here = 1
 		w.Estate.Planets[0].Citadel = level
 		w.Status.Turns = &turns
+		if racing {
+			w.Ambition = string(agent.PlanetBases)
+			w.Wins.Bases, w.Wins.BaseLevel = 3, 3
+		}
 		return Bed(w, agent.Presets[persona])
 	}
 	if bed(2, 100, "baron") == nil || bed(3, 100, "careful") == nil {
@@ -32,6 +37,15 @@ func TestBed(t *testing.T) {
 	if bed(2, 10, "baron") != nil {
 		t.Error("6 moves away with 10 turns: out of reach")
 	}
+	// Racing for bases, its planets' level 1 beats a night in space.
+	racing = true
+	if bed(1, 100, "baron") == nil {
+		t.Error("racing for bases: should sleep in its level 1 citadel")
+	}
+	if bed(0, 100, "baron") != nil {
+		t.Error("no citadel: no bed")
+	}
+	racing = false
 	knobs.K.CitadelSleep = 0
 	if bed(2, 100, "baron") != nil {
 		t.Error("CitadelSleep 0: no citadel beds")

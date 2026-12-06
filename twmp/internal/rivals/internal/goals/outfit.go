@@ -21,7 +21,7 @@ func Outfitting(w *world.World, p agent.Persona) map[string]int {
 		return nil
 	}
 	out := map[string]int{}
-	left := w.Wealth() - int64(knobs.K.OutfitSpare)
+	left := w.Wealth() - int64(knobs.K.OutfitSpare) - raceNeed(w, p) // the race's torpedoes and products first
 	if w.Holds() < lim.Holds/2 || !BestShip(w, p) {
 		// Holds still pay better, or gear would go with this ship at a
 		// trade-in: buy it for the last one. Tonight's cloak can't

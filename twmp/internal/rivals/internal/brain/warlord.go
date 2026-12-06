@@ -21,6 +21,7 @@ import (
 // (goals/collect.go): the listing says where.
 type realm struct {
 	surveyed bool
+	drawn    bool
 	stocks   int
 	night    bool
 	claims   int
@@ -35,6 +36,10 @@ func (m *realm) next(r *agent.Rival) agent.Goal {
 	if !m.surveyed && goals.WantSurvey(w, r.P) {
 		m.surveyed = true
 		return &goals.Survey{}
+	}
+	if !m.drawn && goals.WantRealmDraw(w, r.P) {
+		m.drawn = true // the night's deposit and its interest, for fighters
+		return goals.RealmDraw(w)
 	}
 	if m.collects < knobs.K.CollectTrips && goals.WantCollect(r) {
 		m.collects++

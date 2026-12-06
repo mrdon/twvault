@@ -3,9 +3,8 @@ package world
 import (
 	"strings"
 
-	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
-
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // What a hunter can tell about other traders' ships: where each was
@@ -29,6 +28,10 @@ type Prey struct {
 	// Bare: the hunter's attack killed some of its fighters, so its
 	// shields are gone (they absorb first); never shown otherwise.
 	Bare bool
+	// Contender: it leads the experience race and is close to the
+	// target, surging or busting planets (standing.go); Pod: it flies
+	// an escape pod.
+	Contender, Pod bool
 }
 
 // Prey lists the traders seen at most maxAge days ago, by name.
@@ -49,7 +52,10 @@ func (w *World) Prey(maxAge int) []Prey {
 		}
 		if r, ok := w.Ranks[name]; ok && r.Experience != nil {
 			p.Experience = *r.Experience
+		} else if st := w.Standings[name]; w.fresh(st) {
+			p.Experience = st.Experience
 		}
+		p.Contender, p.Pod = w.Contender(name), w.Pod(s.ShipType)
 		out = append(out, p)
 	}
 	return out

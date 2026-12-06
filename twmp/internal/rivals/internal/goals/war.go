@@ -135,7 +135,7 @@ func wantArmy(w *world.World, p agent.Persona, s events.ShipSpec) int {
 	if t, ok := quarry(w); ok {
 		army = max(army, armyFor(w, t, s))
 	}
-	return army
+	return max(army, digArmy(w, p, s))
 }
 
 // shortOfQuarry marks down a hunter's ship that can't carry the army

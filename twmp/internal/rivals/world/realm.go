@@ -40,6 +40,9 @@ type Realm struct {
 	// Evening is the day the rival's last shop and claim trip began
 	// (goals/realm.go evening).
 	Evening string `json:"evening,omitempty"`
+	// Hits is the times the rival found a sector of its realm had lost
+	// fighters, by sector: someone passes there (goals/realm.go holdIn).
+	Hits map[int]int `json:"hits,omitempty"`
 }
 
 // Claimed is the fighters the rival believes it holds a sector with, 0
@@ -104,7 +107,7 @@ func (w *World) applyRealm(typ string, line []byte) {
 		// The listing is every sector of its own: a claim missing from
 		// it was destroyed, whatever the mail said.
 		for _, s := range w.Claims() {
-			w.Realm.Held[s] = got[s]
+			w.setHeld(s, got[s])
 		}
 		w.Realm.Listed = dayKey(w)
 	case events.TypeSector:
@@ -116,7 +119,7 @@ func (w *World) applyRealm(typ string, line []byte) {
 		if f := s.Fighters; f != nil && f.Owner == "yours" {
 			n = max(0, f.Count-w.parkedIn(s.Sector))
 		}
-		w.Realm.Held[s.Sector] = n
+		w.setHeld(s.Sector, n)
 	case events.TypeNotice:
 		var n events.Notice
 		if json.Unmarshal(line, &n) != nil || n.Sector == nil || !w.IsClaimed(*n.Sector) {
@@ -124,12 +127,29 @@ func (w *World) applyRealm(typ string, line []byte) {
 		}
 		switch n.Kind {
 		case "fighters_destroyed", "fighters_lost":
-			w.Realm.Held[*n.Sector] = max(0, w.Realm.Held[*n.Sector]-deref(n.Count))
+			w.setHeld(*n.Sector, w.Realm.Held[*n.Sector]-deref(n.Count))
 		case "lane_cleared":
 			delete(w.Realm.Held, *n.Sector) // a lane: never claimed again (laneNotice)
 		}
 	}
 }
+
+// setHeld corrects what the rival holds sector s with to n, noting a
+// fall from a full stack (the area win's 50) as a hit: one loss seen
+// twice (the mail, then the listing) is one hit.
+func (w *World) setHeld(s, n int) {
+	n = max(0, n)
+	if old := w.Realm.Held[s]; n < old && old >= fullStack {
+		if w.Realm.Hits == nil {
+			w.Realm.Hits = map[int]int{}
+		}
+		w.Realm.Hits[s]++
+	}
+	w.Realm.Held[s] = n
+}
+
+// fullStack is the fighters a sector counts for area with.
+const fullStack = 50
 
 // parkedIn is the guards left with the ship in s last night, which
 // share the sector's count with a claim there and go back aboard.

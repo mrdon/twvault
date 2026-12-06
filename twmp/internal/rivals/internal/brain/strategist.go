@@ -91,6 +91,13 @@ func FocusScores(p agent.Persona, w *world.World) []agent.Option {
 	if p.Hunts() && goals.Armed(w) {
 		raider = p.Raid
 	}
+	// A contender for the experience win in the rankings: a hunter,
+	// or a raider whose trait is to stop the leader, goes after it
+	// (goals/leader.go).
+	leader := goals.Armed(w) && goals.LeaderDue(w, p)
+	if leader && raider == 0 {
+		raider = agent.RaidFrom
+	}
 	// Only an Evil persona takes the evil path; the rest never score
 	// it.
 	villain := 0
@@ -108,13 +115,17 @@ func FocusScores(p agent.Persona, w *world.World) []agent.Option {
 		agent.Explore: {"Explore", p.Explore, []term{{"base", 5},
 			{"no pairs", on(f.pairs < knobs.K.PairsWanted, 20)}, {"unmapped", f.unmapped}}},
 		agent.Raid: {"Raid", raider, []term{{"prey", min(30, 10*f.prey)},
-			{"armed", on(goals.Armed(w), 10)}}},
+			{"armed", on(goals.Armed(w), 10)}, {"leader", on(leader, 30)}}},
 		agent.Revenge: {"Boldness", p.Boldness, []term{{"grudge", min(40, 10*f.grudge)}}},
 		agent.Defend: {"Defend", p.Defend, []term{{"threat", f.threat},
 			{"wronged", on(f.grudge > 0, 15)}, {"credits aboard", on(w.Credits() >= 100000, 5)}}},
 		agent.Build: {"Build", p.Build, []term{{"base", 5},
 			{"funds", on(len(w.Estate.Planets) == 0 && w.Wealth() >= int64(knobs.K.GenesisAt), 15)},
-			{"colonists", on(goals.WantColonize(w, p) != nil, 20)},
+			// A planet short of colonists, whatever the holds carry at
+			// login: seasons scored it 0 on most days with a load
+			// aboard, and a baron traded 29 days of 30.
+			{"colonists", on(goals.ShortColonists(w, p) != nil, 20)},
+			{"bases", on(goals.Racing(w, p), 25)},
 			{"products", on(goals.WantHaul(w, p), 10)},
 			{"waiting", on(knobs.K.RestTurns > 0 && goals.Waiting(w, p), 15)}}},
 		agent.Steal: {"Villainy", villain, []term{{"base", 10}, {"evil", on(goals.Evil(w), 15)},
@@ -137,6 +148,10 @@ func FocusScores(p agent.Persona, w *world.World) []agent.Option {
 		if name == agent.Defend && p.Trait == agent.Turtle && o.Score > 0 {
 			o.Score = o.Score * 3 / 2
 			o.Why += fmt.Sprintf(", turtle +50%% = %d", o.Score)
+		}
+		if name == agent.Raid && leader && (p.Trait == agent.Spoiler || p.Trait == agent.Opportunist) && o.Score > 0 {
+			o.Score = o.Score * 3 / 2
+			o.Why += fmt.Sprintf(", %s +50%% = %d", p.Trait, o.Score)
 		}
 		if ambition.Leans(name) && o.Score > 0 {
 			o.Score = o.Score * (100 + knobs.K.AmbitionTilt) / 100

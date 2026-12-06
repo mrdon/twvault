@@ -202,6 +202,12 @@ func (g *Jettison) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 		_, err := r.Do(ctx, "planet", map[string]any{"take": map[string]any{"colonists": "max"}})
 		return agent.Running, err
 	}
+	if WantRemain(r) || WantPark(r) {
+		// Tonight's bed or parking spot first: a bust trip run to
+		// the last turn leaves the ship out in space (park.go). The
+		// torpedoes keep for tomorrow.
+		return agent.Done, nil
+	}
 	p, ok := outsideFed(w)
 	if !ok {
 		return agent.Done, nil

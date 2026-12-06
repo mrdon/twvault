@@ -22,17 +22,17 @@ func TestPlanetCost(t *testing.T) {
 		t.Error("who keeps them")
 	}
 	w.Date = time.Date(2026, 12, 5, 0, 0, 0, 0, time.UTC)
-	pr := &world.Prize{Name: "Bob Home", Known: true, Seen: "2026-12-05", Citadel: 2, Fighters: 1000, Treasury: 1_000_000}
-	if c := planetCost(w, pr); c != 3100 {
+	pr := &world.Prize{Name: "Bob Home", Known: true, Seen: "2026-12-05", Looked: "2026-12-05", Citadel: 2, Fighters: 1000, Treasury: 1_000_000}
+	if c := planetCost(w, pr, false); c != 3100 {
 		t.Errorf("cost at odds 1: %d", c)
 	}
 	w.Ships = map[int]events.ShipSpec{4: {Class: "BattleShip", OffensiveOdds: 1.6}}
 	w.Status.ShipType = "BattleShip"
-	if c := planetCost(w, pr); c != 1938 {
+	if c := planetCost(w, pr, false); c != 1938 {
 		t.Errorf("cost at odds 1.6: %d", c)
 	}
 	pr.Shields = 200
-	if c := planetCost(w, pr); c != 1938+2500 {
+	if c := planetCost(w, pr, false); c != 1938+2500 {
 		t.Errorf("with shields: %d", c)
 	}
 	pr.Shields = 0
