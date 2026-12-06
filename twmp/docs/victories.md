@@ -138,8 +138,8 @@ end date settles it.
 * **Capitals** (not built): no founding for traders without one;
   destroying isn't capturing; traders only; all capitals while there
   are 4 or fewer, else all but one.
-* **Area of control:** X = 65% at 30 days, following a curve for
-  shorter games (5/9/17/26/46/65% at days 5/7/10/14/21/30, never below
+* **Area of control:** X = 70% at 30 days, following a curve for
+  shorter games (5/10/18/28/50/70% at days 5/7/10/14/21/30, never below
   5%), F = 50, D = 2; all fighter modes count, personal fighters only;
   all sectors is the universe's 1000. Round 1 (December 2026): a solo
   warlord's medians were 4/10/17/27/47/62%; beside two merchants about
@@ -167,7 +167,12 @@ end date settles it.
   level 3. Barons racing the target (every planet at once, stacked in
   one sector) won 3 at level 3 on day 21-23 solo and 22-26 beside two
   merchants; a fourth level adds about 10 days of building, so a
-  fourth planet is the raise.
+  fourth planet is the raise. Area 70%: warlords that claim at 50,
+  refill first and thicken where hunted won 65% alone on day 26-27 in
+  every seed (67.8% median beside two merchants, 56% in mixed).
+  Experience 26,000 and money 12M stand: merchants that convert on time
+  won experience on day 30 in every solo seed, and money on day 29-30
+  in 3 of 5 when racing it.
 * **No TransWarp rule.**
 
 ### Built

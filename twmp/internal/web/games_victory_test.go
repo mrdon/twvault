@@ -26,7 +26,7 @@ func TestNewGameFormHasWins(t *testing.T) {
 		`name="win_experience" value="1" checked`, `name="amount_experience" value="26000"`,
 		`name="hold_experience" value="1"`,
 		`name="win_bases" value="1" checked`, `name="level_bases"`, `name="hold_bases" value="2"`,
-		`name="win_area" value="1" checked`, `name="amount_area" value="65"`, `name="fighters_area" value="50"`,
+		`name="win_area" value="1" checked`, `name="amount_area" value="70"`, `name="fighters_area" value="50"`,
 		`name="hold_area" value="2"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("form lacks %s", want)
