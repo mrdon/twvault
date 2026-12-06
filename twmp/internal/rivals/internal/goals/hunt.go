@@ -43,6 +43,7 @@ type Hunt struct {
 	tried       map[string]bool // traders given up on (or destroyed) today
 	prowl       prowl
 	fired       int // the sector a photon was fired into for the target
+	pursuit     pursuit
 }
 
 func (*Hunt) Name() string { return "hunt" }
@@ -52,6 +53,11 @@ func (g *Hunt) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if g.tried == nil {
 		g.start, g.base, g.tried = w.Turns(), w.Fights.HuntTurns, map[string]bool{}
 		r.Logf("hunt: %d turns, %d fighters, %d shields", g.Turns, w.Fighters(), w.Shields())
+		if t, ok := quarry(w); ok {
+			if c, ok := CurrentShip(w); ok {
+				r.Logf("hunt: armed for %s (%s, %d fighters seen in %d): wants %d, carries %d of %d", t.Name, t.ShipType, t.Fighters, t.Sector, armyFor(w, t, c), w.Fighters(), c.MaxFighters)
+			}
+		}
 	}
 	defer func() { w.Fights.HuntTurns = g.base + g.start - w.Turns() }()
 	switch {
@@ -73,7 +79,7 @@ func (g *Hunt) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	}
 	if g.target == nil {
 		g.target = pickTarget(r, g.tried)
-		g.rounds, g.fired = 0, 0
+		g.rounds, g.fired, g.pursuit = 0, 0, pursuit{}
 	}
 	if g.target == nil {
 		ok, err := g.prowl.step(ctx, r)
@@ -102,6 +108,9 @@ func (g *Hunt) giveUp(r *agent.Rival, why string) {
 // chase takes one step against the target: there, or one attack.
 func (g *Hunt) chase(ctx context.Context, r *agent.Rival) error {
 	w, t := r.W, g.target
+	if g.pursuit.on() {
+		return g.pursue(ctx, r)
+	}
 	if w.Here != t.Sector && g.fired != t.Sector && photonWorth(w, t) {
 		return g.photon(ctx, r)
 	}
@@ -147,6 +156,13 @@ func (g *Hunt) chase(ctx context.Context, r *agent.Rival) error {
 		g.target = nil
 		return nil
 	}
+	if d != nil && d.Reason == events.ReasonNoTarget && g.rounds > 1 {
+		// A ship that lives through an attack warps out to a
+		// neighbouring sector (1.03d): follow it.
+		g.rounds--
+		g.pursuit.start(r, t)
+		return nil
+	}
 	if d != nil && d.Reason == events.ReasonNoTarget {
 		g.giveUp(r, "no ship of theirs to attack")
 		return nil
@@ -162,6 +178,12 @@ func (g *Hunt) chase(ctx context.Context, r *agent.Rival) error {
 	mine := w.Fighters()
 	if c.Left != nil {
 		mine = *c.Left
+	}
+	if c.Killed != nil && *c.Killed > 0 {
+		// Fighters died, so the shields that absorb first are gone: a
+		// StarMaster's 1,000 assumed after the first attack had a
+		// pirate break off a thief it was beating.
+		t.Bare = true
 	}
 	if c.EnemyLeft != nil {
 		t.Fighters = *c.EnemyLeft
@@ -237,11 +259,7 @@ func pickTarget(r *agent.Rival, tried map[string]bool) *world.Prey {
 			tried[t.Name] = true
 			continue
 		}
-		sc := 100 + t.Grudge*knobs.K.HuntGrudge + min(max(t.Experience, 0), 10000)/100
-		sc += evilBonus(w, t.Name)
-		if c, ok := w.ShipClass(t.ShipType); ok {
-			sc += min(c.MaxHolds, 100) / 2 // a hauler: a trader's credits ride in it
-		}
+		sc := preyScore(w, t)
 		d, ok := dist[t.Sector]
 		if !ok {
 			d = 20
@@ -275,16 +293,35 @@ func huntable(w *world.World, t world.Prey) bool {
 	return true
 }
 
-// need is the fighters to take against a ship: its defence over the
-// hunter's odds, with HuntMargin.
+// preyScore is how much a ship is worth going after, wherever it is:
+// a grudge, then signs of wealth (experience, evil, holds).
+func preyScore(w *world.World, t world.Prey) int {
+	sc := 100 + t.Grudge*knobs.K.HuntGrudge + min(max(t.Experience, 0), 10000)/100
+	sc += evilBonus(w, t.Name)
+	if c, ok := w.ShipClass(t.ShipType); ok {
+		sc += min(c.MaxHolds, 100) / 2 // a hauler: a trader's credits ride in it
+	}
+	return sc
+}
+
+// need is the fighters to take against a ship in the rival's own ship.
 func need(w *world.World, t world.Prey) int {
+	mine := 1.0
+	if c, ok := CurrentShip(w); ok && c.OffensiveOdds > 0 {
+		mine = c.OffensiveOdds
+	}
+	return needAt(w, t, mine)
+}
+
+// needAt is the fighters to take against a ship from a ship with
+// offensive odds mine: its defence over mine, with HuntMargin.
+func needAt(w *world.World, t world.Prey, mine float64) int {
 	odds, shields := 1.0, 500.0
 	if c, ok := w.ShipClass(t.ShipType); ok {
 		odds, shields = c.OffensiveOdds, float64(c.MaxShields)
 	}
-	mine := 1.0
-	if c, ok := CurrentShip(w); ok && c.OffensiveOdds > 0 {
-		mine = c.OffensiveOdds
+	if t.Bare {
+		shields = 0
 	}
 	return int((float64(t.Fighters)*odds + shields) / mine * float64(knobs.K.HuntMargin) / 10)
 }

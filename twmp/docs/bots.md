@@ -394,8 +394,42 @@ and carries `HuntFrom` fighters, scored by Raid × ("prey" seen lately
   Trade and Raid: raiders fly a StarMaster from day 2 or 3. Merchants
   judge by earning alone.
 * **Arming:** once in its best ship, a share of spare credits (Raid/10)
-  goes to fighters, up to `HuntArmy` × Raid/10, and shields; the rest
-  is banked. Ether probes (`HuntProbes`) come from the Emporium.
+  goes to fighters and shields; the rest is banked. The army is sized
+  to its **quarry**, the best-scoring ship it saw in the last
+  `ThreatDays` (grudge, experience, evil, holds; its own sightings
+  only): what beating it needs (below) plus the guards last seen in its
+  sector, unless the hunter's ship fires photons in this game, plus
+  `HuntKeep`, within the ship's limit; `HuntArmy` × Raid/10 when it
+  knows no quarry that needs more. A pirate facing a thief's StarMaster
+  (2,000 fighters, 1,000 shields) carries about 4,120, not a flat 2,500.
+  Ether probes (`HuntProbes`) come from the Emporium.
+* **A ship for the quarry:** a hunter marks down a ship that can't
+  carry its quarry's army by Boldness fifths of the share it can't
+  carry (never below a tenth): a pirate leaves its StarMaster for a
+  BattleShip (10,000 fighters, odds 1.6) when the quarry sits behind
+  2,000 guards, or for a Missile Frigate when photons are on (its
+  photon puts the guards out of action, so it needs only the ship's
+  own fighters). Photons are off in 1.03d unless the sysop sets a wave,
+  and only the Missile Frigate and the Imperial StarShip carry them.
+* **After an attack that killed fighters** the target's shields count
+  as gone (they absorb first): counting a StarMaster's 1,000 again had
+  a pirate break off a thief it was beating.
+* **A ship that lives through an attack warps out** to a neighbouring
+  sector ("Bob Def warps out of the sector!", measured 641 to 809), so
+  a second attack where it was finds nothing. The hunter follows: it
+  looks in the neighbours it may hunt in, nearest first, and attacks
+  the thinned, unshielded ship where it finds it. One attack is at
+  most the ship's per-attack limit (a StarMaster's 2,000), so a thief's
+  StarMaster (2,000 fighters, 1,000 shields) never dies to the first.
+  Seasons (thief, pirate and merchant, 20 days, December 2026): the
+  pirate arms to 4,121 for the thief, attacks on a lapse night and
+  follows it; one season killed it in the neighbour it warped to (loot
+  3.6M). Most nights the pirate first meets it still carrying 2,500
+  and arms only the next day, when the thief has cloaked again.
+* **A hunter doesn't trade down** to a ship that carries fewer
+  fighters than the one it flies while armed: the fighters go with
+  the trade-in (a pirate filled a BattleShip for a guarded thief, then
+  traded it back for a StarMaster the next day, losing about 800,000).
 * **Hunting**, first thing on a raid day, for up to Raid ×
   `HuntPerRaid` percent of the turns: it lists the rankings
   (experience hints at wealth), then picks a ship seen today outside
@@ -556,7 +590,6 @@ rolled once a day on its own seeded stream. A 1.03d cloak can't be
 broken, so without lapses a rich rival is never caught asleep; it is
 meant as a difficulty dial (higher is easier for hunters, human or
 rival). The seasons above were measured before it.
-++ twmp/docs/bots.md	2026-12-05 01:44:15.678276219 -0700
 
 ### The baron's Imperial StarShip stage, December 2026
 
@@ -580,9 +613,12 @@ Measured on the emulator (1.03d):
   the Federation shoots down even for the commissioned. So every rival
   jumps to a gate: its own fighters in the sector outside FedSpace
   nearest Sol, off the lanes, then warps the last hops.
-* **A blind jump destroyed the ship** ("YOUR SHIP MATERIALIZED IN A
-  SOLID MASS!", 5 hops, into Sol): the rival never takes one; the
-  `move` action declines it.
+* **A blind jump into FedSpace always destroys the ship** ("YOUR SHIP
+  MATERIALIZED IN A SOLID MASS!"): 280 of 280 into 1, 4, 7, 10 and the
+  StarDock's sector, from 2 to 11 hops, for a commissioned ISS and for
+  an uncommissioned ISS with the drive alike (the pod lands in the
+  target sector). Blind jumps outside FedSpace arrived, 60 of 60. The
+  rival never takes one; the `move` action declines it.
 * Production per thousand colonists a day on class M: fuel ore 1/3,
   organics 1/7, equipment 1/13, flat up to about 1,000k colonists in a
   group, then falling (1/5, 1/12, 1/24 at 1,250k; equipment none at

@@ -92,7 +92,7 @@ type Knobs struct {
 	HuntKeep    int // fighters a hunter never sends: it is not left defenceless
 	ProwlTurns  int // turns a day spent looking for prey
 	HuntGrudge  int // the score a grudge's weight adds to a target
-	HuntArmy    int // fighters a Raid-10 hunter arms up to (less for less Raid)
+	HuntArmy    int // fighters a Raid-10 hunter carries knowing no prey that needs more (less for less Raid); past it, its quarry sets the army (goals/war.go)
 	// HuntRest is the days a trader whose ship the rival destroyed is
 	// left alone (unless it holds a grudge). 7 since hunters find prey
 	// (merge3): at 3 a pirate killed one merchant every few days and

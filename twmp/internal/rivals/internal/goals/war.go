@@ -1,6 +1,8 @@
 package goals
 
 import (
+	"strings"
+
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
@@ -42,16 +44,19 @@ func shipScore(w *world.World, p agent.Persona, s events.ShipSpec) int {
 }
 
 // arming is a hunter's shopping once it flies the ship it wants: a
-// share of its spare credits that grows with Raid goes to fighters,
-// up to an army of knobs.K.HuntArmy at Raid 10 and less in proportion
-// (enough for a merchant's ship twice over: fighters cost about 180
-// each and earn nothing unspent), and a quarter of it to shields,
-// which soak a guard's or a mine's first hits. The rest is saved, as a
-// merchant does.
+// share of its spare credits that grows with Raid goes to fighters, up
+// to the army its quarry needs (wantArmy) as far as the ship carries,
+// and a quarter of it to shields, which soak a guard's or a mine's
+// first hits. The rest is saved, as a merchant does.
 func arming(w *world.World, p agent.Persona, out map[string]int, spare int64, price func(string) int64) map[string]int {
 	lim := w.Status.ShipLimits
 	budget := spare * int64(p.Raid) / 10
-	army := min(lim.Fighters, knobs.K.HuntArmy*p.Raid/10)
+	army := lim.Fighters
+	if c, ok := CurrentShip(w); ok {
+		army = min(army, wantArmy(w, p, c))
+	} else {
+		army = min(army, armyFloor(p))
+	}
 	// Fighters already wanted for defence (Shopping) count toward the
 	// army: the same fighters serve both.
 	if f := w.Status.Fighters; f != nil && army > *f+out["fighters"] {
@@ -68,6 +73,78 @@ func arming(w *world.World, p agent.Persona, out map[string]int, spare int64, pr
 		}
 	}
 	return out
+}
+
+// The army is sized to the prey. A flat cap left a pirate with 2,500
+// fighters and millions unspent facing a thief whose 2,000 fighters
+// and 1,000 shields need about 4,100 from a StarMaster: it judged the
+// thief too strong every time it found it. Fighters cost about 200
+// and are worth 100 in a fight's aftermath, so the hunter buys what
+// its best known prey needs, not the ship's limit.
+
+// armyFloor is the army of a hunter that knows no prey worth more:
+// knobs.K.HuntArmy at Raid 10, less in proportion (enough for a
+// merchant's ship twice over).
+func armyFloor(p agent.Persona) int { return knobs.K.HuntArmy * p.Raid / 10 }
+
+// quarry is the ship the hunter would most like to take among those
+// it has seen in the last ThreatDays (its own sightings only: fog of
+// war), wherever they are now: what it arms and chooses its ship for.
+// Pods and rested victims without a grudge don't count.
+func quarry(w *world.World) (world.Prey, bool) {
+	var best world.Prey
+	bs, found := 0, false
+	for _, t := range w.Prey(knobs.K.ThreatDays) {
+		if strings.Contains(t.ShipType, "Escape Pod") || t.Rested && t.Grudge == 0 {
+			continue
+		}
+		if sc := preyScore(w, t); !found || sc > bs {
+			best, bs, found = t, sc, true
+		}
+	}
+	return best, found
+}
+
+// armyFor is the fighters a hunter in a ship of class s takes to
+// destroy t: the ship's defence over s's odds (needAt), the guards
+// last seen in its sector unless s fires photons in this game (they
+// put guards out of action, not the ship's own fighters), and the
+// fighters it never sends.
+func armyFor(w *world.World, t world.Prey, s events.ShipSpec) int {
+	mine := s.OffensiveOdds
+	if mine <= 0 {
+		mine = 1
+	}
+	n := needAt(w, t, mine) + knobs.K.HuntKeep
+	if g, ok := w.Guards[t.Sector]; ok && !(s.PhotonMissiles && w.PhotonsOn() && !world.Trickle(g.Count)) {
+		n += guardNeed(g.Count)
+	}
+	return n
+}
+
+// wantArmy is the army a hunter wants aboard a ship of class s: what
+// its quarry needs, or the floor if that is less or it knows none.
+func wantArmy(w *world.World, p agent.Persona, s events.ShipSpec) int {
+	army := armyFloor(p)
+	if t, ok := quarry(w); ok {
+		army = max(army, armyFor(w, t, s))
+	}
+	return army
+}
+
+// shortOfQuarry marks down a hunter's ship that can't carry the army
+// its quarry needs, by Boldness fifths of the share it can't carry: a
+// pirate (Boldness 9) wants the prey more than a ship that trades
+// well, and leaves a StarMaster (5,000 fighters) for a BattleShip
+// (10,000, odds 1.6) when its quarry sits behind 2,000 guards; a
+// timid raider hardly does. Never below a tenth, so ships still rank.
+func shortOfQuarry(w *world.World, p agent.Persona, s events.ShipSpec, sc int) int {
+	want := wantArmy(w, p, s)
+	if want <= s.MaxFighters {
+		return sc
+	}
+	short := want - s.MaxFighters
+	return max(sc/10, sc*(5*want-p.Boldness*short)/(5*want))
 }
 
 // Armed says whether a hunter carries enough fighters to go hunting.

@@ -43,6 +43,9 @@ func score(s events.ShipSpec) int {
 // rather than a Freighter (300 fighters) a hunter takes for free.
 func worth(w *world.World, p agent.Persona, s events.ShipSpec) int {
 	sc := shipScore(w, p, s)
+	if p.Hunts() {
+		sc = shortOfQuarry(w, p, s, sc)
+	}
 	if army := richFighters(w, p); army > s.MaxFighters {
 		sc = sc * s.MaxFighters / army
 	}
@@ -85,7 +88,7 @@ func NextShip(w *world.World, p agent.Persona) (events.ShipSpec, bool) {
 	for _, n := range sortedShips(w) {
 		s := w.Ships[n]
 		if s.Class == "" || int64(s.Cost+reserve) > w.Wealth() || worth(w, p, s)*10 <= cur*knobs.K.UpgradeGain ||
-			!mayBuy(w, p, s) {
+			!mayBuy(w, p, s) || dropsArmy(w, p, s) {
 			continue
 		}
 		if best.Class == "" || worth(w, p, s) > worth(w, p, best) {
@@ -93,6 +96,17 @@ func NextShip(w *world.World, p agent.Persona) (events.ShipSpec, bool) {
 		}
 	}
 	return best, best.Class != ""
+}
+
+// dropsArmy says whether a ship would be a step down for an armed
+// hunter: it carries fewer fighters than the ship it flies. Fighters
+// go with the old ship (a StarMaster's 4,121 fetched a 93,707
+// trade-in), and without this a pirate bought a BattleShip for a
+// guarded thief, filled it (800,000) and traded it back the next day
+// for a StarMaster when the thief was seen unguarded.
+func dropsArmy(w *world.World, p agent.Persona, s events.ShipSpec) bool {
+	cur, ok := CurrentShip(w)
+	return p.Hunts() && ok && !w.InPod() && s.MaxFighters < cur.MaxFighters && w.Fighters() >= armyFloor(p)
 }
 
 // BestShip says whether the rival flies the best ship it knows of for
@@ -104,7 +118,7 @@ func BestShip(w *world.World, p agent.Persona) bool {
 		return w.NoShipyards
 	}
 	for _, n := range sortedShips(w) {
-		if mayBuy(w, p, w.Ships[n]) && worth(w, p, w.Ships[n])*10 > worth(w, p, cur)*knobs.K.UpgradeGain {
+		if mayBuy(w, p, w.Ships[n]) && !dropsArmy(w, p, w.Ships[n]) && worth(w, p, w.Ships[n])*10 > worth(w, p, cur)*knobs.K.UpgradeGain {
 			return false
 		}
 	}

@@ -26,6 +26,9 @@ type Prey struct {
 	// Experience is from today's rankings, -1 if not listed: a trader
 	// who has traded a lot has had the chance to get rich.
 	Experience int
+	// Bare: the hunter's attack killed some of its fighters, so its
+	// shields are gone (they absorb first); never shown otherwise.
+	Bare bool
 }
 
 // Prey lists the traders seen at most maxAge days ago, by name.

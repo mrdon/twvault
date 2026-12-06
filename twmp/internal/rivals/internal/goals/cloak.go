@@ -96,12 +96,12 @@ func cloaksToBuy(w *world.World, p agent.Persona, left int64) int {
 }
 
 // richFighters is the fighters a rich rival that knows it is hunted
-// wants aboard: knobs.K.RichFighters at Caution 5 (what a pirate arms
-// to: HuntArmy), none for a reckless one, twice it for the most
-// careful (as far as the ship carries). With the ship's shields this
-// makes an attack cost a hunter more than one pirate brings, so the
-// nights it can't cloak (no cloak bought, the money just made) aren't
-// a free kill.
+// wants aboard: knobs.K.RichFighters at Caution 5, none for a reckless
+// one, twice it for the most careful (as far as the ship carries).
+// With the ship's shields this makes a hunter arm well past its usual
+// army (HuntArmy) for it (a StarMaster's 2,000 and 1,000 shields take
+// about 4,100 from another), so the nights it can't cloak (no cloak
+// bought, the money just made) aren't a free kill.
 func richFighters(w *world.World, p agent.Persona) int {
 	if !Rich(w, p) || !hunted(w, p) {
 		return 0
