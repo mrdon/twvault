@@ -277,6 +277,12 @@ type Knobs struct {
 	ClaimKeep     int // fighters a Defend-5 warlord keeps aboard to fight past guards (at most a third of its ship's)
 	ClaimLoad     int // most fighters a warlord wants its ship to carry: about a day's buying, so one shop trip takes it
 	ConquerMax    int // most of another's toll fighters in a sector a warlord fights to take it (goals/conquer.go)
+	RealmReserve  int // most fighters a threatened warlord keeps aboard to guard its ship at night (goals/realmsafe.go)
+	RealmGuard    int // percent of the threat it knows of a warlord's night guards come to
+	RealmBedHops  int // most moves to the sector of its realm a threatened warlord sleeps in (0: it parks as other traders do)
+	RealmBedOpen  int // most neighbours of that sector the realm doesn't hold
+	RealmDraw     int // credits in its treasuries from which a warlord draws them in the morning for fighters (0: never)
+	RealmDrawTrip int // most turns to its treasury for that draw
 
 	// Tolls (world/tolls.go): what others' toll fighters cost a trader,
 	// and what a warlord's collect.
@@ -388,6 +394,7 @@ var Default = Knobs{
 	FortressAt: 1500000, CannonFuel: 6000, CannonAtmos: 100, CannonSector: 10, Military: 0, ShieldAt: 10000000,
 	CannonGuess: 5000, ReactLoss: 21,
 	ClaimFighters: 50, ClaimThick: 110, ClaimHits: 2, ClaimRefill: 8, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,
+	RealmReserve: 2000, RealmGuard: 50, RealmBedHops: 4, RealmBedOpen: 1, RealmDraw: 50000, RealmDrawTrip: 15,
 	TollTurn: 400, TollWeight: 100, TollDetour: 4, TollReserve: 50, TollFight: 3, TollRealm: 30, TollRealmPct: 300, PirateStacks: 2000, PirateLead: 30, PirateMax: 100, PirateDay: 2, CollectMin: 2000, CollectTrips: 2,
 	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,

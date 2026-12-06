@@ -97,20 +97,23 @@ func claimSpare(w *world.World, p agent.Persona) int {
 	return max(0, w.Fighters()-realmKeep(w, p))
 }
 
-// realmKeep is the fighters a warlord never drops: what it keeps against
-// a threat (DefenceFighters), and at least knobs.K.ClaimKeep (more for a
-// defender) to fight its way past guards (brain/breach.go beats a third
-// of what it can spare), at most a third of what the ship carries. Its
-// claim trips used to leave it empty: a Ferrengi's 30-90 guards at the
-// one way out of a bubble then sealed it in for the rest of the season
-// (82 sectors from day 7 to day 30).
+// realmKeep is the fighters a warlord never drops: its guards for the
+// night against a threat (RealmReserve, realmsafe.go), and at least
+// knobs.K.ClaimKeep (more for a defender) to fight its way past guards
+// (brain/breach.go beats a third of what it can spare), at most a third
+// of what the ship carries. Its claim trips used to leave it empty: a
+// Ferrengi's 30-90 guards at the one way out of a bubble then sealed it
+// in for the rest of the season (82 sectors from day 7 to day 30). It
+// no longer keeps a careful trader's DefenceFighters: once attacked,
+// those were 600-3,000 its claims couldn't use, about five days of
+// realm a kill; a warlord sleeps behind its stacks instead.
 func realmKeep(w *world.World, p agent.Persona) int {
 	lim := w.Status.ShipLimits
 	if lim == nil {
 		return 0
 	}
 	keep := min(agent.Scale(knobs.K.ClaimKeep, p.Defend), lim.Fighters/3)
-	return max(keep, DefenceFighters(w, p, lim.Fighters))
+	return max(keep, RealmReserve(w, p))
 }
 
 // claimable says whether the rival may claim sector s: outside
@@ -405,18 +408,27 @@ func (g *Claim) deploy(ctx context.Context, r *agent.Rival, hold int) error {
 
 // WantSurvey says whether to list the realm's fighters: once a day,
 // before claiming, as the listing (free) is how the rival learns which
-// sectors lost theirs while it was away.
+// sectors lost theirs while it was away. Among other traders it reads
+// the rankings too (free): who is evil (realmsafe.go).
 func WantSurvey(w *world.World, p agent.Persona) bool {
-	return Warlord(w, p) && len(w.Claims()) > 0 && w.Realm.Listed != w.Date.Format("2006-01-02")
+	return Warlord(w, p) && (len(w.Claims()) > 0 || len(w.Others) > 0) && w.Realm.Listed != w.Date.Format("2006-01-02")
 }
 
-// Survey lists the rival's deployed fighters.
+// Survey lists the rival's deployed fighters, and the rankings.
 type Survey struct{}
 
 func (*Survey) Name() string { return "survey" }
 
 func (*Survey) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
+	if len(w.Others) > 0 && len(w.Ranks) == 0 {
+		if _, err := r.Do(ctx, "rankings", nil); err != nil {
+			r.Logf("realm: rankings: %v", err)
+		}
+	}
+	if len(w.Claims()) == 0 {
+		return agent.Done, nil
+	}
 	before := w.RealmFighters()
 	if _, err := r.Do(ctx, "deployed", nil); err != nil {
 		w.Realm.Listed = w.Date.Format("2006-01-02") // not again today

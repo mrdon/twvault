@@ -67,11 +67,12 @@ const turnsPerHop = 2
 // DefenceFighters is the fighters the rival wants aboard against the
 // threat: Caution tenths of what the threat could bring (guards fight
 // about 2:1, so half of it holds a parked ship), or, carrying a lot
-// and hunted, an army (richFighters, cloak.go), as far as maxFighters
-// goes. 0 when nothing threatens it.
+// and hunted, an army (richFighters, cloak.go), or a threatened
+// warlord's night guards (RealmReserve, realmsafe.go), as far as
+// maxFighters goes. 0 when nothing threatens it.
 func DefenceFighters(w *world.World, p agent.Persona, maxFighters int) int {
 	m, _ := menace(w, p)
-	return min(maxFighters, max(m*p.Caution()/10, richFighters(w, p)))
+	return min(maxFighters, max(m*p.Caution()/10, richFighters(w, p), RealmReserve(w, p)))
 }
 
 // menace is the threat as this rival sees it (world.Menace): only a
@@ -117,7 +118,7 @@ func Wary(r *agent.Rival) bool {
 		return true
 	}
 	m, _ := menace(r.W, r.P)
-	return m > 0 || r.Focus == agent.Defend
+	return m > 0 || r.Focus == agent.Defend || RealmWary(r.W, r.P)
 }
 
 // WantPark says whether to park for the night now: the rival is Wary
@@ -128,6 +129,9 @@ func WantPark(r *agent.Rival) bool {
 	trip := parkHops(r.P) * turnsPerHop
 	if pl := watching(r); pl != nil {
 		trip = max(trip, turnsTo(w, pl.Sector))
+	}
+	if b := RealmBed(w, r.P); b != 0 {
+		trip = max(trip, turnsTo(w, b)) // realmsafe.go
 	}
 	return w.Turns() >= 0 && w.Turns() <= trip+knobs.K.ParkSlack && Wary(r) &&
 		Bed(w, r.P) == nil // a citadel in reach beats parking (remain.go)
@@ -183,6 +187,9 @@ func watching(r *agent.Rival) *world.Planet {
 	if CloakTonight(w, r.P) || w.Fighters() < minGuards || AtRisk(w) >= int64(knobs.K.CloakAboard) {
 		return nil // a rich hold outweighs a young planet: it hides
 	}
+	if RealmBed(w, r.P) != 0 {
+		return nil // a warlord sleeps inside its realm (realmsafe.go)
+	}
 	if m, _ := menace(w, r.P); m == 0 && r.Focus != agent.Defend {
 		return nil
 	}
@@ -212,6 +219,12 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if !g.chosen {
 		g.chosen = true
 		hops := min(parkHops(r.P), max(0, (w.Turns()-4)/turnsPerHop))
+		if b := RealmBed(w, r.P); b != 0 {
+			// Inside its realm, behind its stacks (realmsafe.go).
+			g.spot, g.tested, g.retried = b, true, true
+			r.Logf("park: in %d, inside the realm (threat %d, reserve %d)", b, realmThreat(w), RealmReserve(w, r.P))
+			return agent.Running, nil
+		}
 		if pl := watching(r); pl != nil && !g.near {
 			// No back door to test, and no other spot: the planet is
 			// what it guards.
@@ -289,6 +302,11 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if b := w.Beacon(w.Here); n > 0 && b > 0 {
 		n += b // deploy sets the sector's total: the beacon stays out
 	}
+	stay := 0
+	if n > 0 {
+		stay = RealmStay(w, w.Here) // so does a claim (realmsafe.go)
+		n += stay
+	}
 	if n == 0 || w.InPod() || w.FedSpace(w.Here) || w.Here == w.StarDock() || w.Lane(w.Here) {
 		r.Logf("park: in %d, no guards (%d fighters aboard)", w.Here, w.Fighters())
 		return agent.Done, nil
@@ -297,8 +315,8 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		r.Logf("park: deploy: %v", err)
 		return agent.Done, nil // the ship still rests out of the way
 	}
-	w.ParkedAt, w.ParkedWith = w.Here, n
-	r.Logf("park: %d fighters guard the ship in %d, %d aboard", n, w.Here, w.Fighters())
+	w.ParkedAt, w.ParkedWith = w.Here, n-stay
+	r.Logf("park: %d fighters guard the ship in %d, %d aboard", n-stay, w.Here, w.Fighters())
 	return agent.Done, nil
 }
 
@@ -330,7 +348,11 @@ func (*Unpark) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	}
 	before := w.Fighters()
 	// A TransWarp beacon parked beside stays (transwarp.go).
-	if _, err := r.Do(ctx, "deploy", map[string]any{"item": "fighters", "count": w.Beacon(at)}); err != nil {
+	args := map[string]any{"item": "fighters", "count": w.Beacon(at) + RealmStay(w, at)}
+	if m := RealmStayMode(w, r.P, at); m != "" {
+		args["mode"] = m // the realm's claim stays, as a toll again
+	}
+	if _, err := r.Do(ctx, "deploy", args); err != nil {
 		r.Logf("unpark: recall: %v", err)
 		return agent.Done, nil
 	}

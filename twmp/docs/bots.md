@@ -2501,3 +2501,83 @@ against 28.4k); 4 of 5 won on day 29-30, seed 17 ended 70 short.
 Not yet: parked ships are still found by the pirate's probes (7 of the
 8 mixed kills), barons out of turns while racing (their own goals), and
 a merchant whose stash or bank errand takes the last turns.
+
+### The warlord at hostile tables, round 4, December 2026
+
+Calibration round 4 found the mixed warlord destroyed by the pirate on
+days 5-11 in four of five seeds: out of turns at its pair with 0-333
+fighters aboard, or parked beside its young planet where the pirate
+had seen it (416 guards against 4,172). Its Caution (6) is below the
+one that fears armed strangers, so it slept wherever its turns ran out
+until the first kill, and from then carried a careful trader's
+`DefenceFighters` (600-1,750) that its claim trips couldn't use: the
+realm stood still for about five days a kill. Built
+(`goals/realmsafe.go`, `goals/realm.go`, `brain/warlord.go`, and three
+hooks in `goals/park.go`):
+
+* **Rankings daily** (`Survey`): among other traders a warlord reads
+  the rankings (free), so an evil trader is a known raider
+  (`world.KnownRaider`) from the first day. Its threat is that, an
+  attacker or a killer in the news (`world.Menace` without strangers):
+  merchants beside a warlord arm against its StarMaster (1,500 seen)
+  and never attack, and a night's reserve against them cost area for
+  nothing.
+* **Reserve** (`RealmReserve`): threatened, it keeps `RealmGuard`
+  (50)% of the threat aboard, at most `RealmReserve` (2,000) and half
+  its ship's, and leaves them on guard at night (guards fight about
+  2:1, and a hunter must beat them before the ship). This replaces
+  `DefenceFighters` in `realmKeep`: everything else is the realm's.
+* **A bed inside the realm** (`RealmBed`, `RealmWary`): threatened, it
+  parks every night in a sector of its realm that holds a full stack,
+  not a port's or its pair's (traders are seen there by day), with no
+  one else seen there lately, at most `RealmBedOpen` (1) neighbour it
+  doesn't hold and at most `RealmBedHops` (4) moves away; it prefers
+  that to watching its young planet. Probes die at its stacks, and
+  nobody passes through. A claim shares the sector with the guards: the
+  park deploys guards and claim together, and the morning's recall
+  leaves the claim in toll mode (`RealmStay`; before, a warlord that
+  parked in a sector of its own took the claim back aboard).
+* **The treasury's interest** (`WantRealmDraw`): a warlord that sleeps
+  in its citadel puts what is aboard into the treasury (remain.go), out
+  of the tax and earning 4% a night, and never took it out: solo
+  warlords ended with about 0.4M there. In the morning, with
+  `RealmDraw` (50,000) or more there, its vault within `RealmDrawTrip`
+  (15) turns and sectors to claim, it draws it all for fighters.
+
+Tried and dropped: holding a sector thick (as if hit) once its listed
+tolls reached 2,000. Toll income rose (1.48M a season in mixed, from
+1.0M), but busy sectors were most of the realm: 64-71 fighters a
+sector against 50-52, and area at day 30 fell to 29-42% in mixed and
+56-63% beside two merchants. Hoarding in the treasury (4% a night) and
+claiming in a late blitz was modelled and not built: with the realm's
+tolls forgone and a claim rate of 4,000-6,000 fighters a day it wins
+at most a day or two, and only when income is the limit.
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults (area 75%).
+Before is main 1ef0d5c ("base") and calib-4 (b3926bb: the same code
+but the target); after is this change on 1ef0d5c. Area is the
+warlord's at day 30; reached is the first day at 75%.
+
+| table | build | area d30, median (mean) | reached 75% | warlord deaths a season | fighters bought |
+|---|---|---|---|---|---|
+| solo | calib-4 | 84.3% (83.1%) | 5/5: days 27 27 27 28 29 | 0 | 44.5k |
+| | base | 82.6% (81.5%) | 4/5: days 27 27 28 28 | 0 | 44.3k |
+| | after | 85.6% (84.4%) | 5/5: days 26 26 27 27 29 | 0 | 45.7k |
+| warlord + 2 merchants | calib-4 + base (6) | 65.7% (66.0%) | 0/6 | 0 | 37.3k |
+| | after (8) | 66.1% (65.5%) | 0/8 | 0 | 37.0k |
+| mixed | calib-4 + base (10) | 45.9% (44.6%) | 0/10 | 0.4, all out of a citadel | 27.5k |
+| | after (12) | 47.0% (48.4%) | 0/12 | 0.33 (3 in its citadel, 1 before the reserve) | 31.1k |
+
+"After" pools builds that differ only where named: mixed v4 (3; armed
+strangers still counted), v5 (4) and v6 (5; the reserve bought before
+the realm starts, `DefenceFighters`); beside two merchants v4 (2), v5
+(5), v6 (1). With the thick busy stacks (v2/v3, dropped) mixed fell
+to 37% and with two merchants to 59%. Tolls collected in mixed: 0.98M
+a season (v6) against 0.80-1.02M before.
+
+Not yet: in mixed seed 17 the pirate dug the warlord out of its level 2
+citadel on day 21 (1,054 planet fighters against 1,517), and twice
+more in v6's seed 17: a citadel in reach beats parking (`remain.go`
+`Bed`), even where the realm would hide it. Mixed income is still half of solo's (contested pairs, and some
+300 turns of colonizing and hauling on days 3-5 for a planet whose
+treasury a warlord only passes money through).
