@@ -70,6 +70,12 @@ func (g *Trade) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 			return agent.Done, nil
 		}
 		g.explored++
+		// Errands wait for no pair: a day spent exploring checked none,
+		// and a warlord went to bed with 330,000 aboard (taxed, and its
+		// shop and claim trips not made).
+		if err == nil && g.Until != nil && g.Until(r) {
+			g.done = true
+		}
 		return agent.Running, err
 	}
 	if w.Unsafe(g.pair.Buy) || w.Unsafe(g.pair.Sell) {

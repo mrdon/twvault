@@ -7,6 +7,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
 
@@ -84,7 +85,8 @@ func TestWantClaim(t *testing.T) {
 	if !WantClaim(r) {
 		t.Fatal("800 fighters aboard, 200 turns: want to claim")
 	}
-	few := claimTrip(warlord) - 1
+	r.W.Status.ShipLimits.Fighters = 5000
+	few := realmKeep(r.W, warlord) + claimTrip(warlord) - 1
 	r.W.Status.Fighters = &few
 	if WantClaim(r) {
 		t.Error("less than a trip's worth in a ship with room: no trip")
@@ -162,8 +164,97 @@ func TestRealmShopping(t *testing.T) {
 	if got := realmShopping(w, warlord, map[string]int{}, 400000, price)["fighters"]; got != 750 {
 		t.Errorf("400,000 spare buys %d fighters, want the ship's 750", got)
 	}
-	got := realmShopping(w, warlord, map[string]int{}, 200000, price)["fighters"]
-	if want := 200000 * claimShare(warlord) / 100 / 200; got != want {
-		t.Errorf("200,000 spare buys %d fighters, want %d", got, want)
+	// With its keep aboard (realmKeep), a trip's worth is enough.
+	keep := realmKeep(w, warlord)
+	w.Status.Fighters = &keep
+	if got := realmShopping(w, warlord, map[string]int{}, 400000, price)["fighters"]; got != 750-keep {
+		t.Errorf("keep aboard: 400,000 spare buys %d fighters, want the ship's room %d", got, 750-keep)
+	}
+	got := realmShopping(w, warlord, map[string]int{}, 100000, price)["fighters"]
+	if want := 100000 * claimShare(warlord) / 100 / 200; got != want {
+		t.Errorf("100,000 spare buys %d fighters, want %d", got, want)
+	}
+	// In the evening a sector's worth is worth the trip: by morning the
+	// credits would have lost 10%.
+	late := claimReserve(w) + knobs.K.ClaimEvening
+	w.Status.Turns = &late
+	if got := realmShopping(w, warlord, map[string]int{}, 50000, price)["fighters"]; got != 250 {
+		t.Errorf("evening: 50,000 spare buys %d fighters, want 250", got)
+	}
+}
+
+// A warlord spends all its spare credits (a hoarder keeps some), and in
+// the evening takes even a sector's worth out to claim.
+func TestClaimEvening(t *testing.T) {
+	if s := claimShare(warlord); s != 100 {
+		t.Errorf("warlord spends %d%%, want all", s)
+	}
+	if s := claimShare(agent.Presets["careful"]); s >= 100 {
+		t.Errorf("careful (Hoard 7) spends %d%%, want less than all", s)
+	}
+	r := &agent.Rival{W: realmWorld(), P: warlord, Rand: rand.New(rand.NewPCG(1, 1))}
+	few := realmKeep(r.W, warlord) + holdFighters(warlord)*2
+	r.W.Status.Fighters = &few
+	if WantClaim(r) {
+		t.Error("two sectors' worth at midday: no trip")
+	}
+	late := claimReserve(r.W) + 10
+	r.W.Status.Turns = &late
+	if !WantClaim(r) {
+		t.Error("two sectors' worth in the evening: claim them")
+	}
+}
+
+// A warlord with the money for a day's fighters leaves a T'Khasi Orion
+// (750, a trip of 13 sectors) for a StarMaster that carries 5,000 and
+// trades as well; a poor one keeps it, and nobody wants a BattleShip.
+func TestWarlordCarrier(t *testing.T) {
+	orion := events.ShipSpec{Number: 13, Class: "T'Khasi Orion", Cost: 36000, MinHolds: 20, MaxHolds: 60, MovesPerDay: 333, MaxFighters: 750}
+	battle := events.ShipSpec{Number: 4, Class: "BattleShip", Cost: 40500, MinHolds: 20, MaxHolds: 80, MovesPerDay: 208, MaxFighters: 10000}
+	world := func(credits int64) *world.World {
+		w := shipWorld("Kalth T'Khasi Orion", credits)
+		for _, s := range append(menacing, orion, battle) {
+			w.Ships[s.Number] = s
+		}
+		w.Ambition = string(agent.AreaOfControl)
+		w.Prices = map[string]int{"fighters": 166}
+		return w
+	}
+	if s, ok := NextShip(world(400000), warlord); !ok || s.Class != "StarMaster" {
+		t.Errorf("400,000: next ship %q %v, want a StarMaster", s.Class, ok)
+	}
+	if s, ok := NextShip(world(80000), warlord); ok {
+		t.Errorf("80,000 (a trip's worth): next ship %q, want to keep the Orion", s.Class)
+	}
+	if s, ok := NextShip(world(5000000), warlord); !ok || s.Class != "StarMaster" {
+		t.Errorf("5,000,000: next ship %q %v, want a StarMaster", s.Class, ok)
+	}
+}
+
+// Another realm's thin toll stack is a sector to take when the warlord
+// carries enough to beat it and hold it; a thick one, a parked trader's
+// defensive guards or too few fighters aboard are left alone.
+func TestConquerable(t *testing.T) {
+	w := realmWorld()
+	w.Sectors[25].Fighters = &events.Deployed{Count: 60, Owner: "Krell", Mode: "toll"}
+	if claimable(w, 25) || !conquerable(w, warlord, 25) {
+		t.Fatal("60 of Krell's toll fighters, 800 aboard: not claimable, but conquerable")
+	}
+	if n := tripNeed(w, warlord, 25); n != conquerNeed(warlord, 60) || n <= holdFighters(warlord) {
+		t.Errorf("trip need %d", n)
+	}
+	w.Sectors[25].Fighters.Count = knobs.K.ConquerMax + 1
+	if conquerable(w, warlord, 25) {
+		t.Error("more than ConquerMax: leave it")
+	}
+	w.Sectors[25].Fighters = &events.Deployed{Count: 60, Owner: "Krell", Mode: "defensive"}
+	if conquerable(w, warlord, 25) {
+		t.Error("defensive guards (a parked trader's): leave them")
+	}
+	w.Sectors[25].Fighters = &events.Deployed{Count: 60, Owner: "Krell", Mode: "toll"}
+	few := conquerNeed(warlord, 60) - 1
+	w.Status.Fighters = &few
+	if conquerable(w, warlord, 25) {
+		t.Error("too few aboard to beat and hold it")
 	}
 }

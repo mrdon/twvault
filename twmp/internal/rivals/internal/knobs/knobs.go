@@ -213,10 +213,15 @@ type Knobs struct {
 	// A realm (goals/realm.go): only rivals whose ambition is area of
 	// control.
 	ClaimFighters int // fighters left in each sector at Defend 5 (more for a defender, never under 50)
-	ClaimShare    int // percent of spare credits a Hoard-5 warlord spends on its realm at a shop
-	ClaimTrip     int // sectors' worth of fighters that make a trip to the shop and out
-	ClaimTrips    int // claim trips a day at most
+	ClaimShare    int // percent of spare credits a Hoard-5 warlord spends on its realm at a shop (at most all)
+	ClaimTrip     int // sectors' worth of fighters that make a trip to the shop and out (any sector's worth in the evening)
+	ClaimTrips    int // claim trips a day at most: a backstop only, as money and turns bound them
 	ClaimTurns    int // turns a claim trip leaves above the trip to the StarDock
+	ClaimEvening  int // turns above a claim trip's reserve and the way to the shop from which a warlord spends what it has left on fighters
+	ClaimNight    int // turns, past the way to the shop, from which a warlord's last trip of the day buys fighters to sleep with
+	ClaimKeep     int // fighters a Defend-5 warlord keeps aboard to fight past guards (at most a third of its ship's)
+	ClaimLoad     int // most fighters a warlord wants its ship to carry: about a day's buying, so one shop trip takes it
+	ConquerMax    int // most of another's toll fighters in a sector a warlord fights to take it (goals/conquer.go)
 
 	// Tolls (world/tolls.go): what others' toll fighters cost a trader,
 	// and what a warlord's collect.
@@ -264,7 +269,7 @@ var Default = Knobs{
 	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
-	ClaimFighters: 50, ClaimShare: 60, ClaimTrip: 8, ClaimTrips: 3, ClaimTurns: 15,
+	ClaimFighters: 50, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,
 	TollTurn: 400, TollWeight: 100, TollDetour: 4, CollectMin: 2000, CollectTrips: 2,
 	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,

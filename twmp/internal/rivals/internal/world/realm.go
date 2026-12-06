@@ -34,6 +34,12 @@ type Realm struct {
 	// Tolls is the tolls piled up in its sectors, by sector, as the
 	// listing last showed them, less those collected since (tolls.go).
 	Tolls map[int]int `json:"tolls,omitempty"`
+	// Taken is the sectors the rival has won from another's fighters
+	// (goals/conquer.go), for the log and the season's tally.
+	Taken int `json:"taken,omitempty"`
+	// Evening is the day the rival's last shop and claim trip began
+	// (goals/realm.go evening).
+	Evening string `json:"evening,omitempty"`
 }
 
 // Claimed is the fighters the rival believes it holds a sector with, 0

@@ -18,6 +18,13 @@ func (m *plunder) next(r *agent.Rival) agent.Goal {
 	if !goals.RaidsPlanets(r.P) || w.InPod() || !goals.Armed(w) || m.trips >= knobs.K.PlanetTrips {
 		return nil
 	}
+	if goals.RealmWants(w, r.P) {
+		// A warlord's fighters aboard are bought for its realm: carried
+		// to a raid they made it "armed" (a StarMaster's 1,300 on the way
+		// to its claims), and three of five seasons it flew them at
+		// Ferrengal and lost the ship.
+		return nil
+	}
 	if r.Focus == agent.Raid && w.TurnsUsed() < goals.HuntTurns(w, r.P) {
 		return nil
 	}

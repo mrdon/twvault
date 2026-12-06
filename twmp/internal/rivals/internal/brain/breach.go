@@ -4,6 +4,7 @@ import (
 	"context"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
@@ -24,6 +25,16 @@ func breach(ctx context.Context, r *agent.Rival) bool {
 		sector = *e.Sector
 	}
 	guards := *e.Fighters
+	// A warlord takes another realm's sector rather than pay its toll,
+	// when it can (goals/conquer.go).
+	if fought, err := goals.Conquer(ctx, r, e, sector); fought {
+		if err != nil {
+			r.Logf("breach: %v", err)
+		}
+		if !atEncounter(r) {
+			return true
+		}
+	}
 	// The game names the toll only once asked to pay it: 5 credits a
 	// fighter in 1.03d (measured December 2026).
 	toll := guards * 5

@@ -13,9 +13,11 @@ import (
 // A rival whose ambition is area of control (victories.md) builds a
 // realm: its own fighters left in sector after sector. It trades as a
 // merchant does to pay for them, buys them in bulk on its shopping
-// trips (realmShopping, from Shopping), carries them in a ship that
-// holds a trip's worth (realmShip, from worth) and drops them on the
-// way back to its pair and around it (Claim). What it costs, measured
+// trips (realmShopping, from Shopping, and its own: WantStock,
+// WantNight), carries them in a ship that holds what it buys on a trip
+// (realmShip, from worth) and drops them on the way back to its pair
+// and around it (Claim), taking another realm's thin stacks on the way
+// (conquer.go). What it costs, measured
 // in 1.03d (December 2026):
 //
 //   - fighters are sold only at class 0 ports (about 166 credits each
@@ -63,20 +65,35 @@ func claimMode(p agent.Persona) string {
 }
 
 // claimShare is the percent of spare credits a warlord spends on its
-// realm at a shop: knobs.K.ClaimShare, less for a hoarder.
-func claimShare(p agent.Persona) int { return agent.Scale(knobs.K.ClaimShare, 10-p.Hoard) }
+// realm at a shop: knobs.K.ClaimShare, less for a hoarder, never more
+// than all. Credits kept aboard earn a warlord nothing: they lose 10% at
+// each login (from 50,000) while fighters, aboard or deployed, lose
+// none; at 60% it went to bed with 150,000-450,000 aboard most nights.
+func claimShare(p agent.Persona) int { return min(100, agent.Scale(knobs.K.ClaimShare, 10-p.Hoard)) }
 
 // claimTrip is the fighters worth a trip: knobs.K.ClaimTrip sectors'.
 func claimTrip(p agent.Persona) int { return holdFighters(p) * knobs.K.ClaimTrip }
 
 // claimSpare is the fighters aboard the realm can have: all but what
-// the rival keeps against a threat (DefenceFighters).
+// the rival keeps (realmKeep).
 func claimSpare(w *world.World, p agent.Persona) int {
-	keep := 0
-	if lim := w.Status.ShipLimits; lim != nil {
-		keep = DefenceFighters(w, p, lim.Fighters)
+	return max(0, w.Fighters()-realmKeep(w, p))
+}
+
+// realmKeep is the fighters a warlord never drops: what it keeps against
+// a threat (DefenceFighters), and at least knobs.K.ClaimKeep (more for a
+// defender) to fight its way past guards (brain/breach.go beats a third
+// of what it can spare), at most a third of what the ship carries. Its
+// claim trips used to leave it empty: a Ferrengi's 30-90 guards at the
+// one way out of a bubble then sealed it in for the rest of the season
+// (82 sectors from day 7 to day 30).
+func realmKeep(w *world.World, p agent.Persona) int {
+	lim := w.Status.ShipLimits
+	if lim == nil {
+		return 0
 	}
-	return max(0, w.Fighters()-keep)
+	keep := min(agent.Scale(knobs.K.ClaimKeep, p.Defend), lim.Fighters/3)
+	return max(keep, DefenceFighters(w, p, lim.Fighters))
 }
 
 // claimable says whether the rival may claim sector s: outside
@@ -85,14 +102,19 @@ func claimSpare(w *world.World, p agent.Persona) int {
 // mines or fighters are, not a class 0 port's (a lane in all but name),
 // and not a beacon or a sector it was refused.
 func claimable(w *world.World, s int) bool {
+	sec := w.Sectors[s]
+	return claimableBut(w, s) && (sec == nil || !hostileFighters(sec))
+}
+
+// claimableBut is claimable but for others' fighters there, which a
+// warlord may take (conquer.go).
+func claimableBut(w *world.World, s int) bool {
 	if s <= 0 || w.FedSpace(s) || s == w.StarDock() || w.Lane(s) || w.Unsafe(s) || w.Mined(s) ||
 		w.Realm.Barred[s] || w.Beacon(s) > 0 {
 		return false
 	}
-	if sec := w.Sectors[s]; sec != nil && (sec.Port != nil && sec.Port.Class == 0 || hostileFighters(sec)) {
-		return false
-	}
-	return true
+	sec := w.Sectors[s]
+	return sec == nil || sec.Port == nil || sec.Port.Class != 0
 }
 
 func hostileFighters(sec *events.Sector) bool {
@@ -104,6 +126,15 @@ func hostileFighters(sec *events.Sector) bool {
 // it isn't, the shortfall if it lost some.
 func claimNeed(w *world.World, p agent.Persona, s int) int {
 	return max(0, holdFighters(p)-w.Claimed(s))
+}
+
+// tripNeed is the fighters a claim trip carries to sector s: its
+// claimNeed, or what taking it from another's guards takes.
+func tripNeed(w *world.World, p agent.Persona, s int) int {
+	if sec := w.Sectors[s]; sec != nil && hostileFighters(sec) {
+		return conquerNeed(p, sec.Fighters.Count)
+	}
+	return claimNeed(w, p, s)
 }
 
 // realmHome is where the realm grows: around the pair the rival works,
@@ -120,7 +151,8 @@ func realmHome(w *world.World) int {
 }
 
 // nextClaim is the sector to claim next and the moves to it: of the
-// sectors that need fighters, the one nearest the way from the ship to
+// sectors that need fighters (or that another's toll fighters hold and
+// it can take, conquer.go), the one nearest the way from the ship to
 // its home and then around it (moves from here plus moves from home),
 // so a trip from the shop claims along the way back. A sector in a
 // bubble counts Defend/4 moves nearer: nobody passes through it, so
@@ -134,7 +166,7 @@ func nextClaim(w *world.World, p agent.Persona, skip map[int]bool) (int, int) {
 	best, cost, moves := 0, 0, 0
 	for _, s := range sortedInts(here) {
 		dh, ok := home[s]
-		if !ok || skip[s] || !claimable(w, s) || claimNeed(w, p, s) == 0 {
+		if !ok || skip[s] || !claimable(w, s) && !conquerable(w, p, s) || claimNeed(w, p, s) == 0 {
 			continue
 		}
 		c := here[s] + dh
@@ -167,6 +199,40 @@ func claimReserve(w *world.World) int {
 	return r
 }
 
+// evening says whether the day is down to its last shop and claim
+// trip: the claim trip's reserve, the way to the shop and
+// knobs.K.ClaimEvening turns to claim in. From then a warlord spends what
+// it has left on fighters and drops whatever it carries, however few
+// sectors' worth: by morning the credits would have lost 10%, and a
+// trip's worth would wait for tomorrow's first trip. Once evening, it
+// stays so for the day (Realm.Evening): the reserve and the way to the
+// shop shrink as the ship nears them, and at the shop it was no longer
+// evening, so it bought nothing.
+func evening(w *world.World) bool {
+	today := w.Date.Format("2006-01-02")
+	if w.Realm.Evening == today {
+		return true
+	}
+	t := claimReserve(w) + knobs.K.ClaimEvening
+	if shop, path, ok := w.Shop(); ok && shop != w.Here {
+		t += len(path) * turnsPerMove
+	}
+	if w.Turns() < 0 || w.Turns() > t {
+		return false
+	}
+	w.Realm.Evening = today
+	return true
+}
+
+// tripFighters is the fewest fighters worth a claim trip now: a trip's
+// worth (claimTrip), or in the evening any sector's.
+func tripFighters(w *world.World, p agent.Persona) int {
+	if evening(w) {
+		return holdFighters(p)
+	}
+	return claimTrip(p)
+}
+
 // WantClaim says whether to go and claim sectors now: a warlord with a
 // trip's worth of fighters to spare (or a full ship), the turns for it,
 // and somewhere to put them.
@@ -177,11 +243,65 @@ func WantClaim(r *agent.Rival) bool {
 	}
 	spare, hold := claimSpare(w, p), holdFighters(p)
 	full := w.Status.ShipLimits.Fighters-w.Fighters() < hold
-	if spare < hold || spare < claimTrip(p) && !full {
+	if spare < hold || spare < tripFighters(w, p) && !full {
+		return false
+	}
+	// As Claim judges it: a trip that would end before its first claim
+	// (too far for the turns left, or short of what the sector needs)
+	// was asked for again and again, ten times an evening.
+	s, moves := nextClaim(w, p, nil)
+	return s != 0 && w.Turns()-moves > claimReserve(w) && spare >= tripNeed(w, p, s)
+}
+
+// RealmWants says whether a warlord has sectors to claim (nextClaim):
+// then the fighters it carries are its realm's, not an army for other
+// errands (brain/plunder.go).
+func RealmWants(w *world.World, p agent.Persona) bool {
+	if !Warlord(w, p) {
 		return false
 	}
 	s, _ := nextClaim(w, p, nil)
 	return s != 0
+}
+
+// WantStock says whether a warlord should go and buy fighters for its
+// realm now (brain/warlord.go), past the day's shop trips (errands:
+// knobs.K.ShopTrips, which holds and shields share): its credits buy a
+// trip's worth (realmShopping; in the evening any sector's) and there
+// are the turns for a claim trip after. Three shop trips a day had it
+// trade on with 300,000 aboard once holds and shields had taken two.
+func WantStock(r *agent.Rival) bool {
+	w, p := r.W, r.P
+	if !Warlord(w, p) || w.InPod() || w.Turns() <= claimReserve(w) {
+		return false
+	}
+	return Shopping(w, p)["fighters"] >= holdFighters(p)
+}
+
+// WantNight says whether a warlord should spend its last turns on one
+// more trip to the shop, to go to bed with fighters aboard rather than
+// credits: it has the turns to get there (and knobs.K.ClaimNight more at
+// most, so trading isn't cut short), credits the login tax takes, and a
+// sector's worth to buy. Tomorrow's first claim trip drops them. (After
+// the evening's claims it traded on and went to bed with 50,000-200,000
+// aboard.)
+func WantNight(r *agent.Rival) bool {
+	w, p := r.W, r.P
+	if !Warlord(w, p) || w.InPod() || w.Credits() < taxedFrom {
+		return false
+	}
+	shop, path, ok := w.Shop()
+	if !ok {
+		return false
+	}
+	need := 2
+	if shop != w.Here {
+		need += len(path)
+	}
+	if t := w.Turns(); t < need || t > need+knobs.K.ClaimNight || !evening(w) {
+		return false
+	}
+	return Shopping(w, p)["fighters"] >= holdFighters(p)
 }
 
 // Claim drops the fighters the rival can spare in the sectors nextClaim
@@ -210,7 +330,7 @@ func (g *Claim) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 		return agent.Running, err
 	}
 	target, moves := nextClaim(w, p, g.skip)
-	if target == 0 || claimSpare(w, p) < claimNeed(w, p, target) || w.Turns()-moves <= claimReserve(w) {
+	if target == 0 || claimSpare(w, p) < tripNeed(w, p, target) || w.Turns()-moves <= claimReserve(w) {
 		r.Logf("realm: %d claimed this trip; %d sectors, %d fighters; %d aboard, %d turns left",
 			g.claimed, len(w.Claims()), w.RealmFighters(), w.Fighters(), w.Turns())
 		return agent.Done, nil
@@ -290,28 +410,45 @@ func (*Survey) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 
 // realmShopping is a warlord's shopping once the holds are full and its
 // ship is the one it wants: a share of spare credits (claimShare) on
-// fighters for the realm, as many as the ship carries, when that makes
-// a trip's worth (or fills the ship) and there is somewhere to put them.
+// fighters for the realm, as many as the ship carries, when that and
+// what it carries make a trip's worth (tripFighters; or fill the ship)
+// and there is somewhere to put them.
 func realmShopping(w *world.World, p agent.Persona, out map[string]int, spare int64, price func(string) int64) map[string]int {
 	lim := w.Status.ShipLimits
 	room := lim.Fighters - w.Fighters() - out["fighters"]
 	n := int(min(int64(room), spare*int64(claimShare(p))/100/price("fighters")))
-	if n < holdFighters(p) || n < min(claimTrip(p), room) {
+	// What it carries counts toward the trip: fighters bought last
+	// night make one with fewer bought this morning.
+	// It buys its keep (realmKeep) with the first trip's worth.
+	if n < holdFighters(p) || n+w.Fighters() < min(realmKeep(w, p)+tripFighters(w, p), lim.Fighters) {
 		return out
 	}
-	if s, _ := nextClaim(w, p, nil); s == 0 && w.Fighters() >= claimTrip(p) {
+	if s, _ := nextClaim(w, p, nil); s == 0 && w.Fighters() >= tripFighters(w, p) {
 		return out // nowhere known to put more
 	}
 	out["fighters"] += n
 	return out
 }
 
-// realmShip marks down, for a warlord, a ship that can't carry a trip's
-// fighters, in proportion: a Freighter's 300 would make a trip to the
-// shop for every five sectors, so it flies a ship that holds thousands.
+// realmShip marks down, for a warlord, a ship that can't carry the
+// fighters it would buy on one trip (claimLoad), in proportion. A
+// T'Khasi Orion's 750 (60 holds, 333 moves) made it 3 shop trips a day
+// of 13 sectors each, and its credits went to bed aboard; a StarMaster
+// (70 holds, 333 moves, 5,000 fighters) trades as well and carries a
+// day's buying, so a warlord with the money for it trades up.
 func realmShip(w *world.World, p agent.Persona, s events.ShipSpec, sc int) int {
-	if want := claimTrip(p); Warlord(w, p) && s.MaxFighters < want {
+	if want := claimLoad(w, p); Warlord(w, p) && s.MaxFighters < want {
 		return sc * s.MaxFighters / want
 	}
 	return sc
+}
+
+// claimLoad is the fighters a warlord wants to carry: what its wealth
+// buys (aboard and banked; the day's trading adds about as much), at
+// least a trip's worth and at most knobs.K.ClaimLoad, about a day's
+// buying: past that a bigger ship (a BattleShip's 10,000, a FlagShip's
+// 20,000) only trades worse.
+func claimLoad(w *world.World, p agent.Persona) int {
+	n := int(w.Wealth() / max(1, Price(w, "fighters")))
+	return max(claimTrip(p), min(n, knobs.K.ClaimLoad))
 }

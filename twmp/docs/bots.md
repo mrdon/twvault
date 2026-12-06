@@ -714,9 +714,10 @@ sector (`goals/realm.go`, `world/realm.go`, `brain/warlord.go`). It
 trades as a merchant does; once its holds are full and its ship is
 the one it wants, its shopping spends `ClaimShare`% of spare credits
 on fighters (the shared buy trip, `realmShopping`), and it marks down
-any ship that can't carry `ClaimTrip` sectors' worth (a Freighter's
-300), so it flies an Orion. After the day's errands it lists its
-fighters once (`deployed`, free) and makes up to `ClaimTrips` claim
+any ship that can't carry a trip's worth, so it flies an Orion (since
+"A realm sized by money" below: a StarMaster, all its spare credits,
+and trips bound by money and turns). After the day's errands it lists its
+fighters once (`deployed`, free) and makes claim
 trips while it has a trip's worth aboard: it drops `ClaimFighters`
 (more for a defender) in the sector nearest the way from the ship to
 its pair and then around the pair (bubble sectors count nearer),
@@ -1067,3 +1068,104 @@ ambition only. Median progress curves (days 5/7/10/14/21/30):
   0/0/0/0/1/2).
 * with2m merchant money: 0.58/0.91/1.53/2.80/5.14/9.19M (before
   0.95/1.14/1.50/1.72/2.77/5.81M).
+
+
+### A realm sized by money, December 2026
+
+Calibration (round 1) found the warlord held back by its trips, not its
+money: at most `ClaimTrips` (3) a day, an Orion's 750 fighters a trip
+(about 13 sectors), 150,000-450,000 credits aboard each night (taxed
+10% at login), and a ship it never changed. Now (`goals/realm.go`,
+`goals/conquer.go`, `brain/warlord.go`):
+
+* **Ship:** it marks down a ship that can't carry what it would buy on
+  one trip (`claimLoad`: what its wealth buys at the fighters' price,
+  at least a trip's worth, at most `ClaimLoad` 3,000), in proportion.
+  With some 160,000 it trades its Orion (60 holds, 333 moves, 750
+  fighters) for a StarMaster (70 holds, 333 moves, 5,000), on day 2;
+  past `ClaimLoad` a BattleShip or FlagShip would only trade worse.
+* **Money:** `ClaimShare` is 100: a warlord spends all its spare
+  credits on fighters (a hoarder less). Its shop trips are no longer
+  only the day's `ShopTrips` (3, shared with holds and shields, all
+  spent by noon on day 3): the realm has its own (`WantStock`)
+  whenever its credits buy a trip's worth (`ClaimTrip`, now 16
+  sectors: 8 made 7-9 short trips a day, 50-65 turns of shopping). In
+  the evening (`evening`: the claim trip's reserve, the way to the shop
+  and `ClaimEvening` turns left; it stays evening for the day, as the
+  reserve shrinks on the way) a sector's worth is worth a trip, and in
+  its last turns (`WantNight`, within `ClaimNight` of the way to the
+  shop) it buys fighters with any taxable credits and sleeps with them
+  aboard; tomorrow's first trip drops them. It goes to bed with
+  10,000-60,000.
+* **Trips:** `ClaimTrips` (10) is a backstop: money and turns bound
+  them. A claim trip is asked for only when its first sector is in
+  reach of the turns left (it was asked for ten times an evening and
+  ended at once).
+* **Keep:** it never drops its last `ClaimKeep` (250, more for a
+  defender, at most a third of the ship's), with which `breach` fights
+  past a Ferrengi's guards. Claim trips used to leave it empty, and one
+  season it was sealed in a bubble from day 7 to day 30 behind 30-90
+  Ferrengi guards.
+* **Exploring days check errands** (`goals/trade.go`): a day spent
+  exploring used to check none, and the warlord traded all day with
+  330,000 aboard (taxed, no trips; the next day that wealth bought it
+  a planet).
+* **Another realm** (`goals/conquer.go`): toll fighters are a realm's
+  (a parked trader's guards are defensive). A warlord stopped by
+  another's toll stack it can beat (`GuardMargin` tenths of the guards)
+  and then hold takes it instead of paying, and drops its own; claim
+  trips count such stacks of up to `ConquerMax` (200) among the sectors
+  to claim. A sector won counts for it and against the other.
+
+* **No raids with the realm's fighters** (`brain/plunder.go`,
+  `RealmWants`): while it has sectors to claim, the fighters a
+  warlord carries are the realm's. A StarMaster's 1,300 on the way to
+  its claims made it "armed" (`HuntFrom`), and in three of five
+  seasons it flew them at Ferrengal (seen as an unowned planet with no
+  fighters) and lost the ship.
+
+Seasons: 30 days, seeds 11 13 17 19 7, on main 64bb60b (which also
+moved money into treasuries from 300,000: `VaultAt`). Area is sectors
+of 1,000 held with 50+ fighters; the targets are 5/9/17/26/46/65% at
+days 5/7/10/14/21/30. Mean area:
+
+| table | build | d5 | d7 | d10 | d14 | d21 | d30 |
+|---|---|---|---|---|---|---|---|
+| solo | main | 34 | 79 | 131 | 171 | 234 | 318 |
+| solo | this | 42 | 99 | 201 | 321 | 526 | 758 |
+| warlord + 2 merchants | main | 24 | 51 | 92 | 155 | 244 | 310 |
+| warlord + 2 merchants | this | 40 | 96 | 178 | 276 | 438 | 634 |
+
+Days to 60% / 65% / the referee's win, per seed ("-": not in 30 days):
+
+| table | build | 60% | 65% | won |
+|---|---|---|---|---|
+| solo | main | - - - - - | - - - - - | - - - - - |
+| solo | this | 22 25 26 23 24 | 24 27 28 25 26 | 26 29 30 27 28 |
+| warlord + 2 merchants | main | - - - - - | - - - - - | - - - - - |
+| warlord + 2 merchants | this | 29 - - 27 25 | - - - 30 28 | - - - - 30 |
+
+On main the warlord now parks its money in a treasury (net 5.2M solo)
+and its realm stops growing; with this change it nets 0.5M and spends
+the rest on fighters. On main before 64bb60b (0e93580) the solo
+warlord reached 65% on days 22-24 and won on days 24-26, every seed:
+the treasury's colonising (days 2-4, some 60 turns a day) now costs it
+about two days. With two merchants, the merchants net 6.3M against
+7.5M on main (they pay the bigger realm's tolls); all three merchants
+alone (20 days) net 4.36M against 4.67M on main: two of them
+flew into Ferrengal on day 2 and lost their ships (one on main); the
+other thirteen net 4.75M.
+
+Contested: with two merchants, the warlord took 3-13 Ferrengi toll
+stacks a season (40 of 41 fights won) and paid 2-23 tolls (on round 1
+main, 10-92). In mixed tables (merchant, baron, warlord, pirate,
+thief; seeds 7 11 13, on 0e93580) a baron who rolled the area
+ambition is a second realm: the warlord took 53 sectors (42 from that
+baron) and the baron, with the same code, took 18 back. The warlord
+held 35% by day 30 in the two seeds that finished (main: 25% in its
+one), short of the target: its ship was lost 4 times in two of three
+seasons, twice to a hunter and twice by Ferrengal, each time with its
+fighters aboard (that run predates the plunder change above).
+Deterring hunters (parking, guards) is `park.go`'s and is not changed
+here.
+
