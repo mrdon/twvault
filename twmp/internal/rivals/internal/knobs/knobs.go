@@ -316,6 +316,19 @@ type Knobs struct {
 	// aboard (goals/remain.go).
 	BedGuard int
 
+	// Surviving hostile tables (world/scars.go, goals/survive.go,
+	// goals/vaultsafe.go). ScarDays is how long a sector where the ship
+	// died, or offensive fighters or mines hit it, stays danger;
+	// StruckDays how long such a hit has the rival buy shields before
+	// trading. ShakenDeaths ships lost within ShakenDays days make it
+	// trade only the safest pair. VaultThreatAt is the treasury a known
+	// raider makes worth guarding with VaultGuardShare percent of the
+	// raider's fighters, spending at most VaultGuardSpend percent of all
+	// its money and FortifyTurns turns a day on it; ArmedDays how long
+	// the most fighters a trader was seen with is remembered.
+	ScarDays, StruckDays, ShakenDeaths, ShakenDays                           int
+	VaultThreatAt, VaultGuardShare, VaultGuardSpend, FortifyTurns, ArmedDays int
+
 	// Outlaw 1: a hunter with no use for the commission keeps its
 	// alignment below 0 on purpose (goals/outlaw.go), so it pays no
 	// login tax; 0: it drifts good from the tax it pays.
@@ -353,6 +366,8 @@ var Default = Knobs{
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200, SpoilFrom: 67, SpoilShare: 33,
 	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseGenesisAt: 100000, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ExpThreat: 3000000, ExpKeep: 200000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
+	ScarDays: 10, StruckDays: 3, ShakenDeaths: 2, ShakenDays: 3,
+	VaultThreatAt: 1000000, VaultGuardShare: 150, VaultGuardSpend: 40, FortifyTurns: 150, ArmedDays: 30,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
 	FortressAt: 1500000, CannonFuel: 6000, CannonAtmos: 100, CannonSector: 10, Military: 0, ShieldAt: 10000000,

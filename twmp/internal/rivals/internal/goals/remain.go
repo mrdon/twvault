@@ -3,6 +3,7 @@ package goals
 import (
 	"context"
 
+	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
@@ -53,7 +54,7 @@ func Bed(w *world.World, p agent.Persona) *world.Planet {
 	hard := hunted(w, p)
 	for _, pl := range w.Estate.Planets {
 		now := w.Now(pl)
-		if pl.Number == 0 || now.Citadel < bedFrom(w, p) {
+		if pl.Number == 0 || now.Citadel < bedFrom(w, p) || !sleepsOn(w, p, pl) {
 			continue
 		}
 		t := turnsTo(w, pl.Sector)
@@ -117,6 +118,18 @@ func (g *Remain) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 			return agent.Done, nil
 		}
 		r.Logf("remain: heading for the citadel on %s in %d (%d turns left)", g.bed.Name, g.bed.Sector, w.Turns())
+	}
+	if w.Ranks == nil && w.Landed() == nil && r.P.Caution() > 0 && w.Now(g.bed).Treasury >= int64(knobs.K.VaultThreatAt) {
+		// Who might raid a fat treasury (world.KnownRaider): the
+		// rankings show who is evil, for no turns, and tomorrow's
+		// Fortify guards against it.
+		_, err := r.Do(ctx, "rankings", nil)
+		if w.Ranks == nil {
+			w.Ranks = map[string]events.Ranked{} // read or not, once a day
+		}
+		if err := ignoreFailed(err); err != nil {
+			return agent.Running, err
+		}
 	}
 	if w.Landed() == nil {
 		if here, err := travel(ctx, r, g.bed.Sector); !here {

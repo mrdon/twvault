@@ -2185,3 +2185,86 @@ other losses are hunts and plunder. Merchants beside the warlord in
 mixed pay more tolls, as the realm is three to four times the size. If
 mixed area is to be harder, `PirateDay` and `PirateLead` are the
 pirate's dials.
+
+### Surviving hostile tables, round 3, December 2026
+
+A mixed season's merchant (calib-3, seed 7) kept 1.76M in a level 2
+treasury on 522 fighters while an evil pirate with 3,524 roamed. The
+pirate took it, killed the merchant twice on that planet, and the
+merchant then lost seven rebought freighters in ten days to offensive
+fighters and mines: the game avoided each sector, but a new ship's
+avoid list starts over, and the rival forgave guards after two days.
+Now:
+
+* **Scars** (`world/scars.go`): a sector where the ship died, mines hit
+  it, or offensive fighters attacked it (not where it chose to fight)
+  is danger for `ScarDays` (10), remembered across days and ships, and
+  told to the game's plotter each day. Only rivals that don't hunt heed
+  them.
+* **Shaken** (`goals/pairs.go`, `goals/trade.go`): after `ShakenDeaths`
+  (2) ships lost within `ShakenDays` (3), it trades the nearest usable
+  pair and doesn't explore or move to better pairs further off.
+* **Armour** (`goals/survive.go`): hit within `StruckDays` (3), it buys
+  shields up to its floor before trading on, keeping a load's worth.
+* **Known raiders** (`world.KnownRaider`): a trader evil in the
+  rankings, a killer in the news, or one who attacked the rival, with
+  the most fighters it was seen with (kept `ArmedDays`, 30) or
+  `WrongedThreat`. A rival with a treasury of `VaultThreatAt` (1M) or
+  more reads the rankings once a day before landing for the night.
+* **Fortify** (`goals/vaultsafe.go`): with a known raider about and
+  that much at stake (or `StashMin` once robbed), it guards the vault
+  with `VaultGuardShare` (150%) of the raider's fighters, paid from at
+  most `VaultGuardSpend` (40%) of all its money, `FortifyTurns` (150)
+  turns a day. A guard sized to the 2,500 a pirate was seen with met
+  4,642. It doesn't sleep on a vault whose guard is short, nor on one a
+  raider hit within `ThreatDays`, and doesn't park in a sector holding a
+  planet raided lately (`world.Raided`).
+* **Cash aboard** (`goals/park.go` `menace`): with `CloakAboard` (400k)
+  or more aboard, a known raider counts as a threat, so it parks and
+  cloaks. Merchants below level 2 had kept 0.83M and 1.69M aboard
+  uncloaked, and the pirate took both.
+* **Raider flag** (`world.RaiderRanked`): a StarMaster pilot counts as a
+  raider only if it is evil or was seen in the planet's sector lately.
+  Before, every trader in a StarMaster did, and the merchant kept money
+  aboard "below level 2" 22 times in one season.
+* **Way home** (`world.WayIn`, `goals.openWayHome`): when the only way
+  to one of its own planets crosses danger, the rival dares those
+  sectors for the day and has the plotter stop avoiding them. In a
+  with2m season a merchant lost a ship in the one sector before its
+  planet, and for its last five days couldn't reach its 6.3M treasury.
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults. A/B on main
+cb75d17 (`nbase3`) and this change on it (`v6`); merchant+pirate on
+f068750. "Robbed" counts treasury takings (`plunder: took`) from the
+merchant.
+
+| mixed (5 personas), merchant | before | after |
+|---|---|---|
+| ships lost a season (mean) | 1.6 (4 3 1 0 0) | 0.6 (3 0 0 0 0) |
+| treasuries robbed (mean) | 1.4 (2.8M in all) | 0 |
+| experience, day 30 (mean / median) | 9.7k / 12.1k | 12.0k / 12.4k |
+
+| merchant + pirate | before | after |
+|---|---|---|
+| ships lost a season (mean) | 1.4 | 0.8 |
+| treasuries robbed (mean) | 1.2 (2.95M in all) | 0 |
+| experience, day 30 (mean / median) | 16.2k / 17.7k | 17.4k / 17.3k |
+
+Merchant+pirate is an A/B on f068750. On cb75d17 the change alone
+(no base run) lost 1.2 ships and 0.4 treasuries (0.63M, one seed): a
+pirate of 5,216 fighters, never seen with more than a guess of 1,000,
+took a vault guarded by 2,545. A guard can only be sized to what the
+merchant has seen.
+
+Unhindered merchants keep their experience potential (experience +
+net/549, day 30): solo 28.5k before, 28.4k after; with2m 21.2k before,
+21.1k after.
+
+On calib-3's main (19c54d0), before the planet scanner, the same mixed
+merchant lost 1.4 ships and 1 treasury a season, and the
+merchant+pirate merchant 2.8 ships and 3.8 treasuries (3.6M).
+
+Not yet: a merchant still loses ships to a hunter that finds it parked
+(mixed seed 11: two to the pirate). The mixed merchant stays near 12k
+experience by day 30, against about 18k beside a pirate alone; most of
+the gap is tolls and contested pairs, not losses.

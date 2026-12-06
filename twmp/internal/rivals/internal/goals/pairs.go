@@ -24,6 +24,14 @@ import (
 // another's realm is worth less, and a rival moves to pairs outside it
 // when they pay better net.
 
+// A rival that lost knobs.K.ShakenDeaths ships within ShakenDays days
+// (world.Shaken) trades only the safest pair: the nearest it knows,
+// reached over sectors it plans no danger through, worked until it
+// drains, with no exploring and no hop to a better pair across the
+// map. Every move into a sector it hasn't seen lately is a roll against
+// fighters and mines it can't afford (round 3: five of a merchant's
+// seven deaths were on the way to a new pair or a shop).
+
 // tripTurns is a round trip's turns: two moves and two docks.
 const tripTurns = 4
 
@@ -34,8 +42,9 @@ const maxTrips = 8
 // option is a pair and what it is expected to pay.
 type option struct {
 	world.Pair
-	trip int // credits a round trip is expected to make now
-	rate int // credits per turn, counting the trip there
+	trip  int // credits a round trip is expected to make now
+	rate  int // credits per turn, counting the trip there
+	moves int // moves from here to its first port
 }
 
 // lot is one product of a leg's load: units to carry and the credits
@@ -128,9 +137,13 @@ func options(r *agent.Rival, least int) []option {
 		_, all, _, _ := leg(w, p.Buy, p.Sell, 1<<30, 1<<40)
 		n := max(1, min(maxTrips, all/holds))
 		there := route.Tolls * weight / 100
-		out = append(out, option{Pair: p, trip: credits, rate: (credits*n - there) / (d + tripTurns*n)})
+		out = append(out, option{Pair: p, trip: credits, rate: (credits*n - there) / (d + tripTurns*n), moves: d})
 	}
 	slices.SortStableFunc(out, func(x, y option) int { return y.rate - x.rate })
+	if w.Shaken() {
+		// The safest first: the fewest moves away, then the best paying.
+		slices.SortStableFunc(out, func(x, y option) int { return x.moves - y.moves })
+	}
 	return out
 }
 
@@ -203,6 +216,10 @@ func (g *Trade) choose(ctx context.Context, r *agent.Rival, mayExplore bool) boo
 			g.ask(ctx, r, stale)
 			continue
 		}
+		if w.Shaken() {
+			g.start(r, opts[0]) // the safest: no exploring, no pick by seed
+			return true
+		}
 		if mayExplore && g.explored < exploreMoves(r) && opts[0].rate < exploreBelow(r)*max(1, w.Holds()) &&
 			(len(usable(w)) < mapKnown*pairsWanted(r) || w.Contested() < contestedFrom) {
 			r.Logf("trade: best pair pays %d/turn: exploring", opts[0].rate)
@@ -242,6 +259,9 @@ func (g *Trade) start(r *agent.Rival, o option) {
 // better says whether another pair pays clearly more per turn than one
 // more round trip on this one, counting the trip there.
 func (g *Trade) better(r *agent.Rival) bool {
+	if r.W.Shaken() {
+		return false // kept until it drains
+	}
 	credits, _, _ := trip(r.W, *g.pair)
 	here := (credits - pairTolls(r, *g.pair)) / tripTurns
 	for _, o := range options(r, g.least(r.W)) {

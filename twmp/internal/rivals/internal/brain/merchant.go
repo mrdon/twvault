@@ -20,6 +20,7 @@ import (
 // can't wait for a defend day.
 type errands struct {
 	shops, yards, outfits, banks int
+	armour, fortify              int
 	scouted, outlawed, busted    bool
 	// veteran is the day's purchase of experience (goals/veteran.go):
 	// trips made, and the experience before the last, so a trip that
@@ -40,6 +41,9 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		// the ship it lost today.
 		e.yards++
 		return &goals.Shipyard{}
+	case e.armour < 1 && goals.WantArmour(r.W, r.P):
+		e.armour++ // shields before trading on, once hit (goals/survive.go)
+		return &goals.Armour{}
 	case e.banks < knobs.K.BankTrips && goals.WantBank(r.W):
 		e.banks++
 		return &goals.Bank{}
@@ -53,6 +57,9 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		return &goals.Remain{} // a citadel in reach: before parking
 	case goals.WantPark(r):
 		return &goals.Park{}
+	case e.fortify < 1 && goals.WantFortify(r.W, r.P):
+		e.fortify++ // a fat treasury's guard against a known raider (goals/vaultsafe.go)
+		return &goals.Fortify{}
 	case !e.vetDone && goals.WantExperience(r.W, r.P):
 		if g := e.veteran(r); g != nil {
 			return g

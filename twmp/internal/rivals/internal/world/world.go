@@ -102,6 +102,8 @@ type World struct {
 	// Deaths is the sectors the rival's ship was destroyed in, with the
 	// date: never a wall to break through (brain/cornered.go).
 	Deaths map[int]string
+	// Survival is what its losses taught it (scars.go).
+	Survival
 	// Detoured is the turns left when the rival last walked a detour
 	// from a sector to another, by the two (agent/tolls.go). Not
 	// remembered.
@@ -219,6 +221,7 @@ func New() *World {
 // know are ignored, so new kinds in the stream break nothing.
 func (w *World) Apply(typ string, line []byte) {
 	w.applyEstate(typ, line)
+	w.applyScars(typ, line)
 	w.applyDrive(typ, line)
 	w.applyRealm(typ, line)
 	switch typ {

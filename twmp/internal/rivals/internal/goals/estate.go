@@ -138,6 +138,9 @@ func travel(ctx context.Context, r *agent.Rival, s int) (bool, error) {
 	}
 	from := r.W.Here
 	_, err := r.Do(ctx, "move", map[string]any{"sector": s})
+	if (agent.NoRoute(err) || unsafe(err)) && openWayHome(ctx, r, s) {
+		_, err = r.Do(ctx, "move", map[string]any{"sector": s}) // survive.go
+	}
 	var f *agent.Failed
 	if errors.As(err, &f) && f.Done.Reason == events.ReasonStopped && r.W.Here == from && r.W.HasDrive() {
 		// Seen in seasons, not yet in a probe: an ISS at its gate

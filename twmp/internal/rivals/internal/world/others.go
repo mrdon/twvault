@@ -68,6 +68,7 @@ func (w *World) see(v *events.SectorView) {
 		s := &Sighting{Sector: v.Sector, Date: dayKey(w), ShipType: t.ShipType}
 		if t.Fighters != nil {
 			s.Fighters = *t.Fighters
+			w.noteArmed(t.Name, s.Fighters)
 		}
 		w.Others[t.Name] = s
 	}

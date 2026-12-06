@@ -49,9 +49,20 @@ func DefenceFighters(w *world.World, p agent.Persona, maxFighters int) int {
 
 // menace is the threat as this rival sees it (world.Menace): only a
 // rival of knobs.K.WaryFrom Caution or more fears armed strangers;
-// others wait for a deed (an attack on them, a kill in the news).
+// others wait for a deed (an attack on them, a kill in the news). With
+// knobs.K.CloakAboard or more aboard, a trader known to raid
+// (world.KnownRaider: evil in the rankings) is a threat too: round 3's
+// merchant+pirate seasons had merchants keep their money aboard because
+// the pirate was evil in the rankings (vaultsafe.go), and then end the
+// day uncloaked, where the pirate found 0.83M and 1.69M aboard.
 func menace(w *world.World, p agent.Persona) (int, string) {
-	return w.Menace(p.Caution() >= knobs.K.WaryFrom)
+	m, why := w.Menace(p.Caution() >= knobs.K.WaryFrom)
+	if AtRisk(w) >= int64(knobs.K.CloakAboard) {
+		if n, f := w.KnownRaider(); n != "" && f > m {
+			m, why = f, fmt.Sprintf("%s (known to raid; %d credits aboard)", n, AtRisk(w))
+		}
+	}
+	return m, why
 }
 
 // parkHops is how far the rival goes to park: the more careful, the

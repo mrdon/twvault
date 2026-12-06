@@ -119,6 +119,9 @@ func usable(w *world.World) []world.Pair {
 
 // ready says whether to choose a pair now rather than explore more.
 func (g *Trade) ready(r *agent.Rival) bool {
+	if r.W.Shaken() && len(usable(r.W)) > 0 {
+		return true // the safest pair it knows, not a look further off (pairs.go)
+	}
 	if g.explored < exploreFirst(r) {
 		return false
 	}

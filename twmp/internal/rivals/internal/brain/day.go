@@ -250,6 +250,7 @@ func settle(ctx context.Context, r *agent.Rival) {
 }
 
 func login(ctx context.Context, r *agent.Rival) error {
+	r.W.HeedScars = goals.HeedsScars(r.P) // before any notice of the night's losses
 	if _, err := r.Do(ctx, "login", map[string]any{"ship": r.Ship}); err != nil {
 		return err
 	}
