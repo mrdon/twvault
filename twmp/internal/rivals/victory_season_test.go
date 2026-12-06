@@ -23,7 +23,8 @@ import (
 // with victory.Check. It logs the day each rival reaches
 // each target: the hook for calibrating victory.Defaults from 30-day
 // seasons (TWMP_RIVALS_DAYS=30 TWMP_VICTORY_DEFAULTS=1, personas as in
-// TestSeason).
+// TestSeason). The defaults are a new game's, money off: rivals race
+// experience, held a day, without a money target to weigh it against.
 //
 // Set TWMP_RIVALS_VICTORY=1 to run it. By default one merchant plays
 // one day against a low money target (TWMP_VICTORY_MONEY, 50,000), and

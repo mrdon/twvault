@@ -21,10 +21,17 @@ func init() { register(10, money{}) }
 
 type money struct{}
 
-func (money) ID() Win         { return Money }
-func (money) Label() string   { return "Most money" }
-func (money) Unit() string    { return "Credits" }
-func (money) Most() int64     { return MaxMoney }
+func (money) ID() Win       { return Money }
+func (money) Label() string { return "Most money" }
+func (money) Unit() string  { return "Credits" }
+func (money) Most() int64   { return MaxMoney }
+
+// On: money starts off (December 2026). Nobody in the game sees
+// anyone's money, so a race for it can't be answered, and a solo
+// merchant won it on day 30 without ever meeting a rival; experience
+// is public in the rankings and a kill takes some of it. Stored games
+// keep money if they have it, and a creator may still switch it on.
+func (money) On() bool        { return false }
 func (money) Params() []Param { return nil }
 
 // Default follows merchant rivals, scaled by the turns a player has.

@@ -9,7 +9,8 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
 
-// The default 30-day targets (victory.Defaults), as a rival knows them.
+// The 30-day targets (victory.Suggested), money switched on, as a rival
+// knows them.
 var season = world.Wins{Money: 12_000_000, Experience: 30_000, Bases: 3, BaseLevel: 2, Area: 65, AreaFighters: 50,
 	Sectors: 1000, Days: 30, Began: day1}
 
@@ -93,5 +94,21 @@ func TestAmbitionOffWinRedrawn(t *testing.T) {
 	Reconsider(r)
 	if w.Ambition == "capitals" || w.Ambition == "" {
 		t.Errorf("day one: %q, want a win the game has\n%s", w.Ambition, strings.Join(log, "\n"))
+	}
+}
+
+// Money starts off in new games: a merchant that drew it races
+// experience instead, and buys it (goals/veteran.go).
+func TestMerchantWithoutMoney(t *testing.T) {
+	var log []string
+	w := dayWorld(t, day1)
+	r := rival(t, "merchant", "Madame Oro", 7, w, &log)
+	r.P.Ambition, r.P.Trait = agent.MostMoney, agent.Opportunist
+	noMoney := season
+	noMoney.Money = 0
+	w.Wins = noMoney
+	Reconsider(r)
+	if w.Ambition != "experience" {
+		t.Errorf("money off: %q, want experience\n%s", w.Ambition, strings.Join(log, "\n"))
 	}
 }

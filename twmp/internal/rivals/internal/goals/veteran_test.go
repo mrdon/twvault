@@ -43,6 +43,17 @@ func TestWantExperience(t *testing.T) {
 	if ExpRace(w, m) || WantExperience(w, m) {
 		t.Error("bought experience in a game without the experience win")
 	}
+	// Money off (new games' default): the experience race is the only
+	// trader's race, however dear.
+	w = vetWorld(3_000, 3_000_000)
+	w.Wins.Money = 0
+	if !ExpRace(w, m) || !WantExperience(w, m) {
+		t.Error("didn't race experience with money off")
+	}
+	w.Wins.Experience = 30_000
+	if !ExpRace(w, m) || WantExperience(w, m) {
+		t.Error("with money off: no race for 27,000, or bought it with 3.1M")
+	}
 	// The money win is nearer when the gap costs more than it.
 	w = vetWorld(3_000, 3_000_000)
 	w.Wins.Money = 2_000_000

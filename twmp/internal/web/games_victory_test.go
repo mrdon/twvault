@@ -17,16 +17,60 @@ func TestNewGameFormHasWins(t *testing.T) {
 	b := st.browser(t)
 	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
 	_, _, body := b.get("/games/new")
-	def := victory.Defaults(victory.DefaultLength, 250)
-	money, _ := def.Target(victory.Money)
+	// Money is off but filled in, ready to switch on; experience is
+	// on, held a day.
+	money, _ := victory.Suggested(victory.DefaultLength, 250).Target(victory.Money)
 	for _, want := range []string{`name="length"`, `<option value="30" selected>`, `<option value="60">`,
-		`name="targets_for" value="30:250"`, `name="amount_money" value="` + itoa(money.Amount) + `"`,
+		`name="targets_for" value="30:250"`, `name="win_money" value="1" aria-label`,
+		`name="amount_money" value="` + itoa(money.Amount) + `"`,
+		`name="win_experience" value="1" checked`, `name="amount_experience" value="30000"`,
+		`name="hold_experience" value="1"`,
 		`name="win_bases" value="1" checked`, `name="level_bases"`, `name="hold_bases" value="2"`,
 		`name="win_area" value="1" checked`, `name="amount_area" value="65"`, `name="fighters_area" value="50"`,
 		`name="hold_area" value="2"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("form lacks %s", want)
 		}
+	}
+	if strings.Contains(body, "through a kill") {
+		t.Error("a note on the defaults")
+	}
+}
+
+// A held experience target a capped leader keeps through a kill is
+// made, with a note on the form if it comes back; one past the cap
+// is refused.
+func TestExperienceTargetsOnTheForm(t *testing.T) {
+	st := newSite(t)
+	b := st.browser(t)
+	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
+	f := newGameForm("Exp " + uniqueHandle())
+	f.Set("length", "30")
+	f.Set("targets_for", "30:250")
+	f.Set("win_experience", "1")
+	f.Set("amount_experience", "32001")
+	f.Set("hold_experience", "1")
+	code, _, body := b.post("/games", f)
+	if code != http.StatusBadRequest || !strings.Contains(body, "Most experience needs a target from 1 to 32000") {
+		t.Fatalf("past the cap: %d", code)
+	}
+	f.Set("amount_experience", "20000")
+	name := f.Get("name")
+	f.Set("name", "") // refused for its name: the form comes back
+	if code, _, body = b.post("/games", f); code != http.StatusBadRequest ||
+		!strings.Contains(body, "At 28,800 or less, a leader can keep this through a kill.") {
+		t.Fatalf("no note: %d", code)
+	}
+	f.Set("name", name)
+	code, loc, _ := b.post("/games", f)
+	if code != http.StatusSeeOther {
+		t.Fatalf("20,000 held a day: %d", code)
+	}
+	id := strings.TrimPrefix(loc, "/games/")
+	st.waitReady(t, id)
+	u, err := universes.Get(context.Background(), st.svc.Pool, id, "")
+	if exp, _ := u.Victory.Target(victory.Experience); err != nil || exp != (victory.Target{Win: victory.Experience, Amount: 20_000, Hold: 1}) {
+		t.Errorf("rules = %+v %v", u.Victory, err)
 	}
 }
 
@@ -43,7 +87,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	st := newSite(t)
 	b := st.browser(t)
 	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
-	old := victory.Defaults(30, 250)
+	old := victory.Suggested(30, 250)
 	oldMoney, _ := old.Target(victory.Money)
 	f := newGameForm("Wins " + uniqueHandle())
 	f.Set("length", "14")
@@ -74,7 +118,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	if err != nil || u.Victory == nil {
 		t.Fatalf("universe %+v %v", u, err)
 	}
-	want, _ := victory.Defaults(14, 250).Target(victory.Money)
+	want, _ := victory.Suggested(14, 250).Target(victory.Money)
 	money, _ := u.Victory.Target(victory.Money)
 	bases, _ := u.Victory.Target(victory.Bases)
 	if _, on := u.Victory.Target(victory.Experience); on || u.Victory.Days != 14 || money.Amount != want.Amount ||

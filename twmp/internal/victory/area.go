@@ -41,6 +41,7 @@ func (area) ID() Win       { return Area }
 func (area) Label() string { return "Area of control" }
 func (area) Unit() string  { return "% of sectors" }
 func (area) Most() int64   { return MaxPercent }
+func (area) On() bool      { return true }
 
 func (area) Params() []Param {
 	return []Param{{Key: "fighters", Name: "fighters", Aria: "fighters each", Min: 1,

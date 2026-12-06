@@ -28,6 +28,10 @@ type Condition interface {
 	Params() []Param
 	// Default is the target the form starts from at a pace.
 	Default(p Pace) Target
+	// On says whether a new game starts with the win on. One that
+	// starts off is still on the form, its target filled in, for a
+	// creator to switch on.
+	On() bool
 	// Check validates the target's own parameters (Params); Amount and
 	// Hold are checked for every win.
 	Check(t Target) error
@@ -41,6 +45,23 @@ type Condition interface {
 	// Neither may say where anything is.
 	Warn(t Target, who string) string
 	Complete(t Target, who string) string
+}
+
+// surger is a win that also tells everyone when a trader's value
+// rises sharply in one game day (Check): a call to answer it before
+// the target falls.
+type surger interface {
+	// SurgeAt is the rise in one game day that is told.
+	SurgeAt(t Target) int64
+	// Surge is the bulletin, in the Daily Log's voice; it may not say
+	// where anything is.
+	Surge(t Target, who string) string
+}
+
+// noter is a win with a soft note for the form on a target the
+// creator may want to reconsider, "" for none. It never rejects one.
+type noter interface {
+	Note(t Target) string
 }
 
 // Param is one of a win's own parameters, on the form and in errors.

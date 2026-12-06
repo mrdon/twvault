@@ -43,6 +43,14 @@ type State struct {
 	// Since is the game day the target was first met in the current run
 	// of checks that met it; nil when the last check didn't.
 	Since *time.Time `json:"since,omitempty"`
+	// For a win that tells of a surge (surger): Last is the value at
+	// the last check, and Base the value at the last check before
+	// BaseDay, the game day it was last checked on; Surged says a surge
+	// was told that day.
+	Last    int64      `json:"last,omitempty"`
+	Base    int64      `json:"base,omitempty"`
+	BaseDay *time.Time `json:"base_day,omitempty"`
+	Surged  bool       `json:"surged,omitempty"`
 }
 
 // Event kinds.
@@ -50,6 +58,7 @@ const (
 	Warn     = "warn"     // passed WarnAt of the target
 	Complete = "complete" // met a target that must be held: the clock starts
 	Won      = "won"
+	Surge    = "surge" // rose by SurgeAt or more in one game day
 )
 
 // Event is something everyone is told: a warning, a target met that must
@@ -91,6 +100,28 @@ func Step(t Target, p Progress, st State, day time.Time) (State, *Event) {
 	return st, ev
 }
 
+// stepSurge tells of a rise of SurgeAt or more since the day began, at
+// most once a game day. The day's rise counts from the last check
+// before it, so the first turn of the day counts too; the first check
+// a trader ever has (or one from before surges were told) only starts
+// counting.
+func stepSurge(s surger, t Target, p Progress, st State, day time.Time) (State, *Event) {
+	day = Day(day)
+	if st.BaseDay == nil || !st.BaseDay.Equal(day) {
+		base := st.Last
+		if st.BaseDay == nil {
+			base = p.Value
+		}
+		st.Base, st.BaseDay, st.Surged = base, &day, false
+	}
+	st.Last = p.Value
+	if st.Surged || p.Value-st.Base < s.SurgeAt(t) {
+		return st, nil
+	}
+	st.Surged = true
+	return st, &Event{Kind: Surge, Target: t, Value: p.Value}
+}
+
 // Check is a census of a trader: their progress toward each win that
 // is on, the states to keep, and what everyone should be told. states
 // may be nil or missing wins (a first check).
@@ -101,6 +132,17 @@ func Check(r Rules, s Standing, day time.Time, states map[Win]State) ([]Progress
 	for _, t := range r.Targets {
 		p := Measure(t, s)
 		st, ev := Step(t, p, states[t.Win], day)
+		if c, ok := Lookup(t.Win); ok {
+			if sg, ok := c.(surger); ok {
+				var sev *Event
+				st, sev = stepSurge(sg, t, p, st, day)
+				// A win says it all; otherwise the surge comes first,
+				// as the news that leads to the rest.
+				if sev != nil && (ev == nil || ev.Kind != Won) {
+					evs = append(evs, *sev)
+				}
+			}
+		}
 		out[t.Win] = st
 		progress = append(progress, p)
 		if ev != nil {
@@ -120,7 +162,10 @@ type Score struct {
 
 // Leader picks who finishes ahead on the end date: the highest share of
 // any target that is on, then the most money, then the earliest in the
-// order given (so the result doesn't depend on map order). ok is false
+// order given (so the result doesn't depend on map order). Money breaks
+// the tie even when the money win is off: two traders at 1.03d's
+// experience cap have the same share, and money is what still tells
+// them apart. ok is false
 // when nobody has any progress.
 func Leader(scores []Score) (Score, bool) {
 	var best Score

@@ -2,6 +2,7 @@ package brain
 
 import (
 	"math/rand/v2"
+	"slices"
 	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
@@ -35,8 +36,17 @@ func Reconsider(r *agent.Rival) {
 			t.weigh(w, opts)
 			if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && !t.on(a) {
 				// Drawn for a win this game doesn't have: drawn again
-				// among those it has.
-				w.Ambition = agent.Pick(opts, planRand(r)).Name
+				// among those it has. A contender stays one, as on
+				// reconsidering: with money off in new games, merchants
+				// that drew it otherwise fell to "just a trader".
+				wins := slices.Clone(opts)
+				for i := range wins {
+					wins[i].Off = wins[i].Off || wins[i].Name == string(agent.NoAmbition)
+				}
+				w.Ambition = agent.Pick(wins, planRand(r)).Name
+				if w.Ambition == "" {
+					w.Ambition = string(agent.NoAmbition) // no win it can take
+				}
 				r.Logf("ambition %s is not a win in this game", r.P.Ambition)
 			}
 		}

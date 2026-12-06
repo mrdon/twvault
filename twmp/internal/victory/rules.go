@@ -15,6 +15,7 @@
 package victory
 
 import (
+	"encoding/json"
 	"errors"
 	"fmt"
 	"math"
@@ -143,10 +144,25 @@ type Pace struct {
 	Scale float64
 }
 
-// Defaults are the targets the form starts from for a game of days at
-// turnsPerDay, at the one difficulty there is: rivals win in about a
-// month. A difficulty setting would scale these numbers.
+// Defaults are the rules a new game starts from for a game of days at
+// turnsPerDay: the wins that start on (Condition.On), each at its
+// default, at the one difficulty there is: rivals win in about a
+// month. A difficulty setting would scale these numbers. A win that
+// starts off is left out, as when a creator switches it off.
 func Defaults(days, turnsPerDay int) Rules {
+	all := Suggested(days, turnsPerDay)
+	r := Rules{Days: days}
+	for _, t := range all.Targets {
+		if c, _ := Lookup(t.Win); c.On() {
+			r.Targets = append(r.Targets, t)
+		}
+	}
+	return r
+}
+
+// Suggested is every win at its default, on or off: what the form
+// fills in, so a win that starts off is ready to switch on.
+func Suggested(days, turnsPerDay int) Rules {
 	if turnsPerDay <= 0 {
 		turnsPerDay = seasonTurns
 	}
@@ -157,6 +173,24 @@ func Defaults(days, turnsPerDay int) Rules {
 		r.Targets = append(r.Targets, c.Default(p))
 	}
 	return r
+}
+
+// UnmarshalJSON reads stored rules. A target past what its win allows
+// now (Condition.Most) is read as the most it allows: experience was
+// allowed to 10,000,000 before 1.03d's cap of 32,000 was measured, and
+// a target above the cap could never be met. Reading it as the cap
+// keeps such a game winnable, and the page shows the target judged.
+func (r *Rules) UnmarshalJSON(b []byte) error {
+	type stored Rules // without this method
+	if err := json.Unmarshal(b, (*stored)(r)); err != nil {
+		return err
+	}
+	for i, t := range r.Targets {
+		if c, ok := Lookup(t.Win); ok {
+			r.Targets[i].Amount = min(t.Amount, c.Most())
+		}
+	}
+	return nil
 }
 
 // interp reads a curve at days, straight between the measured days and

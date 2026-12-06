@@ -35,6 +35,7 @@ func (bases) ID() Win       { return Bases }
 func (bases) Label() string { return "Planet bases" }
 func (bases) Unit() string  { return "Planets" }
 func (bases) Most() int64   { return MaxPlanets }
+func (bases) On() bool      { return true }
 
 func (bases) Params() []Param {
 	return []Param{{Key: "level", Name: "citadel level", Aria: "citadel level", Min: 1, Max: MaxLevel,

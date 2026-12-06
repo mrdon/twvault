@@ -29,9 +29,18 @@ type Standing struct {
 	Trader census.Player
 }
 
+// expSigned is where 1.03d's experience word turns negative: the game
+// reads it as signed and resets a negative one to 0 at the next gain
+// (MaxExperience), so it counts as 0 now.
+const expSigned = 32_768
+
 // StandingOf is player's standing in c.
 func StandingOf(c *census.Census, p census.Player) Standing {
-	s := Standing{Credits: p.Credits, Bank: p.Bank, Experience: p.Experience,
+	exp := p.Experience
+	if exp >= expSigned {
+		exp = 0
+	}
+	s := Standing{Credits: p.Credits, Bank: p.Bank, Experience: exp,
 		Fighters: map[int]int{}, Sectors: census.Sectors, Census: c, Trader: p}
 	mine := census.Owner{Player: p.Index}
 	for _, pl := range c.Planets {

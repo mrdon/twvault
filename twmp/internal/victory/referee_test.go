@@ -350,3 +350,21 @@ func TestNoRulesNoJudging(t *testing.T) {
 		t.Error("judged a game without rules")
 	}
 }
+
+// A trader buying experience is told of in What happened, once a day,
+// and the bulletin says nothing of where.
+func TestSurgeBulletin(t *testing.T) {
+	g, p := newGame(t, victory.Defaults(30, 250), 2)
+	zed, bob := g.h[p[0]], g.h[p[1]]
+	g.count(p[0], t0, map[string]trader{zed: {exp: 2_000}, bob: {exp: 1_000}})
+	g.count(p[0], t0.Add(time.Hour), map[string]trader{zed: {exp: 5_500}, bob: {exp: 1_100}})
+	g.count(p[1], t0.Add(2*time.Hour), map[string]trader{zed: {exp: 9_000}, bob: {exp: 1_200}})
+	bs := g.bulletins()
+	if len(bs) != 1 || bs[0].Kind != victory.Surge || bs[0].Text != "Federation records show "+zed+"'s experience soaring." {
+		t.Fatalf("bulletins = %+v", bs)
+	}
+	g.count(p[0], t0.AddDate(0, 0, 1), map[string]trader{zed: {exp: 12_500}, bob: {exp: 1_300}})
+	if bs := g.bulletins(); len(bs) != 2 || bs[0].Kind != victory.Surge {
+		t.Errorf("the next day: %+v", bs)
+	}
+}

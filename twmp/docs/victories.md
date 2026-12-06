@@ -35,8 +35,8 @@ What other games taught us:
 | **Area of control** | Your fighters guard X% of all sectors, at least F fighters in each, for D days in a row | Warlord |
 | **Planet bases** | Own N planets with level 5 citadels for D days in a row | Builder |
 | **Capitals** | Hold every other trader's capital and your own at a census | Conqueror |
-| **Most money** | The most credits (ship, bank and citadel treasuries) | Trader |
-| **Most experience** | The most experience points | Veteran |
+| **Most money** | The most credits (ship, bank and citadel treasuries); off by default | Trader |
+| **Most experience** | The most experience points, held a day | Trader, veteran |
 
 The game's creator picks which are on. If nobody wins outright, the
 end date settles it.
@@ -90,11 +90,40 @@ end date settles it.
 * **Race to a target, and settle on the end date:** reaching a target
   wins at once (or after its hold time). On the end date, whoever is
   furthest toward any win that is on finishes ahead; a tie goes to the
-  most money.
+  most money, even with the money win off: two traders at the
+  experience cap tie on experience, and money still tells them apart.
 * **Censuses:** after each turn is saved, while the turn still holds
   the game, and after the nightly maintenance a turn runs on waking
   (judged once that turn is saved). "At the end of your turn" is "at
   each census": a census in anyone's turn judges everyone.
+* **Money is off by default** (December 2026, from the experience
+  design study, runs/xpdesign): nobody sees anyone's money in 1.03d, so
+  a money race can't be answered, and a solo merchant won it on day 30
+  without meeting anyone. It stays a win: new games start with it off,
+  the form keeps its target filled in for a creator to switch it on,
+  and stored games keep whatever rules they have.
+* **Experience is the trader's win by default,** for the facts measured
+  in 1.03d registered (December 2026):
+  * Experience is capped at 32,000: a gain that would pass it is
+    dropped. Targets above 32,000 are refused; stored ones (from
+    before the cap) are read as 32,000, so the game stays winnable.
+  * The record is read as signed: 32,768 or more is reset to 0 at the
+    next gain, so a census counts it as 0.
+  * A planet bust gives 75 for 40,000 credits; a kill takes 10% of a
+    ship's experience (51% of a pod's) and gives the killer a quarter to
+    a half of it. Experience is public in the game's rankings.
+  * Held 1 day, 30,000 at 30 days (the money curve's pace, never above
+    30,000 at more turns, room under the cap). Above 28,800 (90% of the
+    cap) one kill breaks even a capped leader's hold, so a kill always
+    answers it. The form notes a held target of 28,800 or less, and
+    doesn't refuse it.
+  * **Experience surge:** a rise of a tenth of the target in one game
+    day (at least 1,000) is told in What happened, once a day per
+    trader: "Federation records show Zed's experience soaring." 3,000
+    at the default is 40 planet busts; trading earns about a point a
+    turn, so only buying or a kill gets there, and everyone has a day
+    to hunt. Counted from the last census before the day; told only in
+    games where experience is a win; never says where.
 * **Money** is credits aboard, the Galactic Bank (GALABANK.DAT; no
   interest, capped at 100,000) and the citadel treasuries of the
   planets the trader owns, all as the files hold them.
@@ -138,19 +167,23 @@ end date settles it.
 * `twmp/internal/victory` owns the rest, as one package:
   * **Each win is one file** (`money.go`, `bases.go`, `experience.go`,
     `area.go`) implementing `Condition`: its stored `Win` ID, label,
-    unit and largest target, its own parameters for the form
+    unit and largest target, whether new games start with it `On`, its own parameters for the form
     (`Params`: citadel level, fighters each) and their `Check`, its
     `Default` at a game's pace (every default number, marked as a
     placeholder to calibrate from 30-day rival seasons), `Measure` (a
     `Standing` to `Progress`), `Describe`, and its `Warn` and `Complete`
-    bulletins in the Daily Log's voice. Each registers itself in its
-    `init` with its place on the page.
+    bulletins in the Daily Log's voice. A win may also tell of a surge
+    (`surger`: experience) and note a target on the form (`noter`).
+    Each registers itself in its `init` with its place on the page.
   * **Generic over the registry:** `Rules` (stored as
-    `universes.victory`) and `Rules.Check`, `Defaults`, `Standing` (a
+    `universes.victory`; a stored target past its win's largest is read
+    as the largest) and `Rules.Check`, `Defaults` (the wins that start
+    on) and `Suggested` (every win, for the form), `Standing` (a
     trader at a census, with the census itself for wins that need
     more), `Check` and `Step` (warnings at 75%, re-armed below 50%;
     holds: two passing checks at least the hold apart with no failing
-    check between, days without a census don't break it), the won,
+    check between, days without a census don't break it; surges, from
+    the last census before the day, once a day), the won,
     settled and no-winner lines, and storage.
   * **The referee** (`Start`, `Referee`): turns shows it a game's files
     through `turns.Referee.Look(dir, universe, user, time)` after the
@@ -175,7 +208,7 @@ end date settles it.
 1. Add a file in `twmp/internal/victory` with a `Win` ID constant (it is
    stored, so never rename or reuse one) and a type implementing
    `Condition`, registered in the file's `init` with its place on the
-   page. Changing a win means changing its file.
+   page, and `On` saying whether new games start with it. Changing a win means changing its file.
 2. If it needs a number no win has yet, add a field to `Target` (the
    rules are JSON, so no migration) and list it in `Params`; the form
    and its parsing pick it up.
@@ -190,7 +223,9 @@ first day (public rules, as players see them). A rival weighs its
 ambition by its own progress against the pace of each win
 (bot-architecture.md, "Ambition"), and a trader buys the experience gap with
 planet busts once its money covers it and that costs less than the
-money target (bots.md, "Buying experience"). So experience is worth
+money target, or money is off (bots.md, "Buying experience"). A rival
+that drew money in a game without it draws again among the wins the
+game has. So experience is worth
 about 533 credits a point to a rich trader: set the experience target
 with that in mind. Not yet: rivals reacting to bulletins (rivals don't
 run in production), Capitals. The warlord

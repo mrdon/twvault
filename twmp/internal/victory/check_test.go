@@ -1,6 +1,7 @@
 package victory
 
 import (
+	"reflect"
 	"testing"
 	"time"
 )
@@ -107,18 +108,28 @@ func TestDefaults(t *testing.T) {
 	if err := d.Check(); err != nil {
 		t.Fatal(err)
 	}
-	money, _ := d.Target(Money)
+	// Money starts off, as if the creator switched it off; the form
+	// still has its target (Suggested).
+	if _, on := d.Target(Money); on {
+		t.Errorf("money on by default: %+v", d)
+	}
+	all := Suggested(DefaultLength, 250)
+	money, _ := all.Target(Money)
 	exp, _ := d.Target(Experience)
 	bases, _ := d.Target(Bases)
-	if money.Amount != 12_000_000 || exp.Amount != 30_000 || bases.Amount != 3 || bases.Level != 2 || bases.Hold != DefaultHold {
-		t.Errorf("30 days = %+v", d)
+	if money.Amount != 12_000_000 || exp != (Target{Win: Experience, Amount: 30_000, Hold: 1}) ||
+		bases.Amount != 3 || bases.Level != 2 || bases.Hold != DefaultHold {
+		t.Errorf("30 days = %+v", all)
+	}
+	if want := all.Without(Money); !reflect.DeepEqual(d, want) {
+		t.Errorf("defaults %+v, want every win but money %+v", d, want)
 	}
 	// Longer games keep the 30-day pace; shorter ones scale down, and so
 	// do fewer turns.
-	if l := Defaults(60, 250); l.Targets[0] != money {
+	if l := Suggested(60, 250); l.Targets[0] != money {
 		t.Errorf("60 days = %+v", l)
 	}
-	short := Defaults(5, 250)
+	short := Suggested(5, 250)
 	if m, _ := short.Target(Money); m.Amount >= money.Amount {
 		t.Errorf("5 days money = %d", m.Amount)
 	}
@@ -131,12 +142,18 @@ func TestDefaults(t *testing.T) {
 	if a, _ := short.Target(Area); a.Amount != 5 { // the curve's day 5
 		t.Errorf("5 days area = %+v", a)
 	}
-	if m, _ := Defaults(30, 125).Target(Money); m.Amount != 6_000_000 {
+	if m, _ := Suggested(30, 125).Target(Money); m.Amount != 6_000_000 {
 		t.Errorf("half the turns = %d", m.Amount)
 	}
-	for _, n := range Lengths {
-		if r := Defaults(n, 60); r.Check() != nil {
-			t.Errorf("%d days at 60 turns: %v", n, r.Check())
+	// More turns ask more, but never past room under the cap.
+	if e, _ := Defaults(30, 500).Target(Experience); e.Amount != 30_000 {
+		t.Errorf("twice the turns = %d", e.Amount)
+	}
+	for _, turns := range []int{60, 250, 1000} {
+		for _, n := range Lengths {
+			if r := Suggested(n, turns); r.Check() != nil {
+				t.Errorf("%d days at %d turns: %v", n, turns, r.Check())
+			}
 		}
 	}
 	bad := Rules{Days: 8, Targets: d.Targets}

@@ -13,7 +13,7 @@ func TestEveryWinRoundTripsTheForm(t *testing.T) {
 	if len(Wins) < 4 {
 		t.Fatalf("wins = %v", Wins)
 	}
-	def := Defaults(14, 250)
+	def := Suggested(14, 250)
 	if err := def.Check(); err != nil {
 		t.Fatal(err)
 	}
@@ -48,5 +48,45 @@ func TestEveryWinRoundTripsTheForm(t *testing.T) {
 	form.Set("level_bases", "")
 	if _, bad := ParseForm(form, 250); bad != "Planet bases: citadel level needs a number." {
 		t.Errorf("missing level: %q", bad)
+	}
+}
+
+// A new game's form has money off with its target filled in, so a
+// creator switches it on with a tick; experience is on, held a day.
+func TestFormStartsWithMoneyOff(t *testing.T) {
+	f := FormFor(nil, 250)
+	rows := map[Win]FormRow{}
+	for _, row := range f.Rows {
+		rows[row.Win] = row
+	}
+	if m := rows[Money]; m.On || m.Amount.Value != 12_000_000 {
+		t.Errorf("money row = %+v", m)
+	}
+	if e := rows[Experience]; !e.On || e.Amount.Value != 30_000 || e.Hold.Value != 1 || e.Note != "" {
+		t.Errorf("experience row = %+v", e)
+	}
+	def := Defaults(DefaultLength, 250)
+	if !reflect.DeepEqual(FormFor(&def, 250), f) {
+		t.Error("the defaults fill the form differently from nil")
+	}
+	// Ticked and posted as filled in, money is on at its target.
+	form := url.Values{"length": {"30"}, "targets_for": {f.For}, "win_money": {"1"},
+		"amount_money": {"12000000"}, "hold_money": {"0"}}
+	r, bad := ParseForm(form, 250)
+	if m, on := r.Target(Money); bad != "" || !on || m.Amount != 12_000_000 {
+		t.Errorf("money switched on: %+v %q", r, bad)
+	}
+	// A held experience target a capped leader keeps through a kill is
+	// noted, not refused.
+	low := Rules{Days: 30, Targets: []Target{{Win: Experience, Amount: killProof, Hold: 1}}}
+	if err := low.Check(); err != nil {
+		t.Errorf("28,800 held refused: %v", err)
+	}
+	if n := FormFor(&low, 250).Rows[2].Note; n != "At 28,800 or less, a leader can keep this through a kill." {
+		t.Errorf("note = %q", n)
+	}
+	low.Targets[0].Hold = 0
+	if n := FormFor(&low, 250).Rows[2].Note; n != "" {
+		t.Errorf("note on a target won outright: %q", n)
 	}
 }

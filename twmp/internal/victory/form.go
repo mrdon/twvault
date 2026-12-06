@@ -29,6 +29,8 @@ type FormRow struct {
 	Unit   string  // what Amount counts
 	Params []Input // the win's own parameters
 	Hold   Input
+	// Note is a soft note on the target as filled in, "" for none.
+	Note string
 }
 
 // Input is one number on the form.
@@ -41,28 +43,32 @@ type Input struct {
 	Unit  string // shown after it ("citadel level"); Amount's is the row's
 }
 
-// FormFor fills the section from rules (nil: all on, at the defaults)
-// for a game of turnsPerDay.
+// FormFor fills the section from rules (nil: the defaults) for a game
+// of turnsPerDay. A win that is off still shows its default target, so
+// switching it on needs nothing more.
 func FormFor(r *Rules, turnsPerDay int) Form {
 	days := DefaultLength
 	if r != nil {
 		days = r.Days
 	}
 	f := Form{Lengths: Lengths, Days: days, For: fmt.Sprintf("%d:%d", days, turnsPerDay)}
-	def := Defaults(days, turnsPerDay)
+	def := Suggested(days, turnsPerDay)
 	for _, w := range Wins {
 		c, _ := Lookup(w)
-		t, on := def.Target(w)
+		t, _ := def.Target(w)
+		on := c.On()
 		if r != nil {
-			if rt, ok := r.Target(w); ok {
+			var rt Target
+			if rt, on = r.Target(w); on {
 				t = rt
-			} else {
-				on = false
 			}
 		}
 		row := FormRow{Win: w, Label: c.Label(), On: on, Unit: c.Unit(),
 			Amount: Input{Name: field("amount", w), Value: t.Amount, Min: 1, Aria: c.Label() + ": " + c.Unit()},
 			Hold:   Input{Name: field("hold", w), Value: int64(t.Hold), Aria: c.Label() + ": days held"}}
+		if n, ok := c.(noter); ok && on {
+			row.Note = n.Note(t)
+		}
 		for _, p := range c.Params() {
 			row.Params = append(row.Params, Input{Name: field(p.Key, w), Value: int64(*p.Of(&t)),
 				Min: p.Min, Max: p.Max, Aria: c.Label() + ": " + p.Aria, Unit: p.Name})
@@ -91,9 +97,9 @@ func ParseForm(form url.Values, turnsPerDay int) (*Rules, string) {
 	var was Rules
 	var wasDays, wasTurns int
 	if _, err := fmt.Sscanf(form.Get("targets_for"), "%d:%d", &wasDays, &wasTurns); err == nil {
-		was = Defaults(wasDays, wasTurns)
+		was = Suggested(wasDays, wasTurns)
 	}
-	now := Defaults(days, turnsPerDay)
+	now := Suggested(days, turnsPerDay)
 	r := &Rules{Days: days}
 	for _, w := range Wins {
 		if form.Get(field("win", w)) == "" {

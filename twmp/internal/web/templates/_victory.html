@@ -10,7 +10,7 @@
 		{{range .Rows}}
 		<tr><td><input type="checkbox" name="win_{{.Win}}" value="1"{{if .On}} checked{{end}} aria-label="{{.Label}}"></td>
 			<th scope="row">{{.Label}}</th>
-			<td>{{template "victoryinput" .Amount}}</td>
+			<td>{{template "victoryinput" .Amount}}{{with .Note}}<p class="hint">{{.}}</p>{{end}}</td>
 			<td class="dim">{{.Unit}}</td>
 			<td>{{range .Params}}{{template "victoryinput" .}} <span class="dim">{{.Unit}}</span>{{end}}</td>
 			<td>{{template "victoryinput" .Hold}}</td></tr>

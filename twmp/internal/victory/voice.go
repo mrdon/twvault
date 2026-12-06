@@ -21,6 +21,10 @@ func Bulletin(ev Event, who string) string {
 	case Complete:
 		// Everyone has the hold time to stop it.
 		return c.Complete(ev.Target, who)
+	case Surge:
+		if sg, ok := c.(surger); ok {
+			return sg.Surge(ev.Target, who)
+		}
 	case Won:
 		return who + " wins by " + c.Label() + ": " + Describe(ev.Target) + "."
 	}
