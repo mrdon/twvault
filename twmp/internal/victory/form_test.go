@@ -62,7 +62,7 @@ func TestFormStartsWithMoneyOff(t *testing.T) {
 	if m := rows[Money]; m.On || m.Amount.Value != 12_000_000 {
 		t.Errorf("money row = %+v", m)
 	}
-	if e := rows[Experience]; !e.On || e.Amount.Value != 30_000 || e.Hold.Value != 1 || e.Note != "" {
+	if e := rows[Experience]; !e.On || e.Amount.Value != 26_000 || e.Hold.Value != 1 || e.Note == "" {
 		t.Errorf("experience row = %+v", e)
 	}
 	def := Defaults(DefaultLength, 250)

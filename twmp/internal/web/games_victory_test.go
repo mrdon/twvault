@@ -23,7 +23,7 @@ func TestNewGameFormHasWins(t *testing.T) {
 	for _, want := range []string{`name="length"`, `<option value="30" selected>`, `<option value="60">`,
 		`name="targets_for" value="30:250"`, `name="win_money" value="1" aria-label`,
 		`name="amount_money" value="` + itoa(money.Amount) + `"`,
-		`name="win_experience" value="1" checked`, `name="amount_experience" value="30000"`,
+		`name="win_experience" value="1" checked`, `name="amount_experience" value="26000"`,
 		`name="hold_experience" value="1"`,
 		`name="win_bases" value="1" checked`, `name="level_bases"`, `name="hold_bases" value="2"`,
 		`name="win_area" value="1" checked`, `name="amount_area" value="65"`, `name="fighters_area" value="50"`,
@@ -32,8 +32,10 @@ func TestNewGameFormHasWins(t *testing.T) {
 			t.Errorf("form lacks %s", want)
 		}
 	}
-	if strings.Contains(body, "through a kill") {
-		t.Error("a note on the defaults")
+	// 26,000 is under what a capped leader keeps through a kill, so
+	// buying a buffer is a strategy, and the form says so.
+	if !strings.Contains(body, "through a kill") {
+		t.Error("no kill note on the defaults")
 	}
 }
 

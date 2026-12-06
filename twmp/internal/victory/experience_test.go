@@ -54,9 +54,9 @@ func TestCensusExperienceWord(t *testing.T) {
 }
 
 // Held a day: met at one census, kept to a census the next day, won.
-// A kill between (10% off at the cap) breaks it.
+// A kill between (10% off at the cap) breaks a target above 28,800.
 func TestExperienceHeldADay(t *testing.T) {
-	r := Defaults(30, 250).Only(Experience)
+	r := Rules{Days: 30, Targets: []Target{{Win: Experience, Amount: 30_000, Hold: 1}}}
 	_, st, evs := Check(r, Standing{Experience: 31_900}, day(0), nil)
 	if len(evs) != 1 || evs[0].Kind != Complete {
 		t.Fatalf("met: %+v", evs)

@@ -112,8 +112,9 @@ end date settles it.
   * A planet bust gives 75 for 40,000 credits; a kill takes 10% of a
     ship's experience (51% of a pod's) and gives the killer a quarter to
     a half of it. Experience is public in the game's rankings.
-  * Held 1 day, 30,000 at 30 days (the money curve's pace, never above
-    30,000 at more turns, room under the cap). Above 28,800 (90% of the
+  * Held 1 day, 26,000 at 30 days (the money curve's pace, less the
+    turns busting takes from trading; never above 30,000 at more turns,
+    room under the cap). Above 28,800 (90% of the
     cap) one kill breaks even a capped leader's hold, so a kill always
     answers it. The form notes a held target of 28,800 or less, and
     doesn't refuse it.
@@ -159,7 +160,10 @@ end date settles it.
   reached on day 27 (solo, won about day 29) and 25.5 beside two
   merchants. Experience stays 30,000: with money off, merchants
   converted too late to reach it (16.8-25.5k by day 30), a rival
-  problem, not a target one.
+  problem, not a target one. Round 2b: experience 26,000. Merchants
+  converting in time (busting from day 26-27) held 23-27k at day 30,
+  mean 26k: busting's turns cost trading income, so 30,000 was out of
+  reach for an unhindered merchant.
 * **No TransWarp rule.**
 
 ### Built
