@@ -2,21 +2,20 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"fmt"
 	"os"
-	"sync/atomic"
 	"time"
 
 	"github.com/mrdon/twvault/internal/dos"
-	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/game"
 	"golang.org/x/term"
 )
 
 // playWithHelper runs the game with the player at the helper's PC: the
 // terminal shows that PC's text screen (as for sysop tools) and the keys
-// go to its keyboard.
-func playWithHelper(s *game.Session, kbd *dos.Input, eventsPath string, eventsRaw bool) error {
+// go to its keyboard. Ctrl-] calls hangUp.
+func playWithHelper(ctx context.Context, hangUp func(), s *game.Session, kbd *dos.Input, lim game.Limits) error {
 	fd := int(os.Stdin.Fd())
 	tty := term.IsTerminal(fd)
 	out := &syncWriter{w: os.Stdout}
@@ -31,26 +30,15 @@ func playWithHelper(s *game.Session, kbd *dos.Input, eventsPath string, eventsRa
 		}
 		defer term.Restore(fd, old)
 	}
-	if eventsPath != "" {
-		f, err := os.Create(eventsPath)
-		if err != nil {
-			return err
-		}
-		defer f.Close()
-		s.Events = events.New(f, events.Options{Raw: eventsRaw})
-		defer s.Events.Close()
-	}
-	var machine atomic.Pointer[dos.Machine]
-	s.HelperStarted = machine.Store
-	go helperKeys(kbd, tty)
-	err := s.Run()
+	go helperKeys(kbd, tty, hangUp)
+	err := game.Run(ctx, s, lim)
 	out.Write([]byte(dos.LocalScreenReset + "\x1b[2J\x1b[H"))
 	return err
 }
 
 // helperKeys types stdin on the helper PC's keyboard. Ctrl-] hangs up:
 // the keyboard closes, the line drops and both programs end.
-func helperKeys(kbd *dos.Input, tty bool) {
+func helperKeys(kbd *dos.Input, tty bool, hangUp func()) {
 	chunks := make(chan []byte)
 	go func() {
 		defer close(chunks)
@@ -78,7 +66,7 @@ func helperKeys(kbd *dos.Input, tty bool) {
 			if i := bytes.IndexByte(p, escapeKey); tty && i >= 0 {
 				d.FeedTo(kbd, p[:i])
 				d.FlushTo(kbd)
-				kbd.Close()
+				hangUp() // closes kbd
 				return
 			}
 			d.FeedTo(kbd, p)

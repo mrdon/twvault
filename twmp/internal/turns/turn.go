@@ -42,6 +42,10 @@ type Turn struct {
 	// judged once the turn is saved.
 	night Judgement
 
+	// hangUp ends ctx, which game.Run takes as the carrier dropping.
+	ctx    context.Context
+	hangUp context.CancelFunc
+
 	mu       sync.Mutex
 	game     *dos.Machine // the game's machine once it starts (not maintenance's)
 	hungUp   bool
@@ -58,6 +62,7 @@ type Turn struct {
 func newTurn(svc *Service, l *lease, gs *game.Session, maxCatchUp int) *Turn {
 	t := &Turn{svc: svc, lease: l, gs: gs, in: dos.NewInput(), out: newOutBuf(), turns: newTurnsWatch(),
 		maxCatchUp: maxCatchUp, lastKey: time.Now(), done: make(chan struct{})}
+	t.ctx, t.hangUp = context.WithCancel(context.Background())
 	gs.In, gs.Out = t.in, t.out
 	// Not Raw: only what the player was shown, and their own record.
 	gs.Events = events.New(io.MultiWriter(t.turns, &t.end), events.Options{})
@@ -87,7 +92,7 @@ func (t *Turn) Write(p []byte) (int, error) {
 
 // Hangup drops the carrier: the game sees the caller gone, as on a BBS,
 // and exits with its files as they are. If it hasn't exited after the
-// service's HangupGrace, it is stopped. Maintenance already running
+// service's HangupGrace, game.Run stops it. Maintenance already running
 // finishes first: stopping it part way could leave the game's files
 // half-updated.
 func (t *Turn) Hangup() {
@@ -100,11 +105,7 @@ func (t *Turn) Hangup() {
 	t.mu.Unlock()
 	t.in.Close()
 	t.out.dropWrites() // nobody reads now; a blocked game would never exit
-	time.AfterFunc(t.svc.HangupGrace, func() {
-		if t.stopGame() {
-			log.Info("twmp: game didn't exit after hang-up; stopping it", "universe", t.lease.universeID)
-		}
-	})
+	t.hangUp()
 }
 
 // Wait blocks until the turn is over: the game has ended, been saved
@@ -128,25 +129,6 @@ func (t *Turn) SavedKey() string {
 	return t.savedKey
 }
 
-// stopGame stops the game's machine, if it is running; it reports
-// whether there was one.
-func (t *Turn) stopGame() bool {
-	t.mu.Lock()
-	m := t.game
-	t.mu.Unlock()
-	if m != nil && !t.isEnded() {
-		m.Stop()
-		return true
-	}
-	return false
-}
-
-func (t *Turn) isEnded() bool {
-	t.mu.Lock()
-	defer t.mu.Unlock()
-	return t.ended
-}
-
 func (t *Turn) run() {
 	started := time.Now()
 	ctx, cancel := context.WithCancel(context.Background())
@@ -154,6 +136,7 @@ func (t *Turn) run() {
 	caughtUp, err := t.play()
 	t.gs.Events.Close()
 	cancel()
+	t.hangUp() // releases its context; the game has ended
 	t.mu.Lock()
 	t.ended = true
 	t.mu.Unlock()
@@ -230,13 +213,15 @@ func (t *Turn) play() (caughtUp bool, err error) {
 		}
 	}
 	gs.Started = func(m *dos.Machine) {
-		m.MaxBusy = t.svc.MaxBusy
 		t.mu.Lock()
 		t.game = m
 		t.mu.Unlock()
 	}
 	gs.Record = t.recordPath()
-	err = gs.Run()
+	err = game.Run(t.ctx, gs, game.Limits{MaxBusy: t.svc.MaxBusy, Grace: t.svc.HangupGrace})
+	if errors.Is(err, game.ErrGraceOver) {
+		log.Info("twmp: game didn't exit after hang-up; stopped it", "universe", t.lease.universeID)
+	}
 	if t.helper != nil {
 		// Undo the PC screen's scroll region and colours, and leave the
 		// cursor below it for the terminal's own last words.

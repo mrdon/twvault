@@ -4,12 +4,12 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"os"
 	"sync"
 	"sync/atomic"
 	"syscall/js"
-	"time"
 
 	"github.com/mrdon/twvault/internal/dos"
 	"github.com/mrdon/twvault/internal/game"
@@ -17,8 +17,8 @@ import (
 )
 
 // hangupGrace is how long a game gets to save and exit after carrier
-// drops before it is stopped, as cmd/tw does.
-const hangupGrace = 5 * time.Second
+// drops before it is stopped, as cmd/twvault does.
+const hangupGrace = game.DefaultHangupGrace
 
 // session is the one game being played in this tab.
 type session struct {
@@ -39,6 +39,9 @@ type session struct {
 	// nextDay moves the game on a day before the player joins.
 	nextDay bool
 	keys    *keyFeed
+	// hangUp drops the game's carrier (see game.Start).
+	ctx    context.Context
+	hangUp context.CancelFunc
 
 	mu      sync.Mutex
 	machine *dos.Machine
@@ -100,6 +103,7 @@ func start(id, name string, hooks js.Value, o startOpts) error {
 		return errors.New("a game is already running")
 	}
 	s := &session{hooks: hooks, in: dos.NewInput(), newUniverse: o.newUniverse, nextDay: o.nextDay, helper: helper, mods: mods}
+	s.ctx, s.hangUp = context.WithCancel(context.Background())
 	if helper != nil {
 		s.keys = newKeyFeed(s.in)
 	}
@@ -113,6 +117,7 @@ func start(id, name string, hooks js.Value, o startOpts) error {
 
 func (s *session) run(v game.Version, name string) {
 	err := s.play(v, name)
+	s.hangUp() // releases the context
 	s.out.Flush()
 	curMu.Lock()
 	cur = nil
@@ -185,7 +190,7 @@ func (s *session) play(v game.Version, name string) error {
 			s.screen.Flush()
 		}()
 	}
-	return gs.Run()
+	return game.Run(s.ctx, gs, game.Limits{Grace: hangupGrace})
 }
 
 // prepare runs Prepare (or NextDay) with the sysop programs' screen on
@@ -267,9 +272,9 @@ func input(p []byte) {
 }
 
 // hangUp drops carrier: the input closes and the game saves and exits as
-// if a BBS caller had disconnected. A game that doesn't exit by itself is
-// stopped after hangupGrace. A setup or maintenance program (which has no
-// caller to lose) is stopped at once; it runs again next time.
+// if a BBS caller had disconnected; game.Run stops one that doesn't after
+// hangupGrace. A setup or maintenance program (which has no caller to
+// lose) is stopped at once; it runs again next time.
 func hangUp() {
 	s := current()
 	if s == nil {
@@ -287,16 +292,5 @@ func hangUp() {
 		}
 		return
 	}
-	time.AfterFunc(hangupGrace, func() {
-		if current() != s {
-			return
-		}
-		s.mu.Lock()
-		m := s.machine
-		s.mu.Unlock()
-		if m != nil {
-			log.Warn("game did not exit after hang-up; stopping")
-			m.Stop()
-		}
-	})
+	s.hangUp()
 }

@@ -78,7 +78,6 @@ func (t *Turn) setUpHelper(ctx context.Context, status func(string)) error {
 	}
 	hr.g = g
 	t.gs.Helper, t.gs.HelperDir = &hr.g, hr.dir
-	t.gs.HelperStarted = func(m *dos.Machine) { m.MaxBusy = t.svc.MaxBusy }
 	return nil
 }
 

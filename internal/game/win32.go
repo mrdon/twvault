@@ -148,6 +148,29 @@ func (s *Session) feedWin32(m *w32.Machine, done <-chan struct{}) {
 	}
 }
 
+// ErrNotOnWin32 reports a session option a Win32 game can't honour.
+var ErrNotOnWin32 = errors.New("not supported for Win32 (3.x) versions")
+
+// win32Refusal reports the session options that only the DOS machine
+// honours, so asking for them on a Win32 game fails instead of quietly
+// doing nothing (a --record that writes no file).
+func (s *Session) win32Refusal() error {
+	var no []string
+	if s.Record != "" {
+		no = append(no, "recording")
+	}
+	if s.Events != nil {
+		no = append(no, "the event stream")
+	}
+	if s.Helper != nil {
+		no = append(no, "a helper")
+	}
+	if len(no) == 0 {
+		return nil
+	}
+	return fmt.Errorf("%s: %s: %w", s.Version.ID, strings.Join(no, ", "), ErrNotOnWin32)
+}
+
 // exitErr turns a non-zero exit code into an ExitError.
 func exitErr(exe string, code int, err error) error {
 	if err == nil && code != 0 {

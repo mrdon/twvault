@@ -25,7 +25,8 @@ type Session struct {
 	TraceInts bool
 	// Started, if set, is given each machine before it starts: the
 	// game's in Run, and every sysop program's in Prepare, e.g. so the
-	// caller can Stop it.
+	// caller can Stop it. DOS versions only: a Win32 game runs on
+	// another machine (internal/w32), and its programs aren't given.
 	Started func(*dos.Machine)
 	// Screen, if set, shows the local screen of the sysop programs
 	// Prepare runs (setup, maintenance) as they run, rendered as for
@@ -47,6 +48,8 @@ type Session struct {
 	// HelperStarted, if set, is given the helper's machine before it starts.
 	HelperStarted func(*dos.Machine)
 
+	// pipe is the writing end of the event stream PipeEvents made.
+	pipe *io.PipeWriter
 	// nodes is the session's hold on a multi-node game (see Lock).
 	nodes *nodeLock
 	// asOf, if set, is the game's date while CatchUp runs a past day.
@@ -90,6 +93,9 @@ func (s *Session) othersOn() bool { return s.nodes != nil && !s.nodes.alone }
 // Run starts the game for the caller and blocks until it exits.
 func (s *Session) Run() error {
 	if s.Version.Win32 {
+		if err := s.win32Refusal(); err != nil {
+			return err
+		}
 		code, err := s.runWin32(s.Version.Exe, win32Player, nil)
 		return exitErr(s.Version.Exe, code, err)
 	}

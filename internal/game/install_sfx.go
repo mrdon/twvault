@@ -1,7 +1,6 @@
 package game
 
 import (
-	"errors"
 	"fmt"
 	"io"
 	"os"
@@ -22,23 +21,24 @@ func runSFX(gameDir string, a Archive, status func(string)) error {
 		}
 		status("Unpacking " + exe)
 		dosDir := `C:\` + strings.ReplaceAll(a.Dir, "/", `\`)
-		m := dos.New(gameDir, dos.Console{Out: io.Discard, In: dos.NewInput()})
+		// A machine as every program on the game gets (no version yet:
+		// plain 8086, no SHARE).
+		s := &Session{GameDir: gameDir, Out: io.Discard, In: dos.NewInput()}
+		m := s.newMachine()
 		if a.Dir != "" && !m.FS.Chdir(dosDir) {
 			return fmt.Errorf("unpack %s: no directory %s", exe, dosDir)
 		}
 		dosExe := strings.TrimSuffix(dosDir, `\`) + `\` + exe
-		env := []string{`COMSPEC=C:\COMMAND.COM`, `PATH=C:\`}
-		if err := m.Load(dosExe, tail, env); err != nil {
+		if err := m.Load(dosExe, tail, dosEnv(`C:\`)); err != nil {
 			return fmt.Errorf("unpack %s: %w", exe, err)
 		}
 		log.Info("running self-extractor", "exe", dosExe, "tail", tail)
-		err := m.Run()
-		var exit *dos.ErrExit
-		if !errors.As(err, &exit) {
+		code, err := runToExit(m)
+		if err != nil {
 			return fmt.Errorf("unpack %s: %w", exe, err)
 		}
-		if exit.Code != 0 {
-			return fmt.Errorf("unpack %s: exited with code %d", exe, exit.Code)
+		if code != 0 {
+			return fmt.Errorf("unpack %s: exited with code %d", exe, code)
 		}
 		if err := os.Remove(m.FS.Resolve(dosExe)); err != nil {
 			return err

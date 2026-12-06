@@ -60,7 +60,7 @@ Full snapshots fit on top of it as keyframes (below).
 | BIOS tick counter (0040:006C) | `bios.go` | derived from the clock at each tick |
 | IRQ0 (INT 08h/1Ch to hooked handlers) | `timerTick` | delivered only at ticks; a tick's instruction count is journaled (`JTick`), with CS:IP as a divergence check |
 | Keystrokes, and the hang-up | `Input` | behind a gate: keys typed wait until the program next looks at the queue (any read, peek or status of it), and the first look at an instruction count lets them all through, journaled (`JKeys`). A replay lets them through at the same look. Keys queued before recording starts and not yet read (type-ahead) go behind the gate too |
-| A helper (`Session.Helper`) | `game/helper.go` | the helper's PC is not recorded: what it sends reaches the game on the game's input queue, through the same gate, so a replay needs no helper. What it sent before the game answered (its modem commands) is dropped, as a modem kept it from the door |
+| A helper (`Session.Helper`) | `game/helper.go` | the helper's PC is not recorded (its clock starts on the game's calendar, like every machine on the game): what it sends reaches the game on the game's input queue, through the same gate, so a replay needs no helper. What it sent before the game answered (its modem commands) is dropped, as a modem kept it from the door |
 | Mouse (INT 33h, local screen only) | `mouse.go` | reports from the terminal are queue entries (`0x40000 \| col \| row<<7 \| buttons<<12`) on the keyboard `Input`, so they pass the same gate and are journaled with the keys |
 | Serial port data / carrier, FOSSIL | `uart.go`, `fossil*.go` | read through the same gated queue; UART interrupts are checked every 64 instructions by count, not by position in a batch |
 | PIT counter reads (port 40h, latches) | `pit.go` | follow the host clock between ticks for delay loops, so each read is journaled (`JPIT`) |
@@ -78,7 +78,8 @@ Not covered: other processes changing the game files during a session
 (multi-node play with players on at once). A turn-based server runs one
 session at a time, so the game directory is the session's alone; a
 recording of concurrent nodes would also have to journal file reads.
-Win32 versions (3.x) run on another emulator and cannot be recorded yet.
+Win32 versions (3.x) run on another emulator and cannot be recorded yet;
+asking to record one (or for its event stream) is an error.
 
 Setup, the daily maintenance and the sysop add-ons (`--mods`, which run
 after the maintenance and some after each session) are not recorded

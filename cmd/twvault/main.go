@@ -10,6 +10,7 @@ package main
 
 import (
 	"bytes"
+	"context"
 	"errors"
 	"flag"
 	"fmt"
@@ -175,28 +176,7 @@ func run() error {
 		return err
 	}
 
-	if helper != nil {
-		return playWithHelper(s, in, *eventsPath, *eventsRaw)
-	}
-	out := io.Writer(os.Stdout)
-	tty := term.IsTerminal(int(os.Stdin.Fd()))
-	restore := func() {}
-	if tty && !*raw {
-		old, err := term.MakeRaw(int(os.Stdin.Fd()))
-		if err != nil {
-			return err
-		}
-		restore = func() {
-			os.Stdout.WriteString("\x1b[0m")
-			term.Restore(int(os.Stdin.Fd()), old)
-		}
-		defer restore()
-		out = &filterWriter{f: tterm.NewFilter(), w: os.Stdout}
-		fmt.Fprint(os.Stderr, "Press Ctrl-] to hang up.\r\n")
-	}
-	go readKeys(in, tty, restore)
-
-	s.Out = out
+	// The event stream, with or without a helper.
 	if *eventsPath != "" {
 		f, err := os.Create(*eventsPath)
 		if err != nil {
@@ -211,7 +191,35 @@ func run() error {
 			}
 		}
 	}
-	err = s.Run()
+	// Ctrl-] hangs up: the carrier drops, and a game that doesn't save
+	// and exit within the grace period is stopped.
+	ctx, hangUp := context.WithCancel(context.Background())
+	defer hangUp()
+	lim := game.Limits{Grace: hangupGrace}
+	if helper != nil {
+		return playWithHelper(ctx, hangUp, s, in, lim)
+	}
+	out := io.Writer(os.Stdout)
+	tty := term.IsTerminal(int(os.Stdin.Fd()))
+	if tty && !*raw {
+		old, err := term.MakeRaw(int(os.Stdin.Fd()))
+		if err != nil {
+			return err
+		}
+		defer func() {
+			os.Stdout.WriteString("\x1b[0m")
+			term.Restore(int(os.Stdin.Fd()), old)
+		}()
+		out = &filterWriter{f: tterm.NewFilter(), w: os.Stdout}
+		fmt.Fprint(os.Stderr, "Press Ctrl-] to hang up.\r\n")
+	}
+	go readKeys(in, tty, func() {
+		os.Stdout.WriteString("\x1b[0m\r\n[hanging up]\r\n")
+		hangUp()
+	})
+
+	s.Out = out
+	err = game.Run(ctx, s, lim)
 	os.Stdout.WriteString("\x1b[0m\r\n")
 	return err
 }
@@ -226,10 +234,10 @@ func defaultUser() string {
 // readKeys feeds stdin to the game. Terminal Delete becomes DOS backspace,
 // and piped newlines become carriage returns.
 //
-// On a terminal, Ctrl-] hangs up: the input closes, carrier drops, and the
-// game saves and exits as if a BBS caller had disconnected. If the game
-// doesn't exit by itself soon after, the process is ended.
-func readKeys(in *dos.Input, tty bool, restore func()) {
+// On a terminal, Ctrl-] calls hangUp, and reading stops. The end of
+// stdin closes the input: carrier drops, and the game saves and exits as
+// if a BBS caller had disconnected.
+func readKeys(in *dos.Input, tty bool, hangUp func()) {
 	buf := make([]byte, 256)
 	for {
 		n, err := os.Stdin.Read(buf)
@@ -237,7 +245,7 @@ func readKeys(in *dos.Input, tty bool, restore func()) {
 			p := buf[:n]
 			if i := bytes.IndexByte(p, escapeKey); tty && i >= 0 {
 				in.Write(p[:i])
-				hangUp(in, restore)
+				hangUp()
 				return
 			}
 			p = bytes.ReplaceAll(p, []byte{0x7f}, []byte{0x08})
@@ -256,10 +264,13 @@ func readKeys(in *dos.Input, tty bool, restore func()) {
 
 const (
 	escapeKey   = 0x1d // Ctrl-]
-	hangupGrace = 5 * time.Second
+	hangupGrace = game.DefaultHangupGrace
 )
 
-func hangUp(in *dos.Input, restore func()) {
+// exitAfterHangUp drops carrier and, if the program hasn't exited after
+// hangupGrace, ends the process: for a replay's fork, which isn't a
+// game.Session run (game.Run stops a live game itself).
+func exitAfterHangUp(in *dos.Input, restore func()) {
 	os.Stdout.WriteString("\x1b[0m\r\n[hanging up]\r\n")
 	in.Close()
 	time.AfterFunc(hangupGrace, func() {

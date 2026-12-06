@@ -184,6 +184,10 @@ func (s *Session) runWithHelper(game func() error) error {
 	connected := make(chan struct{})
 	m := dos.New(s.HelperDir, dos.Console{Out: gameIn, In: line})
 	m.AttachTerminal(screen, kbd, h.COM, func() { close(connected) })
+	// The player's PC keeps the game's calendar too: a helper dates what
+	// it learns, and those dates should match the game's (see NextDay).
+	// Not recorded: a replay needs no helper (docs/replay.md).
+	m.SetClock(s.now())
 	m.TraceInts = s.TraceInts
 	env := dosEnv(`C:\`)
 	if err := m.Load(`C:\`+h.Exe, h.Tail, env); err != nil {

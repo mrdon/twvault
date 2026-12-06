@@ -38,32 +38,14 @@ const MaxVisit = 2 * time.Minute
 func Visit(ctx context.Context, v game.Version, dir, player string) (*Bulletin, error) {
 	ctx, cancel := context.WithTimeout(ctx, MaxVisit)
 	defer cancel()
-	pr, pw := io.Pipe()
+	// No maintenance and no lock: dir is the visit's own copy.
 	s := &game.Session{Version: v, GameDir: dir, Caller: game.Caller{Name: player, Node: 1, Minutes: 60},
 		In: dos.NewInput(), Out: io.Discard}
-	s.Events = events.New(pw, events.Options{})
-	var mach *dos.Machine
-	started := make(chan struct{})
-	s.Started = func(m *dos.Machine) {
-		m.MaxBusy = 0.5 // a background job: leave the cores to live turns
-		mach = m
-		close(started)
-	}
-	done := make(chan error, 1)
-	go func() {
-		err := s.Run()
-		s.Events.Close()
-		pw.Close()
-		done <- err
-	}()
-	stop := func() {
-		select {
-		case <-started:
-			mach.Stop()
-		default:
-		}
-		s.In.Close()
-	}
+	pr := s.PipeEvents(events.Options{})
+	// A background job: leave the cores to live turns. The copy is
+	// thrown away, so the visit is stopped outright, without a grace.
+	play := game.Start(ctx, s, game.Limits{MaxBusy: 0.5})
+	stop := play.Stop
 	go func() {
 		<-ctx.Done()
 		stop()
@@ -80,7 +62,7 @@ func Visit(ctx context.Context, v game.Version, dir, player string) (*Bulletin, 
 		}
 	}
 	go io.Copy(io.Discard, pr) // let the game finish writing as it stops
-	err := <-done
+	err := play.Wait()
 	if errors.Is(err, dos.ErrStopped) || b.Rankings != nil {
 		err = nil
 	}

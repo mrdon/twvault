@@ -123,7 +123,7 @@ func runReplay(args []string) error {
 			}
 			defer restore()
 		}
-		go readKeys(in, tty, restore)
+		go readKeys(in, tty, func() { exitAfterHangUp(in, restore) })
 	}
 	s := &game.Session{GameDir: gameDir, Out: out, In: in}
 	if *eventsPath != "" {

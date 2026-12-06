@@ -14,13 +14,13 @@ import (
 	"path/filepath"
 	"strconv"
 	"strings"
-	"sync"
 	"time"
 
 	"github.com/mrdon/twvault/internal/dos"
 	"github.com/mrdon/twvault/internal/events"
 	_ "github.com/mrdon/twvault/internal/events/decoders" // the 1.03d decoder and actions
 	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/brain"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/driver"
@@ -120,7 +120,8 @@ type Report struct {
 }
 
 // PlayDay plays one rival's day in the game directory. The caller holds
-// the universe's game lock (as catch-up does).
+// the universe's game lock (as catch-up does); playing without it is
+// logged (game.Locked).
 func PlayDay(ctx context.Context, d Day) (Report, error) {
 	rep := Report{Name: d.Name}
 	if d.Logf == nil {
@@ -131,19 +132,17 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	}
 	ctx, cancel := context.WithTimeout(ctx, d.Wall)
 	defer cancel()
-
-	pr, pw := io.Pipe()
-	s := &game.Session{Version: d.Version, GameDir: d.GameDir, Out: io.Discard, In: dos.NewInput(),
-		Caller: game.Caller{Name: d.Name, Node: 1, Minutes: int(d.Wall / time.Minute)}}
-	s.Events = events.New(pw, events.Options{})
-	var mu sync.Mutex
-	var machine *dos.Machine
-	s.Started = func(m *dos.Machine) {
-		m.MaxBusy = d.MaxBusy
-		mu.Lock()
-		machine = m
-		mu.Unlock()
+	if !game.Locked(d.GameDir) {
+		log.Warn("rivals: playing a day without the game lock", "dir", d.GameDir, "rival", d.Name)
 	}
+
+	// No maintenance: the nightly run (catch-up) does it for everyone.
+	s := &game.Session{Version: d.Version, GameDir: d.GameDir, Out: io.Discard, In: dos.NewInput(),
+		Caller: game.Caller{Name: d.Name, Node: 1}}
+	pr := s.PipeEvents(events.Options{})
+	// A background day under its own wall clock; nobody waits on its
+	// hang-up, so the game gets longer than a player's turn to save.
+	lim := game.Limits{Wall: d.Wall, MaxBusy: d.MaxBusy, Grace: rivalHangupGrace}
 
 	if d.Memory == "" {
 		d.Memory = MemoryPath(d.GameDir, d.Name)
@@ -167,27 +166,19 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	r.D = driver.New(stream, s.Events.Command, w.Apply)
 
 	start := time.Now()
-	gameDone := make(chan error, 1)
-	go func() {
-		err := s.Run()
-		s.Events.Close()
-		pw.Close()
-		gameDone <- err
-	}()
+	play := game.Start(ctx, s, lim)
 	out, err := brain.Day(ctx, r, planner(d),
 		brain.Budget{Turns: d.MaxTurns, Actions: 2000, Failures: 10})
 	if err != nil {
-		s.In.Close() // drop carrier: the game saves and exits
+		play.Hangup() // drop carrier: the game saves and exits
 	}
 	r.D.Drain() // so the game never blocks writing a stream nobody reads
-	gerr := <-gameDone
+	gerr := play.Wait()
 	rep.Wall = time.Since(start)
 
-	mu.Lock()
-	if machine != nil {
-		rep.CPU, rep.Instructions = machine.CPUTime(), machine.CPU.Cycles
+	if m := play.Machine(); m != nil {
+		rep.CPU, rep.Instructions = m.CPUTime(), m.CPU.Cycles
 	}
-	mu.Unlock()
 	rep.TurnsUsed, rep.TurnsLeft = w.TurnsUsed(), w.Turns()
 	if w.CreditsAtLogin != nil {
 		rep.CreditsBefore = *w.CreditsAtLogin
@@ -244,6 +235,10 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	}
 	return rep, err
 }
+
+// rivalHangupGrace is how long a rival's game has to save and exit after
+// the carrier drops.
+const rivalHangupGrace = 30 * time.Second
 
 // planner is the plan for a rival's day. A variable so a test can
 // script a day.

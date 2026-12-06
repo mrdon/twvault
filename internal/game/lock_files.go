@@ -118,6 +118,24 @@ func (l *nodeLock) release() {
 	l.game.Close()
 }
 
+// Locked reports whether someone, this process included, holds dir's
+// game lock (Session.Lock, or a sysop tool's), so code that must run
+// under a caller's lock can check it is.
+func Locked(dir string) bool {
+	f, err := os.Open(filepath.Join(dir, lockFile)) // never created here
+	if err != nil {
+		return false
+	}
+	defer f.Close()
+	// Asking for it exclusively on a file of our own conflicts with any
+	// holder, shared or exclusive, in this process or another.
+	if tryLock(f, true) != nil {
+		return true
+	}
+	unlock(f)
+	return false
+}
+
 func openLock(dir string) (*os.File, error) {
 	return os.OpenFile(filepath.Join(dir, lockFile), os.O_RDWR|os.O_CREATE, 0o644)
 }
