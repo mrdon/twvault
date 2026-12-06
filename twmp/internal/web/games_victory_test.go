@@ -98,7 +98,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	f.Set("amount_money", itoa(oldMoney.Amount))
 	f.Set("hold_money", "0")
 	f.Set("win_bases", "1")
-	f.Set("amount_bases", "4")
+	f.Set("amount_bases", "5") // not the 30-day default, so kept
 	f.Set("level_bases", "9")
 	f.Set("hold_bases", "7")
 	f.Set("amount_experience", "6000") // off: not checked
@@ -124,7 +124,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	money, _ := u.Victory.Target(victory.Money)
 	bases, _ := u.Victory.Target(victory.Bases)
 	if _, on := u.Victory.Target(victory.Experience); on || u.Victory.Days != 14 || money.Amount != want.Amount ||
-		bases != (victory.Target{Win: victory.Bases, Amount: 4, Level: 2, Hold: 7}) ||
+		bases != (victory.Target{Win: victory.Bases, Amount: 5, Level: 2, Hold: 7}) ||
 		area(u.Victory) != (victory.Target{Win: victory.Area, Amount: 30, Fighters: 100, Hold: 3}) {
 		t.Errorf("rules = %+v", u.Victory)
 	}
@@ -133,7 +133,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	}
 	_, _, body := b.get(loc)
 	for _, w := range []string{"To win", "Ends ", "Most money: " + victory.Comma(want.Amount) + " credits",
-		"Planet bases: 4 planets with level 2 citadels, held 7 days",
+		"Planet bases: 5 planets with level 2 citadels, held 7 days",
 		"Area of control: fighters in 30% of sectors, at least 100 in each, held 3 days", "/play"} {
 		if !strings.Contains(body, w) {
 			t.Errorf("game page lacks %q", w)

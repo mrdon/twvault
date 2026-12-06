@@ -19,15 +19,16 @@ const (
 
 // baronBases is the planets and citadel level a baron rival has by a
 // finish day (the first row at or past it), the 2-day hold included.
-// Round 2 of the rival improvement loop (December 2026), solo baron
-// medians: 1 planet at level 2 on day 12, 3 at level 2 on day 19, 3 at
-// level 3 on day 27 (won about day 29). 3 at level 2, the round 1
-// target, fell on day 17-24.
+// Round 3 of the rival improvement loop (December 2026): barons that
+// race the target build every planet at once, and won 3 at level 3 on
+// day 21-23 solo, 22-26 beside two merchants (3 at level 3 reached on
+// day 20). A level takes days to build whatever the colonists, so a
+// fourth planet is the raise, not a fourth level.
 var baronBases = []struct{ upTo, planets, level int }{
 	{10, 1, 1}, // level 2 takes 8 days to build after the colonists
 	{14, 1, 2},
-	{21, 3, 2}, // level 2: a combat computer, so nobody can land
-	{30, 3, 3}, // level 3: a quasar cannon
+	{21, 2, 3}, // level 2: a combat computer, so nobody can land
+	{30, 4, 3}, // level 3: a quasar cannon
 }
 
 func init() { register(20, bases{}) }

@@ -128,9 +128,9 @@ end date settles it.
 * **Money** is credits aboard, the Galactic Bank (GALABANK.DAT; no
   interest, capped at 100,000) and the citadel treasuries of the
   planets the trader owns, all as the files hold them.
-* **Planet bases:** 3 planets with level 3 citadels by default (level 2
-  in games of 11-21 days, level 1 under 10: level 2 takes 8 days of
-  building), held 2 days. Level 5 is 1.03d's top.
+* **Planet bases:** 4 planets with level 3 citadels by default (2 at
+  level 3 in games of 15-21 days, 1 at level 2 in 11-14, 1 at level 1
+  under 10: level 2 takes 8 days of building), held 2 days. Level 5 is 1.03d's top.
 * **Ownership** is the files' owner of each planet and sector's
   fighters: a planet or fighters a corporation owns count for no
   trader, even its members. A citadel level counts from the day its
@@ -163,7 +163,11 @@ end date settles it.
   problem, not a target one. Round 2b: experience 26,000. Merchants
   converting in time (busting from day 26-27) held 23-27k at day 30,
   mean 26k: busting's turns cost trading income, so 30,000 was out of
-  reach for an unhindered merchant.
+  reach for an unhindered merchant. Round 3: bases 4 planets at
+  level 3. Barons racing the target (every planet at once, stacked in
+  one sector) won 3 at level 3 on day 21-23 solo and 22-26 beside two
+  merchants; a fourth level adds about 10 days of building, so a
+  fourth planet is the raise.
 * **No TransWarp rule.**
 
 ### Built
