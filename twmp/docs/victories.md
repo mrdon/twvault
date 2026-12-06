@@ -118,7 +118,9 @@ end date settles it.
   rivals keep getting faster, and an unhindered rival should still
   need about 30 days. Round 1 (December 2026): money 9,000,000 (the
   old 2,000,000 fell on day 11), experience 7,000 (6,000 fell on day
-  25-28), bases unchanged at 3 planets at level 2 (no baron reached it;
+  25-28). Round 1b: money 12,000,000 (9M fell on day 25 once rivals
+  vaulted their money), experience 8,000 (7,000 fell on day 26-27 once
+  they haggled side trades); bases unchanged at 3 planets at level 2 (no baron reached it;
   rivals are being taught to spread to more planets).
 * **No TransWarp rule.**
 

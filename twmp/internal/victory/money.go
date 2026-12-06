@@ -11,9 +11,11 @@ const MaxMoney = 1_000_000_000
 
 // merchantGold is a solo merchant rival's wealth by finish day
 // (curveDays): medians of 30-day, 250-turn seasons over 5 seeds
-// (calibration round 1, December 2026). The old 2M target fell on day
-// 11. Raised each round as rivals get faster.
-var merchantGold = []float64{1_100_000, 1_450_000, 1_900_000, 2_300_000, 4_700_000, 9_000_000}
+// (rival improvement loop, December 2026). Round 1 raised 2M (fell on
+// day 11) to 9M; once rivals vaulted their money it fell on day 25,
+// so round 1b follows the new median (0.86/1.26/2.26/3.62/6.65/12.1M).
+// Raised each round as rivals get faster.
+var merchantGold = []float64{850_000, 1_250_000, 2_250_000, 3_600_000, 6_650_000, 12_000_000}
 
 func init() { register(10, money{}) }
 
