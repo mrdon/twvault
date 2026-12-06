@@ -8,6 +8,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"math/rand/v2"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -40,9 +41,8 @@ type Rival struct {
 // *Failed error, so goals can return it as it is.
 func (r *Rival) Do(ctx context.Context, action string, args map[string]any) (*events.Done, error) {
 	if s, ok := args["sector"].(int); ok && action == "move" && s != r.W.Here && r.W.Unsafe(s) {
-		// The move action would answer the game's "Do you really want to
-		// warp there?" with yes, and these sectors are where ships die:
-		// a goal that still aims at one is refused here, never sent.
+		// These sectors are where ships die: a goal that still aims at
+		// one is refused here, never sent.
 		d := &events.Done{Action: action, Reason: events.ReasonRefused,
 			Error: fmt.Sprintf("sector %d is unsafe", s)}
 		return d, &Failed{Done: d}
@@ -51,6 +51,14 @@ func (r *Rival) Do(ctx context.Context, action string, args map[string]any) (*ev
 		if ok, d, err := r.detour(ctx, s); ok {
 			return d, err
 		}
+	}
+	if s, ok := args["sector"].(int); ok && action == "move" && r.W.Avoids[s] && args["avoided"] == nil {
+		// A sector the game avoids that got past the check above is one
+		// the rival dared (a hunt, a way home): the move answers the
+		// game's "Do you really want to warp there?" with yes rather
+		// than ending avoided.
+		args = maps.Clone(args)
+		args["avoided"] = true
 	}
 	d, err := r.D.Do(ctx, action, args)
 	if err != nil {

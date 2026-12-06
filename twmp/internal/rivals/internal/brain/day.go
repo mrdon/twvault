@@ -342,8 +342,9 @@ func forgive(ctx context.Context, r *agent.Rival) {
 
 // relist rereads the game's avoids after the ship was destroyed: the
 // game now avoids the sector that did it, and a rival that didn't know
-// would warp its escape pod straight back in (the move action answers
-// the game's "Do you really want to warp there?" with yes).
+// would warp its escape pod straight back in if it dared the sector
+// (agent.Do answers the game's "Do you really want to warp there?"
+// with yes for one).
 func relist(ctx context.Context, r *agent.Rival) {
 	if !r.W.Wrecked || r.D.Exited() {
 		return

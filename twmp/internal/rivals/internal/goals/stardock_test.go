@@ -271,3 +271,26 @@ func TestClassesByNumber(t *testing.T) {
 		t.Error("the catalogue's ISS is class 9, whatever its name")
 	}
 }
+
+// A sector the game avoids is refused unless the rival dared it; a
+// dared one is sent with avoided set, so the move answers the game's
+// warning with yes instead of ending avoided.
+func TestMoveIntoDaredAvoid(t *testing.T) {
+	w := shopWorld()
+	w.Avoids = map[int]bool{7: true}
+	g, r := newShopGame(t, w, func(action string, args map[string]any) ([]map[string]any, map[string]any) {
+		return []map[string]any{status(map[string]any{"sector": 7})}, nil
+	})
+	ctx := context.Background()
+	if _, err := r.Do(ctx, "move", map[string]any{"sector": 7}); err == nil {
+		t.Fatal("moved into an avoided sector not dared")
+	}
+	w.Dare(7)
+	if _, err := r.Do(ctx, "move", map[string]any{"sector": 7}); err != nil {
+		t.Fatal(err)
+	}
+	want := []string{`move {"avoided":true,"sector":7}`}
+	if !slices.Equal(g.sent, want) {
+		t.Errorf("sent %q, want %q", g.sent, want)
+	}
+}
