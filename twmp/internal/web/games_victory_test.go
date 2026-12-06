@@ -183,3 +183,51 @@ func TestGameOverPages(t *testing.T) {
 		t.Error("a bulletin says where")
 	}
 }
+
+// A player sees how a game is won before joining: on the invite page,
+// and in Browse games.
+func TestWinsShownBeforeJoining(t *testing.T) {
+	st := newSite(t)
+	owner := st.browser(t)
+	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
+	f := newGameForm("Shown " + uniqueHandle())
+	f.Set("visibility", "public")
+	f.Set("length", "30")
+	f.Set("targets_for", "30:250")
+	f.Set("win_bases", "1")
+	f.Set("amount_bases", "3")
+	f.Set("level_bases", "4")
+	f.Set("hold_bases", "2")
+	f.Set("win_area", "1")
+	f.Set("amount_area", "75")
+	f.Set("fighters_area", "50")
+	f.Set("hold_area", "2")
+	code, loc, _ := owner.post("/games", f)
+	if code != http.StatusSeeOther {
+		t.Fatalf("create: %d", code)
+	}
+	st.waitReady(t, strings.TrimPrefix(loc, "/games/"))
+	owner.post(loc+"/invite", nil)
+	_, _, body := owner.get(loc)
+	link := inviteRE.FindString(body)
+
+	friend := st.browser(t)
+	st.signInByEmail(t, friend, uniqueEmail(), uniqueHandle())
+	code, _, body = friend.get(link)
+	if code != http.StatusOK {
+		t.Fatalf("invite: %d", code)
+	}
+	for _, w := range []string{"To win", "Ends ", "Planet bases: 3 planets with level 4 citadels, held 2 days",
+		"Area of control: fighters in 75% of sectors, at least 50 in each, held 2 days"} {
+		if !strings.Contains(body, w) {
+			t.Errorf("invite lacks %q", w)
+		}
+	}
+	if strings.Contains(body, "Most experience") {
+		t.Error("the invite shows a win that is off")
+	}
+	_, _, body = friend.get("/browse")
+	if !strings.Contains(body, "To win in 30 days: Planet bases · Area of control") {
+		t.Error("Browse lacks the wins line")
+	}
+}

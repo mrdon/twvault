@@ -70,10 +70,11 @@ func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ids := make([]string, len(list))
-	rules := map[string]string{}
+	rules, wins := map[string]string{}, map[string]string{}
 	for i, u := range list {
 		ids[i] = u.ID
 		rules[u.ID] = gameRules(u)
+		wins[u.ID] = gameWins(u)
 	}
 	// Published highlights let people watch a game before joining it.
 	counts, err := replays.PublishedCounts(r.Context(), s.auth.Pool, ids)
@@ -81,13 +82,14 @@ func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
 		log.Error("twmp: highlight counts", "err", err)
 	}
 	s.render(w, r, http.StatusOK, "browse", page{Title: "Browse games", Nav: "browse",
-		Data: browseData{Games: list, Highlights: counts, Rules: rules}})
+		Data: browseData{Games: list, Highlights: counts, Rules: rules, Wins: wins}})
 }
 
 type browseData struct {
 	Games      []*universes.Universe
 	Highlights map[string]int    // published highlights per game
 	Rules      map[string]string // per game: turns a day, preset, add-ons, helpers
+	Wins       map[string]string // per game: how it is won, empty for none
 }
 
 func (s *Server) addons(w http.ResponseWriter, r *http.Request) {

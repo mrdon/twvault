@@ -6,6 +6,11 @@
 		<dt>Players</dt><dd>{{.Data.U.Members}}</dd>
 		<dt>Started</dt><dd>{{when .Data.U.CreatedAt}}</dd>
 	</dl>
+	{{with .Data.Victory}}
+	<h2 class="mt">To win</h2>
+	{{with .EndsAt}}<p>Ends {{date .}}</p>{{end}}
+	{{if .Wins}}<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No win is set: play to the end.</p>{{end}}
+	{{end}}
 	<form class="mt" method="post" action="/join">
 		{{template "csrf" $}}
 		<input type="hidden" name="t" value="{{.Data.Token}}">
