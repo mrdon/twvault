@@ -285,6 +285,12 @@ type Knobs struct {
 	// it buys once the days left at a day's busting cover no more than
 	// the gap and this much more (goals/veteran.go expDue).
 	ExpLate int
+	// ExpThreat is the riches from which a racer that knows of a
+	// hunter converts them as they come (goals/veteran.go): a pirate
+	// takes a whole treasury, a kill a tenth of experience. 0: never.
+	// ExpKeep is what it keeps back then: a ship and its holds, should
+	// the hunter destroy it.
+	ExpThreat, ExpKeep int
 
 	// Hunting the experience leader (goals/leader.go, world/standing.go):
 	// LeaderHunt is the score a ship gains as prey for leading the
@@ -339,7 +345,7 @@ var Default = Knobs{
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200, SpoilFrom: 67, SpoilShare: 33,
-	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseGenesisAt: 100000, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseGenesisAt: 100000, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ExpThreat: 3000000, ExpKeep: 200000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,

@@ -1,8 +1,10 @@
 package goals
 
 import (
-	"github.com/mrdon/twvault/internal/events"
 	"testing"
+	"time"
+
+	"github.com/mrdon/twvault/internal/events"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
@@ -102,5 +104,129 @@ func TestExpDue(t *testing.T) {
 	g, ok := BuyExperience(w, m, false).(*Stash)
 	if !ok || g.Draw > int64(300*10/bustTurns10)*bustCost(w)+working(w) {
 		t.Errorf("drew %#v, more than a day's busts", BuyExperience(w, m, false))
+	}
+}
+
+// With money off a merchant starts once its riches, and the interest
+// the rest of its treasury earns while it busts, cover the gap: the
+// soonest it can win. Short of that, it waits for expDue.
+func TestExpSoon(t *testing.T) {
+	m := agent.Presets["merchant"]
+	at := func(treasury int64) *world.World {
+		w := vetWorld(6_800, treasury)
+		w.Wins = world.Wins{Experience: 26_000, Days: 30, Began: w.Date.AddDate(0, 0, -25)}
+		return w
+	}
+	// 19,200 to buy: 10.6M with the spare, three days at 9,000 a day.
+	if w := at(10_200_000); expDue(w) || !expSoon(w) || !WantExperience(w, m) {
+		t.Errorf("10.2M on day 26: due %v, soon %v; want soon", expDue(w), expSoon(w))
+	}
+	if w := at(9_500_000); expSoon(w) || WantExperience(w, m) {
+		t.Errorf("9.5M on day 26: soon %v; want to wait", expSoon(w))
+	}
+}
+
+// Past the target a racer that knows of a hunter buys a kill's worth
+// more (26,000 needs 28,900) with what is left, and stops there; with
+// no hunter about, the target is enough.
+func TestExpAim(t *testing.T) {
+	m := agent.Presets["merchant"]
+	hunter := func(w *world.World) {
+		w.Killers = map[string]string{"Grim Reaver": w.Date.Format(time.DateOnly)}
+	}
+	w := vetWorld(26_000, 1_000_000)
+	w.Wins = world.Wins{Experience: 26_000}
+	if ExpRace(w, m) || WantExperience(w, m) {
+		t.Error("bought past the target with no hunter about")
+	}
+	hunter(w)
+	if got := expAim(w, m); got < 28_889 || got > 29_000 {
+		t.Errorf("aim %d, want just past 28,889", got)
+	}
+	if !ExpRace(w, m) || !WantExperience(w, m) {
+		t.Error("didn't buy the kill buffer at the target with 1M")
+	}
+	if g := BuyExperience(w, m, false); g == nil {
+		t.Error("buffer: nothing to do, want a draw or a trip")
+	}
+	w = vetWorld(26_000, 0)
+	w.Wins = world.Wins{Experience: 26_000}
+	hunter(w)
+	credits := int64(20_000)
+	w.Status.Credits, w.Bank = &credits, 0
+	if WantExperience(w, m) {
+		t.Error("bought the buffer without a trip's worth")
+	}
+	x := expAim(w, m)
+	w.Status.Experience = &x
+	if ExpRace(w, m) {
+		t.Error("still racing at the aim")
+	}
+}
+
+// With money on, a trader races for whichever win falls sooner: the
+// gap's price, plus the days of busting it and the hold, against the
+// money target.
+func TestExpRaceDays(t *testing.T) {
+	m := agent.Presets["merchant"]
+	at := func(x int, treasury int64) *world.World {
+		w := vetWorld(x, treasury)
+		w.Wins = world.Wins{Money: 12_000_000, Experience: 26_000}
+		w.TurnWorth = 900
+		return w
+	}
+	// 19,000 short: 10.4M and three days of busting, against 12M
+	// about four days of interest and trading away.
+	if w := at(7_000, 10_000_000); ExpRace(w, m) {
+		t.Errorf("raced for experience: %d days to its price, %d to the money", richDays(w, buyCost(w)), richDays(w, w.Wins.Money))
+	}
+	// 4,000 short: 2.2M, already in hand.
+	if w := at(22_000, 10_000_000); !ExpRace(w, m) {
+		t.Error("raced for money with the experience in hand")
+	}
+}
+
+// A racer's credits are experience: none go on gear beyond holds and
+// the shield floor.
+func TestExpRaceNoGear(t *testing.T) {
+	m := agent.Presets["merchant"]
+	w := vetWorld(6_000, 9_000_000)
+	w.Wins = world.Wins{Experience: 26_000}
+	credits, fighters, shields := int64(3_000_000), 0, 500
+	w.Status.Credits, w.Status.Fighters, w.Status.Shields = &credits, &fighters, &shields
+	w.Bank, w.NoShipyards = 500_000, true // its best ship, and the bank full
+	if got := Shopping(w, m); got["fighters"] > 0 || got["shields"] > 0 {
+		t.Errorf("racing: bought %v", got)
+	}
+	w.Wins.Experience = 0
+	if got := Shopping(w, m); got["fighters"] == 0 {
+		t.Errorf("not racing: bought %v, want fighters", got)
+	}
+}
+
+// A racer converts its riches early once it knows of a hunter and has
+// ExpThreat, or as they come once a treasury of its was emptied.
+func TestExpThreat(t *testing.T) {
+	m := agent.Presets["merchant"]
+	at := func(treasury int64) *world.World {
+		w := vetWorld(5_000, treasury)
+		w.Wins = world.Wins{Experience: 26_000, Days: 30, Began: w.Date.AddDate(0, 0, -14)}
+		return w
+	}
+	if w := at(4_000_000); WantExperience(w, m) {
+		t.Error("day 15, 4M, no hunter: bought")
+	}
+	w := at(4_000_000)
+	w.Killers = map[string]string{"Grim Reaver": w.Date.Format(time.DateOnly)}
+	if !WantExperience(w, m) {
+		t.Error("day 15, 4M, a hunter about: didn't convert")
+	}
+	w = at(400_000)
+	if WantExperience(w, m) {
+		t.Error("day 15, 0.4M: bought")
+	}
+	w.Estate.Planets[0].Robbed = w.Date.Format(time.DateOnly)
+	if !WantExperience(w, m) {
+		t.Error("day 15, 0.4M, robbed: didn't convert")
 	}
 }

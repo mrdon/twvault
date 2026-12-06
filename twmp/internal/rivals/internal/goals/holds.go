@@ -98,6 +98,13 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	if p.Hunts() {
 		return arming(w, p, out, spare, price)
 	}
+	if ExpRace(w, p) && !hunted(w, p) {
+		// Its money is experience (veteran.go): credits drawn for a
+		// day's busts bought 5,000 fighters and 1,000 shields with
+		// the rest, about 1.1M (2,000 experience) of every solo
+		// season, in a race lost by 1,000.
+		return out
+	}
 	budget := spare * int64(gearSpend(p)) / 100
 	fs, ss := gearSplit(p)
 	maxF := lim.Fighters

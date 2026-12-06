@@ -2052,3 +2052,63 @@ Two of the five seeds account for most of the drop. In seed 19 it found no
 other planets until day 30. In seed 13 the merchants' level 2
 planets held 2,200-3,700 fighters. The warlord kept its ship for its
 realm: area at day 30 629 sectors (main 576).
+
+### Converting on time, round 3, December 2026
+
+At the 26,000 experience target (money off) no merchant won in round
+3's review: solo merchants ended at 24,100-26,040 on day 30, too late
+for the one-day hold, with their money spent. Changes
+(`goals/veteran.go`, one check in `goals/holds.go`):
+
+* **No gear from the race's money.** The day a racer drew its
+  treasury for busts, the rest aboard bought 5,000 fighters and 1,000
+  shields, about 1.1M (2,000 experience) in every solo season. A racer
+  that knows of no hunter now buys only holds and the shield floor.
+* **Starting soonest** (`expSoon`): it also starts once its riches,
+  with the interest the rest of its treasury earns over the days it
+  takes to bust the gap, cover the price. Interest is most of a
+  merchant's late income (370,000 of 550,000 a day at 9M). A start
+  made only because time presses (`expDue`) still busts only what
+  tomorrow can't: busting whole days then left no turns to trade and
+  missed the target by 100.
+* **Which race** with money on: compare the days, not the prices
+  (`richDays`). Money is won the day riches reach its target;
+  experience the day they reach the gap's price, plus the days of
+  busting it and the hold.
+* **The kill buffer** (`expAim`): with a hunter known (`hunted`), past
+  the target it buys up to target×10/9 (28,900 at 26,000), where one
+  kill can't break the hold; otherwise exactly the target.
+* **Converting under threat** (`expThreat`, `ExpThreat` 3,000,000,
+  `ExpKeep` 200,000): a pirate that digs a trader out takes its whole
+  treasury (4-7M at once in merchant + pirate seasons, then every
+  other day), a kill a tenth of its experience. A racer that knows of
+  a hunter converts from `ExpThreat` down to `ExpKeep`, and once one
+  of its treasuries was emptied (`Planet.Robbed`) converts whatever
+  comes in above it. `ExpKeep` is a ship and its holds: a merchant
+  that kept nothing back was destroyed and flew an escape pod for the
+  last 8 days.
+
+Where to bust doesn't matter much: players take turns, so a hunter
+never meets the buster at its site, only fighters it left there. What
+a hunter meets is the sleeper, and a planet's treasury.
+
+Seasons (`TestSeasonVictory`, defaults, 30 days, seeds 7 11 13 17 19;
+the merchant's experience at day 30, mean and range; won is the day
+the hold was met):
+
+| table | build | won | experience, day 30 | left, day 30 |
+|---|---|---|---|---|
+| solo merchant | main 0c2bc3f | 0/5 | 25.6k (24.9-26.3k) | 92-236k |
+| | this | 5/5: day 29 ×1, day 30 ×4 | 26.6k (26.5-26.6k) | 1.0-1.7M |
+| | this on f068750 | 5/5: day 30 | 26.4k (26.3-26.5k) | 0.5-1.2M |
+| merchant ×3 | main 19c54d0 | 0/15 | 18.8k (6.6-22.8k) | to 6.3M |
+| | this | 0/15 | 21.0k (18.4-24.6k) | to 0.2M |
+| merchant + pirate | main f068750 | 0/5 | 16.5k (5.7-22.6k), 4 deaths | |
+| | this | 0/5 | 18.4k (6.6-25.0k), 4 deaths | |
+| mixed | main 19c54d0 | 0/5 | 10.9k (3.1-14.3k) | |
+| | this | 0/5 | 11.2k (5.9-14.1k) | |
+
+No merchant was killed after it began to convert. With money on
+(12,000,000, a lab switch): main won 1 of 5 (experience, day 30);
+comparing the days, 3 of 5 by money (days 29, 30, 30), the other two
+ending at 11.2M and 11.7M.
