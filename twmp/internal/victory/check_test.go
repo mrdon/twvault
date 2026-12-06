@@ -110,7 +110,7 @@ func TestDefaults(t *testing.T) {
 	money, _ := d.Target(Money)
 	exp, _ := d.Target(Experience)
 	bases, _ := d.Target(Bases)
-	if money.Amount != 12_000_000 || exp.Amount != 8_000 || bases.Amount != 3 || bases.Level != 2 || bases.Hold != DefaultHold {
+	if money.Amount != 12_000_000 || exp.Amount != 30_000 || bases.Amount != 3 || bases.Level != 2 || bases.Hold != DefaultHold {
 		t.Errorf("30 days = %+v", d)
 	}
 	// Longer games keep the 30-day pace; shorter ones scale down, and so

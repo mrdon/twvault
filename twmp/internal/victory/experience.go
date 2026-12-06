@@ -8,11 +8,15 @@ const Experience Win = "experience"
 // MaxExperience is the largest experience target: past it, a typo.
 const MaxExperience = 10_000_000
 
-// merchantExp is a solo merchant rival's experience by finish day
-// (curveDays), measured as merchantGold was. 6,000 fell on day 25-28;
-// 7,000 fell on day 26-27 once rivals haggled side trades for
-// experience (medians 1.22k/1.86k/2.74k/3.74k/5.47k/7.76k).
-var merchantExp = []float64{1_200, 1_850, 2_750, 3_750, 5_500, 8_000}
+// merchantExp is the experience a solo merchant rival can reach by
+// finish day (curveDays). 1.03d sells experience: a planet bust (a
+// Genesis torpedo and an Atomic Detonator, 40,000 credits) gives 75
+// points, about 533 credits each. So a trader reaches target T once
+// its experience plus its riches/549 reach T, and the curve follows
+// money: solo medians of experience + riches/549 were 2.8k/4.5k/7.4k/
+// 11.2k/19k/32k, less about a day of busting. 8,000 fell on day 12
+// once rivals bought it (December 2026).
+var merchantExp = []float64{2_700, 4_300, 7_000, 10_500, 18_000, 30_000}
 
 func init() { register(30, experience{}) }
 
