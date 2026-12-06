@@ -31,6 +31,9 @@ type Realm struct {
 	// Home is the sector the realm grows around when the rival works
 	// no pair: where it last claimed from.
 	Home int `json:"home,omitempty"`
+	// Tolls is the tolls piled up in its sectors, by sector, as the
+	// listing last showed them, less those collected since (tolls.go).
+	Tolls map[int]int `json:"tolls,omitempty"`
 }
 
 // Claimed is the fighters the rival believes it holds a sector with, 0
@@ -76,6 +79,7 @@ func (w *World) Bar(s int) {
 
 // applyRealm corrects the realm from what the rival is shown.
 func (w *World) applyRealm(typ string, line []byte) {
+	w.applyTolls(typ, line)
 	if len(w.Realm.Held) == 0 {
 		return
 	}

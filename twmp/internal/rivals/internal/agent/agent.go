@@ -47,6 +47,11 @@ func (r *Rival) Do(ctx context.Context, action string, args map[string]any) (*ev
 			Error: fmt.Sprintf("sector %d is unsafe", s)}
 		return d, &Failed{Done: d}
 	}
+	if s, ok := args["sector"].(int); ok && action == "move" && args["transwarp"] == nil {
+		if ok, d, err := r.detour(ctx, s); ok {
+			return d, err
+		}
+	}
 	d, err := r.D.Do(ctx, action, args)
 	if err != nil {
 		return nil, err

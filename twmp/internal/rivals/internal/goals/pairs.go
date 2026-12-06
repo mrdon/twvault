@@ -16,6 +16,13 @@ import (
 // are (world/market.go). So a rival leaves a pair it has drained for
 // fresher ones, and pairs another rival has drained rank low, which
 // spreads rivals over the map instead of crowding one pair.
+//
+// Tolls (world/tolls.go) are costs like any other: a round trip pays
+// the toll at each port the rival has seen others' toll fighters at,
+// and the way there the tolls on its cheapest course, each as the
+// persona weighs it (agent.Persona.TollWeight). So a pair inside
+// another's realm is worth less, and a rival moves to pairs outside it
+// when they pay better net.
 
 // tripTurns is a round trip's turns: two moves and two docks.
 const tripTurns = 4
@@ -51,26 +58,39 @@ func trip(w *world.World, p world.Pair) (credits, units, back int) {
 	return credits, units, back
 }
 
+// pairTolls is the tolls a round trip on the pair pays, as the rival
+// weighs them: one at each port its others' toll fighters hold.
+func pairTolls(r *agent.Rival, p world.Pair) int {
+	return (r.W.Toll(p.Buy) + r.W.Toll(p.Sell)) * r.P.TollWeight() / 100
+}
+
 // options ranks the usable pairs, best first; a pair whose outward
 // load would be under least units, for want of goods or of credits, is
 // left out.
-func options(w *world.World, least int) []option {
-	dist := w.Dist()
+func options(r *agent.Rival, least int) []option {
+	w := r.W
+	weight := r.P.TollWeight()
+	routes := w.Routes(w.Here, r.TurnWorth(), weight)
 	holds := max(1, w.Holds())
 	var out []option
 	for _, p := range usable(w) {
-		d, ok := dist[p.Buy]
+		route, ok := routes[p.Buy]
 		if !ok {
 			continue
 		}
+		d := route.Moves
 		credits, units, _ := trip(w, p)
+		if credits -= pairTolls(r, p); credits <= 0 {
+			continue // its tolls eat the margin
+		}
 		a, b := w.Stock(p.Buy, p.Product), w.Stock(p.Sell, p.Product)
 		afford := w.Credits()/int64(world.UnitCost(p.Product, a.Percent)) + int64(w.Cargo(p.Product))
 		if units < least || afford < int64(min(least, fair(w))) {
 			continue
 		}
 		n := max(1, min(maxTrips, min(a.Above(knobs.K.PortFloor), b.Above(knobs.K.PortFloor))/holds))
-		out = append(out, option{Pair: p, trip: credits, rate: credits * n / (d + tripTurns*n)})
+		there := route.Tolls * weight / 100
+		out = append(out, option{Pair: p, trip: credits, rate: (credits*n - there) / (d + tripTurns*n)})
 	}
 	slices.SortStableFunc(out, func(x, y option) int { return y.rate - x.rate })
 	return out
@@ -112,7 +132,7 @@ func (g *Trade) least(w *world.World) int {
 func (g *Trade) choose(ctx context.Context, r *agent.Rival, mayExplore bool) bool {
 	w := r.W
 	for asked := 0; ; {
-		opts := options(w, g.least(w))
+		opts := options(r, g.least(w))
 		if len(opts) == 0 {
 			return false
 		}
@@ -137,7 +157,7 @@ func (g *Trade) choose(ctx context.Context, r *agent.Rival, mayExplore bool) boo
 			r.Logf("trade: best pair pays %d/turn: exploring", opts[0].rate)
 			return false
 		}
-		near := 0
+		near := 1
 		for near < len(opts) && opts[near].rate*100 >= opts[0].rate*(100-pickWithin(r)) {
 			near++
 		}
@@ -162,6 +182,7 @@ func (g *Trade) start(r *agent.Rival, o option) {
 	p := o.Pair
 	g.pair, g.target, g.tries, g.probes = &p, p.Buy, 0, 0
 	r.W.LastPair = &p
+	r.W.TurnWorth = o.rate // what a move is worth now: a detour's cost
 	g.unload = stuck(r.W, p)
 	r.Logf("trade: pair %d -> %d (%s, back %q), trip %d, %d/turn; %d pairs known, %d explored", p.Buy, p.Sell, p.Product, p.Back,
 		o.trip, o.rate, len(usable(r.W)), g.explored)
@@ -171,8 +192,8 @@ func (g *Trade) start(r *agent.Rival, o option) {
 // more round trip on this one, counting the trip there.
 func (g *Trade) better(r *agent.Rival) bool {
 	credits, _, _ := trip(r.W, *g.pair)
-	here := credits / tripTurns
-	for _, o := range options(r.W, g.least(r.W)) {
+	here := (credits - pairTolls(r, *g.pair)) / tripTurns
+	for _, o := range options(r, g.least(r.W)) {
 		if o.Pair != *g.pair {
 			return o.rate*100 > here*(100+knobs.K.SwitchGain)
 		}

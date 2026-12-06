@@ -196,6 +196,14 @@ type Knobs struct {
 	ClaimTrips    int // claim trips a day at most
 	ClaimTurns    int // turns a claim trip leaves above the trip to the StarDock
 
+	// Tolls (world/tolls.go): what others' toll fighters cost a trader,
+	// and what a warlord's collect.
+	TollTurn     int // credits a move is worth before a pair has said (a merchant's pairs pay 300-800)
+	TollWeight   int // percent of a toll a trader of Hoard + Caution 10 counts it at (more for a hoarder or a cautious one)
+	TollDetour   int // most moves a Caution-5 trader adds to a course to keep out of tolls
+	CollectMin   int // least tolls in one sector worth a warlord's trip there
+	CollectTrips int // collecting trips a day at most
+
 	// Outlaw 1: a hunter with no use for the commission keeps its
 	// alignment below 0 on purpose (goals/outlaw.go), so it pays no
 	// login tax; 0: it drifts good from the tax it pays.
@@ -235,6 +243,7 @@ var Default = Knobs{
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
 	ClaimFighters: 50, ClaimShare: 60, ClaimTrip: 8, ClaimTrips: 3, ClaimTurns: 15,
+	TollTurn: 400, TollWeight: 100, TollDetour: 4, CollectMin: 2000, CollectTrips: 2,
 	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,
 }

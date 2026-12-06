@@ -81,6 +81,10 @@ type World struct {
 	// LastPair is the pair being worked, so a rival keeps to it from
 	// one day to the next instead of choosing afresh.
 	LastPair *Pair
+	// TurnWorth is the credits a turn earns trading, as the pair last
+	// chosen promised: what a detour or a trip to collect tolls weighs
+	// a move at (tolls.go). 0 until a pair is chosen today.
+	TurnWorth int
 	// Others is where other traders' ships were last seen, by name;
 	// Guards others' fighters guarding sectors; Grudges what traders
 	// have done to the rival (others.go). Fights is today's fighting.

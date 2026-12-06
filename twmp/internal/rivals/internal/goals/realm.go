@@ -26,9 +26,11 @@ import (
 //     credits and the moves between its sectors, a turn a hop;
 //   - deployed fighters are not taxed at login (credits aboard are, 10%
 //     from 50,000), so money spent on a realm is never lost to the tax;
-//   - toll fighters stop a ship until it pays 5 credits a fighter (the
-//     owner collects it on recalling them), and rivals pay a toll they
-//     can easily afford; defensive ones stop it until it fights or
+//   - toll fighters stop a ship until it pays 5 credits a fighter; the
+//     tolls pile up in the sector until the owner drops or takes
+//     fighters there (collect.go), and rivals pay a toll they can
+//     easily afford when no short detour avoids it (world/tolls.go);
+//     defensive ones stop it until it fights or
 //     retreats; offensive ones attack it (50 destroyed a Merchant
 //     Cruiser with 28 fighters).
 
@@ -202,7 +204,10 @@ func (g *Claim) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 	}
 	hold := holdFighters(p)
 	if n := claimNeed(w, p, w.Here); n > 0 && claimable(w, w.Here) && claimSpare(w, p) >= n && !g.skip[w.Here] {
-		return agent.Running, g.deploy(ctx, r, hold)
+		return agent.Running, g.deploy(ctx, r, hold) // collects any tolls there too
+	}
+	if ok, err := collectHere(ctx, r); ok { // passing a sector of its own
+		return agent.Running, err
 	}
 	target, moves := nextClaim(w, p, g.skip)
 	if target == 0 || claimSpare(w, p) < claimNeed(w, p, target) || w.Turns()-moves <= claimReserve(w) {
@@ -235,8 +240,12 @@ func (g *Claim) skipSector(s int) {
 // sector's total) in the persona's mode.
 func (g *Claim) deploy(ctx context.Context, r *agent.Rival, hold int) error {
 	w, s := r.W, r.W.Here
+	pile, before := w.Uncollected(s), w.Credits()
 	d, err := r.Do(ctx, "deploy", map[string]any{"item": "fighters", "count": hold, "mode": claimMode(r.P)})
 	if d != nil && d.OK {
+		if pile > 0 {
+			r.Logf("realm: collected %d in tolls in %d (listed %d)", w.Credits()-before, s, pile)
+		}
 		w.Claim(s, hold)
 		w.Realm.Home = realmHome(w)
 		g.claimed++

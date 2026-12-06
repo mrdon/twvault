@@ -166,6 +166,16 @@ func unstick(ctx context.Context, r *agent.Rival) {
 		return
 	}
 	r.Logf("escape: %v", err)
+	if r.D.Prompt() == events.PromptMenu && !atEncounter(r) {
+		// A menu with no encounter is the autopilot asking whether to
+		// stop in a sector, which a move (seen twice in 15 warlord
+		// seasons, on courses through toll fighters) can answer "no"
+		// to without end: yes stops it here, at the command prompt.
+		if t, err := r.D.Send(ctx, "y", events.PromptMenu); err == nil && t.Prompt.Kind == events.PromptCommand {
+			r.Logf("unstick: stopped the autopilot in %d", r.W.Here)
+			return
+		}
+	}
 	answers := []string{"surrender", "retreat"} // retreat: fighters, not a hail
 	if e := r.W.Encounter; fleeable(r) && e != nil && e.Kind == "ship" && !r.W.Fled[e.Who] {
 		answers = answers[1:]

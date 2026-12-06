@@ -738,10 +738,81 @@ reached on day 12-16; about 50% (with 2 merchants) or 70% (alone)
 would land on day 30, so the default target is too low for 30 days
 rather than the warlord too fast. The merchants beside it pay the
 realm's tolls on their routes: 0.6-0.9M each over 30 days (2,200-3,500
-tolls). The warlord never recalls fighters to collect them.
+tolls). The warlord never recalled fighters to collect them (it does
+now: "Tolls" below).
 Merchant x3, 20 days, seeds 7 11 13: 1.65-2.38M at day 20 (seed 7
 stopped on day 19 at EXTERN.EXE exit 100, the known flake), as
 before.
+
+### Tolls, December 2026
+
+Measured in 1.03d (emulator probe: another player's 50 toll fighters
+written into a sector record, a trader paying twice, the owner
+visiting): a toll is 5 credits a fighter and costs no turns, and an
+autopilot course stops at each. The toll never reaches the owner's
+credits: it piles up in the sector record (a Real48 after the
+fighters' mode) and the owner's `deployed` listing shows it per sector
+(`tolls`), with mail for each (`toll_received`). The owner collects
+the pile into its credits aboard when it next drops or takes fighters
+in that sector ("These fighters have collected 500 credits toll! You
+transfer the credits to your ship."), whatever the count, the same
+count included, for no turns. Passing through collects nothing.
+(What happens to a pile when its fighters are destroyed is untested.)
+
+What the rivals do with it (`world/tolls.go`, `agent/tolls.go`,
+`goals/collect.go`):
+
+* **Traders weigh tolls** they have seen (others' toll fighters in a
+  sector display, a scan, or the encounter that stopped them, kept in
+  `Guards` with their mode). A toll counts `TollWeight`% of itself,
+  leaned by Hoard and Caution (merchant 105%, careful 130%, reckless
+  65%); a move counts what the pair last chosen pays a turn
+  (`TollTurn`, 400, before one is chosen). A pair's round trip pays the
+  tolls at its two ports, and the trip there the tolls on its cheapest
+  course, so a pair inside a realm is worth less, and one whose tolls
+  eat the margin is dropped.
+* **Detours:** the autopilot takes some shortest course, so when every
+  shortest course the rival knows crosses more tolls than the cheapest
+  way (moves at the turn's worth, tolls weighted) and that way is at
+  most `TollDetour` moves longer (by Caution: merchant 3), `move` walks
+  it a sector at a time. Otherwise it pays (`breach`, as before).
+* **The warlord collects:** its daily listing gives each sector's pile.
+  On its own errand (`Collect`, `CollectTrips` a day) it goes to the
+  pile paying most a move, if at least `CollectMin` and more than
+  trading the moves there and back would make, collecting every pile
+  it passes; claim trips collect where they pass too.
+* **Modes:** toll stays the warlord's choice. Defensive fighters earn
+  nothing, and merchants (300 fighters, `GuardMargin` 30) fight 55
+  guards and destroy them, which costs area; toll fighters are paid
+  instead. Offensive ones kill pods and new traders.
+
+A move that answered the autopilot's "Stop in this sector" with "no"
+looped until the action's step limit (twice in 15 seasons, never
+explained), leaving the game at that question; `unstick` now answers
+it yes, which stops there at the command prompt.
+
+Seasons (`TestSeasonVictory` with defaults, warlord + 2 merchants, 30
+days, seeds 7 11 13 17 19; main and this change on the same tree;
+net is credits + bank + treasuries; tolls are per merchant; seasons
+are not reproducible run to run, so single seeds vary a lot):
+
+| seed | area d30 before → after | warlord net | tolls collected | merchants net before | after | tolls paid (each) before | after |
+|---|---|---|---|---|---|---|---|
+| 7 | 514 → 605 | 0.23M → 0.31M | 1.08M | 5.54M, 3.53M | 6.09M, 2.05M | 3,452, 2,364 | 2,974, 2,586 |
+| 11 | 379 → 540 | 1.17M → 0.31M | 1.15M | 6.04M, 3.91M | 7.21M, 3.45M | 2,384, 3,065 | 2,211, 3,547 |
+| 13 | 517 → 594 | 0.18M → 0.33M | 1.66M | 4.48M, 4.65M | 3.63M, 4.13M | 3,013, 3,196 | 3,564, 3,731 |
+| 17 | 338 → 368 | 1.13M → 2.86M | 1.17M | 5.58M, 5.34M | 3.68M, 5.32M | 2,645, 2,150 | 1,940, 2,639 |
+| 19 | 504 → 426 | 0.26M → 1.24M | 0.89M | 3.11M, 5.04M | 6.27M, 3.92M | 3,734, 2,648 | 2,062, 2,467 |
+| mean | 450 → 507 | 0.59M → 1.01M | 1.19M | 4.72M | 4.58M | 2,865 (0.80M) | 2,772 (0.76M) |
+
+The warlord collected 1.19M a season for about 420 turns of
+collecting trips (2,800 credits a turn, where its trading makes
+400-800) and put most of it into fighters: area +13%. Merchants took about 400
+detours each (some 200 extra moves a season, under 1% of their
+turns), but the realm covers half the universe, so few tolls have a
+way round: they paid 3% fewer, and pairs inside the realm still pay
+once their tolls (5-8% of a round trip) are counted. Merchant x3, 20
+days, seeds 7 11 13: 2.52M (1.69-3.36M), main 2.59M (1.68-3.61M).
 
 ### Every rich rival keeps a planet, December 2026
 

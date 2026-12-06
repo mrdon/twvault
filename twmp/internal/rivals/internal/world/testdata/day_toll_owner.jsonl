@@ -1,0 +1,66 @@
+{"v":1,"t":0,"type":"start","game":"tw2002","version":"1.03d-reg","player":"Zed Warlord","node":1,"raw":false}
+{"v":1,"t":169,"type":"status","seq":1,"source":"file","trader":"Zed Warlord","sector":1,"turns":250,"credits":300,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0}
+{"v":1,"t":169,"type":"turn_end","seq":1}
+{"v":1,"t":172,"type":"news","seq":2,"source":"","kind":"ferrengi","date":"12/05/38","text":"The Ferrengi moved at 08:32:38 PM, on 12/05/38"}
+{"v":1,"t":172,"type":"turn_end","seq":2}
+{"v":1,"t":189,"type":"turn_end","seq":3}
+{"v":1,"t":194,"type":"status","seq":4,"source":"file","trader":"Zed Warlord","sector":1,"turns":250,"credits":300,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":195,"type":"msg","seq":4,"source":"text","channel":"system","from":"Deployed Fighters","body":"Report Sector 546: Krell Passer's Merchant Cruiser entered sector.\nKrell Passer paid the toll of 250 credits to your fighters in sector 546"}
+{"v":1,"t":195,"type":"msg","seq":4,"source":"text","channel":"system","from":"Deployed Fighters","body":"Report Sector 546: Krell Passer's Merchant Cruiser entered sector.\nKrell Passer paid the toll of 250 credits to your fighters in sector 546"}
+{"v":1,"t":195,"type":"notice","seq":4,"source":"text","kind":"entered_sector","text":"Report Sector 546: Krell Passer's Merchant Cruiser entered sector.","sector":546,"who":"Krell Passer"}
+{"v":1,"t":195,"type":"notice","seq":4,"source":"text","kind":"toll_received","text":"Krell Passer paid the toll of 250 credits to your fighters in sector 546","sector":546,"who":"Krell Passer","count":250}
+{"v":1,"t":195,"type":"notice","seq":4,"source":"text","kind":"entered_sector","text":"Report Sector 546: Krell Passer's Merchant Cruiser entered sector.","sector":546,"who":"Krell Passer"}
+{"v":1,"t":195,"type":"notice","seq":4,"source":"text","kind":"toll_received","text":"Krell Passer paid the toll of 250 credits to your fighters in sector 546","sector":546,"who":"Krell Passer","count":250}
+{"v":1,"t":195,"type":"turn_end","seq":4}
+{"v":1,"t":200,"type":"sector","seq":5,"source":"text","sector":1,"cluster":"The Federation","beacon":"FedSpace, FedLaw Enforced","port":{"name":"Sol","class":0},"planets":[{"name":"Terra","class":"M"}],"warps":[2,3,4,5,6,7]}
+{"v":1,"t":200,"type":"status","seq":5,"source":"text","turns":250}
+{"v":1,"t":200,"type":"done","id":"r1","action":"login","ok":true,"seq":5,"sector":1}
+{"v":1,"t":200,"type":"turn_end","seq":5}
+{"v":1,"t":205,"type":"status","seq":6,"source":"text","trader":"Zed Warlord","rank":"Civilian","ship":"Hull","ship_type":"4 Dragons Ltd Merchant Cruiser","sector":1,"turns":250,"credits":300,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":205,"type":"done","id":"r2","action":"info","ok":true,"seq":6,"sector":1}
+{"v":1,"t":205,"type":"turn_end","seq":6}
+{"v":1,"t":223,"type":"game","seq":7,"source":"text","turns_per_day":250,"initial_fighters":30,"initial_credits":300,"initial_holds":20,"inactive_days":21,"max_players":150,"sectors":1000,"ports":400,"planets":150,"max_planets_sector":5,"max_corp_members":5,"stardock":593,"registered":true,"days_running":6,"photon_wave":0}
+{"v":1,"t":223,"type":"done","id":"r3","action":"game_status","ok":true,"seq":7,"sector":1}
+{"v":1,"t":223,"type":"turn_end","seq":7}
+{"v":1,"t":224,"type":"turn_end","seq":8}
+{"v":1,"t":247,"type":"avoids","seq":9,"source":"","sectors":[]}
+{"v":1,"t":247,"type":"turn_end","seq":9}
+{"v":1,"t":249,"type":"done","id":"r4","action":"avoid","ok":true,"seq":10}
+{"v":1,"t":249,"type":"turn_end","seq":10}
+{"v":1,"t":253,"type":"status","seq":11,"source":"text","trader":"Zed Warlord","rank":"Civilian","ship":"Hull","ship_type":"4 Dragons Ltd Merchant Cruiser","sector":1,"turns":250,"credits":300,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":253,"type":"done","id":"r5","action":"info","ok":true,"seq":11,"sector":1}
+{"v":1,"t":254,"type":"turn_end","seq":11}
+{"v":1,"t":260,"type":"deployed","seq":12,"source":"","item":"fighters","sectors":[{"sector":546,"count":50,"owner":"personal","mode":"toll","tolls":500}]}
+{"v":1,"t":260,"type":"done","id":"r6","action":"deployed","ok":true,"seq":12,"sector":1}
+{"v":1,"t":260,"type":"turn_end","seq":12}
+{"v":1,"t":262,"type":"turn_end","seq":13}
+{"v":1,"t":267,"type":"course","seq":14,"source":"text","from":1,"to":546,"path":[1,7,546]}
+{"v":1,"t":267,"type":"turn_end","seq":14}
+{"v":1,"t":276,"type":"status","seq":15,"source":"file","trader":"Zed Warlord","sector":546,"turns":248,"credits":300,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":276,"type":"sector","seq":15,"source":"text","sector":7,"cluster":"The Federation","unexplored":true,"beacon":"FedSpace, FedLaw Enforced","port":{"name":"Crout","class":3,"trade":"SBB"},"warps":[8,2,1,6,396,546]}
+{"v":1,"t":276,"type":"sector","seq":15,"source":"text","sector":546,"cluster":"uncharted space","unexplored":true,"traders":[{"name":"Krell Passer","rank":"Civilian","ship":"Hull","ship_type":"Pescador Merchant Cruiser","fighters":30}],"fighters":{"count":50,"owner":"yours","mode":"toll"},"warps":[7,254,559]}
+{"v":1,"t":276,"type":"done","id":"r7","action":"move","ok":true,"seq":15,"sector":546,"path":[1,7,546]}
+{"v":1,"t":276,"type":"turn_end","seq":15}
+{"v":1,"t":279,"type":"status","seq":16,"source":"text","trader":"Zed Warlord","rank":"Civilian","ship":"Hull","ship_type":"4 Dragons Ltd Merchant Cruiser","sector":546,"turns":248,"credits":300,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":279,"type":"done","id":"r8","action":"info","ok":true,"seq":16,"sector":546}
+{"v":1,"t":279,"type":"turn_end","seq":16}
+{"v":1,"t":286,"type":"deployed","seq":17,"source":"","item":"fighters","sectors":[{"sector":546,"count":50,"owner":"personal","mode":"toll","tolls":500}]}
+{"v":1,"t":286,"type":"done","id":"r9","action":"deployed","ok":true,"seq":17,"sector":546}
+{"v":1,"t":286,"type":"turn_end","seq":17}
+{"v":1,"t":289,"type":"status","seq":18,"source":"file","trader":"Zed Warlord","sector":546,"turns":248,"credits":800,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":289,"type":"confirm","seq":18,"source":"text","action":"deploy_fighters","answer":"number","cancel":"0\r","sector":546,"max":80,"text":"How many fighters do you want defending this sector?"}
+{"v":1,"t":289,"type":"turn_end","seq":18}
+{"v":1,"t":290,"type":"turn_end","seq":19}
+{"v":1,"t":292,"type":"deploy","seq":20,"source":"text","item":"fighters","sector":546,"count":50,"mode":"toll","on_board":30}
+{"v":1,"t":292,"type":"done","id":"r10","action":"deploy","ok":true,"seq":20}
+{"v":1,"t":292,"type":"turn_end","seq":20}
+{"v":1,"t":296,"type":"status","seq":21,"source":"text","trader":"Zed Warlord","rank":"Civilian","ship":"Hull","ship_type":"4 Dragons Ltd Merchant Cruiser","sector":546,"turns":248,"credits":800,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":30,"shields":0,"alignment":0,"experience":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":296,"type":"done","id":"r11","action":"info","ok":true,"seq":21,"sector":546}
+{"v":1,"t":296,"type":"turn_end","seq":21}
+{"v":1,"t":303,"type":"deployed","seq":22,"source":"","item":"fighters","sectors":[{"sector":546,"count":50,"owner":"personal","mode":"toll"}]}
+{"v":1,"t":303,"type":"done","id":"r12","action":"deployed","ok":true,"seq":22,"sector":546}
+{"v":1,"t":303,"type":"turn_end","seq":22}
+{"v":1,"t":304,"type":"done","id":"r13","action":"escape","ok":true,"seq":22,"sector":546}
+{"v":1,"t":304,"type":"turn_end","seq":23}
+{"v":1,"t":343,"type":"turn_end","seq":24}
+{"v":1,"t":343,"type":"exit"}

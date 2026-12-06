@@ -26,6 +26,9 @@ type Sighting struct {
 type Guard struct {
 	Owner string `json:"owner"`
 	Count int    `json:"count"`
+	// Mode is the fighters' mode as shown: a toll is a cost to weigh,
+	// not a wall (tolls.go).
+	Mode string `json:"mode,omitempty"`
 }
 
 // Grudge is what a trader has done to the rival.
@@ -73,7 +76,7 @@ func (w *World) see(v *events.SectorView) {
 		if w.Guards == nil {
 			w.Guards = map[int]Guard{}
 		}
-		w.Guards[v.Sector] = Guard{Owner: f.Owner, Count: f.Count}
+		w.Guards[v.Sector] = Guard{Owner: f.Owner, Count: f.Count, Mode: f.Mode}
 	} else {
 		delete(w.Guards, v.Sector)
 	}
