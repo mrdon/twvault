@@ -23,7 +23,7 @@ func chooseSite(r *agent.Rival) bool {
 	e := &r.W.Estate
 	var bubbles, passes []world.Site
 	for _, s := range r.W.BaseSites() {
-		if s.Belief < minBelief {
+		if s.Belief < minBelief || claimed(r.W, s.Sector) {
 			continue
 		}
 		if s.Bubble {
@@ -45,6 +45,21 @@ func chooseSite(r *agent.Rival) bool {
 	r.Logf("site: %d (bubble %v, entrances %v, %d hops from Sol; %d bubbles, %d two-entrance known)",
 		s.Sector, s.Bubble, s.Entrances, s.FromSol, len(bubbles), len(passes))
 	return true
+}
+
+// claimed says whether another trader's fighters were seen in a site or
+// next to it: a warlord's realm, whose owner raids what it finds. Below
+// level 2 anyone lands on a planet and claims it, and in seasons a
+// warlord claimed a merchant's planet built beside its fighters twice
+// before either had a citadel, 400 turns of colonists and products
+// lost. A veteran builds out of other traders' sight.
+func claimed(w *world.World, s int) bool {
+	for _, n := range append([]int{s}, w.Neighbours(s)...) {
+		if v := w.Sectors[n]; v != nil && v.Fighters != nil && v.Fighters.Count > 0 && v.Fighters.Owner != "yours" {
+			return true
+		}
+	}
+	return false
 }
 
 // confirmSite runs the back-door test (hide.go) on the chosen site. A

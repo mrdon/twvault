@@ -32,7 +32,7 @@ var confirmRules = []struct {
 var availableRe = regexp.MustCompile(`^You have ([\d,]+) (?:fighters|mines) (?:available|and [\d,]+ shields left)`)
 
 // confirm returns the confirm event for t's prompt, if it asks one.
-func (d *Decoder) confirm(t *events.Turn) *events.Confirm {
+func (d *Decoder) confirm(t *events.Turn, prev *events.Turn) *events.Confirm {
 	line := strings.TrimSpace(t.Prompt.Line)
 	for _, r := range confirmRules {
 		m := r.re.FindStringSubmatch(line)
@@ -69,6 +69,9 @@ func (d *Decoder) confirm(t *events.Turn) *events.Confirm {
 			// player chose to attack ("Option? (A,D,I,R,?)").
 			if c.Who == "" && d.attack != nil {
 				c.Who, c.Ship = d.attack.Who, d.attack.Ship
+			} else if h := d.hail; c.Who == "" && h != nil && promptMatch(prev, hailRe) != nil {
+				// A at a ship's hail: the fighters go against that ship.
+				c.Who, c.Ship = h.Who, h.Ship
 			} else if c.Who == "" {
 				c.Action = "attack_fighters"
 				if s := d.sector; s != nil && s.Fighters != nil && s.Fighters.Owner != "yours" {

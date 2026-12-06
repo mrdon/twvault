@@ -14,7 +14,6 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/driver"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 )
 
 // Budget bounds a day, so a rival can never loop or play forever.
@@ -189,50 +188,42 @@ func unstick(ctx context.Context, r *agent.Rival) {
 	}
 }
 
-// settle answers an encounter: back off from fighters. A hailing ship
-// (a Ferrengi) takes all the cargo as tribute, nothing else; fleeing
-// costs its parting shot, taken off the shields first, which grows with
-// the ship's fighters (seen: up to about the fighters plus 45 points).
-// So with empty holds the rival surrenders, and with cargo it flees
-// only with shields for two such shots (the next Ferrengi fires as the
-// ship arrives) and fighters no more than the holds of cargo: a shield
-// costs about what a hold of goods sells for. A Ferrengi on the way
-// hails again as the rival comes back: it is fled once a day, then paid.
+// settle answers an encounter: back off from fighters, or answer a
+// hailing ship (a Ferrengi) by hailAnswer (ferrengi.go): destroy it when
+// one attack surely does, flee when the shields take it and surrender
+// would cost holds, else surrender. One fled from follows and hails
+// again: it is fled once a day.
 func settle(ctx context.Context, r *agent.Rival) {
 	if breach(ctx, r) {
 		return
 	}
 	answer := "retreat"
+	var args map[string]any
 	if e := r.W.Encounter; e.Kind == "ship" {
-		if !fleeable(r) || r.W.Fled[e.Who] {
-			answer = "surrender"
-		} else {
+		switch answer = hailAnswer(r); answer {
+		case "retreat":
 			r.W.Flee(e.Who)
+		case "attack":
+			args = map[string]any{"fighters": "max"}
 		}
 	}
 	before := r.W.Status
-	d, err := r.Do(ctx, answer, nil)
+	d, err := r.Do(ctx, answer, args)
 	if err != nil {
 		r.Logf("%s: %v", answer, err)
 		return
 	}
 	r.Logf("%s: now in %v", answer, deref(d.Sector))
 	if r.W.Encounter.Kind == "ship" {
-		// What the answer cost, for tuning FleeMargin.
+		// What the answer cost, for tuning FleeMargin and FerrengiFight.
 		if _, err := r.Do(ctx, "info", nil); err == nil {
 			a := r.W.Status
-			r.Logf("%s cost: shields %v->%v fighters %v->%v cargo %d->%d credits %v->%v wrecked %v", answer,
-				deref(before.Shields), deref(a.Shields), deref(before.Fighters), deref(a.Fighters),
-				cargo(before), cargo(a), deref(before.Credits), deref(a.Credits), r.W.Wrecked)
+			r.Logf("%s cost: theirs %d shields %v->%v fighters %v->%v holds %v->%v cargo %d->%d credits %v->%v experience %v->%v wrecked %v",
+				answer, theirFighters(r), deref(before.Shields), deref(a.Shields), deref(before.Fighters), deref(a.Fighters),
+				deref(before.Holds), deref(a.Holds), cargo(before), cargo(a), deref(before.Credits), deref(a.Credits),
+				deref(before.Experience), deref(a.Experience), r.W.Wrecked)
 		}
 	}
-}
-
-// fleeable says whether to flee a hailing ship rather than surrender.
-func fleeable(r *agent.Rival) bool {
-	m := knobs.K.FleeMargin
-	sh, fi := r.W.Status.Shields, r.W.Status.Fighters
-	return m >= 0 && sh != nil && fi != nil && *sh >= 2*(*fi)+m && *fi <= cargo(r.W.Status) && cargo(r.W.Status) > 0
 }
 
 func login(ctx context.Context, r *agent.Rival) error {
@@ -249,11 +240,18 @@ func login(ctx context.Context, r *agent.Rival) error {
 			r.Logf("liftoff: %v", err)
 		}
 	}
-	if _, err := r.Do(ctx, "info", nil); err != nil { // the full status: turns, holds, credits
-		unstick(ctx, r)
-		if _, err := r.Do(ctx, "info", nil); err != nil {
+	// The full status: turns, holds, credits. A Ferrengi met on waking
+	// (lifting off from a citadel) follows a ship that flees and hails
+	// again, so the answer may take more than one go.
+	for i := 0; ; i++ {
+		_, err := r.Do(ctx, "info", nil)
+		if err == nil {
+			break
+		}
+		if i == 2 {
 			return err
 		}
+		unstick(ctx, r)
 	}
 	// The game status: where the StarDock is, if the sysop shows it.
 	if _, err := r.Do(ctx, "game_status", nil); err != nil {

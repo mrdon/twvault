@@ -94,6 +94,7 @@ func (d *Decoder) encounter(t *events.Turn, prev *events.Turn) (*events.Encounte
 			theirs, _ := atoi(m[2])
 			e.Own, e.Fighters = &own, &theirs
 		}
+		d.hail = e
 		return e, paid
 	case payItRe.MatchString(line) && d.standoff != nil:
 		if _, m := findLine(t.Text, tollAskRe); m != nil {

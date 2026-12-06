@@ -74,7 +74,7 @@ var noticeRules = []struct {
 	{kind: "mines_detonated", re: regexp.MustCompile(`^Your mines in (?P<sector>\d+) did (?P<count>[\d,]+) damage to (?P<who>.+)$`)},
 	{kind: "fighters_lost", re: regexp.MustCompile(`^Your fighters in sector (?P<sector>\d+) lost (?P<count>[\d,]+) attacking (?P<who>.+)$`)},
 	// seen, destroying Ferrengi fighters.
-	{kind: "bounty_received", re: regexp.MustCompile(`^You just received (?P<count>[\d,]+) Bounty Credits`)},
+	{kind: "bounty_received", re: regexp.MustCompile(`^\(?You just received (?P<count>[\d,]+) Bounty Credits`)},
 	{kind: "escape_pod", re: regexp.MustCompile(`^You fled in your Escape Pod to sector (?P<sector>\d+)`)},
 	// seen: robbing more than a port has; nothing happens.
 	{kind: "rob_failed", re: regexp.MustCompile(`^There aren't that many credits in their account!`)},

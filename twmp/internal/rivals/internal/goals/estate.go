@@ -38,11 +38,19 @@ var citadelNeed = map[int][4]int{
 	3: {2000, 500, 250, 500},
 }
 
-// safeLevel is the citadel level the rival trusts with its money: a
-// careful one waits for level 2, whose fighters stop anyone landing; a
-// bolder one banks on level 1, which anyone can land on and empty.
-func safeLevel(p agent.Persona) int {
-	if p.Caution() >= 5 {
+// safeLevel is the citadel level the rival trusts with its money.
+// Below level 2 anyone may land and empty a treasury, and raiders do
+// (goals/plunder.go); but the money's other place is aboard, where the
+// login tax takes 10% every night for certain and a hunter takes it
+// all with the ship. So level 1 holds it while the rival knows of no
+// hunter or raider (hunted: a killer or invader in the news, an attack
+// on it, armed strangers for the most careful); once it does, a rival
+// that isn't reckless waits for level 2, whose fighters must be
+// destroyed first (guard). Seasons before: merchants (level 1) lost
+// half a week's profit to the tax waiting for level 1, barons (level 2
+// always) another four days.
+func safeLevel(w *world.World, p agent.Persona) int {
+	if p.Caution() > 0 && hunted(w, p) {
 		return 2
 	}
 	return 1
@@ -51,6 +59,10 @@ func safeLevel(p agent.Persona) int {
 // maxPlanets is how many planets the rival wants: a second for a
 // devoted builder, once the first is safe.
 //
+// A builder whose ambition is planet bases makes knobs.K.BasePlanets
+// (spreading), the next as soon as every one it has is building or has
+// a citadel, so their four-day builds overlap.
+//
 // In the ISS stage the planets are its income, and a class M planet
 // fills up (crowded, colonize.go): a builder with the drive makes
 // another once every planet it has is full, up to maxEstate.
@@ -58,6 +70,15 @@ func maxPlanets(w *world.World, p agent.Persona) int {
 	n := 1
 	if p.Build >= 8 && len(w.Estate.Planets) > 0 && w.Now(w.Estate.Planets[0]).Citadel >= 2 {
 		n = 2
+	}
+	if Builder(p) && w.Ambition == string(agent.PlanetBases) {
+		started := 0
+		for _, pl := range w.Estate.Planets {
+			if now := w.Now(pl); now.Citadel > 0 || now.BuildDays > 0 {
+				started++
+			}
+		}
+		n = max(n, min(knobs.K.BasePlanets, started+1))
 	}
 	if starShipStage(p) && w.HasDrive() && len(w.Estate.Planets) >= n && len(w.Estate.Planets) < maxEstate {
 		full := true
@@ -117,6 +138,24 @@ func landOn(ctx context.Context, r *agent.Rival, p *world.Planet) error {
 		args = map[string]any{"planet": p.Number}
 	}
 	_, err := r.Do(ctx, "land", args)
+	var f *agent.Failed
+	if errors.As(err, &f) && f.Done.Reason == events.ReasonBlocked && atEncounter(r) && r.W.Encounter.Kind == "planet" {
+		// Another's now, past taking back: in a season a baron
+		// retried such a planet ~1,000 times a day for ten days.
+		r.Logf("estate: %s in %d is someone else's, guarded: lost", p.Name, p.Sector)
+		r.W.LosePlanet(p)
+		return nil // settle retreats
+	}
+	if pr := r.W.OnPrize(); err == nil && pr != nil && pr.Name == p.Name && pr.Citadel < 2 {
+		// Someone claimed it while it was below level 2, where anyone
+		// may: in seasons a warlord took merchants' planets of 1.2M
+		// colonists days before their citadels. The same claim takes it
+		// back, as cheap as it was to take; the goal goes on with it.
+		owner := pr.Owner
+		if _, err = r.Do(ctx, "claim", nil); err == nil {
+			r.Logf("estate: took %s in %d back from %s", p.Name, pr.Sector, owner)
+		}
+	}
 	return err
 }
 
@@ -226,7 +265,7 @@ func WantCitadel(w *world.World, pr agent.Persona) *world.Planet {
 	for _, p := range w.Estate.Planets {
 		n := w.Now(p)
 		need, ok := citadelNeed[n.Citadel+1]
-		if !ok || n.Citadel >= topLevel(pr) || p.Number == 0 || n.BuildDays > 0 || n.Population() < need[0] {
+		if !ok || n.Citadel >= topLevel(w, pr) || p.Number == 0 || n.BuildDays > 0 || n.Population() < need[0] {
 			continue
 		}
 		if n.Amount[0] >= need[1] && n.Amount[1] >= need[2] && n.Amount[2] >= need[3] {
@@ -277,7 +316,7 @@ func (c *Citadel) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 // citadel it trusts.
 func vault(w *world.World, p agent.Persona) *world.Planet {
 	for _, pl := range w.Estate.Planets {
-		if pl.Number > 0 && w.Now(pl).Citadel >= safeLevel(p) {
+		if pl.Number > 0 && w.Now(pl).Citadel >= safeLevel(w, p) {
 			return pl
 		}
 	}
@@ -366,6 +405,40 @@ func settle(ctx context.Context, r *agent.Rival, v *world.Planet, who string) er
 	d, err := r.Do(ctx, "treasury", args)
 	if d != nil {
 		r.Logf("%s: %v at %s: ok %v %s, treasury %d", who, args, v.Name, d.OK, d.Error, v.Treasury)
+	}
+	if unsafe(err) {
+		err = nil
+	}
+	if err == nil {
+		err = guard(ctx, r, v)
+	}
+	return err
+}
+
+// guardKeep is the fighters a ship keeps when it leaves some on its
+// planet.
+const guardKeep = 150
+
+// guard leaves the ship's fighters beyond guardKeep on the treasury's
+// planet, up to knobs.K.VaultGuard on it: from level 2 a raider must
+// destroy them all before it can land, losing about three of its own
+// for each (measured), so a few hundred keep a pirate's army off
+// millions; the planet makes more each day. The ship keeps guardKeep
+// (its money in the treasury, its shopping seldom has spare credits to
+// buy them again). Hunters keep theirs for prey; below level 2 they
+// would stop nobody.
+func guard(ctx context.Context, r *agent.Rival, v *world.Planet) error {
+	w := r.W
+	if r.P.Hunts() || w.Now(v).Citadel < 2 {
+		return nil
+	}
+	n := min(knobs.K.VaultGuard-w.Now(v).Fighters, w.Fighters()-guardKeep)
+	if n < knobs.K.MinBuy {
+		return nil
+	}
+	d, err := r.Do(ctx, "planet", map[string]any{"leave": map[string]any{"fighters": n}})
+	if d != nil {
+		r.Logf("guard: %d fighters left on %s: ok %v %s", n, v.Name, d.OK, d.Error)
 	}
 	if unsafe(err) {
 		err = nil

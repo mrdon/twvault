@@ -323,11 +323,20 @@ Built since:
   read as it is. Ship classes are known by number (the pod 0, the
   Imperial StarShip 9), not name, so renamed classes don't fool them,
   and a ship's Genesis room is its class's limit.
-* **Reflexes:** retreat from fighters; flee a Ferrengi once a day when
-  the shields can take two of its shots (they grow with the ship's
-  fighters) and that costs less than the cargo, else surrender (it
-  takes only the cargo); have the game avoid sectors where mines or fighters were seen,
-  and after losing the ship reread the game's avoids so the escape pod
+* **Reflexes:** retreat from fighters. A Ferrengi's hail
+  (`brain/ferrengi.go`, measured): surrender takes the cargo, and a
+  tenth of the holds unless they are full; fleeing costs a parting shot
+  of 12-20% of its fighters (shields, then fighters), and it follows
+  and hails again; one attack with more fighters than it has (500-1,000
+  against 360 lost 354-411) destroys it for 45 experience, some
+  alignment and a 20,000-52,000 bounty (about 20,000 net of the
+  fighters), while a short attack loses every fighter sent. So a rival
+  attacks when one attack's fighters beat the Ferrengi's by
+  `FerrengiFight` (1.6× at Boldness 5, a tenth less a point bolder,
+  never under 1.3×), flees once a day when its shields take two shots
+  and its holds aren't full, and otherwise surrenders. Have the game
+  avoid sectors where mines or fighters were seen, and after losing
+  the ship reread the game's avoids so the escape pod
   never warps back into the sector that destroyed it. A pod reads the
   Shipyards' catalogue at once to buy its way out.
 * **Tuning:** every judgement number is in `internal/knobs`. Seasons
@@ -837,7 +846,8 @@ the estate's one path (`goals/vault.go` on top of `estate.go`,
 `colonize.go`, `haul.go`, `remain.go`):
 
 * **When:** a builder (Build 6+) from `GenesisAt` as before; anyone
-  else once its wealth (aboard and banked) passes `VaultAt` (1M),
+  else once its wealth (aboard and banked) passes `VaultAt` (1M; 300k since
+  "Money off the ship sooner", below),
   leaned by the persona: Caution counts twice, Build lowers it, Hoard
   raises it (careful 0.21×, merchant 1×, raider and pirate 1×, thief
   0.86×, reckless 1.36×). Its reasons are the tax and hunters: a rival
@@ -852,7 +862,8 @@ the estate's one path (`goals/vault.go` on top of `estate.go`,
   Build 5: a merchant 42, a pirate 36) a day on the planet's
   colonists and products, never rests on a build day, and keeps
   trading, hunting or stealing. It banks in the treasury from its
-  trusted level (1 below Caution 5) and sleeps in a level 2 citadel
+  trusted level (1 below Caution 5; since, 1 unless it knows of a
+  hunter) and sleeps in a level 2 citadel
   instead of parking or cloaking. The baron is unchanged.
 * **Hunters' float:** a hunter keeps `HuntFloat` (600k at Raid 10)
   aboard beyond working capital, so same-day arming (`goals/arm.go`)
@@ -956,3 +967,103 @@ stop a landing, so invasion through fighters is so far tested only in
 the probe. The baron's planets sat behind its own sector guards, which
 blocked the pirate's way. Deaths, kills and errors unchanged (one more
 pirate "agenda done" day, unrelated to raids).
+
+### Money off the ship sooner, December 2026
+
+The login tax took 10% of the credits aboard every night. A merchant
+paid 1.7M of it in 30 days, which was a sixth of its net worth. A baron
+paid 0.8M. Pirates found 1M+ aboard merchants that had no citadel yet.
+The fix is to get a treasury early and to keep it.
+
+* **Start sooner:** `VaultAt` is now 300k, down from 1M. Genesis comes on
+  day 2-3 instead of day 5-7. A level takes about 5 days from the
+  torpedo to the citadel, so starting at 1M left the money aboard for
+  another week.
+* **Colonise in steps:** colonists go only up to the next level the
+  rival needs (`colonistGoal`, 1.1× that level's need). The
+  `VaultTurns` cap waits until a trusted citadel exists
+  (`goals.Exposed`). Until then a builder, or any rival that is
+  exposed, spends up to 15 trips a day on colonists and products. It
+  also uses the turns left after trading (`estate.spare`). Products are
+  hauled while a level builds, because the game takes them when the
+  next build starts. Cargo is dropped on the planet before fetching
+  colonists.
+* **Trusted level:** the treasury is used from level 1. The exception
+  is a cautious rival that knows of a hunter, which waits for level 2.
+  Level 2 comes around day 12, and with this change the level 1 vault
+  holds money for only about 4 days. From level 2, a rival that doesn't
+  hunt leaves `VaultGuard` (600) fighters on the planet when it stashes
+  and keeps 150 aboard. A raider has to destroy those fighters at
+  about 3.1 / odds per fighter before it can land.
+* **Bases:** a builder whose ambition is bases spreads to
+  `BasePlanets` (3) planets at `VaultLevel` before it deepens any.
+  This is a stand-in until the planners read the win rules. `RestTurns`
+  is now 0: a builder with nothing to wait on trades the day instead of
+  resting.
+* **Contested sites:** a rival doesn't pick a base site where another
+  trader's fighters were seen in the sector or next to it.
+* **Taking it back:** below level 2 anyone can claim a planet. When a
+  rival lands on one of its own planets and finds it claimed, it
+  claims it back on the spot (`landOn`). A planet whose fighters stop
+  the rival landing has been claimed and fortified, so it is dropped as
+  lost (`World.LosePlanet`). Before, one baron retried such a planet
+  about 1,000 times a day for 10 days.
+* **Ferrengi:** see the Reflexes bullet above (`brain/ferrengi.go`).
+  Rivals now attack a Ferrengi when one attack's fighters beat its
+  fighters by the `FerrengiFight` margin. They won every attack in
+  these seasons.
+
+Seasons: 30 days, seeds 7 11 13 17 19, the referee's default targets.
+"Before" is round 1 (runs/calib-1) for solo and with2m, and main
+(84e21c9) for mixed. Net worth counts credits, bank and treasuries at
+day 30 (mean). Tax is the login tax paid (mean per rival).
+
+| table | persona | net before | net after | tax before | tax after | L1 / L2 day (median) |
+|---|---|---|---|---|---|---|
+| solo | merchant | 9.48M | 12.10M | 1.69M | 0.39M | 15/21 → 8/12 |
+| solo | baron | 3.72M | 7.73M | 0.79M | 0.12M | 10-13/15-18 → 8-9/12-13 |
+| with2m-merchant | merchant | 6.02M | 8.85M | 1.71M | 0.34M | 16/22 → 9/13 |
+| with2m-baron | baron | 2.23M | 5.18M | 0.54M | 0.15M | 10-13/15-19 → 9/13 |
+| | merchant | 6.36M | 9.06M | 1.75M | 0.37M | 15/22 → 9/13 |
+| mixed | merchant | 1.53M | 3.53M | 2.00M | 0.96M | 15/23 → 9/13 (24 when a planet was lost) |
+| | baron | 0.47M | 1.20M | 0.47M | 0.19M | |
+| | warlord | 1.85M | 3.98M | 0.40M | 0.10M | |
+| | pirate | 2.43M | 3.37M | 0.02M | 0.00M | |
+| | thief | 1.53M | 3.53M | 0.30M | 0.15M | |
+
+In mixed tables, treasuries were robbed of 6.36M in 6 raids before and
+1.61M in 1 raid after. Rivals claimed others' planets 18 times before
+and 5 times after; rivals took a planet back 12 times, and 4 planets
+were given up as lost once guarded. Mixed seasons vary a lot from run
+to run: two earlier runs of this change gave the merchant 3.91M (no
+taking back) and 5.59M (taking back, before the lost-planet fix).
+Ferrengi: rivals attacked 1-6 times per table and won every time;
+among the with2m merchants, fleeing with shields took the place of
+many surrenders (240 → 155).
+
+Days to the current targets (money 9M, bases 3 planets at level 2)
+for each seed, in the order 11 13 17 19 7. "-" means the target was
+not reached in 30 days.
+
+| table | win | before | after |
+|---|---|---|---|
+| solo merchant | money | 27 30 - 30 30 | 26 25 26 27 25 |
+| solo baron | bases | - - - - - | 16 - 18 - 21 |
+| solo baron | money | - - - - - | 28 - 28 - 29 |
+| with2m-merchant | money | 0 of 15 | 8 of 15, days 27-30 |
+| with2m-baron merchants | money | 0 of 10 | 5 of 10, days 28-30 |
+| with2m-baron | bases | - - - - - | 19 - 15 - 20 |
+
+In the two seeds where the solo baron missed the bases target, it took
+the area ambition on day 1 and kept it, even though bases scored 18
+against area's 12. Spreading to three planets follows the bases
+ambition only. Median progress curves (days 5/7/10/14/21/30):
+
+* Solo merchant money: 0.86/1.26/2.26/3.62/6.65/12.13M (before
+  1.10/1.45/1.88/2.30/4.72/9.36M). It starts slower because the planet
+  is paid for in the first week, and it is ahead from day 10.
+* Solo baron money: 0.32/0.36/1.10/2.53/4.93/9.67M (before
+  0.54/0.63/1.13/1.38/1.75/4.11M). Bases: 0/0/0/1/3/3 (before
+  0/0/0/0/1/2).
+* with2m merchant money: 0.58/0.91/1.53/2.80/5.14/9.19M (before
+  0.95/1.14/1.50/1.72/2.77/5.81M).

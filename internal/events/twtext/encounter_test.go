@@ -52,3 +52,41 @@ func lastEncounter(t *testing.T, name string) *events.Encounter {
 	}
 	return got
 }
+
+// A at a Ferrengi's hail: the fighters question names the hailing ship,
+// and the attack is a combat against it, with the bounty paid.
+func TestHailAttack(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		lost int
+	}{{"103d_ferrengi_attack.jsonl", 360}, {"103d_ferrengi_attack_some.jsonl", 200}} {
+		d := &Decoder{}
+		var conf *events.Confirm
+		var fight *events.Combat
+		var bounty *events.Notice
+		for _, tr := range turns(t, c.name) {
+			tr.Prompt.Kind = events.ClassifyPrompt(tr.Prompt.Line)
+			for _, e := range d.Turn(tr) {
+				switch e := e.(type) {
+				case *events.Confirm:
+					conf = e
+				case *events.Combat:
+					fight = e
+				case *events.Notice:
+					if e.Kind == "bounty_received" {
+						bounty = e
+					}
+				}
+			}
+		}
+		if conf == nil || conf.Action != "attack_ship" || conf.Who == "" || conf.Ship == "" {
+			t.Errorf("%s: confirm = %+v", c.name, conf)
+		}
+		if fight == nil || fight.Lost != c.lost || fight.Who != conf.Who {
+			t.Errorf("%s: combat = %+v", c.name, fight)
+		}
+		if bounty == nil || bounty.Count == nil || *bounty.Count < 10000 {
+			t.Errorf("%s: bounty = %+v", c.name, bounty)
+		}
+	}
+}

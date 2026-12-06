@@ -77,6 +77,7 @@ type Colonize struct {
 	Planet *world.Planet
 	left   bool
 	steps  int
+	dumped bool // the trade goods aboard left on the planet first
 }
 
 func (*Colonize) Name() string { return "colonize" }
@@ -95,6 +96,9 @@ func (c *Colonize) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 			return agent.Done, err
 		}
 		return agent.Done, nil
+	}
+	if colonistsAboard(w) == 0 && !c.dumped && laden(w) {
+		return c.dump(ctx, r)
 	}
 	if colonistsAboard(w) == 0 {
 		if here, err := travel(ctx, r, terra); !here {
@@ -149,6 +153,51 @@ func (c *Colonize) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 	if err == nil {
 		err = refuel(ctx, r, p) // for the next trip's jumps
 	}
+	return agent.Running, err
+}
+
+// laden says whether trade goods fill half the holds or more: the
+// trip is called after a sale at the far port, often with the return
+// load just bought, and seasons carried 15 colonists a trip beside it.
+func laden(w *world.World) bool {
+	return w.Status.HoldsEmpty != nil && *w.Status.HoldsEmpty*2 < w.Holds() && cargo(w) > 0
+}
+
+func cargo(w *world.World) int {
+	n := 0
+	for _, p := range world.Products {
+		n += w.Cargo(p)
+	}
+	return n
+}
+
+// dump takes the trade goods aboard to the planet first and leaves
+// them there: they are what its citadel is built from (a haul), and
+// the holds are then free for a full load of colonists.
+func (c *Colonize) dump(ctx context.Context, r *agent.Rival) (agent.Status, error) {
+	w, p := r.W, c.Planet
+	if here, err := travel(ctx, r, p.Sector); !here {
+		return c.stuck(r, err)
+	}
+	if w.Landed() == nil {
+		return agent.Running, landOn(ctx, r, p)
+	}
+	c.dumped = true
+	goods := map[string]any{}
+	for _, g := range world.Products {
+		if w.Cargo(g) > 0 {
+			goods[g] = "all"
+		}
+	}
+	_, err := r.Do(ctx, "planet", map[string]any{"leave": goods})
+	r.Logf("colonize: left the cargo on %s first: %v", p.Name, goods)
+	if unsafe(err) {
+		err = nil
+	}
+	if err != nil {
+		return agent.Running, err
+	}
+	_, err = r.Do(ctx, "liftoff", nil)
 	return agent.Running, err
 }
 

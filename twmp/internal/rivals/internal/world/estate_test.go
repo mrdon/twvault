@@ -134,3 +134,15 @@ func TestEstateWake(t *testing.T) {
 		t.Errorf("another's planet: %+v", w.Estate.Planets)
 	}
 }
+
+// A planet whose fighters stopped the rival is dropped as lost, and the
+// rival keeps its other planet.
+func TestLosePlanet(t *testing.T) {
+	w := New()
+	a, b := &Planet{Name: "Oro Prime", Sector: 10}, &Planet{Name: "Oro II", Sector: 20}
+	w.Estate.Planets = []*Planet{a, b}
+	w.LosePlanet(a)
+	if len(w.Estate.Planets) != 1 || w.Estate.Planets[0] != b || len(w.Estate.Lost) != 1 || w.Estate.Lost[0] != "Oro Prime" {
+		t.Errorf("planets %v, lost %v", w.Estate.Planets, w.Estate.Lost)
+	}
+}

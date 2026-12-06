@@ -467,7 +467,23 @@ as the ship arrives in its sector ("Lower your shields and prepare to
 be boarded."), and the game waits for the player to flee, attack or
 surrender ("Choose your action, Captain : (F)lee, (A)ttack,
 (S)urrender, (I)nfo ?", a `menu` prompt). Named commands `retreat`
-(flee) and `surrender` answer it.
+(flee), `attack` and `surrender` answer it. Attacking asks for fighters
+("How many fighters do you wish to use (0 to 500) [0]?", a `confirm`
+`attack_ship` naming the hailing ship), up to the ship's fighters per
+attack. Measured December 2026 (Merchant Cruiser, Ferrengi Assault
+Traders of 360 fighters): the game pays a bounty for the Ferrengi
+fighters killed (`bounty_received`, about 150-175 credits each); an
+attack that leaves the Ferrengi fighters loses every fighter sent, kills
+about 0.85 a fighter, and the Ferrengi warps out after a parting shot
+from what it has left (84 damage from 186, 248 from 262); one that kills
+them all (500-1,000 sent against 360: 354-411 lost) destroys the ship
+for 45 experience and 6-14 alignment, and its parting shot does 0-2
+damage. Fleeing always got away when shields and fighters could take the
+parting shot, 12-20% of the Ferrengi's fighters in damage (shields
+first, then fighters; none left destroys the ship); the same Ferrengi
+then follows and hails again. Surrendering gives up the cargo, and when
+the holds are not full ("Hooman! This is NOT ENOUGH!") 10% of the holds
+too (6 of 60, with 0 or 30 aboard; none with 60 of 60).
 
 | field | type | |
 |-------|------|-|
@@ -943,14 +959,14 @@ Actions (1.03d):
 | `escape` | any | | gets back to the command prompt: answers no, nothing, 0 or quit at each prompt (trying the next when the game asks again), never a key that spends turns, credits or cargo. Not ok (`unexpected`) at a fighter encounter or a ship's hail (retreating, attacking, paying and surrendering cost something: the caller's choice) or when 20 keys did not get out |
 | `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event. Fighters in Federation space (Sol and the sectors around it) are shot down: not ok (`refused`), after a `fed_attacked` notice |
 | `retreat` | `menu` (the `encounter` prompt) | | fighters: retreats back to the sector the ship came from. A planet's fighters: gives up the landing, staying in the sector. A ship's hail: flees (`F`), which can fail: the ship is attacked, and may be destroyed (`ship_destroyed`), leaving the player in an escape pod elsewhere. Ends at the command prompt |
-| `surrender` | `menu` (a ship's hail) | | surrenders (`S`): the Ferrengi take the cargo ("The Ferrengi take all 75 hold(s) of Organics"). Ends at the command prompt |
+| `surrender` | `menu` (a ship's hail) | | surrenders (`S`): the Ferrengi take the cargo ("The Ferrengi take all 75 hold(s) of Organics"), and with the holds not full a tenth of the holds ("The Ferrengi take 6 of your holds!"). Ends at the command prompt |
 | `pay_toll` | `menu` (the `encounter` prompt) | | pays the toll; ends at the command prompt in the sector. `credits` if the player cannot pay |
 | `buy` | `command` | `items`: `{item: count}`, count a number or `"max"` (the most the prompt allows); items as `buy` events name them | at a class 0 port (`holds`, `fighters`, `shields`) or the StarDock's Hardware Emporium (the rest; one long range scanner, one of each gadget: `planet_scanner`, `psychic_probe`, `transwarp`), in the shop menu's order. Docks, buys, and ends at the command prompt; `bought` in `done`. Not ok when an item was not bought: `credits` if the game said the credits fell short, `refused` otherwise (also when the port does not sell an item: nothing is typed) |
 | `steal` | `command` | `product`, `count` (a number, or `"max"`: the game's default, every empty hold) | P, R, then S at the port's thievery menu. ok after a `stole` notice; `busted` when caught; `refused` when the port's menu has no Rob (a new trader's has none) |
 | `rob` | `command` | `credits` (a number, or `"max"`: the trade journals' estimate of what the port has) | P, R, then R at the thievery menu. ok after a `robbed` notice; `refused` when the port has less (`rob_failed`); `busted` when caught |
 | `jettison` | `command` | | jettisons all cargo and colonists (`J`, yes). ok once the game is back at the command prompt, with a `jettisoned` notice when it printed one; `refused` (the game's words) in Federation space, which forbids dumping |
 | `destroy_planet` | `planet` | | blows up the planet landed on with Atomic Detonators (`Z`, `D`, yes); ends at the command prompt, with a `planet_destroyed` notice. Not ok (`refused`, the game's words) when the planet still stands |
-| `attack` | `command`, `menu` (the `encounter` prompt) | `who` (at the command prompt: the trader whose ship to attack), `fighters` (a number, or `"max"`: the most one attack allows) | at the command prompt, A, then no to every other ship the game asks about and yes to `who`'s; `no_target` if none is theirs (a ship that lives through an attack warps out to a neighbouring sector, a `left_sector` notice, so a second attack there gets `no_target`). At the `encounter` prompt (no `who`), A against the fighters that stopped the ship; at a planet's, `max` sends all the ship's fighters up to 9,999 (the prompt reads four digits), and the last round lands the ship: it ends at the planet prompt, `planet` in `done` its number. Ends at the command prompt, or back at the `encounter` prompt when fighters are left; the `combat` event and notices say how it went |
+| `attack` | `command`, `menu` (the `encounter` prompt) | `who` (at the command prompt: the trader whose ship to attack), `fighters` (a number, or `"max"`: the most one attack allows) | at the command prompt, A, then no to every other ship the game asks about and yes to `who`'s; `no_target` if none is theirs (a ship that lives through an attack warps out to a neighbouring sector, a `left_sector` notice, so a second attack there gets `no_target`). At the `encounter` prompt (no `who`), A against the fighters that stopped the ship, or against the ship hailing it (a Ferrengi; it ends at the command prompt, the Ferrengi destroyed or gone); at a planet's, `max` sends all the ship's fighters up to 9,999 (the prompt reads four digits), and the last round lands the ship: it ends at the planet prompt, `planet` in `done` its number. Ends at the command prompt, or back at the `encounter` prompt when fighters are left; the `combat` event and notices say how it went |
 | `attack_port` | `command` | `fighters` (per round: a number, or `"max"`), `rounds` (default 1) | P, A, Y, then `fighters` each round for `rounds` rounds, then 0 to break off (unless the port or the ship was destroyed first). Ends at the command prompt |
 
 ## Versions

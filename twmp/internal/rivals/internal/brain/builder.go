@@ -17,10 +17,15 @@ import (
 // trading; a non-builder never does more than goals.VaultTurns a day.
 func Builder() Planner { return plan(nil) }
 
+// exposedTrips is the colonist trips, and hauls, a day takes at most
+// while the rival's money has no citadel it trusts (goals.Exposed).
+const exposedTrips = 15
+
 // estate is the day's planet errands, counted so none runs twice.
 type estate struct {
 	genesis, citadel, commission, stash, colonize, haul int
 	draw, drive, beacon, sell                           int
+	spares                                              int
 	parked, logged                                      bool
 }
 
@@ -76,6 +81,14 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 			trips, hauls = 0, 0
 		}
 	}
+	if goals.Exposed(w, p) {
+		// Until there is a citadel to keep the money in, the tax takes
+		// a tenth of it every night: the planet's work comes first, as
+		// many trips as it takes (a level 1 citadel is ten colonist
+		// trips and a dozen hauls in a 60-hold ship), whatever the
+		// persona or the day's focus.
+		trips, hauls = exposedTrips, exposedTrips
+	}
 	if w.HasDrive() {
 		// The ISS stage: the planets are the day's work, whatever its
 		// focus; a strong trader keeps half the day for its pairs.
@@ -110,3 +123,28 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	}
 	return nil
 }
+
+// spare is the estate's slow work for turns trading has no use for (no
+// pair worth working, nothing left to explore): seasons parked barons
+// with ~60 turns unplayed. A builder's planets, or any rival's still
+// without a citadel it trusts, take them; a non-builder's planet is
+// otherwise a safe, kept to goals.VaultTurns. Counted, so a trip that
+// fails at once can't loop.
+func (s *estate) spare(r *agent.Rival) agent.Goal {
+	w, p := r.W, r.P
+	if s.spares >= spareTrips || !goals.Vaults(w, p) || w.InPod() || !goals.Builder(p) && !goals.Exposed(w, p) {
+		return nil
+	}
+	if pl := goals.WantColonize(w, p); pl != nil {
+		s.spares++
+		return &goals.Colonize{Planet: pl}
+	}
+	if goals.WantHaul(w, p) {
+		s.spares++
+		return &goals.Haul{}
+	}
+	return nil
+}
+
+// spareTrips bounds a day's spare estate trips.
+const spareTrips = 10

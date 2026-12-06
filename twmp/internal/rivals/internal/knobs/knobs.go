@@ -32,7 +32,12 @@ type Knobs struct {
 	ShieldFloor int // shields carried even while saving
 
 	// Encounters.
-	FleeMargin int // flee a Ferrengi when shields exceed twice the fighters by this; -1: always surrender
+	FleeMargin int // shields beyond two of a Ferrengi's parting shots (a fifth of its fighters each) to flee it; -1: never flee
+	// FerrengiFight is the tenths of a Ferrengi's fighters a Boldness-5
+	// rival sends to destroy it (a tenth less a point bolder, never
+	// under 1.3: 400 against 360 fell short and lost all 400); -1:
+	// never attack. brain/ferrengi.go has the measurements.
+	FerrengiFight int
 
 	// Ships.
 	UpgradeGain int // a new ship must score UpgradeGain/10 times the old
@@ -148,17 +153,31 @@ type Knobs struct {
 	// VaultAt is the wealth (aboard and banked) from which a merchant
 	// makes a planet to keep its money in; other non-builders lean it
 	// by Caution, Build and Hoard, and double it if they pay no tax
-	// and see no hunter (goals/vault.go). 1M: seasons of three
-	// merchants ended 16% richer than at 1.5M, which left too few days
-	// of a 20-day season to finish the citadel.
+	// and see no hunter (goals/vault.go). 300k: a level 1 citadel takes
+	// about five days from Genesis (colonists, products, four days of
+	// building), so a merchant that starts at 300k (day 2) has it by
+	// the time a million is aboard; at 1M the tax took half a
+	// merchant's profit from day 6 to day 15.
 	VaultAt int
 	// VaultLevel is the citadel level a non-builder builds its planet
 	// to: 2 keeps landers off the treasury and lets it sleep there.
 	VaultLevel int
 	// VaultTurns is the most turns a day a Build-5 non-builder spends
 	// on its planet's colonists and products (leaned by Build), so the
-	// planet never becomes its game.
+	// planet never becomes its game. Not before its money has a
+	// citadel it trusts: until then the estate's work comes first
+	// (goals.Exposed).
 	VaultTurns int
+	// VaultGuard is the fighters a rival that doesn't hunt leaves on a
+	// treasury planet of level 2 or more (goals/estate.go guard): from
+	// level 2 a raider must destroy them to land, at about 3 of its own
+	// for each, so a few hundred turn away a pirate's army.
+	VaultGuard int
+	// BasePlanets is how many planets a builder whose ambition is
+	// planet bases spreads to, each to VaultLevel, before it deepens
+	// any (the rival doesn't read the game's win rules: a stand-in for
+	// the default target).
+	BasePlanets int
 	// HuntFloat is the credits a Raid-10 hunter keeps aboard instead of
 	// in its treasury, to buy fighters the day it finds prey.
 	HuntFloat     int
@@ -170,8 +189,11 @@ type Knobs struct {
 	// (50,000,000 measured), and anything over a cap would ride aboard,
 	// taxed at login and loot for a hunter: a player wouldn't, so
 	// neither does a rival.
-	TreasuryCap   int
-	RestTurns     int // turns a builder plays on a day it only waits on a citadel (0: never rests)
+	TreasuryCap int
+	// RestTurns is the turns a builder plays on a day it only waits on
+	// a citadel (0: never rests). 0: resting at 100 left ~100 of a
+	// Mule's 206 turns unplayed on a third of a baron's days.
+	RestTurns     int
 	StarShipSpare int // wealth kept beyond the Imperial StarShip's price before buying one
 	// The builder's ISS stage (goals/transwarp.go): 0 turns it off,
 	// leaving builders on the Taurean Mule as before.
@@ -226,7 +248,7 @@ type Knobs struct {
 var Default = Knobs{
 	MaxTries: 3, PairsWanted: 3, ExploreMoves: 30, RetryAfter: 3,
 	ReportsPerChoice: 6, PickWithin: 10, SwitchGain: 30, ExploreBelow: 8, Haggle: 2, PortFloor: 30,
-	MinBuy: 5, GearShare: 2, ShieldFloor: 300, FleeMargin: 50,
+	MinBuy: 5, GearShare: 2, ShieldFloor: 300, FleeMargin: 50, FerrengiFight: 16,
 	UpgradeGain: 13, ScoreHolds: 60, UpgradeReserve: 20000, PodReserve: 2000, SpecsWorthAt: 30000,
 	ScoutAt: 10000, ScoutTurns: 60, RichScout: 100000,
 	ProbesKept: 3, ProbesPerHunt: 2, OutfitSpare: 20000,
@@ -239,7 +261,7 @@ var Default = Knobs{
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
-	GenesisAt: 150000, VaultAt: 1000000, VaultLevel: 2, VaultTurns: 60, HuntFloat: 600000, Outlaw: 1, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 100,
+	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
 	ClaimFighters: 50, ClaimShare: 60, ClaimTrip: 8, ClaimTrips: 3, ClaimTurns: 15,

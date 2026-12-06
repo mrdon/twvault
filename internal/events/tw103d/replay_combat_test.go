@@ -120,3 +120,22 @@ func TestReplayNoRob(t *testing.T) {
 		}
 	}
 }
+
+// A Ferrengi's hail answered with A: fighters against its ship, which
+// is destroyed (a pause, then the command prompt), or which warps out
+// with fighters left.
+func TestReplayAttackHail(t *testing.T) {
+	d := replay(t, "103d_ferrengi_attack.jsonl", 1803, "attack", `{"fighters":"max"}`)
+	if !d.OK || *d.Sector != 324 {
+		t.Errorf("attack the Ferrengi: %+v", d)
+	}
+	d = replay(t, "103d_ferrengi_attack_some.jsonl", 477, "attack", `{"fighters":200}`)
+	if !d.OK {
+		t.Errorf("attack the Ferrengi with some: %+v", d)
+	}
+	// Who is for a ship at the command prompt, not a hail.
+	d = replay(t, "103d_ferrengi_attack.jsonl", 1803, "attack", `{"who":"Bob","fighters":100}`)
+	if d.OK || d.Reason != events.ReasonUnexpected {
+		t.Errorf("attack the hail with who: %+v", d)
+	}
+}

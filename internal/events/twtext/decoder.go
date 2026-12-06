@@ -32,6 +32,7 @@ type Decoder struct {
 	deploying *events.Deploy     // a deploy asked for, not yet done
 	wanted    string             // the trader a reward is being posted on
 	standoff  *events.Encounter  // the fighters stopping the ship
+	hail      *events.Encounter  // the ship hailing the player's
 	landing   string             // the planet being landed on, by name, until back in space
 	claim     string             // the trader a reward is being claimed for
 	// shipClasses names the Shipyards' ship numbers, from their lists.
@@ -181,7 +182,7 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	if c := d.combat(t, prev); c != nil {
 		out = append(out, c)
 	}
-	if c := d.confirm(t); c != nil {
+	if c := d.confirm(t, prev); c != nil {
 		out = append(out, c)
 	}
 	e, paid := d.encounter(t, prev)
@@ -211,7 +212,7 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	}
 	if t.Prompt.Kind == events.PromptCommand {
 		// Back in space: off any planet, the attack over.
-		d.planet, d.landed, d.attack, d.standoff = nil, "", nil, nil
+		d.planet, d.landed, d.attack, d.standoff, d.hail = nil, "", nil, nil, nil
 		if !strings.EqualFold(strings.TrimSpace(t.Keys), "l") {
 			d.landing = ""
 		}

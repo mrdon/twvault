@@ -60,30 +60,72 @@ func taxed(w *world.World) bool { return w.Status.Alignment == nil || w.Alignmen
 // topLevel is the citadel level the rival builds to: a builder all the
 // way (citadelNeed), anyone else knobs.K.VaultLevel: level 2's
 // fighters keep landers off the treasury and let it sleep in the
-// citadel (remain.go).
-func topLevel(p agent.Persona) int {
-	if Builder(p) {
+// citadel (remain.go). A builder whose ambition is planet bases stops
+// at VaultLevel too until it has spread (spread).
+func topLevel(w *world.World, p agent.Persona) int {
+	if Builder(p) && !spreading(w, p) {
 		return len(citadelNeed)
 	}
 	return min(knobs.K.VaultLevel, len(citadelNeed))
 }
 
-// colonistGoal is the colonists (thousands) the rival wants on planet
-// n: a builder knobs.K.ColonistGoal (more with the TransWarp drive, as
-// its planets make goods for market); anyone else enough for the
-// planet's next citadel level up to topLevel, and a tenth more for the
-// trips that fall short. A step at a time: in seasons a merchant
-// that carried colonists for level 2 first started level 1 a week
-// after its Genesis, paying the tax all the while.
-func colonistGoal(w *world.World, p agent.Persona, n world.Planet) int {
-	if !Builder(p) {
-		return citadelNeed[max(1, min(n.Citadel+1, topLevel(p)))][0] * 11 / 10
+// spreading says whether a builder whose ambition is planet bases is
+// still making its bases: a win counts planets at a level, so it takes
+// knobs.K.BasePlanets planets to VaultLevel before it deepens any. In
+// seasons a baron built its first planet to level 3 and more while
+// its second waited, and never held three level 2 citadels.
+func spreading(w *world.World, p agent.Persona) bool {
+	if !Builder(p) || w.Ambition != string(agent.PlanetBases) {
+		return false
 	}
-	goal := knobs.K.ColonistGoal
+	done := 0
+	for _, pl := range w.Estate.Planets {
+		if w.Now(pl).Citadel >= knobs.K.VaultLevel {
+			done++
+		}
+	}
+	return done < knobs.K.BasePlanets
+}
+
+// colonistGoal is the colonists (thousands) the rival wants on planet
+// n: enough for the planet's next citadel level up to topLevel, and a
+// tenth more for the trips that fall short, a level at a time: in
+// seasons a merchant that carried colonists for level 2 first started
+// level 1 a week after its Genesis, paying the tax all the while. A
+// builder's planet at its top level grows to knobs.K.ColonistGoal (more
+// with the TransWarp drive, as its planets make goods for market).
+func colonistGoal(w *world.World, p agent.Persona, n world.Planet) int {
+	top := topLevel(w, p)
+	goal := citadelNeed[max(1, min(nextLevel(n), top))][0] * 11 / 10
+	if !Builder(p) {
+		return goal
+	}
+	if n.Citadel >= top {
+		goal = max(goal, knobs.K.ColonistGoal)
+	}
 	if w.HasDrive() {
 		goal = max(goal, knobs.K.ColonistGoalISS) // colonists are what the planets make goods with
 	}
 	return goal
+}
+
+// nextLevel is the citadel level planet n gathers colonists and
+// products for: the one after the level under construction, if any, so
+// the next build can start the day this one is done (the game takes a
+// level's products when it starts it).
+func nextLevel(n world.Planet) int {
+	if n.BuildDays > 0 {
+		return n.Citadel + 2
+	}
+	return n.Citadel + 1
+}
+
+// Exposed says whether the rival keeps its money on a planet but has
+// no citadel it trusts yet (vault): its money rides aboard, taxed 10%
+// at each login and loot for a hunter, so the estate's work comes
+// before trading (brain/builder.go), whatever the persona.
+func Exposed(w *world.World, p agent.Persona) bool {
+	return Vaults(w, p) && vault(w, p) == nil
 }
 
 // VaultTurns is the most turns a day a non-builder spends on its

@@ -9,7 +9,8 @@ import (
 
 // attack sends fighters against a ship in the sector (A at the command
 // prompt, which asks about each ship in turn), or against the fighters
-// that stopped the ship (A at the encounter prompt).
+// that stopped the ship, or the ship hailing it (A at the encounter
+// prompt).
 type attack struct {
 	st       *state
 	who      string
@@ -22,12 +23,12 @@ func (a *attack) Start() []string { return []string{events.PromptCommand, events
 
 func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	if t == nil {
-		standoff := atStandoff(a.st) || atPlanetGuard(a.st)
+		standoff := atStandoff(a.st) || atPlanetGuard(a.st) || atHail(a.st)
 		switch {
 		case a.st.prompt.Kind == events.PromptMenu && !standoff:
 			return fail(events.ReasonUnexpected, "not stopped by fighters")
 		case standoff && a.who != "":
-			return fail(events.ReasonUnexpected, "stopped by fighters: attack them without who")
+			return fail(events.ReasonUnexpected, "stopped by fighters or hailed: attack without who")
 		case !standoff && a.who == "":
 			return fail(events.ReasonUnexpected, "attack needs who: the trader whose ship to attack")
 		}

@@ -226,9 +226,12 @@ errand won't buy:
   spot, goals/hide.go: entrances avoided, no course from Sol), a citadel
   level when the planet holds what it takes, a Federal commission, and
   the treasury (untaxed, 4% a night) once its citadel is the level the
-  rival trusts (2 for Caution 5+: anyone can land on level 1 and empty
-  it). knobs.K.TreasuryCap limits what it keeps there (a stand-in,
-  not a game rule).
+  rival trusts (1 while it knows of no hunter or raider, else 2:
+  anyone can land on level 1 and empty it), with planet fighters left
+  at level 2 (`VaultGuard`). Until that citadel stands, the planet's
+  work comes before trading on every day (`goals.Exposed`).
+  knobs.K.TreasuryCap limits what it keeps there (a stand-in, not a
+  game rule).
 * steal runs the Thief planner (brain/thief.go): one evil stage a day
   before trading, in the veterans' order: planet busts for experience
   (Genesis torpedo, land, Atomic Detonator; the same Genesis price and

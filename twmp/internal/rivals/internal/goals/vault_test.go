@@ -1,6 +1,7 @@
 package goals
 
 import (
+	"github.com/mrdon/twvault/internal/events"
 	"testing"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
@@ -114,5 +115,67 @@ func TestOutlawBust(t *testing.T) {
 	}
 	if WantPlanetBust(w, agent.Presets["merchant"]) {
 		t.Error("a merchant busted planets")
+	}
+}
+
+// A planet gathers for the level after the one under construction, so
+// the next build starts the day this one is done: colonists, and the
+// products its own making won't cover by then.
+func TestNextLevel(t *testing.T) {
+	w := world.New()
+	building := world.Planet{Number: 3, Citadel: 0, BuildDays: 3, Colonists: [3]int{160, 200, 440}, Daily: [3]int{40, 21, 25}}
+	if g := colonistGoal(w, agent.Presets["merchant"], building); g != 1100 {
+		t.Errorf("colonists while level 1 builds: %d, want level 2's", g)
+	}
+	w.Estate.Planets = []*world.Planet{&building}
+	p, prod, n := Shortage(w, agent.Presets["merchant"])
+	if p == nil || prod != "equipment" || n != 250-3*25 {
+		t.Errorf("shortage while level 1 builds: %v %s %d, want equipment 175", p, prod, n)
+	}
+}
+
+// The treasury from level 1 while no hunter is known; level 2 once one
+// is, for any but the reckless.
+func TestSafeLevel(t *testing.T) {
+	w := richWorld(0, 100)
+	if safeLevel(w, agent.Presets["baron"]) != 1 || safeLevel(w, agent.Presets["merchant"]) != 1 {
+		t.Error("no hunter known: level 1")
+	}
+	if safeLevel(w, agent.Presets["thief"]) != 2 {
+		t.Error("an evil persona always counts itself hunted: level 2")
+	}
+}
+
+// A baron after planet bases makes its planets, each to level 2, before
+// it deepens any; the next as soon as the last is building.
+func TestBasesSpread(t *testing.T) {
+	baron := agent.Presets["baron"]
+	w := world.New()
+	w.Ambition = string(agent.PlanetBases)
+	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 0, BuildDays: 2}}
+	if maxPlanets(w, baron) != 2 {
+		t.Errorf("one planet building: want a second, got %d", maxPlanets(w, baron))
+	}
+	w.Estate.Planets = []*world.Planet{{Number: 3, Citadel: 2, Colonists: [3]int{1000, 500, 600}, Amount: [3]int{900, 900, 900}}}
+	if WantCitadel(w, baron) != nil {
+		t.Error("one planet at level 2: spread before level 3")
+	}
+	w.Ambition = string(agent.MostMoney)
+	if WantCitadel(w, baron) == nil {
+		t.Error("a baron after money builds level 3")
+	}
+}
+
+// A base site beside another trader's fighters is not chosen.
+func TestClaimedSite(t *testing.T) {
+	w := world.New()
+	w.Sectors = map[int]*events.Sector{
+		20: {SectorView: events.SectorView{Sector: 20}, Warps: []int{21}},
+		21: {SectorView: events.SectorView{Sector: 21, Fighters: &events.Deployed{Count: 50, Owner: "Varn Hauler"}}, Warps: []int{20}},
+		30: {SectorView: events.SectorView{Sector: 30, Fighters: &events.Deployed{Count: 50, Owner: "yours"}}, Warps: []int{31}},
+		31: {SectorView: events.SectorView{Sector: 31}, Warps: []int{30}},
+	}
+	if !claimed(w, 20) || claimed(w, 31) {
+		t.Errorf("claimed: 20 %v (next to a warlord's), 31 %v (next to its own)", claimed(w, 20), claimed(w, 31))
 	}
 }

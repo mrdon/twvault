@@ -148,6 +148,14 @@ func (w *World) dropPlanet(name string, sector *int, lost bool) {
 	}
 }
 
+// LosePlanet counts one of the rival's planets lost: its fighters
+// stopped the rival landing, which they never do to their owner, so
+// someone claimed it (and built it to level 2) while it was away.
+func (w *World) LosePlanet(p *Planet) {
+	s := p.Sector
+	w.dropPlanet(p.Name, &s, true)
+}
+
 func (w *World) planet(p *events.PlanetInfo) {
 	e := &w.Estate
 	e.landed = nil

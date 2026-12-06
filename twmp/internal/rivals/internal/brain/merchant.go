@@ -103,9 +103,12 @@ func plan(extra func(r *agent.Rival) agent.Goal) Planner {
 			last = g
 		case last == trade:
 			// Trading ran out of pairs and places to look with turns
-			// to spare: the day still ends in a citadel, or parked.
-			if last = goals.Night(r); last == nil {
-				return nil
+			// to spare: the estate's slow work takes them (builder.go),
+			// and the day still ends in a citadel, or parked.
+			if last = e.estate.spare(r); last == nil {
+				if last = goals.Night(r); last == nil {
+					return nil
+				}
 			}
 		default:
 			last = trade

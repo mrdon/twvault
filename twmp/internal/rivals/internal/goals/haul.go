@@ -27,16 +27,19 @@ func Shortage(w *world.World, pr agent.Persona) (*world.Planet, string, int) {
 	}
 	for _, p := range w.Estate.Planets {
 		n := w.Now(p)
-		need, ok := citadelNeed[n.Citadel+1]
-		if !ok || n.Citadel >= topLevel(pr) || p.Number == 0 || n.BuildDays > 0 || n.Population()*10 < need[0]*7 {
+		lv := nextLevel(n)
+		need, ok := citadelNeed[lv]
+		if !ok || lv > topLevel(w, pr) || p.Number == 0 || n.Population()*10 < need[0]*7 {
 			continue
 		}
-		// The product shortest after a day of the planet's own
-		// making: seasons hauled fuel ore first, which the planet makes
-		// fastest, while equipment held the citadel up for days.
+		// The product shortest after the planet's own making until it
+		// can start the level (a day, or the build under way): seasons
+		// hauled fuel ore first, which the planet makes fastest, while
+		// equipment held the citadel up for days.
+		days := max(1, n.BuildDays)
 		best, most := -1, 0
 		for g := range world.Products {
-			if short := need[g+1] - n.Amount[g] - n.Daily[g]; short > most {
+			if short := need[g+1] - n.Amount[g] - n.Daily[g]*days; short > most {
 				best, most = g, short
 			}
 		}
