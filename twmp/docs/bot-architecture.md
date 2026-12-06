@@ -380,8 +380,9 @@ has a `mail` action, mail goes to the day's log only.
 
 ## A day
 
-`rivals.PlayNight` for each rival, in slot order during
-catch-up:
+`rivals.PlayNight` for each rival, in the night's order
+(`rivals.Order`: the slots rotated by the date, so no slot always
+gets the restocked ports first) during catch-up:
 
 1. Load Memory; seed the random source from (universe, slot, date).
 2. Start the session with `Caller.Name` = the rival's name and an

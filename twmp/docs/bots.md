@@ -57,10 +57,22 @@ more machinery than a handful of goals needs.
 ## How it fits the server
 
 Bots run in **catch-up**, as `docs/server.md` already plans: for each
-missed night, run EXTERN, then the mods, then each bot's day in slot
-order. The universe already holds the turn lease, so bots never
-overlap a human, and a bot plays at most once per game day, like a
-person with a daily turn limit.
+missed night, run EXTERN, then the mods, then each bot's day in the
+night's order (`rivals.Order`: the slots rotated by the date). The
+universe already holds the turn lease, so bots never overlap a human,
+and a bot plays at most once per game day, like a person with a daily
+turn limit.
+
+The order matters: the night restocks the ports, and whoever plays
+first finds them full. In fixed slot order, slot 1 of three merchants
+ended 30-day seasons with 1.46-1.73× slot 3's money. Rotating by the
+date gives every slot each place equally often, and stays
+deterministic. Humans take the lease first come, so no player is
+favoured over another; but catch-up plays every bot day before the
+first human turn of the day, so bots always get the restocked ports
+before any human. Open: play the bot days after the previous turn
+saves instead (below), or one bot day after each human turn, so humans
+and bots share first pick.
 
 A bot's day:
 
@@ -343,6 +355,7 @@ Built since:
   run with `TestSeason` (`TWMP_RIVALS_SEASON=1`, `TWMP_RIVALS_KNOBS`
   to try other values). They need registered 1.03d (`TW_1X_KEY`), and
   play with the StarDock shown in the game status (`show_stardock`).
+  See "Season harness" below for what they write.
 
 Seasons showed what matters most to a merchant's growth:
 
@@ -1557,3 +1570,48 @@ Contested: the warlord's realm feeds on these tolls. With merchants
 paying 15% less, and no more toll loops, its area at day 30 fell from
 681 to 627 sectors (it reached its target on day 30 in 3 of 5 seeds on
 main, 1 of 5 here).
+
+## Season harness
+
+`TestSeason` and `TestSeasonVictory` share one harness
+(`twmp/internal/rivals/harness_test.go`):
+
+* Rivals play each day in `rivals.Order`, as catch-up does.
+* A rival's day that fails never ends the season. A game that exits
+  (a ship destroyed at login: 1.03d throws the trader out until
+  tomorrow) ends that rival's day, `stopped` "the game exited ...".
+  A day that returns an error, or a census that can't be read, is
+  logged as `FAILED`, counted, and listed in the summary at the end
+  (`season: N rival-days; ...`), and fails the test there. Only a night
+  that fails (`NextDay`) ends the season.
+* Both write `season.tsv` to `TWMP_RIVALS_OUT`: a row per rival per
+  day, written after that rival's day. Columns are only added at the
+  end, so older scripts keep working. The rival's own report:
+
+| column | meaning |
+|---|---|
+| `day`, `rival`, `persona`, `trait` | the season day (1 first), the trader, its preset and hidden trait |
+| `turns`, `trades`, `profit`, `sold` | turns used, trades, takings less costs at ports, units sold |
+| `credits_before`, `credits_after`, `bank`, `treasury` | credits at login and quitting, the bank, its planets' treasuries as it reckons them |
+| `holds`, `ship`, `fighters`, `shields`, `experience`, `rank`, `alignment` | its ship and standing at the day's end |
+| `sectors`, `stardock`, `pair`, `ports` | sectors seen, the StarDock's sector, the pair worked last, ports traded at |
+| `failures`, `stopped`, `error`, `wall_s` | failed steps, why the day ended, the day's error if it failed, wall seconds |
+| `focus`, `ambition` | the day's focus and the ambition it reaches for |
+| `kills`, `loot`, `killed_by`, `hunt_turns`, `attacks`, `fighters_lost`, `fighters_bought` | fighting |
+| `planets`, `citadel`, `colonists`, `commissioned`, `drive`, `jumps`, `estate_turns`, `product_sales`, `interest`, `citadel_slept` | planets, best citadel level, the ISS stage |
+| `steals`, `stolen`, `busts`, `planets_busted`, `cloaked` | the evil path |
+
+Then the play order and the referee's census of the rival after its
+day (empty if the census failed):
+
+| column | meaning |
+|---|---|
+| `seat` | its slot, 1 first (the persona list's order) |
+| `order` | its place in the day's play order, 1 first |
+| `net` | credits + bank + its planets' treasuries, as the money win counts it |
+| `census_credits`, `census_bank`, `treasuries`, `census_experience` | the parts, and experience as the experience win counts it |
+| `area_pct` | percent of all sectors holding at least the area win's fighters each (50) |
+| `planets_l0` .. `planets_l6` | its planets by citadel level (0: none) |
+| `tolls_paid` | tolls it paid others' fighters today (`toll_paid` notices) |
+| `login_tax` | the tax the game took at today's login (`taxed` notice) |
+

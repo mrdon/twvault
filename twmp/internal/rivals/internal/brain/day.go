@@ -41,7 +41,16 @@ type Planner func(r *agent.Rival) agent.Goal
 func Day(ctx context.Context, r *agent.Rival, next Planner, b Budget) (Outcome, error) {
 	var out Outcome
 	if err := login(ctx, r); err != nil {
-		return out, err
+		if !r.D.Exited() && !errors.Is(err, driver.ErrExited) {
+			return out, err
+		}
+		// Destroyed at login (fighters or a hunter where the ship was
+		// left): 1.03d throws the trader out until tomorrow. The day is
+		// over, not failed; a game that crashed instead still fails
+		// the day, by its exit (PlayDay).
+		out.Stopped = "the game exited at login"
+		r.Logf("day over: %s (%v)", out.Stopped, err)
+		return out, nil
 	}
 	out.Stopped = play(ctx, r, next, b, &out)
 	r.Logf("day over: %s; turns by goal %v, %d jumps", out.Stopped, r.W.TurnsBy, r.W.Jumps)
@@ -128,6 +137,9 @@ func interrupted(err error) bool {
 func reflex(ctx context.Context, r *agent.Rival, g agent.Goal, err error) string {
 	r.Logf("%s: %v", g.Name(), err)
 	var f *agent.Failed
+	if errors.Is(err, driver.ErrExited) {
+		return "the game exited" // destroyed mid-step: thrown out for the day
+	}
 	if !errors.As(err, &f) {
 		return "error: " + err.Error() // the session itself failed
 	}
