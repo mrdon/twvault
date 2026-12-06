@@ -38,6 +38,8 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /games/{id}/retry", user(s.ownerOnly(s.retryBang)))
 	mux.Handle("POST /games/{id}/helpers", user(s.ownerOnly(s.setAllowHelpers)))
 	mux.Handle("POST /games/{id}/helper", user(s.chooseHelper))
+	mux.Handle("POST /games/{id}/dayends", user(s.ownerOnly(s.setDayEnds)))
+	mux.Handle("POST /games/{id}/done", user(s.doneForToday))
 	mux.Handle("POST /games/{id}/delete", user(s.ownerOnly(s.deleteGame)))
 	mux.Handle("GET /join", user(s.joinInvitePage))
 	mux.Handle("POST /join", user(s.joinInvite))
@@ -346,6 +348,7 @@ type gameData struct {
 	Helpers   []helpers.Helper
 	Published []*replays.Highlight // highlights its players chose to show (feed.go)
 	Victory   *victory.Summary     // how the game is won; nil for games without wins
+	Day       dayInfo              // when the day ends once everyone's done (games_day.go)
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -403,6 +406,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 		log.Error("twmp: players", "err", err)
 	}
 	d.Players = players
+	d.Day = gameDay(u, players)
 	d.Published, err = replays.Published(r.Context(), s.auth.Pool, u.ID, 6)
 	told(d.Published, "")
 	if err != nil {

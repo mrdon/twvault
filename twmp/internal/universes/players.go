@@ -14,12 +14,17 @@ type Player struct {
 	Handle       string
 	Role         string // "owner" or "player"
 	LastPlayedAt *time.Time
+	// DoneDay is the game day they last finished (universes.DayAllDone).
+	DoneDay *time.Time
 }
+
+// DoneOn reports whether the player is done for the game's day day.
+func (p Player) DoneOn(day time.Time) bool { return p.DoneDay != nil && sameDay(*p.DoneDay, day) }
 
 // Players lists a universe's members, the owner first, then by who
 // played most recently.
 func Players(ctx context.Context, db users.DB, id string) ([]Player, error) {
-	rows, err := db.Query(ctx, `SELECT h.handle, m.role, m.last_played_at
+	rows, err := db.Query(ctx, `SELECT h.handle, m.role, m.last_played_at, m.done_day
 		FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = $1
 		ORDER BY m.role = 'owner' DESC, m.last_played_at DESC NULLS LAST, h.handle`, id)
@@ -28,7 +33,7 @@ func Players(ctx context.Context, db users.DB, id string) ([]Player, error) {
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Player, error) {
 		var p Player
-		err := r.Scan(&p.Handle, &p.Role, &p.LastPlayedAt)
+		err := r.Scan(&p.Handle, &p.Role, &p.LastPlayedAt, &p.DoneDay)
 		return p, err
 	})
 }

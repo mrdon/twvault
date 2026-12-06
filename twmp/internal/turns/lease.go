@@ -10,6 +10,8 @@ import (
 
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
 // The turn lease is a row in universe_turns. Taking it is one statement,
@@ -99,8 +101,9 @@ func SnapshotKey(universeID string, seq int) string {
 
 // finish records key as the universe's latest state and releases the
 // turn, together, only if this lease still holds it. turnsLeft, if
-// known, is the player's turns left as the call ended.
-func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int) error {
+// known, is the player's turns left as the call ended; doneDay, if set,
+// is the game day they finished (universes.MarkDone).
+func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int, doneDay *time.Time) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return err
@@ -127,6 +130,11 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 	if _, err := tx.Exec(ctx, `INSERT INTO universe_turn_log (universe_id, user_id) VALUES ($1, $2)`,
 		l.universeID, userID); err != nil {
 		return err
+	}
+	if doneDay != nil {
+		if _, err := universes.MarkDone(ctx, tx, l.universeID, userID, *doneDay); err != nil {
+			return err
+		}
 	}
 	return tx.Commit(ctx)
 }

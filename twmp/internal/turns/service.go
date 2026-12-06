@@ -172,7 +172,12 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 		return nil, err
 	}
 	dir := filepath.Join(s.WorkDir, universeID, "turn-"+l.token)
-	if err := s.restore(ctx, u.blobKey, dir); err != nil {
+	var day *time.Time
+	err = s.restore(ctx, u.blobKey, dir)
+	if err == nil {
+		day, err = setCalendar(ctx, s, universeID, dir)
+	}
+	if err != nil {
 		os.RemoveAll(dir)
 		if rerr := l.release(context.Background(), s.Pool); rerr != nil {
 			return nil, errors.Join(err, rerr)
@@ -186,6 +191,7 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	}, s.maxCatchUp(ctx))
 	sess.userID = userID
 	sess.version = u.version
+	sess.day = day
 	// A helper since withdrawn from the catalogue is simply not used.
 	if h, ok := helpers.Lookup(helpers.Chosen(u.helper)); ok {
 		sess.helper = &helperRun{h: h, dir: dir + "-helper", game: u.name}
