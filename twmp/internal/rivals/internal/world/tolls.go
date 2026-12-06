@@ -169,7 +169,8 @@ func (q *routeQueue) Pop() any {
 }
 
 // applyTolls notes toll fighters that stopped the ship before it saw
-// the sector, and the tolls piled up in the rival's own sectors.
+// the sector, the tolls it paid today, and the tolls piled up in the
+// rival's own sectors.
 func (w *World) applyTolls(typ string, line []byte) {
 	switch typ {
 	case events.TypeEncounter:
@@ -195,6 +196,15 @@ func (w *World) applyTolls(typ string, line []byte) {
 				w.Realm.Tolls[s.Sector] = *s.Tolls
 			}
 		}
+	case events.TypeNotice:
+		var n events.Notice
+		if json.Unmarshal(line, &n) != nil || n.Kind != "toll_paid" || n.Sector == nil || n.Count == nil {
+			return
+		}
+		if w.TollsPaid == nil {
+			w.TollsPaid = map[int]int{}
+		}
+		w.TollsPaid[*n.Sector] += *n.Count
 	case events.TypeDeploy:
 		var d events.Deploy
 		if json.Unmarshal(line, &d) == nil && d.Item == "fighters" && d.Sector != nil {

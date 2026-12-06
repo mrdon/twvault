@@ -86,6 +86,11 @@ func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		if a.sent && autopilotAsks(t) {
 			return keys("y") // the guards are gone, on a course: stop here
 		}
+		if a.sent && atHail(a.st) {
+			// The guards are gone and a Ferrengi in the sector hails
+			// (measured December 2026): stopped again, as a move is.
+			return hailed(a.st)
+		}
 	}
 	return unexpected(t)
 }

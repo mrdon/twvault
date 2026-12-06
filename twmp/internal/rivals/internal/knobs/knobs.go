@@ -238,6 +238,8 @@ type Knobs struct {
 	TollTurn     int // credits a move is worth before a pair has said (a merchant's pairs pay 300-800)
 	TollWeight   int // percent of a toll a trader of Hoard + Caution 10 counts it at (more for a hoarder or a cautious one)
 	TollDetour   int // most moves a Caution-5 trader adds to a course to keep out of tolls
+	TollReserve  int // most of its wealth, in thousandths (treasuries included), a trader keeps aboard for the tolls on its ways (goals/bank.go)
+	TollFight    int // percent of what fighting a toll stack costs in fighters that a trader pays there in a day before it fights it instead (0: never)
 	CollectMin   int // least tolls in one sector worth a warlord's trip there
 	CollectTrips int // collecting trips a day at most
 
@@ -289,7 +291,7 @@ var Default = Knobs{
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
 	ClaimFighters: 50, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,
-	TollTurn: 400, TollWeight: 100, TollDetour: 4, CollectMin: 2000, CollectTrips: 2,
+	TollTurn: 400, TollWeight: 100, TollDetour: 4, TollReserve: 50, TollFight: 0, CollectMin: 2000, CollectTrips: 2,
 	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,
 }

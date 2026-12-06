@@ -44,6 +44,21 @@ func (r *Rival) detour(ctx context.Context, to int) (ok bool, d *events.Done, er
 	if path == nil {
 		return false, nil, nil
 	}
+	// The rival's map may not be the game's: the autopilot's shortest
+	// course from the detour's first toll can lead back through the
+	// sector the detour left, whose detour leads back again. A season
+	// had a merchant pay the same two tolls 52 times each so, 31,000
+	// credits, then sit walled in for 12 days with nothing aboard. A
+	// detour taken again from the same sector before the way there and
+	// back could have been made is such a loop: the autopilot goes.
+	key := [2]int{r.W.Here, to}
+	if t, ok := r.W.Detoured[key]; ok && t-r.W.Turns() < 2*len(path) {
+		return false, nil, nil
+	}
+	if r.W.Detoured == nil {
+		r.W.Detoured = map[[2]int]int{}
+	}
+	r.W.Detoured[key] = r.W.Turns()
 	r.Logf("detour: to %d in %d moves, not %d, around tolls", to, len(path), fewest)
 	for _, s := range path {
 		if d, err = r.Do(ctx, "move", map[string]any{"sector": s}); err != nil {

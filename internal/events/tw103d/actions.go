@@ -282,6 +282,13 @@ func fail(reason, msg string) events.Step {
 // unexpected stops at a prompt the actor does not know; the game waits
 // there.
 func unexpected(t *events.Turn) events.Step {
+	if strings.HasPrefix(strings.TrimSpace(t.Prompt.Line), hailPrompt) {
+		// A Ferrengi warps in and hails whatever the player is doing
+		// (seen mid-haggle, after a toll, at the computer): the
+		// action is stopped, as a move is, and the hail is the
+		// caller's to answer.
+		return fail(events.ReasonBlocked, "a ship hails the ship")
+	}
 	return fail(events.ReasonUnexpected, fmt.Sprintf("unexpected %s prompt %q", t.Prompt.Kind, t.Prompt.Line))
 }
 
@@ -319,6 +326,14 @@ const hailPrompt = "Choose your action, Captain : (F)lee"
 
 // atHail reports whether a ship's hail waits for an answer.
 func atHail(st *state) bool { return strings.HasPrefix(strings.TrimSpace(st.prompt.Line), hailPrompt) }
+
+// hailed ends an action that met a ship's hail: blocked in the sector,
+// the hail's encounter the caller's to answer.
+func hailed(st *state) events.Step {
+	s := fail(events.ReasonBlocked, "a ship hails the ship")
+	s.Done.Sector = events.Ptr(st.sector)
+	return s
+}
 
 // keyed is an action of one key that ends at the command prompt:
 // liftoff (Q on a planet, or Terra's colonists menu) and retreat (R at

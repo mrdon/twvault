@@ -25,6 +25,10 @@ func TestTollFromTheDay(t *testing.T) {
 	if w.Toll(7) != 0 {
 		t.Errorf("toll in 7 is %d, want none", w.Toll(7))
 	}
+	// It paid twice: the day's tolls in 546.
+	if got := w.TollsPaid[546]; got != 500 {
+		t.Errorf("tolls paid in 546 today: %d, want 500", got)
+	}
 }
 
 // Zed's listing the next day (captured) shows the 500 its fighters in

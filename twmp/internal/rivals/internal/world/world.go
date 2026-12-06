@@ -93,6 +93,13 @@ type World struct {
 	Guards  map[int]Guard
 	Grudges map[string]*Grudge
 	Fights  Fights
+	// TollsPaid is the tolls the rival paid today, in credits, by
+	// sector: a stack on the way it works (tolls.go). Not remembered.
+	TollsPaid map[int]int
+	// Detoured is the turns left when the rival last walked a detour
+	// from a sector to another, by the two (agent/tolls.go). Not
+	// remembered.
+	Detoured map[[2]int]int
 	// Ranks is today's rankings, by name; LastCombat the latest result
 	// of the rival's own attack; Dared the guarded sectors it means to
 	// fight its way into today (prey.go).

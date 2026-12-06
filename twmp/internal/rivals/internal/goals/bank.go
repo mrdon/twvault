@@ -42,7 +42,39 @@ func toBank(w *world.World) int64 {
 //     aboard, for dearer goods and the next shop.
 func load(w *world.World) int64 { return int64(w.Holds())*60 + 1000 }
 
-func working(w *world.World) int64 { return max(int64(knobs.K.KeepAboard), load(w)) }
+func working(w *world.World) int64 {
+	return max(int64(knobs.K.KeepAboard), load(w)+TollReserve(w))
+}
+
+// TollReserve is the credits a trader keeps aboard for the tolls on the
+// ways it works, which trading must not spend: with its money in the
+// bank or a treasury and the rest in cargo, a merchant inside a
+// warlord's realm had a few hundred aboard and could neither pay the
+// realm's tolls nor fight them; seasons had one walled in for days with
+// 250,000 in treasuries it could not reach. A veteran keeps the tolls
+// of its loaded leg (the dearer way between its pair's ports) and of
+// the way home (the dearer of the StarDock and its planets), as last
+// seen, at most knobs.K.TollReserve thousandths of all it has.
+func TollReserve(w *world.World) int64 {
+	turn := w.TurnWorth
+	if turn <= 0 {
+		turn = knobs.K.TollTurn
+	}
+	n := 0
+	if p := w.LastPair; p != nil && p.Buy != p.Sell {
+		n = max(w.Routes(p.Buy, turn, 100)[p.Sell].Tolls, w.Routes(p.Sell, turn, 100)[p.Buy].Tolls)
+	}
+	home := 0
+	if w.Here != 0 {
+		ways := w.Routes(w.Here, turn, 100)
+		home = ways[w.StarDock()].Tolls
+		for _, pl := range w.Estate.Planets {
+			home = max(home, ways[pl.Sector].Tolls)
+		}
+	}
+	most := (w.Wealth() + w.Treasuries()) * int64(knobs.K.TollReserve) / 1000
+	return min(int64(n+home), most)
+}
 
 // WantBank says whether to go and bank now: the rival would log in taxed
 // tomorrow, and the day's turns are nearly down to the trip there.

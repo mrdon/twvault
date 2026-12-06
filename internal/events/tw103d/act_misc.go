@@ -186,6 +186,11 @@ func (p *payToll) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		if p.asked && autopilotAsks(t) {
 			return keys("y") // paid on a course: stop here
 		}
+		if p.asked && atHail(p.st) {
+			// Paid, and a Ferrengi in the sector hails (measured
+			// December 2026): stopped again, as a move is.
+			return hailed(p.st)
+		}
 		if atStandoff(p.st) {
 			if p.asked {
 				return fail(events.ReasonCredits, said(t))

@@ -151,7 +151,7 @@ func TestReplayFerrengiHail(t *testing.T) {
 		t.Errorf("move into the hail: %+v", d)
 	}
 	d = replay(t, "103d_ferrengi_flee.jsonl", 147, "escape", `{}`)
-	if d.OK || d.Reason != events.ReasonUnexpected {
+	if d.OK || d.Reason != events.ReasonBlocked || *d.Sector != 648 {
 		t.Errorf("escape at the hail: %+v", d)
 	}
 	// The pod's sector comes from the player file, which a text capture
@@ -186,5 +186,33 @@ func TestReplayShipyards(t *testing.T) {
 	}
 	if _, err := newActions().New("buy_ship", []byte(`{"ship":"6"}`)); err == nil {
 		t.Error("buy_ship with no name: no error")
+	}
+}
+
+// A rival's session: it pays a toll in 394, where a Ferrengi waits, and
+// the Ferrengi hails it at once. The toll is paid; the hail stops the
+// ship again, as a move into it does.
+func TestReplayTollThenHail(t *testing.T) {
+	d := replay(t, "103d_toll_hail.jsonl", 65, "pay_toll", `{}`)
+	if d.OK || d.Reason != events.ReasonBlocked || d.Sector == nil || *d.Sector != 394 {
+		t.Errorf("pay_toll into a hail: %+v", d)
+	}
+}
+
+// A rival's session: on a course, the Ferrengi's guards in 250 stop it;
+// it destroys them, and the Ferrengi's ship there hails it.
+func TestReplayAttackThenHail(t *testing.T) {
+	d := replay(t, "103d_attack_hail.jsonl", 115, "attack", `{"fighters":30}`)
+	if d.OK || d.Reason != events.ReasonBlocked || d.Sector == nil || *d.Sector != 250 {
+		t.Errorf("attack into a hail: %+v", d)
+	}
+}
+
+// A rival's session: haggling for fuel ore in 159, a Ferrengi warps in
+// and hails. The trade is stopped there, as a move would be.
+func TestReplayTradeThenHail(t *testing.T) {
+	d := replay(t, "103d_trade_hail.jsonl", 77, "trade", `{"buy":{"fuel_ore":60},"haggle":"hard"}`)
+	if d.OK || d.Reason != events.ReasonBlocked {
+		t.Errorf("trade into a hail: %+v", d)
 	}
 }

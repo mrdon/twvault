@@ -269,11 +269,12 @@ func (g *Trade) dock(ctx context.Context, r *agent.Rival) error {
 	return nil // a refused dock is the market, not a failure
 }
 
-// spendable is the credits a dock here may buy with: those aboard,
-// less a tenth for prices moving, and at least what selling the cargo
-// here brings (a unit sells for more than it costs at a full port).
+// spendable is the credits a dock here may buy with: those aboard
+// but the toll reserve (bank.go), less a tenth for prices moving, and
+// at least what selling the cargo here brings (a unit sells for more
+// than it costs at a full port).
 func spendable(w *world.World) int64 {
-	c := w.Credits() * 9 / 10
+	c := max(0, w.Credits()-TollReserve(w)) * 9 / 10
 	for _, prod := range world.Products {
 		if w.Buys(w.Here, prod) {
 			c += int64(w.Cargo(prod) * world.UnitCost(prod, 100))

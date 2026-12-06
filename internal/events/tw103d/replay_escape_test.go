@@ -21,9 +21,15 @@ func TestReplayEscape(t *testing.T) {
 }
 
 // Stopped by fighters, escape types nothing: retreating, attacking and
-// paying all cost something, and are the player's choice.
+// paying all cost something, and are the player's choice. It ends
+// blocked, as the move that met them did.
 func TestEscapeEncounter(t *testing.T) {
-	if d := replay(t, "103d_encounter.jsonl", 19, "escape", `{}`); d.OK || d.Reason != "unexpected" {
+	if d := replay(t, "103d_encounter.jsonl", 19, "escape", `{}`); d.OK || d.Reason != "blocked" || *d.Sector != 501 {
 		t.Errorf("encounter: %+v", d)
+	}
+	// A planet's fighters stop the landing: escape typed q, Enter and 0
+	// there for 40 turns in this session; none leaves.
+	if d := replay(t, "103d_invade.jsonl", 89, "escape", `{}`); d.OK || d.Reason != "blocked" || *d.Sector != 500 {
+		t.Errorf("planet's fighters: %+v", d)
 	}
 }

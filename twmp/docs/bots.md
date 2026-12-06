@@ -1488,3 +1488,72 @@ mixed seasons before and after) but finds less in the treasuries
 (1.10M to 0.31M); the warlord's realm is unchanged (median 63% of the
 area target). Parking beside a young planet (above) was the remaining
 counter to overnight claims.
+
+### Tolls from the trader's side, December 2026
+
+With money kept off the ship, merchants inside a warlord's realm carried
+a few hundred credits between docks: they could neither pay its tolls
+nor fight its stacks, and retreated, dropped pairs and got walled in. A
+veteran in a toll realm routes around it (the detours above), pays,
+fights through small stacks when it has the fighters, and trades
+elsewhere when the tolls eat the margin (pairs already weigh tolls).
+Built (`goals/bank.go`, `brain/breach.go`, `agent/tolls.go`):
+
+* **Toll reserve:** `TollReserve` is the tolls of the loaded leg (the
+  dearer way between the pair's ports) and of the way home (the dearer
+  of the StarDock and its planets), as last seen, at most
+  `TollReserve` (50) thousandths of everything it has, treasuries
+  included. Working capital holds it above a load, so banking,
+  stashing and drawing (also the veteran's experience draws) leave it
+  aboard, and a dock buys only with what is above it.
+* **Treasuries count:** breach pays a toll from the credits aboard when
+  it is at most a twentieth of credits, bank and treasuries; it used to
+  ignore treasuries, and merchants whose money was in planets retreated
+  from one toll after another.
+* **Detour loops:** the rival's map is not the game's. A detour into a
+  toll, then the autopilot's course from there back through the sector
+  the detour left, then the same detour again: one merchant paid the
+  same two tolls 52 times each in a day (31,000 credits), left with 119
+  aboard, and sat walled in for 12 days. A detour taken again from the
+  same sector to the same goal sooner than a way there and back could
+  have been made is now left to the autopilot.
+* **Fighting stacks** (`TollFight`): a trader may fight a toll stack it
+  could pay once the day's tolls there come to that percent of the
+  fighters fighting it costs. Off (0): a merchant changes pairs many
+  times a day, and a stack it had paid 16 times was passed only about 4
+  times more. On at 50, merchants fought about 4 stacks a season each
+  and netted 7.04M against 7.98M off.
+* **Hails** (docs/events.md): a Ferrengi can hail after a toll is paid,
+  after its guards are destroyed, or mid-haggle. `pay_toll`, `attack`
+  and any action meeting a hail now end `blocked` (they ended
+  `unexpected`, and breach then sent its guards' fighters at the
+  Ferrengi); `escape` at an encounter, a planet's fighters or a hail
+  ends `blocked` with the sector, so the reflexes answer it rather than
+  count a hard failure. Captured: `103d_toll_hail`, `103d_attack_hail`,
+  `103d_trade_hail`.
+
+Seasons (`TestSeasonVictory` with defaults, seeds 7 11 13 17 19, main
+c13a45e and this change on it; means; net is credits, bank and
+treasuries at the last day; tolls and retreats per merchant; walled-in
+and stuck are rival-days a season):
+
+| table | build | merchant net | tolls paid | retreats | walled in | stuck | unexpected |
+|---|---|---|---|---|---|---|---|
+| warlord + 2 merchants, 30 days | main | 6.31M | 2,889 (0.82M) | 12.6 | 5.4 | 4.2 | 0.6 |
+| | this | 7.98M | 2,443 (0.69M) | 1.4 | 0.6 | 0 | 0.2 |
+| mixed, 30 days | main | 7.41M | 1,565 (0.50M) | 5.2 | 2.6 | 0 | 3.8 |
+| | this | 5.73M | 1,042 (0.32M) | 3.2 | 1.8 | 0.2 | 0 |
+| merchant ×3, 20 days | main | 4.65M | 0 | 3.8 | 0.6 | 0 | 3.8 |
+| | this | 4.69M | 0 | 4.2 | 0.6 | 0 | 0 |
+
+The mixed and merchant ×3 rows ran with `TollFight` 50 (no merchant fought a stack
+there). The mixed merchant's two poorest seeds were pirates' doing: a
+hunt with 1.76M aboard on day 11 (before its treasury) and a treasury
+raid of 1.9M on day 15; the five rivals' mean net was 3.08M on main
+and 3.10M here. Same-sector tolls paid 30 or more times in a day fell
+from 86 to 18 (warlord + 2 merchants).
+
+Contested: the warlord's realm feeds on these tolls. With merchants
+paying 15% less, and no more toll loops, its area at day 30 fell from
+681 to 627 sectors (it reached its target on day 30 in 3 of 5 seeds on
+main, 1 of 5 here).

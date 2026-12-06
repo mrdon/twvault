@@ -37,8 +37,9 @@ var mustChoose = map[string]string{
 const escapeSteps = 20
 
 // escape gets back to the command prompt from any prompt but a fighter
-// encounter, whose ways out (retreat, attack, pay) cost something and
-// are the player's to choose.
+// encounter or a ship's hail, whose ways out (retreat, attack, pay,
+// surrender) cost something and are the player's to choose: there it
+// ends blocked, typing nothing.
 type escape struct {
 	st    *state
 	last  events.Prompt // the prompt the last keys were typed at
@@ -58,10 +59,18 @@ func (e *escape) Step(t *events.Turn, _ []events.Semantic) events.Step {
 		s := ok()
 		s.Done.Sector = events.Ptr(e.st.sector)
 		return s
-	case strings.HasPrefix(strings.TrimSpace(p.Line), "Option? (A,D,I,R"):
-		return fail(events.ReasonUnexpected, "stopped by fighters: retreat, attack or pay_toll")
+	case strings.HasPrefix(strings.TrimSpace(p.Line), "Option? (A,D,I,R"),
+		strings.HasPrefix(strings.TrimSpace(p.Line), "Option? (A,I,R,?)"): // a planet's fighters
+		// blocked, as a move stopped there is: the caller answers the
+		// encounter as it would any other, rather than give up on an
+		// action that never started.
+		s := fail(events.ReasonBlocked, "stopped by fighters: retreat, attack or pay_toll")
+		s.Done.Sector = events.Ptr(e.st.sector)
+		return s
 	case strings.HasPrefix(strings.TrimSpace(p.Line), hailPrompt):
-		return fail(events.ReasonUnexpected, "a ship hails: retreat or surrender")
+		s := fail(events.ReasonBlocked, "a ship hails: retreat, attack or surrender")
+		s.Done.Sector = events.Ptr(e.st.sector)
+		return s
 	case e.steps >= escapeSteps:
 		return fail(events.ReasonUnexpected, "no way out of "+p.Kind+" prompt "+strings.TrimSpace(p.Line))
 	}

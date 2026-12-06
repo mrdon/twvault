@@ -140,6 +140,13 @@ func reflex(ctx context.Context, r *agent.Rival, g agent.Goal, err error) string
 		if !atEncounter(r) {
 			unstick(ctx, r)
 		}
+	case events.ReasonBlocked:
+		// Escape ends blocked at an encounter it may not have seen
+		// begin (a hail waiting at login comes with no event): left
+		// there, every step would end so.
+		if !atEncounter(r) && r.D.Prompt() != events.PromptCommand && !r.D.Exited() {
+			unstick(ctx, r)
+		}
 	}
 	if b, ok := g.(*breakout); ok && atEncounter(r) {
 		b.force(ctx, r) // walled in: this wall is worth what breach keeps back
