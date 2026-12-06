@@ -164,8 +164,18 @@ func (m *Machine) run() error {
 			}
 			continue
 		}
-		for i := 0; i < n && !m.exited; i++ {
-			if err := c.Step(); err != nil {
+		for i := 0; i < n && !m.exited; {
+			// The checks below happen as if after every instruction:
+			// Run returns after any instruction that could change what
+			// they look at (one that calls into the machine, or HLT),
+			// and k ends the run at each UART check.
+			k := n - i
+			if m.uart != nil {
+				k = min(k, 64-int(c.Cycles&63))
+			}
+			ran, err := c.Run(k)
+			i += ran
+			if err != nil {
 				return m.faultErr(err)
 			}
 			// By instruction count, not position in the batch: batches

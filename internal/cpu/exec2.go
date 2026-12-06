@@ -2,71 +2,42 @@ package cpu
 
 import "github.com/mrdon/twvault/internal/alu"
 
-func (c *CPU) exec2(op byte) error {
+// movMoffs is A0-A3: MOV between the accumulator and a direct address.
+func (c *CPU) movMoffs(op byte) {
+	sz := c.opSize(op&1 != 0)
+	var off uint32
+	if c.adsz32 {
+		off = c.fetch32()
+	} else {
+		off = uint32(c.fetch16())
+	}
+	seg := c.dataSeg()
+	if op < 0xA2 {
+		c.setGR(AX, sz, c.readMem(seg, off, sz))
+	} else {
+		c.writeMem(seg, off, sz, c.gr(AX, sz))
+	}
+}
+
+// shiftOp is group 2: C0, C1, D0-D3.
+func (c *CPU) shiftOp(op byte) {
+	c.decodeModRM()
+	sz := c.opSize(op&1 != 0)
+	var n uint32
 	switch op {
-	case 0xA0, 0xA1, 0xA2, 0xA3:
-		sz := c.opSize(op&1 != 0)
-		var off uint32
-		if c.adsz32 {
-			off = c.fetch32()
-		} else {
-			off = uint32(c.fetch16())
-		}
-		seg := c.dataSeg()
-		if op < 0xA2 {
-			c.setGR(AX, sz, c.readMem(seg, off, sz))
-		} else {
-			c.writeMem(seg, off, sz, c.gr(AX, sz))
-		}
-	case 0xA4, 0xA5, 0xA6, 0xA7, 0xAA, 0xAB, 0xAC, 0xAD, 0xAE, 0xAF:
-		c.stringOp(op)
-	case 0xA8, 0xA9:
-		sz := c.opSize(op&1 != 0)
-		c.alu(opAND, c.gr(AX, sz), c.fetchImm(sz), sz)
-	case 0xC0, 0xC1, 0xD0, 0xD1, 0xD2, 0xD3:
-		c.decodeModRM()
-		sz := c.opSize(op&1 != 0)
-		var n uint32
-		switch op {
-		case 0xC0, 0xC1:
-			n = uint32(c.fetch8())
-		case 0xD0, 0xD1:
-			n = 1
-		default:
-			n = uint32(c.reg8(1))
-		}
-		c.setRM(sz, c.shift(c.modrmReg, c.rm(sz), n, sz))
-	case 0xC2:
-		n := c.fetch16()
-		c.IP = uint16(c.popv(c.stackSize()))
-		c.R[SP] += n
-	case 0xC3:
-		c.IP = uint16(c.popv(c.stackSize()))
-	case 0xC4, 0xC5:
-		c.decodeModRM()
-		return c.loadFar(op)
-	case 0xC6:
-		c.decodeModRM()
-		c.setRM8(c.fetch8())
-	case 0xC7:
-		c.decodeModRM()
-		sz := c.opSize(true)
-		c.setRM(sz, c.fetchImm(sz))
-	case 0xC8:
-		c.enter()
-	case 0xC9: // LEAVE
-		sz := c.stackSize()
-		c.R[SP] = c.R[BP]
-		c.setGR(BP, sz, c.popv(sz))
-	case 0xCA, 0xCB:
-		var n uint16
-		if op == 0xCA {
-			n = c.fetch16()
-		}
-		sz := c.stackSize()
-		c.IP = uint16(c.popv(sz))
-		c.S[CS] = uint16(c.popv(sz))
-		c.R[SP] += n
+	case 0xC0, 0xC1:
+		n = uint32(c.fetch8())
+	case 0xD0, 0xD1:
+		n = 1
+	default:
+		n = uint32(c.reg8(1))
+	}
+	c.setRM(sz, c.shift(c.modrmReg, c.rm(sz), n, sz))
+}
+
+// execCC is INT, INTO, IRET, AAM, AAD, SALC and XLAT.
+func (c *CPU) execCC(op byte) {
+	switch op {
 	case 0xCC:
 		c.Interrupt(3)
 	case 0xCD:
@@ -84,7 +55,7 @@ func (c *CPU) exec2(op byte) error {
 		base := c.fetch8()
 		if base == 0 {
 			c.divideError()
-			return nil
+			return
 		}
 		al := c.AL()
 		c.SetAH(al / base)
@@ -103,6 +74,12 @@ func (c *CPU) exec2(op byte) error {
 		}
 	case 0xD7:
 		c.SetAL(byte(c.readMem(c.dataSeg(), c.idx(BX)+uint32(c.AL()), 1)))
+	}
+}
+
+// execE0 is LOOPcc, JCXZ and the port I/O opcodes.
+func (c *CPU) execE0(op byte) {
+	switch op {
 	case 0xE0, 0xE1, 0xE2:
 		d := int8(c.fetch8())
 		c.setIdx(CX, c.idx(CX)-1)
@@ -121,59 +98,11 @@ func (c *CPU) exec2(op byte) error {
 		c.setGR(AX, c.opSize(op&1 != 0), c.in(uint16(c.fetch8()), c.opSize(op&1 != 0)))
 	case 0xE6, 0xE7:
 		c.out(uint16(c.fetch8()), c.opSize(op&1 != 0), c.gr(AX, c.opSize(op&1 != 0)))
-	case 0xE8:
-		sz := c.stackSize()
-		d := c.fetchImm(sz)
-		c.pushv(sz, uint32(c.IP))
-		c.IP += uint16(d)
-	case 0xE9:
-		c.IP += uint16(c.fetchImm(c.stackSize()))
-	case 0xEA:
-		off := c.fetchImm(c.stackSize())
-		seg := c.fetch16()
-		c.S[CS], c.IP = seg, uint16(off)
-	case 0xEB:
-		c.jumpRel8(true)
 	case 0xEC, 0xED:
 		c.setGR(AX, c.opSize(op&1 != 0), c.in(c.R[DX], c.opSize(op&1 != 0)))
 	case 0xEE, 0xEF:
 		c.out(c.R[DX], c.opSize(op&1 != 0), c.gr(AX, c.opSize(op&1 != 0)))
-	case TrapOpcode:
-		c.Bus.Trap(c, c.fetch8())
-	case 0xF4:
-		c.Halted = true
-	case 0xF5:
-		c.Flags ^= FlagCF
-	case 0xF6, 0xF7:
-		return c.group3(c.opSize(op&1 != 0))
-	case 0xF8:
-		c.setFlag(FlagCF, false)
-	case 0xF9:
-		c.setFlag(FlagCF, true)
-	case 0xFA:
-		c.setFlag(FlagIF, false)
-	case 0xFB:
-		c.setFlag(FlagIF, true)
-	case 0xFC:
-		c.setFlag(FlagDF, false)
-	case 0xFD:
-		c.setFlag(FlagDF, true)
-	case 0xFE:
-		c.decodeModRM()
-		switch c.modrmReg {
-		case 0:
-			c.setRM8(byte(c.inc(uint32(c.rm8()), 1)))
-		case 1:
-			c.setRM8(byte(c.dec(uint32(c.rm8()), 1)))
-		default:
-			return c.fault("invalid FE /%d", c.modrmReg)
-		}
-	case 0xFF:
-		return c.group5()
-	default:
-		return c.fault("unimplemented opcode %02X", op)
 	}
-	return nil
 }
 
 func (c *CPU) group5() error {
@@ -212,7 +141,7 @@ func (c *CPU) group5() error {
 }
 
 // loadFar implements LES/LDS (and, via exec0F, LSS/LFS/LGS).
-func (c *CPU) loadFar(op byte) error {
+func (c *CPU) loadFar(op byte) {
 	sz := c.opSize(true)
 	off, seg := c.memFar(sz)
 	c.setReg(sz, off)
@@ -228,7 +157,6 @@ func (c *CPU) loadFar(op byte) error {
 	case 0xB5:
 		c.S[GS] = seg
 	}
-	return nil
 }
 
 func (c *CPU) enter() {
@@ -254,6 +182,7 @@ func (c *CPU) enter() {
 
 // in/out perform port I/O of sz bytes (dwords as two word accesses).
 func (c *CPU) in(port uint16, sz int) uint32 {
+	c.yield = true
 	switch sz {
 	case 1:
 		return uint32(c.Bus.In(port, false))
@@ -264,6 +193,7 @@ func (c *CPU) in(port uint16, sz int) uint32 {
 }
 
 func (c *CPU) out(port uint16, sz int, v uint32) {
+	c.yield = true
 	switch sz {
 	case 1:
 		c.Bus.Out(port, uint16(v&0xFF), false)
@@ -282,7 +212,7 @@ func (c *CPU) divideError() {
 	c.Interrupt(0)
 }
 
-func (c *CPU) group3(sz int) error {
+func (c *CPU) group3(sz int) {
 	c.decodeModRM()
 	switch c.modrmReg {
 	case 0, 1: // TEST
@@ -298,7 +228,6 @@ func (c *CPU) group3(sz int) error {
 	case 6, 7:
 		c.div(sz, c.modrmReg == 7)
 	}
-	return nil
 }
 
 // mulDivRegs returns the accumulator and its extension for an operand of

@@ -1,64 +1,59 @@
 package cpu
 
 // decodeModRM reads a ModRM byte (and SIB/displacement) and computes the
-// effective address for memory operands.
+// effective address for memory operands. 16-bit addressing is done
+// here rather than in a function of its own: this is on the path of
+// most instructions.
 func (c *CPU) decodeModRM() {
 	b := c.fetch8()
-	c.modrmMod = b >> 6
-	c.modrmReg = (b >> 3) & 7
-	c.modrmRM = b & 7
-	if c.modrmMod == 3 {
+	mod, rm := b>>6, b&7
+	c.modrmMod, c.modrmReg, c.modrmRM = mod, (b>>3)&7, rm
+	if mod == 3 {
 		return
 	}
-	var def int
+	def := DS
 	if c.adsz32 {
 		def = c.decodeEA32()
 	} else {
-		def = c.decodeEA16()
+		var off uint16
+		switch rm {
+		case 0:
+			off = c.R[BX] + c.R[SI]
+		case 1:
+			off = c.R[BX] + c.R[DI]
+		case 2:
+			off = c.R[BP] + c.R[SI]
+			def = SS
+		case 3:
+			off = c.R[BP] + c.R[DI]
+			def = SS
+		case 4:
+			off = c.R[SI]
+		case 5:
+			off = c.R[DI]
+		case 6:
+			if mod == 0 {
+				off = c.fetch16()
+			} else {
+				off = c.R[BP]
+				def = SS
+			}
+		case 7:
+			off = c.R[BX]
+		}
+		switch mod {
+		case 1:
+			off += uint16(int8(c.fetch8()))
+		case 2:
+			off += c.fetch16()
+		}
+		c.eaOff = uint32(off)
 	}
 	if c.segOver >= 0 {
 		c.eaSeg = c.segOver
 	} else {
 		c.eaSeg = def
 	}
-}
-
-func (c *CPU) decodeEA16() int {
-	var off uint16
-	def := DS
-	switch c.modrmRM {
-	case 0:
-		off = c.R[BX] + c.R[SI]
-	case 1:
-		off = c.R[BX] + c.R[DI]
-	case 2:
-		off = c.R[BP] + c.R[SI]
-		def = SS
-	case 3:
-		off = c.R[BP] + c.R[DI]
-		def = SS
-	case 4:
-		off = c.R[SI]
-	case 5:
-		off = c.R[DI]
-	case 6:
-		if c.modrmMod == 0 {
-			off = c.fetch16()
-		} else {
-			off = c.R[BP]
-			def = SS
-		}
-	case 7:
-		off = c.R[BX]
-	}
-	switch c.modrmMod {
-	case 1:
-		off += uint16(int8(c.fetch8()))
-	case 2:
-		off += c.fetch16()
-	}
-	c.eaOff = uint32(off)
-	return def
 }
 
 // decodeEA32 handles 32-bit addressing (67h prefix), including SIB bytes.

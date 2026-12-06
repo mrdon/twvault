@@ -74,7 +74,7 @@ func (c *CPU) exec0F(op byte) error {
 		c.imulStore(sz, signExt(c.reg(sz), sz)*signExt(c.rm(sz), sz))
 	case 0xB2, 0xB4, 0xB5:
 		c.decodeModRM()
-		return c.loadFar(op)
+		c.loadFar(op)
 	case 0xB6, 0xB7, 0xBE, 0xBF: // MOVZX/MOVSX
 		c.decodeModRM()
 		srcSz := 1

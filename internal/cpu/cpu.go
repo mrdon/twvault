@@ -90,6 +90,9 @@ type CPU struct {
 	// Cycles counts executed instructions.
 	Cycles uint64
 
+	// yield ends Run after this instruction: it called the Bus.
+	yield bool
+
 	// per-instruction decode state
 	segOver  int // -1 if none
 	rep      byte
@@ -231,47 +234,8 @@ func (c *CPU) fault(format string, args ...any) *Fault {
 // flag was set when the instruction started, a single-step interrupt
 // (INT 1) follows it, as on the 8086.
 func (c *CPU) Step() error {
-	trap := c.Flags&FlagTF != 0
-	err := c.step()
-	if trap && err == nil {
-		c.Interrupt(1)
-	}
+	_, err := c.Run(1)
 	return err
-}
-
-func (c *CPU) step() (err error) {
-	c.opCS, c.opIP = c.S[CS], c.IP
-	c.segOver = -1
-	c.rep = 0
-	c.opsz32, c.adsz32 = false, false
-	c.Cycles++
-	for {
-		op := c.fetch8()
-		switch op {
-		case 0x26, 0x2E, 0x36, 0x3E:
-			c.segOver = int(op>>3) & 3
-			continue
-		case 0xF0: // LOCK
-			continue
-		case 0xF2, 0xF3:
-			c.rep = op
-			continue
-		case 0x64, 0x65, 0x66, 0x67:
-			if c.Model < Model386 {
-				return c.exec(op)
-			}
-			switch op {
-			case 0x66:
-				c.opsz32 = true
-			case 0x67:
-				c.adsz32 = true
-			default:
-				c.segOver = int(op-0x64) + FS
-			}
-			continue
-		}
-		return c.exec(op)
-	}
 }
 
 // pushv pushes a value of sz (2 or 4) bytes.

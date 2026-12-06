@@ -29,6 +29,10 @@ func (c *CPU) stringOp(op byte) {
 	sz := c.opSize(op&1 != 0)
 	d := c.strDelta(sz)
 	src := c.dataSeg()
+	if c.rep != 0 && !c.adsz32 && sz < 4 && (op == 0xA4 || op == 0xA5 || op == 0xAA || op == 0xAB) {
+		c.repMoveStore(op, uint16(d), src)
+		return
+	}
 	compare := op == 0xA6 || op == 0xA7 || op == 0xAE || op == 0xAF
 	for {
 		if c.rep != 0 && c.idx(CX) == 0 {
@@ -69,13 +73,55 @@ func (c *CPU) stringOp(op byte) {
 	}
 }
 
+// repMoveStore is REP MOVSB/MOVSW/STOSB/STOSW with 16-bit addressing,
+// the loop of stringOp with the registers kept in locals: Turbo Pascal
+// moves and fills memory this way. It copies byte by byte in the same
+// order (each word read before it is written), so overlapping moves
+// smear just as they do one iteration at a time.
+func (c *CPU) repMoveStore(op byte, d uint16, src uint16) {
+	const m = 0xFFFFF
+	mem := c.Mem
+	cx, si, di := c.R[CX], c.R[SI], c.R[DI]
+	ds, es := uint32(src)<<4, uint32(c.S[ES])<<4
+	switch op {
+	case 0xA4:
+		for ; cx != 0; cx-- {
+			mem[(es+uint32(di))&m] = mem[(ds+uint32(si))&m]
+			si += d
+			di += d
+		}
+	case 0xA5:
+		for ; cx != 0; cx-- {
+			lo, hi := mem[(ds+uint32(si))&m], mem[(ds+uint32(si+1))&m]
+			mem[(es+uint32(di))&m] = lo
+			mem[(es+uint32(di+1))&m] = hi
+			si += d
+			di += d
+		}
+	case 0xAA:
+		al := byte(c.R[AX])
+		for ; cx != 0; cx-- {
+			mem[(es+uint32(di))&m] = al
+			di += d
+		}
+	case 0xAB:
+		lo, hi := byte(c.R[AX]), byte(c.R[AX]>>8)
+		for ; cx != 0; cx-- {
+			mem[(es+uint32(di))&m] = lo
+			mem[(es+uint32(di+1))&m] = hi
+			di += d
+		}
+	}
+	c.R[CX], c.R[SI], c.R[DI] = cx, si, di
+}
+
 // stringIO executes INS/OUTS.
-func (c *CPU) stringIO(op byte) error {
+func (c *CPU) stringIO(op byte) {
 	sz := c.opSize(op&1 != 0)
 	d := c.strDelta(sz)
 	for {
 		if c.rep != 0 && c.idx(CX) == 0 {
-			return nil
+			return
 		}
 		switch op {
 		case 0x6C, 0x6D:
@@ -88,7 +134,7 @@ func (c *CPU) stringIO(op byte) error {
 			c.setIdx(SI, si+d)
 		}
 		if c.rep == 0 {
-			return nil
+			return
 		}
 		c.setIdx(CX, c.idx(CX)-1)
 	}
