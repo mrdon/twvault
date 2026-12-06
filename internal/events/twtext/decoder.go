@@ -170,6 +170,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 		out = append(out, n)
 	}
 	out = append(out, d.citadel(t, prev)...)
+	for _, n := range d.evicted(t) {
+		out = append(out, n)
+	}
 	for _, n := range d.crimes(t, prev) {
 		out = append(out, n)
 	}

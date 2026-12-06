@@ -155,6 +155,19 @@ func PickPrize(w *world.World, p agent.Persona) *world.Prize {
 // they stop it and they are worth fighting, then takes the treasury and
 // claims the planet as the persona says, and lifts off.
 type Plunder struct {
+	// Prize, if set, is the planet to raid instead of PickPrize's;
+	// Hope then what taking it is worth, in place of planetHope's
+	// treasury. Evict blasts whoever sleeps in its citadel off into
+	// the sector once landed (digout.go); Evicted says it did.
+	Prize   *world.Prize
+	Hope    int64
+	Evict   bool
+	Evicted bool
+	// Siege lets a raid with a Hope of its own fight planet fighters it
+	// can't finish today with what it carries, when one refill of the
+	// ship would (digout.go comes back after shopping).
+	Siege bool
+
 	prize           *world.Prize
 	moves, lands    int
 	rounds          int
@@ -167,7 +180,10 @@ func (*Plunder) Name() string { return "plunder" }
 func (g *Plunder) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
 	if g.prize == nil {
-		if g.prize = PickPrize(w, r.P); g.prize == nil {
+		if g.prize = g.Prize; g.prize == nil {
+			g.prize = PickPrize(w, r.P)
+		}
+		if g.prize == nil {
 			return agent.Done, nil
 		}
 		g.prize.Tried = w.Date.Format("2006-01-02")
@@ -227,7 +243,7 @@ func (g *Plunder) fight(ctx context.Context, r *agent.Rival) (agent.Status, erro
 	w, pr := r.W, g.prize
 	cost := planetCost(w, pr)
 	spare := raidSpare(w)
-	if !takeable(w, r.P, pr) || g.rounds >= knobs.K.HuntRounds {
+	if !g.worth(w, r.P, pr) || g.rounds >= knobs.K.HuntRounds {
 		r.Logf("plunder: %s too strong: %d fighters, %d shields would cost %d of my %d", pr.Name, pr.Fighters, pr.Shields, cost, w.Fighters())
 		g.done = true
 		_, err := r.Do(ctx, "retreat", nil)
@@ -253,6 +269,17 @@ func (g *Plunder) loot(ctx context.Context, r *agent.Rival, pr *world.Prize) (ag
 			return agent.Running, err
 		}
 	}
+	if g.Evict && !g.Evicted && pr.Citadel > 0 {
+		g.Evict = false
+		_, err := r.Do(ctx, "evict", nil)
+		g.Evicted = err == nil
+		r.Logf("plunder: evicting the sleepers on %s: %v", pr.Name, err)
+		var f *agent.Failed
+		if err != nil && !errors.As(err, &f) {
+			return agent.Running, err // nobody asleep is no failure
+		}
+		return agent.Running, nil
+	}
 	if !g.claimed && keepsPlanets(r.P) && holdable(pr) {
 		g.claimed = true
 		owner := pr.Owner
@@ -271,3 +298,22 @@ func (g *Plunder) loot(ctx context.Context, r *agent.Rival, pr *world.Prize) (ag
 	_, err := r.Do(ctx, "liftoff", nil)
 	return agent.Done, err
 }
+
+// worth says whether to fight pr's defences: as takeable judges them,
+// or, with a Hope of its own (a leader to dig out), whenever the
+// fighters with the margin are aboard.
+func (g *Plunder) worth(w *world.World, p agent.Persona, pr *world.Prize) bool {
+	if g.Hope <= 0 {
+		return takeable(w, p, pr)
+	}
+	cost := planetCost(w, pr)
+	if int64(cost)*Price(w, "fighters") > g.Hope {
+		return false
+	}
+	need, spare := cost*knobs.K.PlanetMargin/10, raidSpare(w)
+	return need <= spare || g.Siege && spare >= siegeMin && need <= spare+maxFighters(w)*3/4
+}
+
+// siegeMin is the fewest fighters a siege round sends: fewer only feed
+// the planet's.
+const siegeMin = 500

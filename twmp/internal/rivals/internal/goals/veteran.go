@@ -1,6 +1,8 @@
 package goals
 
 import (
+	"time"
+
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
@@ -66,12 +68,66 @@ func ExpRace(w *world.World, p agent.Persona) bool {
 }
 
 // WantExperience says whether to buy experience now: the experience
-// race is the rival's, its riches cover the whole gap (bought sooner,
-// the money would only have earned less: a treasury pays 4% a night),
-// and it can reach the Emporium with a ship that carries torpedoes.
+// race is the rival's, and it can reach the Emporium with a ship that
+// carries torpedoes; and either its riches cover the whole gap (bought
+// sooner, the money would only have earned less: a treasury pays 4% a
+// night), or time presses (expDue) and it has a trip's worth. Busting
+// is limited by turns: a merchant that waits for the whole price
+// (money off, seasons: days 29-30) has too few days left to spend it.
 func WantExperience(w *world.World, p agent.Persona) bool {
-	return ExpRace(w, p) && riches(w) >= buyCost(w)+working(w) && w.StarDock() != 0 &&
-		!w.InPod() && genesisRoom(w) > 0 && w.Turns() > turnsTo(w, w.StarDock())+knobs.K.BankTurns+10
+	if !ExpRace(w, p) || w.StarDock() == 0 || w.InPod() || genesisRoom(w) <= 0 ||
+		w.Turns() <= turnsTo(w, w.StarDock())+knobs.K.BankTurns+10 {
+		return false
+	}
+	if riches(w) >= buyCost(w)+working(w) {
+		return true
+	}
+	return expDue(w) && riches(w) >= bustCost(w)*int64(genesisRoom(w))+working(w)
+}
+
+// expHold is the days an experience target must be held to win (the
+// referee's default, victory.expHold): the gap must be bought that
+// many days before the game ends.
+const expHold = 1
+
+// daysLeft is the game days left counting today, -1 if the game's
+// length isn't known.
+func daysLeft(w *world.World) int {
+	t := w.Wins
+	if t.Began.IsZero() {
+		return -1
+	}
+	days := t.Days
+	if days <= 0 {
+		days = 30
+	}
+	return days - w.Age(t.Began.Format(time.DateOnly))
+}
+
+// bustDay is the experience a day of busting buys in the rival's ship
+// (bustScore), or the seasons' measure (about 9,000) without one.
+func bustDay(w *world.World) int {
+	if s, ok := CurrentShip(w); ok && s.MaxGenesis > 0 {
+		return bustScore(s) * bustExp / 10 // bustScore counts tenths
+	}
+	return 9000
+}
+
+// expDue says whether time presses on the purchase: starting tomorrow,
+// the days left to buy in (less the hold) at a day's busting would not
+// cover the gap (or what its riches buy of it) with ExpLate percent to
+// spare. With 22,000 to buy at
+// 9,600 a day (a StarMaster) it is due from day 27 of 30.
+func expDue(w *world.World) bool {
+	left := daysLeft(w)
+	if left < 0 {
+		return false
+	}
+	// What its riches can buy, if less than the gap: bought sooner, the
+	// money only earns less (a treasury pays 4% a night).
+	want := min(int64(expGap(w)), riches(w)/max(expCost(w), 1))
+	tomorrow := max(left-expHold-1, 0)
+	return int64(tomorrow)*int64(bustDay(w))*100 < want*int64(100+knobs.K.ExpLate)
 }
 
 // BuyExperience is the next errand of the purchase: credits from the
@@ -86,6 +142,10 @@ func BuyExperience(w *world.World, p agent.Persona, drawn bool) agent.Goal {
 	trip := int64(loops) * bustCost(w)
 	short := w.Wealth() < trip+working(w)
 	all := buyCost(w) + working(w) - w.Wealth()
+	// Never the price of more than today's turns can bust: what is
+	// left aboard overnight is a pirate's loot.
+	today := int64(max(w.Turns()*10/bustTurns10, loops)) * bustCost(w)
+	all = min(all, today+working(w)-w.Wealth(), w.Treasuries())
 	if hunted(w, p) {
 		all = min(all, int64(knobs.K.ExpDraw)*trip+working(w)-w.Wealth())
 	} else if !drawn && all > 0 {
@@ -108,6 +168,10 @@ func BuyExperience(w *world.World, p agent.Persona, drawn bool) agent.Goal {
 // (seasons: about 9; each bust about 1 more).
 const bustTrip = 9
 
+// bustTurns10 is the turns a bust takes, trips included, in tenths
+// (seasons: about 2.5).
+const bustTurns10 = 25
+
 // bustScore is a ship's worth for buying experience: busts a day, its
 // moves over the turns a bust takes when each trip carries its
 // torpedoes. A Merchant Freighter's 2 torpedoes made about 80 busts a
@@ -122,4 +186,12 @@ func bustScore(s events.ShipSpec) int {
 // be bought (brain/progress.go).
 func ExpWithin(w *world.World) int {
 	return w.Experience() + int(riches(w)/max(expCost(w), 1))
+}
+
+// exposed says whether the rival's own standing makes it the hunters'
+// prey: it races for experience and its listing is close to the
+// target, as world.Contender judges others.
+func exposed(w *world.World, p agent.Persona) bool {
+	return knobs.K.LeaderHunt > 0 && trader(w, p) && w.Wins.Experience > 0 &&
+		w.Experience()*100 >= w.Wins.Experience*knobs.K.LeaderNear
 }

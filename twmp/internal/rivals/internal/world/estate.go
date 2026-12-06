@@ -54,7 +54,10 @@ type Estate struct {
 	// NoBed: tonight's citadel failed, so the day ends as without one.
 	// Not remembered.
 	Slept bool `json:"-"`
-	NoBed bool `json:"-"`
+	// BedFighters is the ship's fighters left on the planet it slept
+	// on, to take back in the morning (goals/remain.go).
+	BedFighters int  `json:"bed_fighters,omitempty"`
+	NoBed       bool `json:"-"`
 }
 
 // Planet is one of the rival's planets, as last displayed, on Seen.

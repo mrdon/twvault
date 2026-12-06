@@ -43,3 +43,16 @@ func TestPrizes(t *testing.T) {
 		t.Errorf("claimed: prizes %+v, estate %+v", w.Prizes(), w.Estate.Planets)
 	}
 }
+
+// A planet its sector's latest display no longer lists (busted) is no
+// prize any more.
+func TestPrizeGone(t *testing.T) {
+	w := New()
+	w.Status.Trader = "Me"
+	w.Estate.Prizes = []*Prize{{Sector: 287, Name: "Dust 4"}, {Sector: 300, Name: "Rock"}}
+	w.Apply(events.TypeSector, []byte(`{"type":"sector","sector":287}`))
+	ps := w.Prizes()
+	if len(ps) != 1 || ps[0].Name != "Rock" {
+		t.Fatalf("prizes: %+v", ps)
+	}
+}

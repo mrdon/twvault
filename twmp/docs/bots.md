@@ -1615,3 +1615,107 @@ day (empty if the census failed):
 | `tolls_paid` | tolls it paid others' fighters today (`toll_paid` notices) |
 | `login_tax` | the tax the game took at today's login (`taxed` notice) |
 
+
+### Hunting the experience leader, December 2026
+
+Experience is public: anyone may list the rankings (experience,
+alignment, ship; docs/events.md `rankings`), and a kill moves it. A
+ship kill costs the victim about a tenth (seasons: 5-14%), its escape
+pod about half more (48-55%) and a day; the killer gains a quarter to
+a half of what the victim had. So a veteran watches the race and goes
+after whoever is about to win it.
+
+* **Reading the race** (`world/standing.go`): a hunter (any persona
+  that hunts, and a planet raider whose trait is opportunist or
+  spoiler) lists the rankings each day once an experience win is set,
+  and keeps each trader's listing from day to day. A contender leads
+  it (or matches the rival itself) and is near the target
+  (`LeaderNear`, 60%), surging (`SurgeExp`, 1,500 overnight) or
+  busting planets (alignment down `BustAlign`, 200, while experience
+  rose). The server's warning and surge bulletins aren't fed to
+  rivals; the day-to-day listing tells them the same, inside fog of
+  war.
+* **Going after it** (`goals/leader.go`): a contender is worth
+  `LeaderHunt` (200) plus a point per 100 experience as prey, more
+  than any cargo; the strategist adds a `leader` term to Raid (30, half
+  again for spoilers and opportunists). Probes favour where it was
+  last seen and its neighbours, the bust ring round the StarDock while
+  it busts, and, while its planet is unknown, sectors never displayed;
+  it spends three times `ProbeSpend` on them. A hunter that destroys a
+  ship with `PodFrom` (3,000) experience or more follows the pod.
+  Every ship's experience counts as loot up to the game's cap.
+* **Digging it out** (`goals/digout.go`): a contender asleep in a
+  citadel is in no display. The hunter guesses the planet: one it saw
+  the trader own (best citadel first), one named after it ("Oro
+  Prime"), or one where its ship was last seen. It raids the planet
+  (plunder.go, worth what the kill would take from the leader), enters
+  the citadel and evicts the sleepers (the new `evict` action), then
+  hunts the evicted ship in the sector. Players take turns, so the
+  ship stays where it was blasted off: when the planet's fighters
+  leave too few for it, the hunter shops and comes back once, and a
+  planet whose fighters the first raid thinned is raided again after
+  shopping. Without a contender a pirate digs out the trader worth
+  most whose planet it knows (rivals sleep in level 2 citadels from
+  the second week, when hunts found nobody in space).
+* **The defence** (`goals/remain.go`, `veteran.go`): a rival that knows
+  of hunters sleeps in its best citadel; it, and a racer whose own
+  listing is near the target, leaves `BedGuard` (100) percent of its
+  fighters on the planet overnight and takes them back at waking. It draws no more of the price
+  than today's turns can bust (`ExpDraw` trips' worth when hunted),
+  and buys again after a kill while the money lasts.
+* **Converting in time** (`veteran.go`): with money off, merchants
+  waited for the whole price, started busting on days 29-30 and were
+  limited by turns (about 2.5 turns a bust, 9,000 experience a day).
+  Now a racer also buys once waiting a day would leave too few days
+  (less the one-day hold) to bust the gap at its ship's rate, with
+  `ExpLate` (25%) to spare: about day 27 for a 22,000 gap.
+
+Not done: a quiet bust site (players take turns, so where a trader
+busts matters only against fighters deployed there, which lane
+upkeep clears) and camping the bust ring with offensive fighters
+(they cost the victim 10% of its experience; the next step).
+
+Scenarios (a mp season saved on day 18, edited with twdata and the
+rivals' memories; the pirate plays, then the merchant):
+
+* Dig-out, the merchant asleep at 26,000 experience on a level 1-3
+  planet, 1,000 planet fighters and 2,500 aboard, or 3,500 on the
+  planet and none aboard; the pirate with 5,000 or 10,000 fighters
+  (12 runs, plus seed 11): the pirate destroyed the ship in every run
+  that knew the planet (26,000 to about 21,000; it took the treasury,
+  2.7M). With 5,000 it bought a BattleShip or shopped and came back.
+  Planet fighters or ship fighters cost the digger about the same.
+  Not knowing the planet, it found nothing (1 run). Level 3 cost no
+  more: this build has no quasar cannon yet.
+* Busting, the merchant converting 12M from 15,000 experience over
+  three days with the pirate after it (8,000 fighters): it reached
+  30,000 on day 2; the pirate found its planet by name on day 2,
+  thinned its fighters, came back on day 3 and destroyed the ship
+  (30,320 to 24,470). With `BedGuard` 0 it was killed on days 2 and 3
+  (21,493); with `LeaderHunt` 0 it kept 30,339; seed 11 never found it.
+
+Seasons (`TestSeasonVictory`, defaults, 30 days, seeds 7 11 13 17 19,
+main 2a4a942 and this change on it; experience at day 30, mean and
+range; deaths and experience lost summed over the five seeds):
+
+| table | build | merchant exp | merchant deaths / lost | pirate exp | pirate kills | treasury raids | dig-outs |
+|---|---|---|---|---|---|---|---|
+| solo merchant | main | 19,637 (12,582-25,970) | 0 | | | | |
+| | this | 26,017 (23,172-27,385) | 0 | | | | |
+| merchant + pirate | main | 8,074 (6,039-12,966) | 3 / 767 | 7,160 | 3 | 2, 4.1M | 0 |
+| | this | 12,088 (4,681-24,937) | 8 / 3,598 | 9,710 | 8 | 19, 23.7M | 22 |
+| merchant ×2 + pirate | main | 6,781 (5,349-7,683) | 5 / 1,250 | 6,972 | 5 | 1, 1.4M | 0 |
+| | this | 13,482 (4,366-26,290) | 18 / 5,866 | 12,913 | 18 | 26, 18.7M | 25 |
+| mixed | main | 6,613 (6,031-7,203) | 3 / 567 | 6,574 | 12 | 1, 0.9M | 0 |
+| | this | 14,786 (4,853-20,917) | 4 / 1,285 | 8,015 | 16 | 4, 6.5M | 6 |
+
+Nobody reached 30,000 in any table, before or after: a solo merchant
+spends everything and ends at 23,000-27,400, its riches being what
+limits it now, not turns. No pod was killed: a pod warps far (one
+measured 21 to 174) and nobody found one. Most dig-outs went after
+merchants that were not contenders (the pirate's fallback), and the
+treasuries those raids took kept merchants from converting: seven of
+the twenty merchants ended at 4,300-6,700, and six of them lost 3.5-
+10.4M from their treasuries to the pirate. A sleeper with millions in
+its treasury is now the pirate's best prize; the planet's defence is
+the fortress work's.

@@ -61,6 +61,7 @@ func (w *World) see(v *events.SectorView) {
 			continue // the Ferrengi and aliens are no one's quarry here
 		}
 		here[t.Name] = true
+		w.sawAt(t.Name, v.Sector)
 		s := &Sighting{Sector: v.Sector, Date: dayKey(w), ShipType: t.ShipType}
 		if t.Fighters != nil {
 			s.Fighters = *t.Fighters

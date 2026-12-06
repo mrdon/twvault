@@ -80,3 +80,27 @@ func TestBustScore(t *testing.T) {
 		t.Errorf("Freighter %d, StarMaster %d, Orion %d", f, s, o)
 	}
 }
+
+// With money off a merchant can't wait for the whole price: busting is
+// limited by turns, so it starts once waiting a day would leave too few
+// days to bust the gap in, buying with what it has; it never draws more
+// than today's turns can bust.
+func TestExpDue(t *testing.T) {
+	m := agent.Presets["merchant"]
+	at := func(day int) *world.World {
+		w := vetWorld(8_000, 10_000_000)
+		w.Wins = world.Wins{Experience: 30_000, Days: 30, Began: w.Date.AddDate(0, 0, 1-day)}
+		return w
+	}
+	if w := at(25); expDue(w) || WantExperience(w, m) {
+		t.Errorf("day 25: due %v, bought 22,000 experience with 10M (%d a day)", expDue(w), bustDay(w))
+	}
+	w := at(28)
+	if !expDue(w) || !WantExperience(w, m) {
+		t.Errorf("day 28: due %v; didn't buy with 10M of the 12M price (%d a day)", expDue(w), bustDay(w))
+	}
+	g, ok := BuyExperience(w, m, false).(*Stash)
+	if !ok || g.Draw > int64(300*10/bustTurns10)*bustCost(w)+working(w) {
+		t.Errorf("drew %#v, more than a day's busts", BuyExperience(w, m, false))
+	}
+}

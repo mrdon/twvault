@@ -55,6 +55,7 @@ type memory struct {
 	Estate      *Estate                    `json:"estate,omitempty"`
 	Realm       *Realm                     `json:"realm,omitempty"`
 	Probe       *Probing                   `json:"probe,omitempty"`
+	Standings   map[string]*Standing       `json:"standings,omitempty"`
 }
 
 // Load restores what the rival remembers from path. A missing file is
@@ -95,7 +96,7 @@ func (w *World) Load(path string) error {
 	w.ParkedAt, w.GuardSeen = m.ParkedAt, m.GuardSeen
 	w.Victims, w.Killers = m.Victims, m.Killers
 	w.ParkedWith, w.Lanes, w.Plotted, w.Photons, w.Backdoor = m.ParkedWith, m.Lanes, m.Plotted, m.Photons, m.Backdoor
-	w.Confirmed, w.Walled = m.Confirmed, m.Walled
+	w.Confirmed, w.Walled, w.Standings = m.Confirmed, m.Walled, m.Standings
 	if m.Estate != nil {
 		w.Estate = *m.Estate
 	}
@@ -118,7 +119,7 @@ func (w *World) Save(path string) error {
 		Others: w.Others, Guards: w.Guards, Grudges: w.Grudges,
 		Ambition: w.Ambition, AmbitionAt: w.AmbitionDate,
 		ParkedAt: w.ParkedAt, GuardSeen: w.GuardSeen, Victims: w.Victims, Killers: w.Killers,
-		ParkedWith: w.ParkedWith, Lanes: w.Lanes, Plotted: w.Plotted, Photons: w.Photons, Backdoor: w.Backdoor, Confirmed: w.Confirmed, Walled: w.Walled,
+		ParkedWith: w.ParkedWith, Lanes: w.Lanes, Plotted: w.Plotted, Photons: w.Photons, Backdoor: w.Backdoor, Confirmed: w.Confirmed, Walled: w.Walled, Standings: w.Standings,
 		Estate: &w.Estate, Realm: &w.Realm, Probe: &w.Probe})
 	if err != nil {
 		return err

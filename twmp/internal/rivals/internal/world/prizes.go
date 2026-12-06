@@ -245,3 +245,12 @@ func (e *Estate) addPrizes(w *World, byKey map[string]*Prize, s int, planets []e
 		byKey[k] = p
 	}
 }
+
+// gonePrizes forgets the prizes in a sector its display no longer
+// lists: busted (a trader buying experience leaves "Dust" planets
+// behind) or destroyed. Raiding one would spend the trip on nothing.
+func (w *World) gonePrizes(v *events.SectorView) {
+	w.Estate.Prizes = slices.DeleteFunc(w.Estate.Prizes, func(p *Prize) bool {
+		return p.Sector == v.Sector && !slices.ContainsFunc(v.Planets, func(pl events.Planet) bool { return pl.Name == p.Name })
+	})
+}

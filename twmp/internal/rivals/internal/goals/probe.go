@@ -218,11 +218,16 @@ func probeWeights(r *agent.Rival) func(int) int {
 		bubbles[s] = true
 	}
 	dock := w.StarDock()
+	leader := leaderWeights(w)
+	search := bedUnknown(w)
 	return func(s int) int {
 		if w.FedSpace(s) || s == dock {
 			return 0 // no ship there may be attacked
 		}
-		v := probeSector + stale[s]
+		v := probeSector + max(stale[s], leader[s])
+		if search && w.Sectors[s] == nil && w.Scanned[s] == nil {
+			v += probeUnseen
+		}
 		switch {
 		case pairs[s]:
 			v += probePair

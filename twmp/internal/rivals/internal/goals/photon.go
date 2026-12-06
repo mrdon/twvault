@@ -102,7 +102,11 @@ func huntProbes(w *world.World, p agent.Persona) int {
 		n *= 2
 	}
 	if price := Price(w, "ether_probes"); price > 0 {
-		n = min(n, int(w.Wealth()*int64(knobs.K.ProbeSpend)/1000/price))
+		spend := int64(knobs.K.ProbeSpend)
+		if len(w.Contenders()) > 0 {
+			spend *= leaderProbeSpend
+		}
+		n = min(n, int(w.Wealth()*spend/1000/price))
 	}
 	return max(0, min(n, probeMax))
 }
@@ -124,6 +128,9 @@ func stale(r *agent.Rival, looked map[int]bool, dist map[int]int) int {
 			continue
 		}
 		sc := evilBonus(w, name) - 2*d
+		if w.Contender(name) {
+			sc += knobs.K.LeaderHunt // the race's leader first
+		}
 		if best == 0 || sc > bs {
 			best, bs, who = s.Sector, sc, name
 		}

@@ -251,6 +251,28 @@ type Knobs struct {
 	// ExpDraw the trips' worth a hunted rival draws from its treasury
 	// at a time.
 	BuyExperience, ExpSpare, ExpTrips, ExpDraw int
+	// ExpLate is the percent of spare time a racer for experience keeps:
+	// it buys once the days left at a day's busting cover no more than
+	// the gap and this much more (goals/veteran.go expDue).
+	ExpLate int
+
+	// Hunting the experience leader (goals/leader.go, world/standing.go):
+	// LeaderHunt is the score a ship gains as prey for leading the
+	// experience race (0: leaders are prey like any other, and nobody
+	// digs one out); LeaderNear the percent of the experience target
+	// from which a leader is close to winning; SurgeExp the experience
+	// gained between two days' rankings that marks a surge, BustAlign
+	// the alignment lost that marks planet busts; PodFrom the
+	// experience from which a destroyed ship's escape pod is worth a
+	// chase; DigTurns the most turns a trip to dig a leader out of its
+	// citadel may take.
+	LeaderHunt, LeaderNear, SurgeExp, BustAlign, PodFrom, DigTurns int
+	// BedGuard is the percent of its ship's fighters a hunted rival
+	// leaves on the planet it sleeps on, for the night (taken back in
+	// the morning): from level 2 they must all be destroyed before
+	// anyone lands to evict it, and they fight harder there than
+	// aboard (goals/remain.go).
+	BedGuard int
 
 	// Outlaw 1: a hunter with no use for the commission keeps its
 	// alignment below 0 on purpose (goals/outlaw.go), so it pays no
@@ -287,7 +309,8 @@ var Default = Knobs{
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
-	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
 	ClaimFighters: 50, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,

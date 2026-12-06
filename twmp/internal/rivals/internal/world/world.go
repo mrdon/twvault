@@ -103,7 +103,10 @@ type World struct {
 	// Ranks is today's rankings, by name; LastCombat the latest result
 	// of the rival's own attack; Dared the guarded sectors it means to
 	// fight its way into today (prey.go).
-	Ranks      map[string]events.Ranked
+	Ranks map[string]events.Ranked
+	// Standings is other traders' rankings from day to day
+	// (standing.go).
+	Standings  map[string]*Standing
 	LastCombat *events.Combat
 	Dared      map[int]bool
 	// Killers is the traders the news says destroyed something, with
@@ -274,6 +277,7 @@ func (w *World) Apply(typ string, line []byte) {
 			for _, t := range rk.Traders {
 				w.Ranks[t.Name] = t
 			}
+			w.rank(&rk)
 		}
 	case events.TypeBuy:
 		var b events.Buy
@@ -397,6 +401,7 @@ func (w *World) sector(s *events.Sector) {
 	w.Here = s.Sector
 	delete(w.Scanned, s.Sector) // seen up close now
 	w.see(&s.SectorView)
+	w.gonePrizes(&s.SectorView)
 	w.dangerFrom(&s.SectorView)
 	if p := s.Port; p != nil && p.Trade != "" {
 		pi := w.port(s.Sector)

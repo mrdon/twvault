@@ -258,7 +258,14 @@ func login(ctx context.Context, r *agent.Rival) error {
 	}
 	if r.D.Prompt() == events.PromptPlanet {
 		// It slept in its citadel (goals/remain.go) and wakes on the
-		// planet: the day's work starts in space.
+		// planet: the day's work starts in space, with the fighters it
+		// left on guard.
+		if n := r.W.Estate.BedFighters; n > 0 {
+			r.W.Estate.BedFighters = 0
+			if _, err := r.Do(ctx, "planet", map[string]any{"take": map[string]any{"fighters": n}}); err != nil {
+				r.Logf("taking back %d fighters: %v", n, err)
+			}
+		}
 		if _, err := r.Do(ctx, "liftoff", nil); err != nil {
 			r.Logf("liftoff: %v", err)
 			if atEncounter(r) { // fighters left in the sector overnight
@@ -282,6 +289,14 @@ func login(ctx context.Context, r *agent.Rival) error {
 	// The game status: where the StarDock is, if the sysop shows it.
 	if _, err := r.Do(ctx, "game_status", nil); err != nil {
 		r.Logf("game_status: %v", err)
+	}
+	// The rankings, daily for a rival that may hunt the experience
+	// leader: a trend needs a listing every day (world/standing.go).
+	// They cost no turns.
+	if goals.HuntsLeaders(r.P) && r.W.Wins.Experience > 0 {
+		if _, err := r.Do(ctx, "rankings", nil); err != nil {
+			r.Logf("rankings: %v", err)
+		}
 	}
 	// The sectors the game's course plotter avoids: where the ship was
 	// destroyed, and danger the rival told it about.

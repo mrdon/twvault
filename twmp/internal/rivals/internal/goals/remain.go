@@ -32,12 +32,22 @@ func Bed(w *world.World, p agent.Persona) *world.Planet {
 	}
 	var bed *world.Planet
 	best := 0
+	// Hunted, the hardest planet to dig it out of: the best citadel
+	// (a cannon from level 3, shields at 5), then the most fighters;
+	// else the nearest.
+	hard := hunted(w, p)
 	for _, pl := range w.Estate.Planets {
-		if pl.Number == 0 || w.Now(pl).Citadel < bedLevel {
+		now := w.Now(pl)
+		if pl.Number == 0 || now.Citadel < bedLevel {
 			continue
 		}
-		if t := turnsTo(w, pl.Sector); t <= w.Turns() && (bed == nil || t < best) {
-			bed, best = pl, t
+		t := turnsTo(w, pl.Sector)
+		sc := -t
+		if hard {
+			sc += now.Citadel*1000 + min(now.Fighters, 20000)/100
+		}
+		if t <= w.Turns() && (bed == nil || sc > best) {
+			bed, best = pl, sc
 		}
 	}
 	return bed
@@ -117,6 +127,17 @@ func (g *Remain) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 			if err := settle(ctx, r, g.bed, "remain"); err != nil {
 				return agent.Running, err
 			}
+		}
+	}
+	if n := w.Fighters() * knobs.K.BedGuard / 100; n > 0 && (hunted(w, r.P) || exposed(w, r.P)) && w.Estate.BedFighters == 0 {
+		// Hunted, or a contender every hunter sees in the rankings: the
+		// ship's fighters guard the planet overnight, where a digger
+		// must destroy them all to land and evict it.
+		if _, err := r.Do(ctx, "planet", map[string]any{"leave": map[string]any{"fighters": n}}); err != nil {
+			r.Logf("remain: leaving %d fighters on %s: %v", n, g.bed.Name, err)
+		} else {
+			w.Estate.BedFighters = n
+			r.Logf("remain: left %d fighters on %s for the night", n, g.bed.Name)
 		}
 	}
 	d, err := r.Do(ctx, "remain", map[string]any{"trade": false})
