@@ -241,6 +241,15 @@ type Knobs struct {
 	CollectMin   int // least tolls in one sector worth a warlord's trip there
 	CollectTrips int // collecting trips a day at most
 
+	// Buying experience (goals/veteran.go): BuyExperience 1 lets a
+	// trader race for the experience win by planet busts once its
+	// riches cover the gap, when that costs less than the money win
+	// needs; 0: it only trades. ExpSpare is the percent it keeps
+	// beyond the gap's price; ExpTrips the bust trips a day at most;
+	// ExpDraw the trips' worth a hunted rival draws from its treasury
+	// at a time.
+	BuyExperience, ExpSpare, ExpTrips, ExpDraw int
+
 	// Outlaw 1: a hunter with no use for the commission keeps its
 	// alignment below 0 on purpose (goals/outlaw.go), so it pays no
 	// login tax; 0: it drifts good from the tax it pays.
@@ -276,7 +285,7 @@ var Default = Knobs{
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
-	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
 	ClaimFighters: 50, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,

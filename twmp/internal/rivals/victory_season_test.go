@@ -61,6 +61,13 @@ func TestSeasonVictory(t *testing.T) {
 		rules = victory.Rules{Days: 30, Targets: []victory.Target{
 			{Win: victory.Money, Amount: int64(envInt("TWMP_VICTORY_MONEY", 50_000))}}}
 	}
+	var wins rivals.Wins
+	if tg, ok := rules.Target(victory.Money); ok {
+		wins.Money = tg.Amount
+	}
+	if tg, ok := rules.Target(victory.Experience); ok {
+		wins.Experience = int(tg.Amount)
+	}
 	v, dir := newUniverse(t)
 	if !strings.HasSuffix(v.ID, "-reg") {
 		t.Skip("rivals are tuned for registered 1.03d: set TW_1X_KEY")
@@ -82,7 +89,7 @@ func TestSeasonVictory(t *testing.T) {
 			rep, err := rivals.PlayDay(context.Background(), rivals.Day{Version: v, GameDir: dir,
 				Name: seasonNames[i], Ship: fmt.Sprintf("Hull %d", i+1), Seed: uint64(envInt("TWMP_RIVALS_SEED", 7)),
 				Persona: rivals.Presets[personas[i%len(personas)]], MaxTurns: envInt("TWMP_RIVALS_MAX_TURNS", 0),
-				Date: date, Logf: func(f string, a ...any) { logf("day %d "+f, append([]any{day}, a...)...) }, Tap: tapOf(tap)})
+				Date: date, Wins: wins, Logf: func(f string, a ...any) { logf("day %d "+f, append([]any{day}, a...)...) }, Tap: tapOf(tap)})
 			if tap != nil {
 				tap.Close()
 				if err == nil && rep.Failures == 0 && os.Getenv("TWMP_RIVALS_TAP") != "all" {

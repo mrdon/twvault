@@ -54,7 +54,13 @@ type Day struct {
 	Logf func(format string, args ...any)
 	// Tap, if set, gets a copy of the day's event stream, for debugging.
 	Tap io.Writer
+	// Wins is the game's targets, which its rules show every player:
+	// a rival plans its race by them (zero: none known).
+	Wins Wins
 }
+
+// Wins is the targets a rival races for (internal/world).
+type Wins = world.Wins
 
 // Persona is a rival's leanings (internal/agent).
 type Persona = agent.Persona
@@ -153,6 +159,7 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	}
 	w.Date = d.Date
 	w.ForgetCloak = lapses(d)
+	w.Wins = d.Wins
 	r := &agent.Rival{Name: d.Name, Ship: d.Ship, W: w, Rand: rand.New(seed(d)), P: persona(d),
 		Plan: rand.New(seed(d, "plan")),
 		Logf: func(f string, a ...any) { d.Logf(d.Name+": "+f, a...) }}

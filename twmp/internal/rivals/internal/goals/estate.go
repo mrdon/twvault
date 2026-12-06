@@ -375,7 +375,7 @@ func (s *Stash) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 		args := map[string]any{"withdraw": min(w.Now(v).Treasury, s.Draw)}
 		d, err := r.Do(ctx, "treasury", args)
 		if d != nil {
-			r.Logf("stash: drawing %d for the Imperial StarShip at %s: ok %v %s", s.Draw, v.Name, d.OK, d.Error)
+			r.Logf("stash: drawing %d at %s: ok %v %s", s.Draw, v.Name, d.OK, d.Error)
 		}
 		if unsafe(err) {
 			err = nil

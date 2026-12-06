@@ -41,7 +41,13 @@ func score(s events.ShipSpec) int {
 // marked down in proportion, so it flies a StarMaster (70 holds, 333
 // moves, 5,000 fighters, 1,000 shields: ~89% of a Freighter's trade)
 // rather than a Freighter (300 fighters) a hunter takes for free.
+//
+// On a day it buys experience (veteran.go) a trader judges ships by
+// the planet busts they make in a day instead.
 func worth(w *world.World, p agent.Persona, s events.ShipSpec) int {
+	if WantExperience(w, p) {
+		return bustScore(s) // a day of planet busts (veteran.go)
+	}
 	sc := shipScore(w, p, s)
 	if p.Hunts() {
 		sc = shortOfQuarry(w, p, s, sc)

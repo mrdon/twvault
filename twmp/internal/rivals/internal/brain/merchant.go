@@ -21,9 +21,14 @@ import (
 type errands struct {
 	shops, yards, outfits, banks int
 	scouted, outlawed, busted    bool
-	estate                       estate
-	realm                        realm
-	plunder                      plunder
+	// veteran is the day's purchase of experience (goals/veteran.go):
+	// trips made, and the experience before the last, so a trip that
+	// gains nothing ends it.
+	vetTrips, vetExp, vetDraws int
+	vetDone                    bool
+	estate                     estate
+	realm                      realm
+	plunder                    plunder
 }
 
 func (e *errands) next(r *agent.Rival) agent.Goal {
@@ -48,6 +53,10 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		return &goals.Remain{} // a citadel in reach: before parking
 	case goals.WantPark(r):
 		return &goals.Park{}
+	case !e.vetDone && goals.WantExperience(r.W, r.P):
+		if g := e.veteran(r); g != nil {
+			return g
+		}
 	case e.outfits < knobs.K.OutfitTrips && goals.WantOutfit(r.W, r.P):
 		e.outfits++
 		return &goals.Outfit{}
@@ -69,6 +78,37 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		return g
 	}
 	return e.realm.next(r) // warlord.go
+}
+
+// veteran is the next errand of buying experience, nil once the day's
+// trips are spent or a trip gained nothing (no way to the Emporium, or
+// no sector to bust in): the day goes back to trading.
+func (e *errands) veteran(r *agent.Rival) agent.Goal {
+	x := r.W.Experience()
+	if e.vetTrips >= knobs.K.ExpTrips || e.vetTrips > 0 && x <= e.vetExp {
+		e.vetDone = true
+		return nil
+	}
+	g := goals.BuyExperience(r.W, r.P, e.vetTrips > 0 || e.vetDraws > 0)
+	if g == nil {
+		e.vetDone = true
+		return nil
+	}
+	if _, draw := g.(*goals.Stash); draw {
+		if e.vetDraws++; e.vetDraws > 2 {
+			e.vetDone = true // two draws with no trip between: the treasury can't be reached
+			return nil
+		}
+	} else {
+		e.vetDraws = 0
+		if e.vetTrips == 0 {
+			r.Logf("veteran: buying %d experience (has %d, money %d of %d)", r.W.Wins.Experience-x, x,
+				r.W.Wealth()+r.W.Treasuries(), r.W.Wins.Money)
+		}
+		e.vetTrips++
+		e.vetExp = x
+	}
+	return g
 }
 
 // Merchant is the trading rival's day: trade a pair, and leave it

@@ -271,7 +271,11 @@ trader": some rivals are the cast, not contenders.
   it was last weighed.
 * **It tilts, never overrides:** the foci an ambition leans toward
   (victories.md's table) get `AmbitionTilt` (+25%) on their scores.
-  For now that and a log line are all it does; nothing checks a win.
+  Beyond that, rivals don't check wins, but a trader races by the
+  game's money and experience targets (`rivals.Day.Wins`, public
+  rules): it buys the experience gap with planet busts once its money
+  covers it, when that costs less than the money target
+  (`goals/veteran.go`, bots.md "Buying experience").
 
 ```
 ambition none kept (9, 18 held): money 16; experience 11; none 9; ...

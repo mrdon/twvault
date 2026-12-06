@@ -182,8 +182,13 @@ end date settles it.
 4. Test it in `check_test.go`; `TestEveryWinRoundTripsTheForm` covers
    its form and voice.
 
-Not yet: rivals reacting to bulletins (rivals don't run in production;
-`rivals.Day` would carry bulletins and targets), Capitals. The warlord
+`rivals.Day.Wins` carries the money and experience targets (public
+rules, as players see them); a trader buys the experience gap with
+planet busts once its money covers it and that costs less than the
+money target (bots.md, "Buying experience"). So experience is worth
+about 533 credits a point to a rich trader: set the experience target
+with that in mind. Not yet: rivals reacting to bulletins (rivals don't
+run in production), Capitals. The warlord
 (bots.md) spreads fighters for Area of control.
 
 ### Open questions

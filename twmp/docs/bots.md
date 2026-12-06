@@ -1371,3 +1371,68 @@ made 15% less (4.62M to 3.96M in 20 days), starting each morning from
 their planets. A citadel of level 2 or more is a bed
 instead (`remain.go`), and a rival cloaking for the night (credits
 aboard) still hides where it would.
+
+
+### Buying experience, December 2026
+
+A merchant reached both targets (12,000,000 and 8,000) on about day 30,
+trading the whole way. A veteran knows experience can be bought: a
+planet bust (`goals/evil.go`, measured) is a Genesis torpedo (25,000,
++25 experience) and an Atomic Detonator (15,000, +50), 75 experience
+for 40,000, about 533 credits a point. At those targets the experience
+gap costs far less than the money target from the first week, so the
+experience win is always the nearer one (`goals/veteran.go`):
+
+* **Targets:** rivals are now given the game's money and experience
+  targets (`rivals.Day.Wins`, public rules; `TestSeasonVictory` passes
+  the referee's). Without them nothing changes.
+* **Picking the win:** a trader (Trade 8+, not a builder, hunter or
+  thief, no area, bases or capitals ambition) races for experience
+  when buying its gap costs less than the money target, else it only
+  trades for money.
+* **When:** it trades and vaults as before (a treasury pays 4% a
+  night, so money spent sooner would only have earned less) until its
+  riches (credits, bank, treasuries) cover the gap's price with
+  `ExpSpare` (3%) to spare. Then it draws the price from its treasury
+  in one landing (a hunted rival draws `ExpDraw`, 5, trips' worth at a
+  time) and busts planets, trip after trip from the Emporium, up to
+  `ExpTrips` (60) a day; a trip that gains nothing ends the day's
+  buying.
+* **Ship:** for that day it judges ships by busts a day (moves times
+  torpedoes a trip over the trip's turns, `bustScore`): a StarMaster
+  (5 torpedoes, 48,000) over a Freighter (2), and it buys one the day
+  the purchase starts. Busts then take 2.6 turns each; a T'Khasi Orion
+  (1 torpedo) took 10, a Freighter about 4.6.
+* **Alignment:** -40 a bust: a merchant ends the race at about -2,000,
+  evil, which also ends its login tax. Nothing else in its game needs
+  good alignment.
+* `BuyExperience` 0 turns it off.
+
+Seasons: 30 days, seeds 7 11 13 17 19, the referee's default targets
+(12,000,000 and 8,000); day of the first win per rival; net worth at
+day 30 counts credits, bank and treasuries (mean).
+
+| table | before: first win | after: first win | net before | net after |
+|---|---|---|---|---|
+| solo merchant | money, days 29-30 (5/5, mean 29.2) | experience, days 12-13 (5/5, mean 12.2) | 13.08M | 6.61M |
+| merchant ×3 | none (0/15) | experience, 15/15, mean 14.9; each table won on day 13-15 | 9.03M | 3.78M |
+| mixed, merchant | none (0/5) | experience, days 15-24 (5/5, mean 19.2) | 5.98M | 2.39M |
+
+No mixed table had a winner before; after, the merchant wins every one
+(no other rival reached a target first). Median curves, after (days
+5/7/10/14/21/30): solo experience 1,203/1,910/2,741/8,547/10,045/12,011
+and money 0.82/1.28/2.27/0.60/2.73/6.65M (before: experience
+1,278/1,944/2,831/3,861/5,650/7,897, money
+0.85/1.39/2.50/4.01/7.36/13.24M). Up to the purchase nothing else
+changed: the curves agree to day 10.
+
+What this means for the targets: experience now tracks money. A trader
+reaches an experience target T on the day its experience plus its
+riches / 549 reach T, less the day or two of busting (about 130 busts,
+9,750 experience, a day): from the solo curves before, about 11,000 by
+day 14, 19,000 by day 21 and 32,000 by day 30.
+
+Ferrengi were left alone: a kill is 45 experience and a 21,000-52,000
+bounty for some 400 fighters (about 67,000), so 400-700 credits a
+point, but only when one hails, and only with a ship that carries
+500+ fighters; busts buy experience at 533 on demand.

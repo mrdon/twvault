@@ -151,9 +151,12 @@ type World struct {
 	// carries (knobs.CloakLapse), so hunters get a chance at a rich
 	// rival. Rolled once a day; not remembered.
 	ForgetCloak bool
-	bubbles     []Bubble
-	adj         map[int][]int
-	bubblesAt   int
+	// Wins is the game's targets, as its rules show every player
+	// (zero: unknown or off). Given each day; not remembered.
+	Wins      Wins
+	bubbles   []Bubble
+	adj       map[int][]int
+	bubblesAt int
 
 	// Estate is the rival's planets (estate.go).
 	Estate Estate

@@ -277,8 +277,7 @@ func (g *PlanetBust) buy(ctx context.Context, r *agent.Rival) (agent.Status, err
 		return st, err
 	}
 	g.bought = true
-	r.Logf("planet bust: buying %d Genesis torpedoes and detonators (experience %d, wants %d)",
-		g.loops, w.Experience(), StealExp(r.P))
+	r.Logf("planet bust: buying %d Genesis torpedoes and detonators (experience %d)", g.loops, w.Experience())
 	n, err := acquire(ctx, r, "planet bust", bustGear(w, g.loops))
 	if n == 0 || err != nil {
 		return agent.Done, err
