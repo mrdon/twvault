@@ -20,13 +20,15 @@ const (
 )
 
 // The intent is that an unhindered rival of the warlord persona guards
-// areaPercent of the sectors, areaFighters in each, by day 30; shorter
-// games scale the percent down with the finish day, never below
-// areaMinPercent. Measured (December 2026, rivals' bots.md): a warlord
-// alone holds 69-75% by day 30 (65% about day 27), and about 50%
-// beside two merchants, whose turns and tolls slow it down.
+// areaCurve's percent of the sectors, areaFighters in each, by the
+// finish day (curveDays). A solo warlord's measured medians
+// (calibration round 1, December 2026) are 4/10/17/27/47% at days
+// 5-21; a realm grows slowly at first, so a straight line from day 30
+// was too hard for short games. At 30 days the target stays above
+// the old warlord's ~62% median, because rivals keep getting faster.
+var areaCurve = []float64{5, 9, 17, 26, 46, 65}
+
 const (
-	areaPercent    = 65
 	areaMinPercent = 5
 	areaFighters   = 50
 )
@@ -48,7 +50,7 @@ func (area) Params() []Param {
 // Default: fighters are bought with money, but the placeholder doesn't
 // scale with turns yet.
 func (area) Default(p Pace) Target {
-	return Target{Win: Area, Amount: max(int64(math.Round(areaPercent*float64(p.Finish)/FinishDay)), areaMinPercent),
+	return Target{Win: Area, Amount: max(int64(math.Round(interp(p.Finish, areaCurve))), areaMinPercent),
 		Fighters: areaFighters, Hold: DefaultHold}
 }
 

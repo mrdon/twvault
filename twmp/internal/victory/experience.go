@@ -8,9 +8,10 @@ const Experience Win = "experience"
 // MaxExperience is the largest experience target: past it, a typo.
 const MaxExperience = 10_000_000
 
-// merchantExp is merchant rivals' experience by finish day
-// (curveDays), measured as merchantGold was. A PLACEHOLDER.
-var merchantExp = []float64{1_087, 1_502, 2_065, 2_734, 4_175, 6_000}
+// merchantExp is a solo merchant rival's experience by finish day
+// (curveDays), measured as merchantGold was. The old 6,000 fell on day
+// 25-28.
+var merchantExp = []float64{1_200, 1_650, 2_350, 3_350, 4_950, 7_000}
 
 func init() { register(30, experience{}) }
 

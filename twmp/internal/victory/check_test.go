@@ -110,7 +110,7 @@ func TestDefaults(t *testing.T) {
 	money, _ := d.Target(Money)
 	exp, _ := d.Target(Experience)
 	bases, _ := d.Target(Bases)
-	if money.Amount != 2_000_000 || exp.Amount != 6_000 || bases.Amount != 3 || bases.Level != 2 || bases.Hold != DefaultHold {
+	if money.Amount != 9_000_000 || exp.Amount != 7_000 || bases.Amount != 3 || bases.Level != 2 || bases.Hold != DefaultHold {
 		t.Errorf("30 days = %+v", d)
 	}
 	// Longer games keep the 30-day pace; shorter ones scale down, and so
@@ -128,10 +128,10 @@ func TestDefaults(t *testing.T) {
 	if a, _ := d.Target(Area); a != (Target{Win: Area, Amount: 65, Fighters: 50, Hold: 2}) {
 		t.Errorf("30 days area = %+v", a)
 	}
-	if a, _ := short.Target(Area); a.Amount != 11 { // 65% × 5/30
+	if a, _ := short.Target(Area); a.Amount != 5 { // the curve's day 5
 		t.Errorf("5 days area = %+v", a)
 	}
-	if m, _ := Defaults(30, 125).Target(Money); m.Amount != 1_000_000 {
+	if m, _ := Defaults(30, 125).Target(Money); m.Amount != 4_500_000 {
 		t.Errorf("half the turns = %d", m.Amount)
 	}
 	for _, n := range Lengths {

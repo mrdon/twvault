@@ -108,12 +108,18 @@ end date settles it.
 * **Capitals** (not built): no founding for traders without one;
   destroying isn't capturing; traders only; all capitals while there
   are 4 or fewer, else all but one.
-* **Area of control:** X = 65% (scaled down for games under 30 days,
-  never below 5%), F = 50, D = 2; all fighter modes count, personal
-  fighters only; all sectors is the universe's 1000. Measured with the
-  warlord (bots.md, December 2026): alone it holds 69-75% by day 30
-  (65% about day 27), about 50% beside two merchants. 20%, the first
-  placeholder, fell on day 12-16.
+* **Area of control:** X = 65% at 30 days, following a curve for
+  shorter games (5/9/17/26/46/65% at days 5/7/10/14/21/30, never below
+  5%), F = 50, D = 2; all fighter modes count, personal fighters only;
+  all sectors is the universe's 1000. Round 1 (December 2026): a solo
+  warlord's medians were 4/10/17/27/47/62%; beside two merchants about
+  50%. 20%, the first placeholder, fell on day 12-16.
+* **Targets are raised each round** of the rival improvement loop: the
+  rivals keep getting faster, and an unhindered rival should still
+  need about 30 days. Round 1 (December 2026): money 9,000,000 (the
+  old 2,000,000 fell on day 11), experience 7,000 (6,000 fell on day
+  25-28), bases unchanged at 3 planets at level 2 (no baron reached it;
+  rivals are being taught to spread to more planets).
 * **No TransWarp rule.**
 
 ### Built

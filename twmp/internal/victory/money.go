@@ -9,10 +9,11 @@ const Money Win = "money"
 // MaxMoney is the largest money target: past it, a typo.
 const MaxMoney = 1_000_000_000
 
-// merchantGold is merchant rivals' wealth by finish day (curveDays):
-// days 5-21 are the medians over ~600 rival-days of 250-turn seasons,
-// December 2026; day 30 is extrapolated. A PLACEHOLDER (see Defaults).
-var merchantGold = []float64{873_000, 1_128_000, 1_406_000, 1_593_000, 1_813_000, 2_000_000}
+// merchantGold is a solo merchant rival's wealth by finish day
+// (curveDays): medians of 30-day, 250-turn seasons over 5 seeds
+// (calibration round 1, December 2026). The old 2M target fell on day
+// 11. Raised each round as rivals get faster.
+var merchantGold = []float64{1_100_000, 1_450_000, 1_900_000, 2_300_000, 4_700_000, 9_000_000}
 
 func init() { register(10, money{}) }
 
