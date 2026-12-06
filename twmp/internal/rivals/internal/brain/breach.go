@@ -6,6 +6,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
 
 // breach answers fighters that stopped the ship by getting past them
@@ -45,12 +46,19 @@ func breach(ctx context.Context, r *agent.Rival) bool {
 		toll = *e.Toll
 	}
 	spare := w.Fighters() - max(knobs.K.HuntKeep, w.Fighters()/4)
-	fightable := !w.Mined(sector) && !w.InPod() && guards*knobs.K.GuardMargin/10 <= spare
+	margin := knobs.K.GuardMargin
+	// A toll stack worth destroying is fought with breakout's margin:
+	// the fighters sent beyond the losses come back (stackWorthFighting).
+	stack := e.Mode == "toll" && !w.Mined(sector) && !w.InPod() && guards*breakMargin/10 <= spare &&
+		stackWorthFighting(r, sector, guards)
+	if stack {
+		margin = breakMargin
+	}
+	fightable := !w.Mined(sector) && !w.InPod() && guards*margin/10 <= spare
 	// Money in treasuries is as much the rival's as the bank's: blind
 	// to it, merchants with their money in planets retreated from
 	// tolls inside a warlord's realm, one after another.
-	if e.Mode == "toll" && w.Credits() >= int64(toll) && int64(toll)*20 <= w.Wealth()+w.Treasuries() &&
-		!(fightable && stackWorthFighting(r, sector, guards)) {
+	if e.Mode == "toll" && w.Credits() >= int64(toll) && int64(toll)*20 <= w.Wealth()+w.Treasuries() && !stack {
 		_, err := r.Do(ctx, "pay_toll", nil)
 		switch {
 		case err == nil:
@@ -65,12 +73,13 @@ func breach(ctx context.Context, r *agent.Rival) bool {
 		w.MarkDanger(sector)
 		return false
 	}
-	if e.Mode == "toll" {
-		r.Logf("breach: toll stack of %d in %d: fighting it, %d paid there today", guards, sector, w.TollsPaid[sector])
+	if stack {
+		paid, days := w.DailyToll(sector)
+		r.Logf("breach: toll stack of %d in %d: fighting it, %d paid there a day for %d days", guards, sector, paid, days)
 	}
 	r.Logf("breach: fighting %d guards of %s in %d with %d fighters", guards, e.Who, sector, w.Fighters())
 	for i := 0; i < knobs.K.HuntRounds && atEncounter(r); i++ {
-		if _, err := r.Do(ctx, "attack", map[string]any{"fighters": min(spare, max(guards*knobs.K.GuardMargin/10, 1))}); err != nil {
+		if _, err := r.Do(ctx, "attack", map[string]any{"fighters": min(spare, max(guards*margin/10, 1))}); err != nil {
 			r.Logf("breach: %v", err)
 			break
 		}
@@ -78,17 +87,19 @@ func breach(ctx context.Context, r *agent.Rival) bool {
 			guards = *c.EnemyLeft
 		}
 		spare = w.Fighters() - max(knobs.K.HuntKeep, w.Fighters()/4)
-		if guards*knobs.K.GuardMargin/10 > spare {
+		if guards*margin/10 > spare {
 			break
 		}
 	}
 	switch {
 	case hailedNow(r):
+		w.ForgetToll(sector)
 		return false // the guards are gone; their Ferrengi hails: settle's
 	case atEncounter(r):
 		w.MarkDanger(sector)
 		return false // settle retreats
 	}
+	w.ForgetToll(sector)
 	return true
 }
 
@@ -96,19 +107,42 @@ func breach(ctx context.Context, r *agent.Rival) bool {
 // paid or guards destroyed (the engine ends those actions blocked).
 func hailedNow(r *agent.Rival) bool { return atEncounter(r) && r.W.Encounter.Kind == "ship" }
 
-// stackWorthFighting says whether a trader should fight a toll stack it
-// could pay: one on the way it works, where the tolls it paid today
-// come to knobs.K.TollFight percent of the fighters fighting it costs
-// (guards fight about 1:1 in losses, at the StarDock's price), so the
-// passes still to come would pay for it again. Off by default (0):
-// a trader changes pairs many times a day, so a stack it paid 16 times
-// was passed only about 4 times more, and fighting (some 50 fighters,
-// 8,000 credits, for 55 guards) cost merchants about 0.9M a season
-// in warlord + 2 merchant seasons (December 2026).
+// stackWorthFighting says whether a rival should destroy a toll stack
+// it could pay. Measured (December 2026, an emulator scenario: a
+// trader against toll stacks of 25-800 beside the StarDock, sending
+// 1-3 times the guards an attack), a stack costs about guards / odds
+// fighters to destroy, whatever the stack's size or the fighters sent
+// (those beyond the losses come back): 1.25 a guard for a Merchant
+// Freighter (odds 0.8), 0.9 for an Orion (1.1), 0.7 for a StarMaster
+// (1.4). A toll is 5 credits a guard, so a stack costs as much to
+// destroy as 30-50 passes pay it, and the warlord rebuilds it in a
+// trip. So:
+//
+//   - a trader fights a stack it has paid on knobs.K.TollFight days or
+//     more (a way it keeps working) when fighting costs less than that
+//     many days of its tolls there: the passes still to come pay for
+//     it, and the realm loses what the trader would have fed it;
+//   - a hunter with knobs.K.PirateStacks fighters or more fights every
+//     stack: its fighters are cheap to it, and each stack destroyed is
+//     area and income taken from whoever leads the realm race.
 func stackWorthFighting(r *agent.Rival, sector, guards int) bool {
+	w := r.W
+	if r.P.Hunts() && knobs.K.PirateStacks > 0 && w.Fighters() >= knobs.K.PirateStacks {
+		return true
+	}
 	if knobs.K.TollFight <= 0 {
 		return false
 	}
-	cost := int64(guards) * goals.Price(r.W, "fighters")
-	return int64(r.W.TollsPaid[sector])*100 >= cost*int64(knobs.K.TollFight)
+	paid, days := w.DailyToll(sector)
+	return days >= knobs.K.TollFight && stackCost(w, guards) < int64(paid)*int64(knobs.K.TollFight)
+}
+
+// stackCost is what destroying a stack of guards costs in fighters, at
+// the StarDock's price: guards / the ship's offensive odds.
+func stackCost(w *world.World, guards int) int64 {
+	odds := 1.0
+	if c, ok := goals.CurrentShip(w); ok && c.OffensiveOdds > 0 {
+		odds = c.OffensiveOdds
+	}
+	return int64(float64(guards) / odds * float64(goals.Price(w, "fighters")))
 }

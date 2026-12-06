@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"slices"
 	"testing"
+	"time"
 
 	"github.com/mrdon/twvault/internal/events"
 )
@@ -103,5 +104,27 @@ func replayUntil(t *testing.T, w *World, name, stop string) {
 			return
 		}
 		w.Apply(h.Type, sc.Bytes())
+	}
+}
+
+// Tolls are logged by stack over the days, and the realm's share of
+// the map is what the rival saw of others' toll fighters.
+func TestTollLog(t *testing.T) {
+	w := tollMap()
+	for _, d := range []string{"2026-12-01", "2026-12-01", "2026-12-02", "2026-12-04"} {
+		day, _ := time.Parse(time.DateOnly, d)
+		w.Date = day
+		w.noteToll(2, 250)
+	}
+	if paid, days := w.DailyToll(2); paid != 333 || days != 3 {
+		t.Errorf("2: %d a day for %d days, want 333 for 3", paid, days)
+	}
+	w.ForgetToll(2)
+	if paid, days := w.DailyToll(2); paid != 0 || days != 0 {
+		t.Errorf("2 forgotten: %d a day for %d days", paid, days)
+	}
+	// 2 and 11 of 11 sectors seen hold toll fighters.
+	if got := w.TollShare(); got != 18 {
+		t.Errorf("toll share %d%%, want 18", got)
 	}
 }

@@ -96,6 +96,12 @@ type World struct {
 	// TollsPaid is the tolls the rival paid today, in credits, by
 	// sector: a stack on the way it works (tolls.go). Not remembered.
 	TollsPaid map[int]int
+	// Tolled is the tolls the rival has paid at each stack over the
+	// days (tolls.go).
+	Tolled map[int]*TollLog
+	// Deaths is the sectors the rival's ship was destroyed in, with the
+	// date: never a wall to break through (brain/cornered.go).
+	Deaths map[int]string
 	// Detoured is the turns left when the rival last walked a detour
 	// from a sector to another, by the two (agent/tolls.go). Not
 	// remembered.
@@ -263,6 +269,9 @@ func (w *World) Apply(typ string, line []byte) {
 				w.Busted[w.Here] = true
 			case n.Kind == "ship_destroyed":
 				w.Wrecked = true
+				if n.Sector != nil {
+					w.diedIn(*n.Sector)
+				}
 			}
 		}
 	case events.TypeCombat:

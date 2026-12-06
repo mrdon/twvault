@@ -1616,6 +1616,79 @@ day (empty if the census failed):
 | `login_tax` | the tax the game took at today's login (`taxed` notice) |
 
 
+### Realm walls and tolls, round 2, December 2026
+
+Calibration round 2 found merchants inside a warlord's realm paying
+17-24k of tolls a merchant-day, and rivals walled in on about one day
+a season. Built (`brain/breach.go`, `brain/cornered.go`,
+`goals/pairs.go`, `goals/tollfund.go`, `world/tolls.go`,
+`agent/tolls.go`):
+
+* **Fight or pay, measured.** An emulator scenario (toll stacks of
+  25-800 beside the StarDock, 1-3 times the guards sent an attack,
+  about 1,200 fights) found a stack costs about guards / the ship's
+  offensive odds fighters to destroy, whatever its size or the
+  fighters sent (those beyond the losses come back): 1.25 a guard for
+  a Merchant Freighter (odds 0.8), 0.9 for an Orion (1.1), 0.7 for a
+  StarMaster (1.4); single fights ran 0.24-2.1. A toll is 5 credits a
+  guard, so destroying a stack costs what 30-50 passes pay.
+* **Stacks on a worked way** (`TollFight`, now days: 3): the rival
+  keeps a log of the tolls it paid at each stack over the days
+  (`World.Tolled`). It fights a stack it paid on 3 or more days when
+  that costs less than 3 days of its tolls there, sending 2.2 times
+  the guards. Merchants paid at about 200 stacks a season, about 3,000
+  each, so this fires 2-5 times a season, in StarMasters.
+* **The pirate** (`PirateStacks`, 2,000): a hunter with that many
+  fighters destroys every toll stack in its way instead of paying it.
+  In mixed tables it destroyed 100-450 a season and paid about 20k of
+  tolls instead of 377k; the warlord's area there fell from 32% to
+  10-15%.
+* **A big realm** (`TollRealm` 30, `TollRealmPct` 300): once others'
+  toll fighters hold 30% of the sectors a trader has seen (merchants
+  see that from about day 14), it counts tolls at 3 times its
+  persona's weight, in picking a pair and on detours: every toll paid
+  feeds the realm's owner. A pair is still dropped only when its tolls
+  at the persona's own weight eat the margin.
+* **Walls** (`cornered.go`): a breakout draws a toll the credits
+  aboard can't pay from a treasury in reach (`goals.TollFund`); a wall
+  where no guards were ever seen (a stale danger mark) is dared, not
+  broken out of; a sector the ship was destroyed in
+  (`World.Deaths`, from `ship_destroyed`) is never a wall (a merchant
+  lost two ships breaking out through one); and a walled-in ship
+  fights with 1.5 / odds fighters a guard (at least 1.3, at most 2.2)
+  rather than 2.2 (a Freighter with 106 fighters sat 12 days behind
+  55 guards).
+
+Seasons (`TestSeasonVictory` with defaults, 30 days, seeds 7 11 13 17
+19; means; tolls a merchant-day; potential is a merchant's
+experience + net worth / 549 at day 30; walled days are any breakout,
+stuck ones a breakout that gave up; area at day 30 and the seeds
+reaching 65%). v1 has the stacks, the pirate, the big realm and
+the treasury draw; v2 adds stale walls; v3 adds deaths and the
+walled-in margin. v1 and v2 ran on main 2a4a942, v3 on b7d8fe6, each
+beside the main it ran on:
+
+| table | build | tolls | potential | merchant net | walled / stuck | warlord area | 65% by day 30 | pirate's tolls |
+|---|---|---|---|---|---|---|---|---|
+| warlord + 2 merchants | 2a4a942 | 23.8k | 18.6k | 6.66M | 0.8 / 0 | 657 | 3 of 5 | |
+| | v1 | 20.2k | 18.7k | 6.63M | 0.4 / 0 | 620 | 3 of 5 | |
+| | v2 (+ stale walls) | 20.0k | 19.5k | 7.18M | 2.6 / 2.4 | 629 | 0 of 5 | |
+| | b7d8fe6 | 24.3k | 21.6k | 8.02M | 1.2 / 0 | 644 | 1 of 5 | |
+| | v3 | 18.9k | 18.3k | 6.46M | 0 / 0 | 622 | 2 of 5 | |
+| mixed | 2a4a942 | 14.6k | 20.4k | 7.37M | 1.0 / 0 | 316 | | 377k |
+| | v1 | 3.5k | 20.9k | 7.66M | 2.2 / 1.2 | 95 | | 13k |
+| | v2 | 5.0k | 23.7k | 8.95M | 0.2 / 0.2 | 122 | | 25k |
+| | b7d8fe6 | 18.1k | 12.3k | 3.67M | 1.6 / 0.4 | 363 | | 511k |
+| | v3 | 6.3k | 14.0k | 4.58M | 1.4 / 1.2 | 153 | | 21k |
+
+The warlord's own world is unchanged: alone, it held 777 sectors at
+day 30 on main and 795 with this change, reaching 65% on day 25 both
+(seeds 7 and 11). With `TollRealmPct` 600, merchants beside a warlord
+paid 17.4k a day (area 626, 1 seed of 5 at 65%): weighting alone does
+not bring tolls under 10k while toll fighters hold 50-65% of the map,
+as most of the pairs are in the realm. Walls still left standing are
+not tolls: 1,000-2,400 fighters of a baron's or a parked rival's.
+
 ### Hunting the experience leader, December 2026
 
 Experience is public: anyone may list the rankings (experience,

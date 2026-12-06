@@ -81,14 +81,61 @@ func TestBeatable(t *testing.T) {
 	}{
 		{world.Guard{}, true},                              // never seen: one look
 		{world.Guard{Count: 40, Mode: "toll"}, true},       // a 200 toll: all it has
-		{world.Guard{Count: 45}, true},                     // 99 fighters to fight them
-		{world.Guard{Count: 46, Mode: "defensive"}, false}, // 101 to fight
+		{world.Guard{Count: 66}, true},                     // 99 fighters to fight them (1.5 a guard, odds unknown)
+		{world.Guard{Count: 67, Mode: "defensive"}, false}, // 101 to fight
 		{world.Guard{Count: 40}, true},                     // the mode unseen: maybe a toll
-		{world.Guard{Count: 46}, false},                    // 230 if a toll
-		{world.Guard{Count: 46, Mode: "toll"}, false},
+		{world.Guard{Count: 67}, false},                    // 335 if a toll
+		{world.Guard{Count: 67, Mode: "toll"}, false},
 	} {
 		if got := beatable(w, tc.g); got != tc.want {
 			t.Errorf("%+v: %v, want %v", tc.g, got, tc.want)
 		}
+	}
+}
+
+// A wall's toll the credits aboard can't pay is beatable when a
+// treasury in reach holds it: the rival draws it first.
+func TestBeatableFromTreasury(t *testing.T) {
+	w := boxWorld()
+	f, c := 0, int64(100)
+	w.Status.Fighters, w.Status.Credits = &f, &c
+	g := world.Guard{Count: 60, Mode: "toll"}
+	if beatable(w, g) {
+		t.Fatal("a 300 toll beatable with 100 aboard and no treasury")
+	}
+	w.Estate.Planets = []*world.Planet{{Number: 7, Sector: 981, Name: "Home", Treasury: 2000000}}
+	if !beatable(w, g) {
+		t.Error("a 300 toll not beatable with 2M in a treasury in reach")
+	}
+	w.Estate.Planets[0].Sector = 593 // beyond the wall
+	if beatable(w, g) {
+		t.Error("a treasury beyond the wall paid it")
+	}
+}
+
+// A wall where no guards were ever seen is a stale mark: dared, not a
+// breakout.
+func TestBoxedStaleWall(t *testing.T) {
+	w := boxWorld()
+	w.Guards = nil
+	if Boxed(w) {
+		t.Fatal("boxed by a danger mark with no guards seen")
+	}
+	if !w.Dared[346] {
+		t.Error("the stale wall was not dared")
+	}
+}
+
+// A sector the ship was destroyed in is never a wall, stale or not.
+func TestBoxedNeverWhereItDied(t *testing.T) {
+	w := boxWorld()
+	w.Guards = nil
+	w.Deaths = map[int]string{346: "2026-12-07"}
+	if wall(w) != 0 {
+		t.Errorf("wall %d where the ship died", wall(w))
+	}
+	Boxed(w)
+	if w.Dared[346] {
+		t.Error("dared the sector the ship died in")
 	}
 }

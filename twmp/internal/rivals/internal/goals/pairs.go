@@ -98,7 +98,7 @@ func trip(w *world.World, p world.Pair) (credits, units, back int) {
 // pairTolls is the tolls a round trip on the pair pays, as the rival
 // weighs them: one at each port its others' toll fighters hold.
 func pairTolls(r *agent.Rival, p world.Pair) int {
-	return (r.W.Toll(p.Buy) + r.W.Toll(p.Sell)) * r.P.TollWeight() / 100
+	return (r.W.Toll(p.Buy) + r.W.Toll(p.Sell)) * r.TollWeight() / 100
 }
 
 // options ranks the usable pairs, best first; a pair whose outward
@@ -106,7 +106,7 @@ func pairTolls(r *agent.Rival, p world.Pair) int {
 // left out.
 func options(r *agent.Rival, least int) []option {
 	w := r.W
-	weight := r.P.TollWeight()
+	weight := r.TollWeight()
 	routes := w.Routes(w.Here, r.TurnWorth(), weight)
 	holds := max(1, w.Holds())
 	var out []option
@@ -117,9 +117,10 @@ func options(r *agent.Rival, least int) []option {
 		}
 		d := route.Moves
 		credits, units, _ := trip(w, p)
-		if credits -= pairTolls(r, p); credits <= 0 {
+		if credits <= (w.Toll(p.Buy)+w.Toll(p.Sell))*r.P.TollWeight()/100 {
 			continue // its tolls eat the margin
 		}
+		credits -= pairTolls(r, p) // in a big realm, maybe below 0: last resort
 		_, _, _, afford := leg(w, p.Buy, p.Sell, holds, w.Credits())
 		if units < least || afford+w.Cargo(p.Product) < min(least, fair(w)) {
 			continue
@@ -234,8 +235,8 @@ func (g *Trade) start(r *agent.Rival, o option) {
 	r.W.LastPair = &p
 	r.W.TurnWorth = o.rate // what a move is worth now: a detour's cost
 	g.unload = stuck(r.W, p)
-	r.Logf("trade: pair %d -> %d (%s, back %q), trip %d, %d/turn; %d pairs known, %d explored, %d%% contested", p.Buy, p.Sell, p.Product, p.Back,
-		o.trip, o.rate, len(usable(r.W)), g.explored, r.W.Contested())
+	r.Logf("trade: pair %d -> %d (%s, back %q), trip %d, %d/turn; %d pairs known, %d explored, %d%% contested, %d%% tolled", p.Buy, p.Sell, p.Product, p.Back,
+		o.trip, o.rate, len(usable(r.W)), g.explored, r.W.Contested(), r.W.TollShare())
 }
 
 // better says whether another pair pays clearly more per turn than one

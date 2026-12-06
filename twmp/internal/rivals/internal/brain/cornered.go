@@ -5,6 +5,7 @@ import (
 	"slices"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
 )
@@ -37,10 +38,33 @@ const breakMargin = 22
 // break: the StarDock, known and not itself unsafe, is out of reach
 // over the warps it will take; or, with none known, the few sectors in
 // reach are all explored (a new trader's are not: it explores).
+//
+// A wall where no guards were ever seen is a stale mark (a hail, a
+// sector the game avoided once), not guards: Boxed dares it, as the
+// first move through would, and looks again. Seasons logged about one
+// "walled in" a season so, each out in 3 turns.
 func Boxed(w *world.World) bool {
 	if w.Here == 0 {
 		return false
 	}
+	for range staleWalls {
+		if !boxed(w) {
+			return false
+		}
+		n := wall(w)
+		if w.Guards[n].Count > 0 || w.Deadly(n) {
+			return true
+		}
+		w.Dare(n)
+	}
+	return boxed(w)
+}
+
+// staleWalls is the most stale walls Boxed dares at a time.
+const staleWalls = 4
+
+// boxed is Boxed without daring stale walls.
+func boxed(w *world.World) bool {
 	reach := w.Reach(w.Here)
 	if d := w.StarDock(); d != 0 && !w.Unsafe(d) {
 		if _, ok := reach[d]; ok {
@@ -60,7 +84,8 @@ func Boxed(w *world.World) bool {
 }
 
 // wall is the sector to break out through: of the unsafe sectors next
-// to those in reach, not mined (mines can't be paid or fought), the one
+// to those in reach, not mined (mines can't be paid or fought) and not
+// one the ship was destroyed in (world.Deaths), the one
 // that opens the way to the StarDock, then the fewest guards seen, then
 // the most sectors opened, then the lowest number. 0 if none.
 func wall(w *world.World) int {
@@ -79,7 +104,7 @@ func wall(w *world.World) int {
 	dock := w.StarDock()
 	for _, s := range in {
 		for _, n := range warpsOf(w, s) {
-			if seen[n] || !w.Unsafe(n) || w.Mined(n) {
+			if _, died := w.Deaths[n]; seen[n] || !w.Unsafe(n) || w.Mined(n) || died {
 				continue
 			}
 			seen[n] = true
@@ -113,6 +138,7 @@ func wall(w *world.World) int {
 type breakout struct {
 	wall, target, tries int
 	box                 map[int]int // where it could reach, walled in
+	fund                agent.Goal  // drawing the wall's toll from a treasury first
 }
 
 func (*breakout) Name() string { return "breakout" }
@@ -132,6 +158,11 @@ func (b *breakout) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 				w.Here, b.wall, w.Guards[b.wall].Count)
 			return agent.Done, nil
 		}
+		if toll := wallToll(w, w.Guards[b.wall]); toll > 0 && w.Credits() < toll {
+			if pl := goals.TollFund(w, toll); pl != nil {
+				b.fund = &goals.Fund{Need: max(toll*fundTolls, fundLeast), Planet: pl}
+			}
+		}
 		w.Dare(b.wall)
 		b.target = b.wall
 		if d := w.StarDock(); d != 0 && !w.Unsafe(d) {
@@ -141,6 +172,13 @@ func (b *breakout) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 		}
 		r.Logf("breakout: walled in at %d (%d sectors in reach): through %d (%d guards seen) to %d",
 			w.Here, len(b.box), b.wall, w.Guards[b.wall].Count, b.target)
+	}
+	if b.fund != nil {
+		st, err := b.fund.Step(ctx, r)
+		if st == agent.Done {
+			b.fund = nil
+		}
+		return agent.Running, err
 	}
 	_, inside := b.box[w.Here]
 	switch {
@@ -166,7 +204,7 @@ func (b *breakout) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 
 // beatable says whether a ship can get past the guards seen in the
 // wall as force would: a toll paid from the credits aboard, or the
-// guards fought by breakMargin. Guards never seen get one look, and
+// guards fought by breakNeed. Guards never seen get one look, and
 // guards of a mode not seen may be a toll: 1.03d's sector display
 // doesn't show the mode, only the encounter does (seasons had a rival
 // with 176,852 aboard give up at 55 toll fighters it took for guards).
@@ -174,11 +212,44 @@ func beatable(w *world.World, g world.Guard) bool {
 	if g.Count == 0 {
 		return true
 	}
-	if (g.Mode == "toll" || g.Mode == "") && w.Credits() >= int64(g.Count*5) {
+	if toll := wallToll(w, g); toll > 0 && (w.Credits() >= toll || goals.TollFund(w, toll) != nil) {
 		return true
 	}
-	return g.Count*breakMargin/10 <= w.Fighters()
+	return breakNeed(w, g.Count) <= w.Fighters()
 }
+
+// breakNeed is the fighters a walled-in ship fights guards with. A
+// toll stack costs about guards / the ship's offensive odds fighters
+// to destroy (breach.go stackWorthFighting; single fights up to about
+// 1.5 times that), so it takes 1.5 / odds a guard, at least 1.3, and
+// never more than breakMargin: a Merchant Freighter (0.8) 1.9 a
+// guard, a StarMaster (1.4) 1.3. With 2.2, a Freighter with 106
+// fighters sat walled in 12 days behind 55 guards (v2, December 2026).
+func breakNeed(w *world.World, guards int) int {
+	odds := 1.0
+	if c, ok := goals.CurrentShip(w); ok && c.OffensiveOdds > 0 {
+		odds = c.OffensiveOdds
+	}
+	per := min(float64(breakMargin)/10, max(1.3, 1.5/odds))
+	return int(float64(guards)*per + 0.5)
+}
+
+// wallToll is the toll guards seen in a wall may ask, 0 if they are
+// not (or not maybe) toll fighters.
+func wallToll(w *world.World, g world.Guard) int64 {
+	if g.Mode != "toll" && g.Mode != "" {
+		return 0
+	}
+	return int64(g.Count * world.TollPerFighter)
+}
+
+// A treasury draw for a wall takes fundTolls times its toll, at least
+// fundLeast: the realm beyond has more tolls on the way to the
+// StarDock and the bank.
+const (
+	fundTolls = 10
+	fundLeast = 10000
+)
 
 // most is the tries at the wall: a ship stops before retreating costs
 // it its shields, a pod has nothing left to lose but the pod.
@@ -191,7 +262,7 @@ func (b *breakout) most(w *world.World) int {
 
 // force answers the wall's fighters when the rival can get past them:
 // the toll paid from the credits aboard, or the guards fought with
-// every fighter it has if they beat the guards by breakMargin.
+// every fighter it has if they beat the guards by breakNeed.
 // What's left (a hail, too little of either) is settle's.
 func (b *breakout) force(ctx context.Context, r *agent.Rival) {
 	w, e := r.W, r.W.Encounter
@@ -213,7 +284,7 @@ func (b *breakout) force(ctx context.Context, r *agent.Rival) {
 			return
 		}
 	}
-	if w.Mined(sector) || w.InPod() || guards*breakMargin/10 > w.Fighters() {
+	if w.Mined(sector) || w.InPod() || breakNeed(w, guards) > w.Fighters() {
 		return
 	}
 	r.Logf("breakout: fighting %d guards in %d with all %d fighters", guards, sector, w.Fighters())
