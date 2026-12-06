@@ -23,9 +23,10 @@ func vaultWorld(treasury int64, fighters int) (*world.World, *world.Planet) {
 	return w, pl
 }
 
-// A fat treasury with a known raider about wants the raider's fighters
-// on guard, at most VaultGuardSpend percent of it in fighters; a small
-// one, or none known, wants nothing, and a hunter keeps its own.
+// A fat treasury with a known raider about wants a guard that costs
+// the raider VaultGuardShare percent of its fighters, at most
+// VaultGuardSpend percent of it in fighters; a small one, or none
+// known, wants nothing, and a hunter keeps its own.
 func TestVaultWant(t *testing.T) {
 	merchant := agent.Presets["merchant"]
 	w, pl := vaultWorld(1_760_000, 522)
@@ -35,7 +36,10 @@ func TestVaultWant(t *testing.T) {
 	w.Standings = map[string]*world.Standing{"Tess": {Alignment: -40}}
 	w.Armed = map[string]*world.Armed{"Tess": {Fighters: 3524, Date: w.Date.Format(time.DateOnly)}}
 	w.Armed["Tess"].Fighters = 2000
-	guard := 2000 * knobs.K.VaultGuardShare / 100
+	guard := guardFor(w, pl, 2000*knobs.K.VaultGuardShare/100)
+	if cost := digCost(w, pl, guard); cost < 3000 || cost > 3002 || guard != 1549 {
+		t.Errorf("a guard of %d costs a BattleShip %d fighters, not 3000", guard, cost)
+	}
 	if n, who := vaultWant(w, merchant, pl); n != guard || who != "Tess" {
 		t.Errorf("an evil pirate seen with 2000: want %d (%s), not %d", n, who, guard)
 	}
@@ -55,8 +59,9 @@ func TestVaultWant(t *testing.T) {
 	}
 }
 
-// No sleeping on a planet a raider landed on lately; later, only once
-// its guard is met.
+// No sleeping on a planet a raider landed on lately, nor on one the
+// known raider could take; a guard short of vaultWant is no reason to
+// leave, and the ship's fighters left on guard count.
 func TestSleepsOn(t *testing.T) {
 	merchant := agent.Presets["merchant"]
 	w, pl := vaultWorld(1_760_000, 522)
@@ -69,17 +74,29 @@ func TestSleepsOn(t *testing.T) {
 	}
 	w.Raids["Oro Prime"].Date = w.Date.AddDate(0, 0, -5).Format(time.DateOnly)
 	w.Standings = map[string]*world.Standing{"Tess": {Alignment: -40}}
-	if sleepsOn(w, merchant, pl) {
-		t.Error("raided 5 days ago, guard short: slept on")
-	}
-	pl.Fighters = knobs.K.WrongedThreat * knobs.K.VaultGuardShare / 100
 	if !sleepsOn(w, merchant, pl) {
-		t.Error("raided 5 days ago, guard met: no bed")
+		t.Error("raided 5 days ago, 522 fighters against a raider guessed at 1,000: no bed")
 	}
 	w.Raids = nil
-	pl.Fighters = 522
+	// Round 4's mixed seed 11: a pirate seen with 4,476, the planet
+	// holding 3,248 and the ship 130.
+	w.Armed = map[string]*world.Armed{"Tess": {Fighters: 4476, Date: w.Date.Format(time.DateOnly)}}
+	pl.Fighters = 3248
+	if want, _ := vaultWant(w, merchant, pl); want <= pl.Fighters || !sleepsOn(w, merchant, pl) {
+		t.Errorf("3,248 against 4,476 (want %d): no bed", want)
+	}
+	pl.Fighters = 2000
 	if sleepsOn(w, merchant, pl) {
-		t.Error("never raided, a raider known, guard short: slept on")
+		t.Error("2,000 against 4,476: slept on")
+	}
+	figs := 1200
+	w.Status.Fighters = &figs
+	if !sleepsOn(w, merchant, pl) {
+		t.Error("2,000 and 1,200 left on guard against 4,476: no bed")
+	}
+	figs = 0
+	if !sleepsOn(w, agent.Presets["pirate"], pl) {
+		t.Error("a hunter fears no raider in its citadel")
 	}
 }
 

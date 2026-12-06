@@ -2,6 +2,7 @@ package goals
 
 import (
 	"context"
+	"math"
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
@@ -57,12 +58,46 @@ func rankFirst(ctx context.Context, r *agent.Rival, pl *world.Planet) (bool, err
 // pirate with 3,524 roamed, and the pirate took it on the night it
 // guessed the merchant slept there (digout.go), then destroyed the
 // merchant's ship twice on the planet it kept coming back to. A
-// veteran with a fat treasury and a known raider about guards it with
-// half again the raider's fighters (VaultGuardShare percent: a guard
-// sized to the 2,500 a pirate was seen with met 4,642), bought from the
-// treasury itself (no more than VaultGuardSpend percent of all its
-// money), and doesn't sleep on it until the guard is met, nor on a
-// planet a raider landed on lately.
+// veteran with a fat treasury and a known raider about guards it so
+// that taking it costs half again the raider's fighters
+// (VaultGuardShare percent: a guard sized to the 2,500 a pirate was
+// seen with met 4,642), bought from the treasury itself (no more than
+// VaultGuardSpend percent of all its money).
+//
+// The guard is counted as the raider counts it (plunder.go fightCost):
+// each planet fighter costs it PlanetLoss tenths of a fighter over its
+// ship's odds, the military reaction being 0 (fortress.go arm), and
+// from level 3 the cannon's landing shot comes first. Round 4 sized it
+// at 150% of the raider's fighters in planet fighters, three times
+// what they are worth: a mixed season's merchant needed 6,714 against
+// a pirate seen with 4,476, and its 3,248-3,619 would have cost that
+// pirate 6,300-7,000 even in a BattleShip.
+
+// raiderOdds is the offensive odds a raider is taken to fight planets
+// at: a BattleShip's, the best of 1.03d's ships. It may be flying
+// another by nightfall.
+const raiderOdds = 1.6
+
+// digCost is the fighters a raider loses taking planet pl defended by
+// guard fighters: the cannon's landing shot from level 3 (fuel ore
+// × CannonAtmos / 100, whatever the odds), then the fighters.
+func digCost(w *world.World, pl *world.Planet, guard int) int {
+	now := w.Now(pl)
+	hit := 0
+	if now.Citadel >= cannonLevel {
+		hit = now.Amount[0] * knobs.K.CannonAtmos / 100
+	}
+	return hit + int(float64(guard)*float64(knobs.K.PlanetLoss)/10/raiderOdds)
+}
+
+// guardFor is the planet fighters that make taking pl cost army
+// fighters (digCost's inverse).
+func guardFor(w *world.World, pl *world.Planet, army int) int {
+	if army -= digCost(w, pl, 0); army <= 0 {
+		return 0
+	}
+	return int(math.Ceil(float64(army) * raiderOdds * 10 / float64(knobs.K.PlanetLoss)))
+}
 
 // vaultWant is the fighters planet v should hold against the known
 // raider (world.KnownRaider), and who it is: 0 and "" when the citadel
@@ -100,7 +135,7 @@ func vaultWant(w *world.World, p agent.Persona, v *world.Planet) (int, string) {
 	// grows (4% a night, and the day's trading): its cost is weighed
 	// against all the rival has, not tonight's treasury alone.
 	all := w.Treasuries() + w.Wealth()
-	want := f * knobs.K.VaultGuardShare / 100
+	want := guardFor(w, v, f*knobs.K.VaultGuardShare/100)
 	if most := int(all * int64(knobs.K.VaultGuardSpend) / 100 / max(1, Price(w, "fighters"))); want > most {
 		want = most
 	}
@@ -267,14 +302,39 @@ func (g *Fortify) load(w *world.World) int {
 
 // sleepsOn says whether the rival may sleep on planet pl tonight: not
 // while a raider who landed on it or attacked it, by its mail, may come
-// back (knobs.K.ThreatDays), nor while its guard falls short of
-// vaultWant. A raider digs out the trader it guesses sleeps on its
-// richest planet (round 3: two ships lost in two nights on the same
-// planet, and one taken with the 3.2M treasury it slept on).
+// back (knobs.K.ThreatDays), nor while the known raider could dig it
+// out (digsOut). A guard short of vaultWant is no reason to leave:
+// Fortify tops it up by day, and the night is safer inside a guard
+// the raider can't beat than in space, where it must only find the
+// ship (round 4: a mixed season's merchant slept in its citadel 45 of
+// 93 nights it had one, and lost 4 ships in 37 nights parked in space
+// against 1 inside, on a planet left with 671 fighters).
 func sleepsOn(w *world.World, p agent.Persona, pl *world.Planet) bool {
 	if r := w.Raids[pl.Name]; r != nil && w.RaidedBy(pl.Name) != "" && w.Age(r.Date) <= knobs.K.ThreatDays {
 		return false
 	}
-	want, _ := vaultWant(w, p, pl)
-	return w.Now(pl).Fighters >= want
+	return !digsOut(w, p, pl)
+}
+
+// digsOut says whether the known raider, with the most fighters it was
+// seen with, could take planet pl tonight: they outnumber digCost
+// against the planet's fighters and those the ship leaves on guard
+// (bedGuard). No margin for the raider: in the scenarios (bots.md,
+// "Sleep where it's safest") a pirate with 4,500 dug a level 2 planet
+// of 1,800 out in 5 runs of 6, though by its own rule (plunder.go,
+// PlanetMargin) it should have stayed out, and none of 2,500 or more.
+// A hunter fears no raider here.
+func digsOut(w *world.World, p agent.Persona, pl *world.Planet) bool {
+	if p.Hunts() {
+		return false
+	}
+	who, f := w.KnownRaider()
+	if who == "" {
+		return false
+	}
+	guard := w.Now(pl).Fighters
+	if bedGuard(w, p, pl) {
+		guard += w.Fighters() * knobs.K.BedGuard / 100
+	}
+	return f > digCost(w, pl, guard)
 }

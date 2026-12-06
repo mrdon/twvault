@@ -168,10 +168,7 @@ func (g *Remain) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 			return agent.Running, err
 		}
 	}
-	if n := w.Fighters() * knobs.K.BedGuard / 100; n > 0 && (hunted(w, r.P) || exposed(w, r.P)) && w.Estate.BedFighters == 0 {
-		// Hunted, or a contender every hunter sees in the rankings: the
-		// ship's fighters guard the planet overnight, where a digger
-		// must destroy them all to land and evict it.
+	if n := w.Fighters() * knobs.K.BedGuard / 100; n > 0 && bedGuard(w, r.P, g.bed) && w.Estate.BedFighters == 0 {
 		if _, err := r.Do(ctx, "planet", map[string]any{"leave": map[string]any{"fighters": n}}); err != nil {
 			r.Logf("remain: leaving %d fighters on %s: %v", n, g.bed.Name, err)
 		} else {
@@ -213,4 +210,23 @@ func hasBed(w *world.World, p agent.Persona) bool {
 		}
 	}
 	return false
+}
+
+// bedGuard says whether the ship's fighters guard the planet it sleeps
+// on overnight (BedGuard percent, taken back in the morning), where a
+// digger must destroy them all to land and evict it, each worth about
+// three of its own (PlanetLoss): when hunted, a contender every hunter
+// sees in the rankings, or, from bedLevel, with any raider known
+// (world.KnownRaider). Round 4: a merchant kept 1,299 aboard on a
+// planet of 671; a pirate with 2,500 landed, evicted it and destroyed
+// it, where 1,970 on the planet would have cost it about 6,000.
+func bedGuard(w *world.World, p agent.Persona, pl *world.Planet) bool {
+	if hunted(w, p) || exposed(w, p) {
+		return true
+	}
+	if w.Now(pl).Citadel < bedLevel {
+		return false
+	}
+	who, _ := w.KnownRaider()
+	return who != ""
 }

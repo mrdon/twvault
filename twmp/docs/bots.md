@@ -2379,3 +2379,67 @@ Nobody wins mixed yet: the leaders reach 55-70% of the target. The
 pirate leads most tables, and only a spoiler hunts it (the thief and the
 merchant never turn on leaders); a leading thief draws the pirate's
 leader hunts, which fail against its citadel guard.
+
+### Sleep where it's safest, round 4, December 2026
+
+Round 4's mixed merchant died 2.2 times a season, 7 of 11 times parked
+in space: `sleepsOn` refused any citadel whose guard was short of 150%
+of the known raider's fighters, counted in planet fighters. A planet
+fighter costs a raider PlanetLoss (3.1) tenths of its own over its
+ship's odds, so that guard was about three times what it needed (mixed
+seed 11: 6,714 wanted against a pirate seen with 4,476; the 3,248-3,619
+it had would have cost that pirate 6,300-7,000 even in a BattleShip).
+
+Now (`goals/vaultsafe.go`, `goals/remain.go`):
+
+* **Guard counted as the raider counts it**: `digCost` is the planet's
+  fighters × PlanetLoss / 10 over a BattleShip's odds (1.6, the best
+  in 1.03d), plus the cannon's landing shot from level 3. Fortify's
+  want (`vaultWant`) makes taking the planet cost `VaultGuardShare`
+  (150%) of the raider's fighters.
+* **Sleep unless it can be dug out** (`sleepsOn`, `digsOut`): the
+  citadel is refused only when the known raider's most-seen fighters
+  outnumber `digCost` of the planet's fighters and the ship's own left
+  on guard, or a raider landed there within `ThreatDays`. A short guard
+  sends the rival fortifying by day, not into space at night.
+* **The ship's fighters guard the bed** (`bedGuard`): from level 2,
+  with any raider known (not only when hunted or a contender), the
+  ship leaves its fighters on the planet overnight. Round 4 seed 13: a
+  merchant kept 1,299 aboard over a planet of 671, and a pirate with
+  2,500 dug it out.
+
+**Scenarios** (a merchant+pirate season saved after day 13; the
+merchant's planet set to level 2, military reaction 0; the pirate set
+to 4,500 fighters, knowing the planet and where the merchant was last
+seen, playing 4-5 days with its real brain; each run a different
+seed):
+
+| merchant's night | runs | ships lost |
+|---|---|---|
+| citadel, 3,300 planet fighters | 10 × 5 days | 0 (pirate stayed out 19 times: "too strong") |
+| parked one hop away, 130 fighters | 10 × 5 days | 10 (each run) |
+| citadel, 2,500 | 6 × 4 days | 0 |
+| citadel, 1,800 | 6 × 4 days | 5 |
+| citadel, 1,200 | 6 × 4 days | 6 |
+| citadel, 1,300, 1,200 kept aboard | 6 × 4 days | 5 |
+| citadel, 1,300, 1,200 left on the planet | 6 × 4 days | 0 |
+
+The pirate dug out 1,800 though its own rule (PlanetMargin) says no,
+so `digsOut` gives the raider no margin: against 4,500 the rival sleeps
+from about 2,320 fighters on planet and ship together.
+
+Seasons (main 1ef0d5c and this change on it; 30 days unless said;
+cut short by the session, so few seeds):
+
+| table | build | merchant ships lost | citadel / L2+ nights | merchant experience |
+|---|---|---|---|---|
+| mixed, seeds 7 11 13 to day 21 | main | 1, 1, 1 | 23 / 26 | 3.3k, 3.5k, 2.0k |
+| | this | 0, 0, 0 | 20 / 26 (none in space) | 3.6k, 3.9k, 0.7k |
+| merchant + pirate, seeds 7 11, day 30 | main | 2, 0 | 20 / 38 | 9.2k, 21.2k |
+| | this | 0, 0 | 37 / 38 | 20.5k, 22.2k |
+
+Full main baselines (30 days, 5 seeds): mixed merchant 1.0 ships lost,
+76% citadel nights, 7.6k experience; merchant + pirate 0.4, 80%, 18.0k.
+Not yet measured: the full mixed and merchant + pirate matrices, and
+solo and with2m merchants (no raider is known there, so `sleepsOn` and
+`bedGuard` act as before; only Fortify's smaller want could differ).
