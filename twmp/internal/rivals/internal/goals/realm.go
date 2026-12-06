@@ -45,11 +45,28 @@ func Warlord(w *world.World, p agent.Persona) bool {
 	return w.Ambition == string(agent.AreaOfControl) && !p.Hunts()
 }
 
-// holdFighters is the fighters the rival leaves in each sector of its
-// realm: knobs.K.ClaimFighters, more for a defender, never fewer than
-// stop anyone (minGuards).
-func holdFighters(p agent.Persona) int {
-	return max(minGuards, knobs.K.ClaimFighters, agent.Scale(knobs.K.ClaimFighters, p.Defend))
+// holdFighters is the fighters the rival leaves in a new sector of its
+// realm: knobs.K.ClaimFighters, never fewer than the area win counts
+// or than stop anyone (minGuards). Each fighter above that buys no
+// area: a defender's 55-75 a sector (Defend-scaled, round 3) left it
+// 10-33% fewer sectors from the same purchases. A sector that was hit
+// gets more (holdIn).
+func holdFighters(agent.Persona) int { return max(minGuards, knobs.K.ClaimFighters) }
+
+// holdIn is the fighters the rival keeps in sector s of its realm:
+// holdFighters, or where its fighters were destroyed
+// knobs.K.ClaimHits times (a hunter's or a trader's way: they pass
+// again), knobs.K.ClaimThick, more for a defender. Measured (an
+// emulator scenario, ~450 fights), a stack costs a StarMaster 0.71
+// fighters a guard to destroy at any size from 25 to 200, so a thick
+// stack doesn't make fighting it a better trade; but a hunter that
+// weighs the area it takes against its losses (brain/breach.go) passes
+// a stack of twice the area's count and pays its toll, to the realm.
+func holdIn(w *world.World, p agent.Persona, s int) int {
+	if knobs.K.ClaimHits > 0 && w.Realm.Hits[s] >= knobs.K.ClaimHits {
+		return max(holdFighters(p), agent.Scale(knobs.K.ClaimThick, p.Defend))
+	}
+	return holdFighters(p)
 }
 
 // claimMode is how its realm's fighters treat others, by Boldness: the
@@ -125,7 +142,7 @@ func hostileFighters(sec *events.Sector) bool {
 // claimNeed is the fighters sector s needs to be held: all of them if
 // it isn't, the shortfall if it lost some.
 func claimNeed(w *world.World, p agent.Persona, s int) int {
-	return max(0, holdFighters(p)-w.Claimed(s))
+	return max(0, holdIn(w, p, s)-w.Claimed(s))
 }
 
 // tripNeed is the fighters a claim trip carries to sector s: its
@@ -154,7 +171,8 @@ func realmHome(w *world.World) int {
 // sectors that need fighters (or that another's toll fighters hold and
 // it can take, conquer.go), the one nearest the way from the ship to
 // its home and then around it (moves from here plus moves from home),
-// so a trip from the shop claims along the way back. A sector in a
+// so a trip from the shop claims along the way back; a sector of the
+// realm that needs refilling knobs.K.ClaimRefill moves nearer. A sector in a
 // bubble counts Defend/4 moves nearer: nobody passes through it, so
 // nobody breaks it. Ties go to the lower sector. 0 for none.
 func nextClaim(w *world.World, p agent.Persona, skip map[int]bool) (int, int) {
@@ -172,6 +190,12 @@ func nextClaim(w *world.World, p agent.Persona, skip map[int]bool) (int, int) {
 		c := here[s] + dh
 		if bubble[s] {
 			c -= p.Defend / 4
+		}
+		if w.IsClaimed(s) {
+			// A sector that lost its fighters (or was taken) counts
+			// for nothing until refilled: in contested seasons the
+			// realm grew while 80-100 of its sectors stood empty.
+			c -= knobs.K.ClaimRefill
 		}
 		if best == 0 || c < cost {
 			best, cost, moves = s, c, here[s]
@@ -322,7 +346,7 @@ func (g *Claim) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 		// plotter costs no turns).
 		return agent.Running, chartLane(ctx, r, route)
 	}
-	hold := holdFighters(p)
+	hold := holdIn(w, p, w.Here)
 	if n := claimNeed(w, p, w.Here); n > 0 && claimable(w, w.Here) && claimSpare(w, p) >= n && !g.skip[w.Here] {
 		return agent.Running, g.deploy(ctx, r, hold) // collects any tolls there too
 	}

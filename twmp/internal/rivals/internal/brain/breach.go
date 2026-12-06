@@ -50,7 +50,7 @@ func breach(ctx context.Context, r *agent.Rival) bool {
 	// A toll stack worth destroying is fought with breakout's margin:
 	// the fighters sent beyond the losses come back (stackWorthFighting).
 	stack := e.Mode == "toll" && !w.Mined(sector) && !w.InPod() && guards*breakMargin/10 <= spare &&
-		stackWorthFighting(r, sector, guards)
+		stackWorthFighting(r, sector, guards, e.Who)
 	if stack {
 		margin = breakMargin
 	}
@@ -75,6 +75,7 @@ func breach(ctx context.Context, r *agent.Rival) bool {
 	}
 	if stack {
 		paid, days := w.DailyToll(sector)
+		w.Fights.Stacks++
 		r.Logf("breach: toll stack of %d in %d: fighting it, %d paid there a day for %d days", guards, sector, paid, days)
 	}
 	r.Logf("breach: fighting %d guards of %s in %d with %d fighters", guards, e.Who, sector, w.Fighters())
@@ -122,12 +123,20 @@ func hailedNow(r *agent.Rival) bool { return atEncounter(r) && r.W.Encounter.Kin
 //     more (a way it keeps working) when fighting costs less than that
 //     many days of its tolls there: the passes still to come pay for
 //     it, and the realm loses what the trader would have fed it;
-//   - a hunter with knobs.K.PirateStacks fighters or more fights every
-//     stack: its fighters are cheap to it, and each stack destroyed is
-//     area and income taken from whoever leads the realm race.
-func stackWorthFighting(r *agent.Rival, sector, guards int) bool {
+//   - a hunter with knobs.K.PirateStacks fighters or more fights, at
+//     most knobs.K.PirateDay a day, the stacks a trader would and the
+//     area leader's (leaderStack). It fought every stack in its way
+//     (round 3: 155-326 a season, 55% of what the warlord bought, at
+//     11,000 of its own fighters), and the realm it hindered never
+//     reached a fifth of the map, so no area win was in sight for
+//     anyone to stop.
+func stackWorthFighting(r *agent.Rival, sector, guards int, owner string) bool {
 	w := r.W
-	if r.P.Hunts() && knobs.K.PirateStacks > 0 && w.Fighters() >= knobs.K.PirateStacks {
+	hunter := r.P.Hunts() && knobs.K.PirateStacks > 0 && w.Fighters() >= knobs.K.PirateStacks
+	if hunter && w.Fights.Stacks >= knobs.K.PirateDay {
+		return false
+	}
+	if hunter && leaderStack(w, guards, owner) {
 		return true
 	}
 	if knobs.K.TollFight <= 0 {
@@ -135,6 +144,21 @@ func stackWorthFighting(r *agent.Rival, sector, guards int) bool {
 	}
 	paid, days := w.DailyToll(sector)
 	return days >= knobs.K.TollFight && stackCost(w, guards) < int64(paid)*int64(knobs.K.TollFight)
+}
+
+// leaderStack says whether a toll stack of guards is the area leader's
+// that a hunter should destroy: its owner holds the most stacks the
+// hunter has seen, at least knobs.K.PirateLead percent of the sectors
+// it has seen (a realm on its way to the area win), and the stack is
+// at most knobs.K.PirateMax guards. A stack costs about guards / odds
+// fighters to destroy at any size, and takes one sector from the
+// realm whatever its size: a thick one is a poor trade, so it pays.
+func leaderStack(w *world.World, guards int, owner string) bool {
+	if owner == "" || guards > knobs.K.PirateMax {
+		return false
+	}
+	leader, pct := w.TollLeader()
+	return leader == owner && pct >= knobs.K.PirateLead
 }
 
 // stackCost is what destroying a stack of guards costs in fighters, at

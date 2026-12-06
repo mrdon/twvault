@@ -2112,3 +2112,69 @@ No merchant was killed after it began to convert. With money on
 (12,000,000, a lab switch): main won 1 of 5 (experience, day 30);
 comparing the days, 3 of 5 by money (days 29, 30, 30), the other two
 ending at 11.2M and 11.7M.
+
+### Realm against the pirate, round 3, December 2026
+
+Calibration round 3 found the pirate fighting every toll stack in its
+way (155-326 a season, about 12,400 guards, 55% of what the warlord
+bought, at about 8,800 of its own fighters), the mixed warlord at
+12-20% area, 84-115 of its sectors standing empty, and every warlord
+spending 55-75 fighters a sector where 50 count. Built
+(`brain/breach.go`, `goals/realm.go`, `goals/conquer.go`,
+`world/realm.go`, `world/tolls.go`):
+
+* **Stack size, measured.** The round 2 scenario (a StarMaster against
+  toll stacks beside the StarDock, about 450 fights) loses 0.71
+  fighters a guard at every size: 25, 50, 100 and 200 guards cost
+  0.71, 0.71, 0.72 and 0.71 a guard. A thicker stack is no better a
+  trade per guard; it only makes each sector dearer to take. So
+  against a hunter that fights whatever it meets the best stack is the
+  thinnest that counts (50), and against one that weighs the area it
+  takes against its losses, a stack above what it fights is passed and
+  pays tolls.
+* **The pirate** (`stackWorthFighting`, `leaderStack`): a hunter with
+  `PirateStacks` (2,000) fighters fights the stacks a trader would
+  (paid on `TollFight` days and cheaper to destroy than 3 days of
+  tolls) and the area leader's: the owner of the most toll stacks it
+  has seen, once they hold `PirateLead` (30) percent of the sectors it
+  has seen, in stacks of at most `PirateMax` (100). At most `PirateDay`
+  (2) a day (`Fights.Stacks`). The leader is judged only from stacks
+  it was shown (`World.TollLeader`).
+* **Thin realm** (`holdFighters`): every new sector gets
+  `ClaimFighters` (50), no longer scaled up by Defend.
+* **Refill first** (`ClaimRefill` 8): a sector of the realm that lost
+  its fighters counts 8 moves nearer in `nextClaim`. Empty sectors at
+  day 30 in mixed: 84-115 before, 0-3 now.
+* **Thick where hit** (`holdIn`, `Realm.Hits`): a fall from a full
+  stack is a hit; a sector hit `ClaimHits` (2) times is held with
+  `ClaimThick` (110, Defend-scaled), above `PirateMax`. At 1 hit,
+  merchants' own stack fights made about 30 sectors a season thick for
+  nothing beside two merchants.
+* **Retake** (`takeMode`): a warlord takes back a sector of its realm
+  held by another's toll or defensive fighters (round 3: 71 lost to a
+  baron and a thief, never retaken; the ambition fit has since stopped
+  them drawing area).
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults. Before is
+calib-3 (main 19c54d0); after ran on 19c54d0 (v1, `ClaimHits` 1),
+0c2bc3f (v3) and f068750 (v4, with the ambition fit, the planet
+scanner and the baron race). Means; pirate stack losses are 0.71 a
+guard fought.
+
+| table | | before | v1 | v3 | v4 |
+|---|---|---|---|---|---|
+| mixed | warlord area, day 30 | 14.8% | 29.3% | 44.2% | 56.0% |
+| | warlord reached 65% | 0/5 | 0/5 | 0/5 | 1/5 (day 30) |
+| | pirate stacks fought | 209 | 9 | 17 | 27 |
+| | pirate fighters lost on them | 8,800 | 330 | 600 | 970 |
+| | tolls paid by others to the realm | 0.67M | 1.43M | 1.40M | 1.67M |
+| warlord + 2 merchants | area, day 30 | 57.6% | 62.0% | 65.8% | 67.8% |
+| | reached 65% (won) | 0 (0) | 1 (0) | 3 (3: 28 29 30) | 4 (1: 28) |
+| warlord alone | won | 4/5, 27 27 27 28 | 5/5, 25-27 | 5/5, 25-28 | 5/5, 26 26 26 26 27 |
+
+The pirate now pays 1,400-1,900 tolls a season (it paid 12-483) and
+its stack fights are capped well below the old ~11,000 fighters; its
+other losses are hunts and plunder. Merchants beside the warlord in
+mixed pay more tolls, as the realm is three to four times the size. If
+mixed area is to be harder, `PirateDay` and `PirateLead` are the
+pirate's dials.

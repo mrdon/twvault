@@ -249,7 +249,10 @@ type Knobs struct {
 
 	// A realm (goals/realm.go): only rivals whose ambition is area of
 	// control.
-	ClaimFighters int // fighters left in each sector at Defend 5 (more for a defender, never under 50)
+	ClaimFighters int // fighters left in each sector (never under 50, the area win's count)
+	ClaimThick    int // fighters a Defend-5 warlord leaves in a sector of its realm that was hit (ClaimHits), where hunters pass
+	ClaimHits     int // times a sector's fighters were destroyed from which its stack is thick (0: never)
+	ClaimRefill   int // moves nearer a sector of the realm that lost its fighters counts, so a claim trip refills before it spreads
 	ClaimShare    int // percent of spare credits a Hoard-5 warlord spends on its realm at a shop (at most all)
 	ClaimTrip     int // sectors' worth of fighters that make a trip to the shop and out (any sector's worth in the evening)
 	ClaimTrips    int // claim trips a day at most: a backstop only, as money and turns bound them
@@ -269,7 +272,10 @@ type Knobs struct {
 	TollFight    int // days a trader pays a toll stack before it fights it, if fighting costs less than that many days of its tolls (0: never; brain/breach.go)
 	TollRealm    int // percent of the sectors seen held by others' toll fighters from which a trader prefers toll-free pairs (goals/pairs.go)
 	TollRealmPct int // percent a toll counts at, on top of TollWeight, in such a realm: each toll also feeds the realm's owner
-	PirateStacks int // fighters from which a hunter destroys toll stacks rather than pay them (brain/breach.go)
+	PirateStacks int // fighters from which a hunter destroys the area leader's toll stacks rather than pay them (brain/breach.go)
+	PirateLead   int // percent of the sectors a hunter has seen held by one owner's toll stacks from which it destroys them
+	PirateMax    int // most guards in a leader's stack a hunter destroys: a thicker one costs more fighters than the area it takes
+	PirateDay    int // toll stacks a hunter destroys a day at most
 	CollectMin   int // least tolls in one sector worth a warlord's trip there
 	CollectTrips int // collecting trips a day at most
 
@@ -351,8 +357,8 @@ var Default = Knobs{
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
 	FortressAt: 1500000, CannonFuel: 6000, CannonAtmos: 100, CannonSector: 10, Military: 0, ShieldAt: 10000000,
 	CannonGuess: 5000, ReactLoss: 21,
-	ClaimFighters: 50, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,
-	TollTurn: 400, TollWeight: 100, TollDetour: 4, TollReserve: 50, TollFight: 3, TollRealm: 30, TollRealmPct: 300, PirateStacks: 2000, CollectMin: 2000, CollectTrips: 2,
+	ClaimFighters: 50, ClaimThick: 110, ClaimHits: 2, ClaimRefill: 8, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,
+	TollTurn: 400, TollWeight: 100, TollDetour: 4, TollReserve: 50, TollFight: 3, TollRealm: 30, TollRealmPct: 300, PirateStacks: 2000, PirateLead: 30, PirateMax: 100, PirateDay: 2, CollectMin: 2000, CollectTrips: 2,
 	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,
 	WorthPair: 8, WorthPort: 4, WorthUnknown: 2, WorthEmpty: 1, WorthMult: 3, WorthStep: 1,
 }

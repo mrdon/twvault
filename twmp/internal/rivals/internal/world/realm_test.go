@@ -34,6 +34,11 @@ func TestRealmFromTheDay(t *testing.T) {
 	if w.RealmFighters() != before-35-50 || w.Realm.Listed == "" {
 		t.Errorf("realm %d fighters, listed %q", w.RealmFighters(), w.Realm.Listed)
 	}
+	// A fall from a full stack is a hit, once (460: the mail, then the
+	// listing), so the sectors a trader passes get thicker stacks.
+	if w.Realm.Hits[460] != 1 || w.Realm.Hits[777] != 1 || w.Realm.Hits[104] != 0 {
+		t.Errorf("hits %v", w.Realm.Hits)
+	}
 }
 
 // Guards left with a parked ship in a claimed sector share its count

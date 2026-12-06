@@ -288,3 +288,31 @@ func (w *World) diedIn(s int) {
 	}
 	w.Deaths[s] = dayKey(w)
 }
+
+// TollLeader is the owner of the most toll stacks the rival has seen,
+// and the percent of the sectors it has seen that they hold: who leads
+// the area race, as far as the rival can tell (fog of war). Ties go to
+// the name first in order; "" for none.
+func (w *World) TollLeader() (string, int) {
+	if len(w.Sectors) == 0 {
+		return "", 0
+	}
+	n := map[string]int{}
+	for _, s := range sortedKeys(w.Guards) {
+		if g := w.Guards[s]; g.Mode == "toll" && g.Count > 0 && g.Owner != "" && w.Sectors[s] != nil {
+			n[g.Owner]++
+		}
+	}
+	owners := make([]string, 0, len(n))
+	for o := range n {
+		owners = append(owners, o)
+	}
+	slices.Sort(owners)
+	best := ""
+	for _, o := range owners {
+		if best == "" || n[o] > n[best] {
+			best = o
+		}
+	}
+	return best, n[best] * 100 / len(w.Sectors)
+}

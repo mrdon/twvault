@@ -251,10 +251,39 @@ func TestConquerable(t *testing.T) {
 	if conquerable(w, warlord, 25) {
 		t.Error("defensive guards (a parked trader's): leave them")
 	}
+	w.Claim(25, 0) // but taken from the realm: take it back
+	if !conquerable(w, warlord, 25) {
+		t.Error("defensive guards in a sector of its realm: retake it")
+	}
+	w.Sectors[25].Fighters.Mode = "offensive"
+	if conquerable(w, warlord, 25) {
+		t.Error("offensive guards: leave them")
+	}
 	w.Sectors[25].Fighters = &events.Deployed{Count: 60, Owner: "Krell", Mode: "toll"}
 	few := conquerNeed(warlord, 60) - 1
 	w.Status.Fighters = &few
 	if conquerable(w, warlord, 25) {
 		t.Error("too few aboard to beat and hold it")
+	}
+}
+
+// A sector of the realm that lost its fighters is refilled before new
+// ones are claimed nearer, and is held thicker once hit.
+func TestRefillThick(t *testing.T) {
+	w := realmWorld()
+	for _, s := range []int{20, 21, 22, 30, 31} {
+		w.Claim(s, holdFighters(warlord))
+	}
+	w.Here = 30 // 32 is nearer than 20 from here and from home
+	w.Claim(20, 0)
+	w.Realm.Hits = map[int]int{20: knobs.K.ClaimHits}
+	if s, _ := nextClaim(w, warlord, nil); s != 20 {
+		t.Errorf("next claim %d, want 20 (refill before 32)", s)
+	}
+	if n := claimNeed(w, warlord, 20); n <= holdFighters(warlord) || n != holdIn(w, warlord, 20) {
+		t.Errorf("hit sector needs %d, want a thick stack", n)
+	}
+	if n := claimNeed(w, warlord, 32); n != holdFighters(warlord) {
+		t.Errorf("new sector needs %d, want %d", n, holdFighters(warlord))
 	}
 }

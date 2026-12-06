@@ -45,6 +45,9 @@ type Fights struct {
 	// What hunting cost: attacks on ships, fighters lost in them,
 	// fighters bought, and turns spent hunting (goals/hunt.go).
 	Attacks, FightersLost, Bought, HuntTurns int
+	// Stacks is the toll stacks the rival chose to destroy today
+	// (brain/breach.go), which a hunter caps.
+	Stacks int
 }
 
 func dayKey(w *World) string { return w.Date.Format(time.DateOnly) }
