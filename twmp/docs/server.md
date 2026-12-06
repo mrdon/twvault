@@ -95,6 +95,41 @@ from the plan above:
   blob). No recording yet.
 * Turns run in the twmp process, not a worker process.
 
+## When the day ends (December 2026)
+
+A TradeWars day gives every trader fresh turns, all at once, and it is
+the game's date that does it (the game compares it with the day they
+were last on), not EXTERN. By default a universe's day turns at the
+host's midnight, as on a BBS. Its creator can instead end the day **when
+every player is done, or after N hours** (1 to 168, default 24),
+whichever comes first, so a small group that plays quickly needn't wait
+for midnight. It can change any time (Settings on the game page).
+
+* A player is done when a call ends with no turns left or their ship
+  destroyed, or when they press **Done for today** with turns to spare.
+  Bots never hold a day up: they play inside the night.
+* In this mode twmp keeps the game's date in Postgres
+  (`universes.game_day`), not in the snapshot, because the day can end
+  between turns. Each turn pins the restored game's calendar to it
+  (`game.PinCalendar`) before catching up, so the first turn of a new
+  day runs its night and refills everyone's turns. Without a pin the
+  host's midnight would turn the game's days as well, and a player who
+  didn't play between an early end and midnight would lose a day.
+* The deadline runs from when the day began (`day_started_at`), not
+  from midnight. Nothing runs on a timer: a deadline that passed is
+  counted the next time the day is read (`universes.RollDay`), one day
+  per deadline, like missed nights.
+* The first turn after switching on reads the game's own date as day
+  one. Switching back to midnight unpins without turning the date back
+  (`game.UnpinCalendar`): a game ahead of the host stays ahead by an
+  offset.
+* Settings counted in game days (deleting idle traders, a game's
+  length) run faster in real time in a quick game. The deadline bounds
+  how fast: no day is shorter than it unless everyone has played.
+
+Not built yet: telling players a new day has begun (email, as for
+waiting players).
+
 ## Retention
 
 Idle games are deleted after the retention period (default 14 days, `0`

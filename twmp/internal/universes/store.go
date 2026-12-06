@@ -93,6 +93,15 @@ type Universe struct {
 	TurnsLeft *int
 	// Preset is the presets key the creator started from ("" for none).
 	Preset string
+	// DayEnds is when the game's day ends (DayAtMidnight, DayAllDone),
+	// with DayHours the deadline for DayAllDone. GameDay and DayStartedAt
+	// are the day as last written down (see Today); DoneDay is the day
+	// the asking member last finished (see DoneToday).
+	DayEnds      string
+	DayHours     int
+	GameDay      *time.Time
+	DayStartedAt *time.Time
+	DoneDay      *time.Time
 }
 
 // ChosenHelper is the helper the asking member has chosen ("" for
@@ -201,7 +210,9 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
-		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes
+		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
+		u.day_ends, u.day_hours, u.game_day, u.day_started_at,
+		(SELECT done_day FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1)
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
 	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
@@ -212,7 +223,8 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
-		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes)
+		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes,
+		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay)
 	return u, err
 }
 

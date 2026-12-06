@@ -38,6 +38,9 @@ type Turn struct {
 	keys   *keyFeed
 	end    ending      // how the game ended, from its events (ending.go)
 	turns  *turnsWatch // the player's turns left, from the game's events
+	// day is the game day the turn's calendar is pinned to (day.go); nil
+	// when the host's calendar turns the days.
+	day *time.Time
 
 	mu       sync.Mutex
 	game     *dos.Machine // the game's machine once it starts (not maintenance's)
@@ -313,7 +316,7 @@ func (t *Turn) save() error {
 	if known {
 		turnsLeft = &left
 	}
-	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft); err != nil {
+	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay()); err != nil {
 		if errors.Is(err, errLostTurn) {
 			// Someone took over; this state must not shadow theirs.
 			svc.Blobs.Delete(ctx, key)

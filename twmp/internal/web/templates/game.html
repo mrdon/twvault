@@ -14,6 +14,23 @@
 		{{else if .Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
 		<a class="btn big" href="/games/{{$u.ID}}/happened">What happened</a>
 	</section>
+	{{with .Data.Day}}{{if .On}}
+	<section class="panel mt">
+		<span class="ptitle">Today</span>
+		{{if .Started}}
+		<p>It's {{.Date.Format "Monday, January 2, 2006"}} in this game. The day ends when every player is done, or {{.Ends}}.</p>
+		{{if .Waiting}}<p class="hint">Waiting on: {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}}.</p>{{end}}
+		{{if .Done}}<p class="hint">You're done for today.</p>
+		{{else}}<form class="mt" method="post" action="/games/{{$u.ID}}/done">{{template "csrf" $}}
+			<input type="hidden" name="day" value="{{.DayValue}}">
+			<button class="btn sm" type="submit">Done for today</button>
+			<p class="hint">Running out of turns counts as done. Press this to end your day with turns to spare.</p>
+		</form>{{end}}
+		{{else}}
+		<p>The day ends when every player is done, or after {{$u.DayHours}} hours. The first such day starts with the next turn.</p>
+		{{end}}
+	</section>
+	{{end}}{{end}}
 	{{if $u.AllowHelpers}}
 	<section class="panel mt">
 		<span class="ptitle">Your helper</span>
@@ -103,11 +120,22 @@
 			{{with $u.Ships.PricePercent}}<dt>Ship prices</dt><dd>{{.}}% of normal</dd>{{end}}
 			<dt>Sysop add-ons</dt><dd>{{range $i, $m := .Data.Mods}}{{if $i}}, {{end}}<a href="/addons#{{$m.Key}}">{{$m.Name}}</a>{{else}}None{{end}}</dd>
 			<dt>Helpers</dt><dd>{{if $u.AllowHelpers}}Allowed{{else}}Not allowed{{end}}</dd>
+			<dt>Day ends</dt><dd>{{if eq $u.DayEnds "all_done"}}When every player is done, or after {{$u.DayHours}} hours{{else}}At midnight{{end}}</dd>
 			<dt>Bug fixes</dt><dd>{{range $i, $f := .Data.Fixes}}{{if $i}}, {{end}}<span title="{{$f.About}}">{{$f.Name}}</span>{{else}}None: 1.03d as it shipped{{end}}</dd>
 		</dl>
 		{{if .Data.Owner}}
 		<form class="mt" method="post" action="/games/{{$u.ID}}/helpers">{{template "csrf" $}}
 			{{template "allowhelpers" .Data.HelperSwitch}}
+			<button class="btn sm" type="submit">Save</button>
+		</form>
+		<form class="mt" method="post" action="/games/{{$u.ID}}/dayends">{{template "csrf" $}}
+			<label class="field"><span>The day ends</span><select name="day_ends">
+				<option value="midnight"{{if ne $u.DayEnds "all_done"}} selected{{end}}>At midnight, like a BBS</option>
+				<option value="all_done"{{if eq $u.DayEnds "all_done"}} selected{{end}}>When every player is done</option>
+			</select></label>
+			<label class="field"><span>If someone isn't done, end it after (hours)</span>
+				<input type="number" name="day_hours" min="1" max="168" value="{{$u.DayHours}}"></label>
+			<p class="hint">A new day gives everyone fresh turns. Ending it when every player is out of turns (or says they're done) lets a group that plays quickly skip the wait for midnight.</p>
 			<button class="btn sm" type="submit">Save</button>
 		</form>
 		{{end}}
