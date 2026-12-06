@@ -127,9 +127,9 @@ end date settles it.
 * **Money** is credits aboard, the Galactic Bank (GALABANK.DAT; no
   interest, capped at 100,000) and the citadel treasuries of the
   planets the trader owns, all as the files hold them.
-* **Planet bases:** level 2 citadels by default (level 1 in games under
-  10 days: level 2 takes 8 days of building), held 2 days. Level 5 is
-  1.03d's top.
+* **Planet bases:** 3 planets with level 3 citadels by default (level 2
+  in games of 11-21 days, level 1 under 10: level 2 takes 8 days of
+  building), held 2 days. Level 5 is 1.03d's top.
 * **Ownership** is the files' owner of each planet and sector's
   fighters: a planet or fighters a corporation owns count for no
   trader, even its members. A citadel level counts from the day its
@@ -152,8 +152,14 @@ end date settles it.
   they haggled side trades). Round 1c: experience 30,000. Experience
   can be bought: a planet bust gives 75 points for 40,000 credits, so
   8,000 fell on day 12 once merchants traded, vaulted, then busted
-  planets for the gap. The experience target now tracks riches/549; bases unchanged at 3 planets at level 2 (no baron reached it;
-  rivals are being taught to spread to more planets).
+  planets for the gap. The experience target now tracks riches/549.
+  Round 2: bases 3 planets at level 3 at 30 days (3 at level 2 by
+  21, 1 at level 2 by 14, 1 at level 1 by 10). 3 at level 2 fell on
+  day 17-24 once barons spread their planets; 3 at level 3 was
+  reached on day 27 (solo, won about day 29) and 25.5 beside two
+  merchants. Experience stays 30,000: with money off, merchants
+  converted too late to reach it (16.8-25.5k by day 30), a rival
+  problem, not a target one.
 * **No TransWarp rule.**
 
 ### Built
