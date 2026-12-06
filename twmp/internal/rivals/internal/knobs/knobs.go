@@ -99,6 +99,22 @@ type Knobs struct {
 	// seen today mostly stays put until tomorrow, when a rich one has
 	// often cloaked again (goals/arm.go).
 	ArmTrip int
+
+	// Raiding planets (goals/plunder.go): rivals with Raid from
+	// PlanetRaidFrom (a pirate, a warlord) land on other traders'
+	// planets they have seen, fight the fighters guarding them, and
+	// take their treasuries. Measured December 2026 (docs/events.md):
+	// each planet fighter costs about 3.1 / the ship's odds of the
+	// attacker's, each planetary shield about 20 / odds.
+	PlanetRaidFrom int // Raid from which a rival raids planets
+	PlanetLoss     int // tenths: fighters lost per planet fighter at odds 1
+	ShieldLoss     int // fighters lost per planetary shield at odds 1
+	PlanetMargin   int // tenths: fighters it wants aboard over the loss it expects
+	PlanetHope     int // credits a Boldness-5 raider expects of a planet whose treasury it hasn't seen
+	PlanetTurns    int // most turns a trip to a planet may take
+	PlanetTrips    int // planets tried a day
+	PlanetRetry    int // days before it tries a planet again
+	PlanetClaim    int // Build + Defend from which it claims the planets it takes (keeps them); below, it leaves them to their owner, to raid again
 	// HuntRest is the days a trader whose ship the rival destroyed is
 	// left alone (unless it holds a grudge). 7 since hunters find prey
 	// (merge3): at 3 a pirate killed one merchant every few days and
@@ -212,6 +228,7 @@ var Default = Knobs{
 	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7,
 	WarFighters: 2000, HuntFrom: 500, HuntPerRaid: 6, HuntProbes: 4, HuntAge: 0,
 	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500, ArmTrip: 80,
+	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
 	GenesisAt: 150000, VaultAt: 1000000, VaultLevel: 2, VaultTurns: 60, HuntFloat: 600000, Outlaw: 1, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 100,

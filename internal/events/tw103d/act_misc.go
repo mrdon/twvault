@@ -40,6 +40,13 @@ func (l *land) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		if strings.Contains(line, "Colonists") {
 			return ok() // Terra
 		}
+		if atPlanetGuard(l.st) {
+			// From level 2 up a planet's fighters stop the landing:
+			// the caller attacks them or retreats.
+			s := fail(events.ReasonBlocked, "the planet's fighters stop the landing")
+			s.Done.Sector = events.Ptr(l.st.sector)
+			return s
+		}
 	case events.PromptNumber:
 		// The game lists the planets and asks which: when there are
 		// several, and sometimes for one (Terra, seen at Sol).

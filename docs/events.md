@@ -189,7 +189,7 @@ with only `sector` and `warps`, for a sector the player has visited.
 | `beacon` | string | |
 | `port` | object | `name`, `class` (0-9), `trade` ("BBS": buys or sells fuel ore, organics, equipment; absent for special classes) |
 | `port_destroyed` | bool | the display warned of the debris of a destroyed port |
-| `planets` | list | `{name, class}` |
+| `planets` | list | `{name, class, shielded}`: `shielded` when the display marks the planet "(Shielded)" (1.03d: `<<<< Dee Home (M) >>>> (Shielded)`, a level 5 citadel's planet with shields, or one whose shields were beaten down since) |
 | `traders` | list | `{name, rank, kind, corp, fighters, ship, ship_type}`; `kind` absent for players, else "ferrengi", "alien", "federal" |
 | `ships` | list | unmanned ships, same shape |
 | `fighters`, `mines` | object | `{count, owner, mode}`: owner "yours" or as printed; fighters' mode "defensive", "offensive", "toll" |
@@ -277,6 +277,7 @@ Actions (1.03d, seen in captured sessions):
 | `genesis` | "Do you wish to launch one (Y/N)": a Genesis torpedo makes a planet here |
 | `kill_colonists` | "Do you wish to kill off some Colonists?" (landed on a planet) |
 | `detonate_planet` | "<DANGER> Are you sure you want to do this?" (atomic detonators) |
+| `attack_planet` | "How many fighters do you wish to use?", after `A` at the planet's "Option? (A,I,R,?)" (a planet's fighters stopping the landing); `planet` is its name, when known. No `max`: the prompt reads at most four digits (9,999) |
 | `attack_port` | "Are you sure you want to really destroy this port?", then "How many fighters do you wish to use?" (asked again each round until the port falls or the player answers 0); `who` is the port's name |
 
 Not every hostile action asks: claiming a planet (`O` on it) and
@@ -339,6 +340,22 @@ Measured December 2026 (registered 1.03d):
   left with "allow teammates to trade ships" can be taken by anyone
   in the citadel, corporation or not (`E`: "Trade with Krell Raider's
   Merchant Cruiser?"), and the credits aboard go with the ship.
+- **Invading** (testdata/103d_invade*.jsonl): below level 2 any
+  lander may take the whole treasury (`treasury` withdraw) without
+  claiming the planet, and `claim` it. From level 2 each `attack`
+  round loses all the fighters sent while the planet has fighters
+  left, killing about 3.1 / the ship's odds per fighter sent (Merchant
+  Cruiser 300 sent killed 110, 9,999 killed 1,000 losing 3,048;
+  BattleShip, odds 1.6: 1,000 killed 512). A level 5 planet's shields
+  fall first, about 20 Merchant Cruiser fighters each (a shield is ten
+  ship shields, moved from the ship in the citadel's `G`). At level 3
+  the cannon hits as the ship enters the sector and again as it lands
+  (spending the planet's fuel ore), and military reaction sends that
+  share of the planet's fighters at it before the encounter. The last
+  round lands the ship: the planet keeps its owner until the invader
+  claims it; the treasury, products and eviction are open as at level
+  1. The owner's mail tells of it (`planet_invaded`), the news
+  (`invaded`), not of the claim or the treasury.
 - **Planetary TransWarp** (level 4 up, `planet_warp`): the planet jumps
   to any sector where the player has fighters ("You cannot "Blind
   Jump" a planet."), within `warp_hops`, for 400 fuel ore a hop of the
@@ -398,12 +415,14 @@ remain.").
 |-------|------|-|
 | `who` | string | the target's owner, from the `confirm` that started the attack |
 | `port` | string | attacking a port: the port's name (`who` is then absent) |
+| `planet` | string | attacking a planet's fighters (or shields): the planet's name, when known (`who` is then absent: the game does not name the owner) |
 | `sector` | int | when known |
 | `sent` | int | fighters the player sent |
 | `lost` | int | the player's fighters lost |
 | `left` | int | the player's fighters left, when the report says (not against deployed fighters) |
 | `killed` | int | the target's fighters destroyed, when the report says |
 | `enemy_left` | int | the target's fighters left, when the report says (0 when it destroyed them all) |
+| `shields_killed`, `enemy_shields` | int | a level 5 planet: its planetary shields destroyed this round ("You destroyed 25 Planetary Shields"), and left (0: "You destroyed all the Shields, now wipe out the fighters!") |
 | `text` | string | the report's lines |
 
 A destroyed ship is also a `destroyed_ship` notice, a destroyed port a
@@ -433,6 +452,16 @@ whether to stop in the sector ("Stop in this sector"); `retreat`,
 `pay_toll` and `attack` say yes, so they end at the command prompt as
 they do off a course, and the caller plots on from there.
 
+Or a planet's fighters stop the player landing on it (`kind` `planet`;
+1.03d from level 2 up, the citadel's Combat Control Computer): "You
+have to destroy the fighters defending the planet to land.",
+"Fighters: 30000 / 1000" (the player's, the planet's), then "Option?
+(A,I,R,?)", a `menu` prompt. A level 5 planet's shields come first
+("You have to destroy the Planetary Shields defending the planet to
+land.", "Fighters: 17508 / Shields 200"). `attack` (no `who`) fights
+them a round at a time; `retreat` gives up ("You were repelled!") and
+leaves the ship in space in the sector. The owner is not named.
+
 Or a ship hails the player's ship (`kind` `ship`): in 1.03d a Ferrengi,
 as the ship arrives in its sector ("Lower your shields and prepare to
 be boarded."), and the game waits for the player to flee, attack or
@@ -443,7 +472,9 @@ surrender ("Choose your action, Captain : (F)lee, (A)ttack,
 | field | type | |
 |-------|------|-|
 | `sector` | int | |
-| `kind` | string | absent: fighters; `ship`: a ship hails the player |
+| `kind` | string | absent: fighters; `ship`: a ship hails the player; `planet`: a planet's fighters stop the landing |
+| `planet` | string | `planet`: the planet's name, when the landing chose it (by its number in the game's list, or the sector's only planet) |
+| `shields` | int | `planet`: its planetary shields left, which fall before its fighters (`fighters` is then absent) |
 | `who` | string | the fighters' owner, as the sector display gave it; for a ship, its captain, as its hail gave it |
 | `ship` | string | `ship`: the ship's name |
 | `ship_type` | string | `ship`: its type, when the sector display showed the ship |
@@ -556,7 +587,12 @@ while the player was away. Defined so far:
 | `busted` | caught stealing at a port |
 | `lane_cleared` | the night's maintenance destroyed `count` of the player's `product` (`fighters`, or `mines`) left in `sector`, on one of the major space lanes (mail from The Federation: "DO NOT deploy fighters on the major Space Lanes!"). In 1.03d the lanes are the sectors of the game's shortest courses, both ways, between the StarDock and each class 0 port (Sol included) and between the class 0 ports other than Sol |
 | `photon_fired` | the player launched a photon missile into `sector`: its fighters and mines are out of action for `count` seconds (the photon wave) |
-| `fighters_destroyed` | `who` destroyed `count` fighters: the ship's, or (with `sector`) the player's fighters guarding that sector |
+| `fighters_destroyed` | `who` destroyed `count` fighters: the ship's, or (with `sector`) the player's fighters guarding that sector, or (with `planet`, mail) those on the player's planet |
+| `shields_destroyed` | `who` destroyed `count` of the planetary shields on the player's `planet` (mail) |
+| `planet_invaded` | `who` destroyed the last of the fighters on the player's `planet` and landed on it (mail: "invaded and captured"; the planet stays the player's until claimed) |
+| `cannon_fired` | the quasar cannon on the player's `planet` hit `who` for `count` points, entering the sector or landing (mail) |
+| `invaded_planet` | the player destroyed the last of `planet`'s fighters and landed on it ("the planet is cleared to invade!"); `sector` and `number` from its display |
+| `quasar_blast` | a planet's quasar cannon fired on the player's ship entering `sector`, or landing: `count` of the ship's fighters were destroyed |
 | `probe_destroyed` | your fighters in `sector` destroyed an ether probe |
 | `attacked` | fighters attacked the player's ship in `sector`: `count` of the player's fighters were destroyed; `who` owns the attackers, when shown |
 | `ship_destroyed` | the player's ship or escape pod was destroyed, by `who` when shown; `sector` where it was destroyed, when the game says it will avoid that sector from now on (the escape pod's sector is displayed next) |
@@ -566,7 +602,7 @@ while the player was away. Defined so far:
 | `no_turns` | the player has no turns left for what they tried (a move, docking) |
 | `mine_hit` | `count` mines went off against the player's ship in `sector` (when they destroyed it, the sector `ship_destroyed` names, not the escape pod's) |
 | `mines_detonated` | the player's mines in `sector` hit `who` for `count` damage (mail) |
-| `fighters_lost` | the player's fighters in `sector` lost `count` attacking `who` (mail) |
+| `fighters_lost` | the player's fighters in `sector` (or, with `planet`, on that planet) lost `count` attacking `who` (mail) |
 | `escape_pod` | the player fled in an escape pod to `sector` |
 | `planet_created` | the player made `planet` in `sector` with a Genesis torpedo. 1.03d shows a new planet's number only once landed on: no `number` |
 | `planet_claimed` | the player claimed ownership of the planet they are on: `planet`, `sector` and `number` from its display on landing (the display is not shown again by itself: the new owner shows on the next `D`). For a corporation's member the game asks whose it is first; the claim follows the answer |
@@ -588,7 +624,7 @@ while the player was away. Defined so far:
 | `planet_destroyed` | the player blew up the planet they had landed on, in `sector`, with Atomic Detonators; `planet` and `number` from its display on landing |
 | `reward_claimed` | the FedPolice paid the player a reward of `count` credits for destroying `who` (as the FedPolice printed the name: 1.03d upper-cases it) |
 
-There is no notice of losing a planet: 1.03d does not tell the owner.
+There is no notice of a claim: 1.03d does not tell the owner.
 Measured December 2026 (registered): after another trader claimed the
 owner's planets (level 0 and level 1 citadel) or blew one up, the
 owner's next login had no mail and no message; a planet blown up is
@@ -601,7 +637,11 @@ Krell Raider in order to land on this planet!"). Invading is
 different: after a lander destroyed all of a level 2 planet's fighters,
 the owner's next login had mail ("> Krell Raider destroyed 1000 of
 your fighters on planet Bob Home", "> Krell Raider invaded and
-captured Bob Home"; not decoded yet).
+captured Bob Home": `fighters_destroyed` with `planet`,
+`planet_invaded`), one line per round, and for a level 3 planet the
+cannon's shots and the military reaction's losses (`cannon_fired`,
+`fighters_lost` with `planet`). Taking the treasury, claiming and
+evicting are not mailed.
 
 Reserved for decoders to come: `photon_hit` (a photon missile fired
 into the player's sector; photon missiles are disabled in unregistered
@@ -629,6 +669,10 @@ entry cut by a page break comes with the page that finishes it.
 | `announcement` | `who` posted an announcement to everyone; `text` holds it |
 | `ferrengi` | the Ferrengi moved (nightly maintenance) |
 | `attacked` | `who` was attacked (by fighters) |
+| `invaded` | `who` invaded the planet `planet` (1.03d: `who invaded name`): destroyed its fighters and landed |
+| `repelled` | `who` gave up invading `planet` (1.03d: `who was defeated invading name`, after a retreat) |
+| `blasted` | `who` was hit by a planet's quasar cannon |
+| `shields_destroyed` | `who` destroyed the shields of `planet` |
 | `destroyed` | `who` destroyed a ship or port; a taunt the winner left follows on the next line |
 | `planet_destroyed` | `who` blew up the planet `planet` (1.03d: `who DESTROYED the planet name`): not a kill |
 | `lost` | `who`'s ship was destroyed (mines, radiation, a port...) |
@@ -868,7 +912,7 @@ Actions (1.03d):
 | `move` | `command` | `sector` | warps there: next door with `M`, farther by the autopilot in express mode. Answers "Do you really want to warp there?" (a sector marked to avoid), "Mined Sector: Do you wish to Avoid this sector in the future?" and pauses with yes. Ends at the command prompt in `sector`. Stops with `blocked` at enemy fighters or a ship's hail (an `encounter` event says which), `no_turns`; `no_route` when the course plotter finds no way around the avoided sectors (it offers to clear them all: no). Optional `transwarp`: true jumps with a TransWarp drive when the game offers (an Imperial StarShip's, 50,000 at the Emporium; 3 fuel ore a hop; the drive locks on to the player's own fighters deployed in the sector: not a planet's fighters, and not in FedSpace, where none can be deployed, commission or not; measured December 2026); otherwise the drive is declined and the autopilot warps. A jump with no lock would be blind: declined, `refused` (a blind jump into FedSpace, 1-10 or the StarDock's sector, lands "IN A SOLID MASS" and destroys the ship, commissioned Imperial StarShip or not: 280 of 280 from 2 to 11 hops, December 2026; blind jumps elsewhere arrived, 60 of 60); too little fuel ore: `stopped` |
 | `plot` | `command`, `computer` | `to`, optional `from` (default: here) | the computer's course plotter; `path` in `done` and a `course` event. Ends at the prompt it started from. `no_route` when there is none around the avoided sectors (declining to clear them) |
 | `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price), `"hard"` (open 7% the player's way and, while the port counters, close a third of the gap each time; take the port's price at its final offer) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices per port and product are remembered for the session, so `"max"` buys no more than the credits cover; when the first price for a buy is more than the player has (1.03d would ask it again forever), it offers 0, which ends the haggling (an offer of the credits far below the price only gets insults), then docks again, up to 3 times, for fewer than that (`credits` if none goes through). `busted` when a port that caught the player stealing busts them again on docking (it may, until it forgets) |
-| `land` | `command` | optional `planet`: the number to pick when the sector has several, or `name`: the planet's name (one just made has no known number) | lands (the game may list a lone planet and ask for it: its number is given); ends at the planet prompt, or on Terra at its colonists `menu`. `planet` in `done` is the planet's number, from its display |
+| `land` | `command` | optional `planet`: the number to pick when the sector has several, or `name`: the planet's name (one just made has no known number) | lands (the game may list a lone planet and ask for it: its number is given); ends at the planet prompt, or on Terra at its colonists `menu`. `planet` in `done` is the planet's number, from its display. `blocked` (with `sector`) when the planet's fighters stop the landing: it ends at their `encounter` prompt, for `attack` or `retreat` |
 | `liftoff` | `planet`, `menu` (Terra's) | | leaves the planet; ends at the command prompt |
 | `planet` | `planet`, `menu` (Terra's) | `take`, `leave`: `{good: amount}`, goods `fuel_ore`, `organics`, `equipment`, `fighters`, `colonists`; amount a number or `"max"`/`"all"` (the most the game offers). On a planet, colonists are by production: `{"colonists": {"organics": 10}}`; on Terra a plain amount, alone | leaves first (to free holds), then takes, in the order of the goods above; takes no more than the planet's last display showed. Ends at the planet prompt, or (Terra, which lifts off) the command prompt; `moved` in `done`. Not ok (`refused`) when a move asked for did not happen; `no_planet` when not landed |
 | `claim` | `planet` | optional `corp`: true claims it for the player's corporation | takes ownership of the planet landed on (`O`); a corporation's member is asked "Should this be a (C)orporate or (P)ersonal planet?": personal unless `corp`. Ends at the planet prompt. Not ok (`refused`) when the game does not say `Done!` |
@@ -898,7 +942,7 @@ Actions (1.03d):
 | `avoid` | `command`, `computer` | `sector` (add it to the avoided sectors) or `clear: true` (avoid none); neither only lists them | sets the course plotter's avoided sectors (`C`, `V`), then lists them (`X`): an `avoids` event. Ends at the command prompt |
 | `escape` | any | | gets back to the command prompt: answers no, nothing, 0 or quit at each prompt (trying the next when the game asks again), never a key that spends turns, credits or cargo. Not ok (`unexpected`) at a fighter encounter or a ship's hail (retreating, attacking, paying and surrendering cost something: the caller's choice) or when 20 keys did not get out |
 | `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event. Fighters in Federation space (Sol and the sectors around it) are shot down: not ok (`refused`), after a `fed_attacked` notice |
-| `retreat` | `menu` (the `encounter` prompt) | | fighters: retreats back to the sector the ship came from. A ship's hail: flees (`F`), which can fail: the ship is attacked, and may be destroyed (`ship_destroyed`), leaving the player in an escape pod elsewhere. Ends at the command prompt |
+| `retreat` | `menu` (the `encounter` prompt) | | fighters: retreats back to the sector the ship came from. A planet's fighters: gives up the landing, staying in the sector. A ship's hail: flees (`F`), which can fail: the ship is attacked, and may be destroyed (`ship_destroyed`), leaving the player in an escape pod elsewhere. Ends at the command prompt |
 | `surrender` | `menu` (a ship's hail) | | surrenders (`S`): the Ferrengi take the cargo ("The Ferrengi take all 75 hold(s) of Organics"). Ends at the command prompt |
 | `pay_toll` | `menu` (the `encounter` prompt) | | pays the toll; ends at the command prompt in the sector. `credits` if the player cannot pay |
 | `buy` | `command` | `items`: `{item: count}`, count a number or `"max"` (the most the prompt allows); items as `buy` events name them | at a class 0 port (`holds`, `fighters`, `shields`) or the StarDock's Hardware Emporium (the rest; one long range scanner, one of each gadget: `planet_scanner`, `psychic_probe`, `transwarp`), in the shop menu's order. Docks, buys, and ends at the command prompt; `bought` in `done`. Not ok when an item was not bought: `credits` if the game said the credits fell short, `refused` otherwise (also when the port does not sell an item: nothing is typed) |
@@ -906,7 +950,7 @@ Actions (1.03d):
 | `rob` | `command` | `credits` (a number, or `"max"`: the trade journals' estimate of what the port has) | P, R, then R at the thievery menu. ok after a `robbed` notice; `refused` when the port has less (`rob_failed`); `busted` when caught |
 | `jettison` | `command` | | jettisons all cargo and colonists (`J`, yes). ok once the game is back at the command prompt, with a `jettisoned` notice when it printed one; `refused` (the game's words) in Federation space, which forbids dumping |
 | `destroy_planet` | `planet` | | blows up the planet landed on with Atomic Detonators (`Z`, `D`, yes); ends at the command prompt, with a `planet_destroyed` notice. Not ok (`refused`, the game's words) when the planet still stands |
-| `attack` | `command`, `menu` (the `encounter` prompt) | `who` (at the command prompt: the trader whose ship to attack), `fighters` (a number, or `"max"`: the most one attack allows) | at the command prompt, A, then no to every other ship the game asks about and yes to `who`'s; `no_target` if none is theirs (a ship that lives through an attack warps out to a neighbouring sector, a `left_sector` notice, so a second attack there gets `no_target`). At the `encounter` prompt (no `who`), A against the fighters that stopped the ship. Ends at the command prompt, or back at the `encounter` prompt when fighters are left; the `combat` event and notices say how it went |
+| `attack` | `command`, `menu` (the `encounter` prompt) | `who` (at the command prompt: the trader whose ship to attack), `fighters` (a number, or `"max"`: the most one attack allows) | at the command prompt, A, then no to every other ship the game asks about and yes to `who`'s; `no_target` if none is theirs (a ship that lives through an attack warps out to a neighbouring sector, a `left_sector` notice, so a second attack there gets `no_target`). At the `encounter` prompt (no `who`), A against the fighters that stopped the ship; at a planet's, `max` sends all the ship's fighters up to 9,999 (the prompt reads four digits), and the last round lands the ship: it ends at the planet prompt, `planet` in `done` its number. Ends at the command prompt, or back at the `encounter` prompt when fighters are left; the `combat` event and notices say how it went |
 | `attack_port` | `command` | `fighters` (per round: a number, or `"max"`), `rounds` (default 1) | P, A, Y, then `fighters` each round for `rounds` rounds, then 0 to break off (unless the port or the ship was destroyed first). Ends at the command prompt |
 
 ## Versions

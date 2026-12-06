@@ -21,7 +21,13 @@ var (
 	attackedBy  = regexp.MustCompile(`^(.+?) was attacked by `)
 	destroyedBy = regexp.MustCompile(`^(.+?) DESTROYED `)
 	planetBy    = regexp.MustCompile(`^(.+?) DESTROYED the planet (.+)$`)
-	wasDestroy  = regexp.MustCompile(`^(.+?)(?:'s .+)? was destroyed\b|^(.+?) blundered into `)
+	// A planet's fighters beaten and its surface landed on, and a
+	// trader its quasar cannon fired on (seen December 2026).
+	invadedBy  = regexp.MustCompile(`^(.+?) invaded (.+)$`)
+	blastedBy  = regexp.MustCompile(`^(.+?) was blasted by a Quasar Cannon!`)
+	repelledBy = regexp.MustCompile(`^(.+?) was defeated invading (.+)$`)
+	shieldsBy  = regexp.MustCompile(`^(.+?) destroyed the Shields on (.+)$`)
+	wasDestroy = regexp.MustCompile(`^(.+?)(?:'s .+)? was destroyed\b|^(.+?) blundered into `)
 	// The game breaks a long entry before its date ("... at 02:37:29 PM
 	// on" then "12/03/38"): the line ends on a word that needs the next.
 	dangling = regexp.MustCompile(`\s(?:on|at)$`)
@@ -117,6 +123,17 @@ func (j *journal) start(line string) {
 	case planetBy.MatchString(line):
 		m := planetBy.FindStringSubmatch(line)
 		n.Kind, n.Who, n.Planet = "planet_destroyed", m[1], strings.TrimSpace(m[2])
+	case invadedBy.MatchString(line):
+		m := invadedBy.FindStringSubmatch(line)
+		n.Kind, n.Who, n.Planet = "invaded", m[1], strings.TrimSpace(m[2])
+	case repelledBy.MatchString(line):
+		m := repelledBy.FindStringSubmatch(line)
+		n.Kind, n.Who, n.Planet = "repelled", m[1], strings.TrimSpace(m[2])
+	case shieldsBy.MatchString(line):
+		m := shieldsBy.FindStringSubmatch(line)
+		n.Kind, n.Who, n.Planet = "shields_destroyed", m[1], strings.TrimSpace(m[2])
+	case blastedBy.MatchString(line):
+		n.Kind, n.Who = "blasted", blastedBy.FindStringSubmatch(line)[1]
 	case destroyedBy.MatchString(line):
 		n.Kind, n.Who = "destroyed", destroyedBy.FindStringSubmatch(line)[1]
 	case wasDestroy.MatchString(line):

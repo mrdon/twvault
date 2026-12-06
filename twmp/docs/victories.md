@@ -53,6 +53,15 @@ end date settles it.
   exploring and scans.
 * What happened reports the change of owner ("Zed's capital has fallen
   to Krell"), never where the capital is.
+* Capturing is claiming (1.03d registered, measured December 2026;
+  docs/events.md): below a level 2 citadel anyone lands and claims;
+  from level 2 the captor must first destroy every fighter on the
+  planet (shields first at level 5, under the quasar cannon from level
+  3), which only lands it: the planet stays the owner's until it
+  claims it. The owner's mail tells of the invasion, not of a claim.
+  Rivals that raid planets (bots.md, `goals/plunder.go`) already
+  invade, empty treasuries and, as the persona says, claim; holding a
+  capital (guarding it after) is still to come.
 
 ### Rules for all of them
 

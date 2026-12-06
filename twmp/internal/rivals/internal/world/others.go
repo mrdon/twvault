@@ -82,7 +82,7 @@ func (w *World) see(v *events.SectorView) {
 // fight folds in a notice about fighting: an offence against the
 // rival, or a ship it destroyed.
 func (w *World) fight(n *events.Notice) {
-	weight := map[string]int{"fighters_destroyed": 1, "ship_destroyed": 3}[n.Kind]
+	weight := map[string]int{"fighters_destroyed": 1, "ship_destroyed": 3, "planet_invaded": 3}[n.Kind]
 	switch {
 	case n.Kind == "destroyed_ship":
 		w.Fights.Kills++
@@ -112,11 +112,12 @@ func (w *World) fight(n *events.Notice) {
 	}
 }
 
-// news notes who the public news says destroyed something: every
-// trader reads the same Daily Journal at login, so a hunter's kill
-// warns everyone who logs in after it, not just traders who met it.
+// news notes who the public news says destroyed something or invaded
+// a planet: every trader reads the same Daily Journal at login, so a
+// hunter's kill warns everyone who logs in after it, not just traders
+// who met it.
 func (w *World) news(n *events.News) {
-	if n.Kind != "destroyed" || n.Who == "" || strings.Contains(n.Who, "Ferrengi") {
+	if n.Kind != "destroyed" && n.Kind != "invaded" || n.Who == "" || strings.Contains(n.Who, "Ferrengi") {
 		return
 	}
 	if w.Killers == nil {

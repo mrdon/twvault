@@ -48,6 +48,10 @@ func (d *Decoder) encounter(t *events.Turn, prev *events.Turn) (*events.Encounte
 			}
 		}
 	}
+	d.noteLanding(t, prev)
+	if e := d.planetGuard(t, prev); e != nil {
+		return e, paid
+	}
 	line := strings.TrimSpace(t.Prompt.Line)
 	switch {
 	case optionRe.MatchString(line):

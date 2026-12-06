@@ -252,8 +252,9 @@ type PortSummary struct {
 
 // Planet is a planet in a sector display.
 type Planet struct {
-	Name  string `json:"name"`
-	Class string `json:"class,omitempty"` // "M"
+	Name     string `json:"name"`
+	Class    string `json:"class,omitempty"`    // "M"
+	Shielded bool   `json:"shielded,omitempty"` // the display marks it "(Shielded)"
 }
 
 // Trader is a ship in a sector display.
@@ -394,14 +395,18 @@ type ScanSector struct {
 type Combat struct {
 	L2
 	Who       string `json:"who,omitempty"`
-	Port      string `json:"port,omitempty"` // a port attacked
+	Port      string `json:"port,omitempty"`   // a port attacked
+	Planet    string `json:"planet,omitempty"` // a planet whose fighters were attacked
 	Sector    *int   `json:"sector,omitempty"`
 	Sent      *int   `json:"sent,omitempty"`
 	Lost      int    `json:"lost"`
 	Left      *int   `json:"left,omitempty"`
 	Killed    *int   `json:"killed,omitempty"`
 	EnemyLeft *int   `json:"enemy_left,omitempty"`
-	Text      string `json:"text"`
+	// A planet's shields destroyed this round, and left.
+	ShieldsKilled *int   `json:"shields_killed,omitempty"`
+	EnemyShields  *int   `json:"enemy_shields,omitempty"`
+	Text          string `json:"text"`
 }
 
 // Course is a route the game plotted.
@@ -418,7 +423,9 @@ type Encounter struct {
 	L2
 	Sector   *int   `json:"sector,omitempty"`
 	Who      string `json:"who,omitempty"`
-	Kind     string `json:"kind,omitempty"`      // absent: fighters; "ship": a ship hails the player
+	Kind     string `json:"kind,omitempty"`      // absent: fighters; "ship": a ship hails the player; "planet": a planet's fighters stop a landing
+	Planet   string `json:"planet,omitempty"`    // kind planet: the planet's name, when known
+	Shields  *int   `json:"shields,omitempty"`   // kind planet: its shields, which fall before its fighters
 	Ship     string `json:"ship,omitempty"`      // kind ship: its name
 	ShipType string `json:"ship_type,omitempty"` // kind ship: its type
 	Fighters *int   `json:"fighters,omitempty"`

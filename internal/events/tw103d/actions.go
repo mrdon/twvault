@@ -25,7 +25,8 @@ type state struct {
 	view    *events.Sector     // the last sector display
 	planet  *events.PlanetInfo // the last planet display, while landed
 	credits *int64
-	prompt  events.Prompt // the prompt the game waits at
+	prompt  events.Prompt     // the prompt the game waits at
+	guard   *events.Encounter // a planet's fighters stopping the landing, until landed or back in space
 	// prices are the last price per unit paid for a product at a port,
 	// so a later "max" buy there fits the credits.
 	prices map[priceKey]float64
@@ -48,7 +49,7 @@ func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 	st := a.st
 	st.prompt = t.Prompt
 	if t.Prompt.Kind == events.PromptCommand {
-		st.planet = nil // back in space
+		st.planet, st.guard = nil, nil // back in space
 	}
 	for _, e := range evs {
 		switch e := e.(type) {
@@ -61,6 +62,10 @@ func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 			}
 		case *events.Sector:
 			st.view, st.sector = e, e.Sector
+		case *events.Encounter:
+			if e.Kind == "planet" {
+				st.guard = e
+			}
 		case *events.PlanetInfo:
 			// A copy: planetMoved changes its amounts.
 			pl := *e
@@ -340,7 +345,7 @@ func (k *keyed) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		return keys(k.hailKeys)
 	case t == nil && k.hailOnly:
 		return fail(events.ReasonUnexpected, "no ship is hailing")
-	case t == nil && k.standoff && !atStandoff(k.st):
+	case t == nil && k.standoff && !atStandoff(k.st) && !atPlanetGuard(k.st):
 		return fail(events.ReasonUnexpected, "not stopped by fighters")
 	case t == nil:
 		k.typed = true

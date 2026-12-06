@@ -32,6 +32,7 @@ type Decoder struct {
 	deploying *events.Deploy     // a deploy asked for, not yet done
 	wanted    string             // the trader a reward is being posted on
 	standoff  *events.Encounter  // the fighters stopping the ship
+	landing   string             // the planet being landed on, by name, until back in space
 	claim     string             // the trader a reward is being claimed for
 	// shipClasses names the Shipyards' ship numbers, from their lists.
 	shipClasses map[int]string
@@ -137,6 +138,26 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 			if d.planet != nil {
 				n.Planet, n.Number = d.planet.Name, d.planetNumber()
 			}
+		case "invaded_planet":
+			// The planet's display follows in the same turn.
+			n.Sector = sectorOf(before)
+			if d.planet != nil {
+				n.Planet, n.Number, n.Sector = d.planet.Name, d.planetNumber(), events.Ptr(d.planet.Sector)
+			} else if g := d.guarded(); g != nil {
+				n.Planet = g.Planet
+			}
+		case "quasar_blast":
+			// Fired as the ship enters a sector (an autopilot's last
+			// "Auto Warping to sector 500", the display after the
+			// pause) or lands, where the ship is.
+			n.Sector = sectorOf(before)
+			if _, m := lastLine(t.Text, autoWarpRe); m != nil {
+				if s, ok := atoi(m[1]); ok {
+					n.Sector = &s
+				}
+			} else if len(sectors) > 0 {
+				n.Sector = events.Ptr(sectors[len(sectors)-1].Sector)
+			}
 		case "retreated", "fed_attacked":
 			// The sector shown before: the fighters held it, or were
 			// deployed there.
@@ -191,6 +212,13 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	if t.Prompt.Kind == events.PromptCommand {
 		// Back in space: off any planet, the attack over.
 		d.planet, d.landed, d.attack, d.standoff = nil, "", nil, nil
+		if !strings.EqualFold(strings.TrimSpace(t.Keys), "l") {
+			d.landing = ""
+		}
+	}
+	if t.Prompt.Kind == events.PromptPlanet && d.guarded() != nil {
+		// Landed: the planet's fighters are beaten.
+		d.attack, d.standoff = nil, nil
 	}
 	return out
 }
@@ -216,6 +244,9 @@ func attacker(n *events.Notice, sectors []*events.Sector, before *events.Sector)
 		n.Sector = events.Ptr(sectors[0].Sector)
 	}
 }
+
+// autoWarpRe is the autopilot entering a sector.
+var autoWarpRe = regexp.MustCompile(`^Auto Warping to sector (\d+)`)
 
 // "What sector is the port in? [83] 83": the default, then the answer.
 var portAskRe = regexp.MustCompile(`^What sector is the port in\?`)

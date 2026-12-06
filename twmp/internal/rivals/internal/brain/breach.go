@@ -16,7 +16,7 @@ import (
 // sector is marked danger, so the rival stops trying it.
 func breach(ctx context.Context, r *agent.Rival) bool {
 	w, e := r.W, r.W.Encounter
-	if e == nil || e.Kind == "ship" || e.Fighters == nil {
+	if e == nil || e.Kind == "ship" || e.Kind == "planet" || e.Fighters == nil {
 		return false
 	}
 	sector := w.Here

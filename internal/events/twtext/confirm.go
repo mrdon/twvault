@@ -77,6 +77,13 @@ func (d *Decoder) confirm(t *events.Turn) *events.Confirm {
 			}
 			d.attack = c
 		case "attack_port":
+			// The same question at a planet's fighters, which stopped
+			// the landing.
+			if g := d.guarded(); g != nil {
+				c.Action, c.Planet = "attack_planet", g.Planet
+				d.attack = c
+				break
+			}
 			if s := d.sector; s != nil && s.Port != nil {
 				c.Who = s.Port.Name
 			}
@@ -99,8 +106,10 @@ var (
 	// destroyed 200 enemy fighters." (all of them: "You destroyed all
 	// the fighters." follows).
 	killedRe = regexp.MustCompile(`^You destroyed ([\d,]+) enemy fighters(?:, ([\d,]+) remain)?\.`)
-	allRe    = regexp.MustCompile(`^You destroyed all the fighters\.`)
-	useRe    = regexp.MustCompile(`^How many fighters do you wish to use`)
+	// "You destroyed all the fighters, the planet is cleared to
+	// invade!" against a planet's.
+	allRe = regexp.MustCompile(`^You destroyed all the fighters(?:\.|, the planet is cleared)`)
+	useRe = regexp.MustCompile(`^How many fighters do you wish to use`)
 )
 
 // combat returns the report of the player's attack in t, if any.
@@ -134,6 +143,11 @@ func (d *Decoder) combat(t *events.Turn, prev *events.Turn) *events.Combat {
 	}
 	if a := d.attack; a != nil && a.Action == "attack_port" {
 		c.Port = a.Who
+	} else if a != nil && a.Action == "attack_planet" {
+		c.Planet = a.Planet
+		if c.EnemyLeft == nil || *c.EnemyLeft > 0 {
+			planetRound(c, t.Text)
+		}
 	} else if a != nil {
 		c.Who = a.Who
 	}

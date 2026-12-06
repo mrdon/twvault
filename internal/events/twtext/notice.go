@@ -33,6 +33,15 @@ var noticeRules = []struct {
 	// seen, in mail: "Bob destroyed 1049 fighters.", "Bob destroyed 100
 	// shield points and 117 fighters.", and for fighters guarding a
 	// sector "Bob destroyed 15 of your fighters in sector 21".
+	// seen, in an owner's mail after its planet was invaded
+	// (testdata/103d_invade_owner.jsonl): each round against the
+	// planet's fighters, its shields, the cannon's shots, the fighters
+	// that attacked the lander (military reaction), the invasion.
+	{kind: "fighters_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed (?P<count>[\d,]+) of your fighters on planet (?P<planet>.+)$`)},
+	{kind: "shields_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed (?P<count>[\d,]+) of your Planetary Shields on planet (?P<planet>.+)$`)},
+	{kind: "fighters_lost", re: regexp.MustCompile(`^Your fighters on planet (?P<planet>.+?) lost (?P<count>[\d,]+) attacking (?P<who>.+)$`)},
+	{kind: "cannon_fired", re: regexp.MustCompile(`^Quasar Cannon on (?P<planet>.+?) blasted (?P<who>.+?) for (?P<count>[\d,]+) points`)},
+	{kind: "planet_invaded", re: regexp.MustCompile(`^(?P<who>.+?) invaded and captured (?P<planet>.+)$`)},
 	{kind: "fighters_destroyed", re: regexp.MustCompile(`^(?P<who>.+?) destroyed (?:[\d,]+ shield points and )?(?P<count>[\d,]+) (?:of your )?fighters(?:\.| in sector (?P<sector>\d+))`)},
 	// seen: "Fighter Attack!", the damage, "15 K3-A Fighters destroyed
 	// by the attack!". The Ferrengi's is "Ferrengi Fighter Attack!".
@@ -73,6 +82,13 @@ var noticeRules = []struct {
 	{kind: "taxed", re: regexp.MustCompile(`^Tax time! You are being taxed (?P<count>[\d,]+) credits`)},
 	// seen: the port's name and sector come from the sector display.
 	{kind: "port_destroyed", re: regexp.MustCompile(`^You destroyed the Star Port!`)},
+	// seen: the last of a planet's fighters destroyed, the player lands
+	// (testdata/103d_invade.jsonl).
+	{kind: "invaded_planet", re: regexp.MustCompile(`^You destroyed all the fighters, the planet is cleared to invade!`)},
+	// seen: a planet's quasar cannon firing on the ship as it enters the
+	// sector or lands.
+	{kind: "quasar_blast", re: regexp.MustCompile(`^Quasar Blast!`),
+		more: regexp.MustCompile(`^The console reports damages of [\d,]+ battle points!|^(?P<count>[\d,]+) K3-A Fighters destroyed by the blast!`)},
 	// seen: a port firing back at its attacker, "Incoming laser barrage
 	// from Natoko", "The laser blasts rock your ship!", the damage, "196
 	// K3-A Fighters destroyed by the blast!"
@@ -152,6 +168,8 @@ func fillNotice(n *events.Notice, re *regexp.Regexp, m []string) {
 			}
 		case "product":
 			n.Product = productName(m[i])
+		case "planet":
+			n.Planet = strings.TrimSpace(m[i])
 		}
 	}
 }

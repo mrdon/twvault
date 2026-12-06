@@ -22,7 +22,7 @@ func (a *attack) Start() []string { return []string{events.PromptCommand, events
 
 func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	if t == nil {
-		standoff := atStandoff(a.st)
+		standoff := atStandoff(a.st) || atPlanetGuard(a.st)
 		switch {
 		case a.st.prompt.Kind == events.PromptMenu && !standoff:
 			return fail(events.ReasonUnexpected, "not stopped by fighters")
@@ -50,6 +50,10 @@ func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		if c == nil {
 			c = confirmOf(evs, "attack_fighters")
 		}
+		if p := confirmOf(evs, "attack_planet"); p != nil && a.chosen && !a.sent {
+			a.sent = true
+			return keys(fmt.Sprint(planetFighters(a.fighters, a.st.guard), "\r"))
+		}
 		if c != nil && a.chosen && !a.sent {
 			a.sent = true
 			return keys(fmt.Sprint(fighters(a.fighters, c), "\r"))
@@ -63,9 +67,19 @@ func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		s := ok()
 		s.Done.Sector = events.Ptr(a.st.sector)
 		return s
+	case events.PromptPlanet:
+		// A planet's last fighters destroyed: the ship landed on it.
+		if a.sent && a.st.guard != nil {
+			s := ok()
+			s.Done.Sector = events.Ptr(a.st.sector)
+			if a.st.planet != nil {
+				s.Done.Planet = events.Ptr(a.st.planet.Number)
+			}
+			return s
+		}
 	case events.PromptMenu:
 		// Fighters left: the encounter goes on.
-		if a.sent && atStandoff(a.st) {
+		if a.sent && (atStandoff(a.st) || atPlanetGuard(a.st)) {
 			return ok()
 		}
 		if a.sent && autopilotAsks(t) {
@@ -85,6 +99,29 @@ func fighters(n amount, c *events.Confirm) int {
 		return *c.Max
 	}
 	return int(n)
+}
+
+// planetInput is the most fighters the planet's attack prompt takes: it
+// reads four digits ("10000" sent 1000; measured December 2026).
+const planetInput = 9999
+
+// planetFighters is how many to send against a planet's fighters, which
+// the prompt doesn't bound: "max" is all the ship has, as the encounter
+// showed, within what the prompt reads.
+func planetFighters(n amount, g *events.Encounter) int {
+	if n == most {
+		if g == nil || g.Own == nil {
+			return planetInput
+		}
+		return min(*g.Own, planetInput)
+	}
+	return min(int(n), planetInput)
+}
+
+// atPlanetGuard reports whether a planet's fighters stop the landing:
+// the game waits at their "Option? (A,I,R,?)" prompt.
+func atPlanetGuard(st *state) bool {
+	return strings.HasPrefix(strings.TrimSpace(st.prompt.Line), "Option? (A,I,R,?)")
 }
 
 // confirmOf returns the turn's confirm for action, or nil.

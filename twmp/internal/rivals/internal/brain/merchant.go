@@ -23,6 +23,7 @@ type errands struct {
 	scouted, outlawed, busted    bool
 	estate                       estate
 	realm                        realm
+	plunder                      plunder
 }
 
 func (e *errands) next(r *agent.Rival) agent.Goal {
@@ -62,6 +63,9 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		return &goals.Scout{Turns: turns}
 	}
 	if g := e.estate.next(r); g != nil { // builder.go
+		return g
+	}
+	if g := e.plunder.next(r); g != nil { // plunder.go
 		return g
 	}
 	return e.realm.next(r) // warlord.go

@@ -40,7 +40,13 @@ type Estate struct {
 	Sales    int64 `json:"sales,omitempty"`
 	Interest int64 `json:"interest,omitempty"`
 
-	landed *Planet // the planet the rival is on now, if any
+	// Prizes is other traders' planets it has seen, and Plunder what
+	// raiding them brought it (prizes.go).
+	Prizes  []*Prize `json:"prizes,omitempty"`
+	Plunder Plunder  `json:"plunder,omitempty"`
+
+	landed  *Planet // the planet the rival is on now, if any
+	onPrize *Prize  // the other trader's planet it is on now, if any
 	// Resting: the rival chose a short day (brain/builder.go); like
 	// parking, it ends the day. Not remembered.
 	Resting bool `json:"-"`
@@ -70,6 +76,7 @@ type Planet struct {
 
 // applyEstate folds in the events about the rival's planets.
 func (w *World) applyEstate(typ string, line []byte) {
+	defer w.applyPrizes(typ, line)
 	e := &w.Estate
 	switch typ {
 	case events.TypePlanet:

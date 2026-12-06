@@ -1,0 +1,132 @@
+{"count":500000,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 500,000 credits (10%)","type":"notice"}
+{"kind":"planet_claimed","number":3,"planet":"Eve Home","sector":701,"seq":17,"text":"\u003cClaim Ownership of this Planet\u003e","type":"notice"}
+{"action":"balance","balance":306000,"seq":25,"type":"treasury"}
+{"action":"withdraw","amount":306000,"balance":0,"credits":4806000,"seq":28,"type":"treasury"}
+{"action":"balance","balance":0,"seq":28,"type":"treasury"}
+{"kind":"planet_claimed","number":4,"planet":"Ann Home","sector":300,"seq":30,"text":"\u003cClaim Ownership of this Planet\u003e","type":"notice"}
+{"action":"balance","balance":0,"seq":31,"type":"treasury"}
+{"action":"balance","balance":0,"seq":33,"type":"treasury"}
+{"action":"attack_ship","answer":"yes_no","cancel":"n","sector":300,"seq":37,"ship":"Merchant Cruiser","text":"Attack Ann One's Merchant Cruiser (30,000-2,500) (Y/N) [N]?","type":"confirm","who":"Ann One"}
+{"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":300,"seq":38,"ship":"Merchant Cruiser","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","who":"Ann One"}
+{"kind":"left_sector","seq":39,"text":"Ann One warps out of the sector!","type":"notice","who":"Ann One"}
+{"enemy_left":1429,"killed":1071,"left":29000,"lost":1000,"sector":300,"sent":1000,"seq":39,"text":"You lost 1000 fighter(s), 29000 remain.\nYou destroyed 1071 enemy fighters, 1429 remain.","type":"combat","who":"Ann One"}
+{"fighters":1000,"kind":"planet","own":29000,"planet":"Bob Home","sector":400,"seq":46,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":29000,"planet":"Bob Home","sector":400,"seq":50,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Bob Home","sector":400,"seq":51,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"enemy_left":890,"killed":110,"left":28700,"lost":300,"planet":"Bob Home","sector":400,"sent":300,"seq":52,"text":"You lost 300 fighter(s)\nYou destroyed 110 enemy fighters.","type":"combat"}
+{"fighters":890,"kind":"planet","own":28700,"planet":"Bob Home","sector":400,"seq":52,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Bob Home","sector":400,"seq":53,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"enemy_left":695,"killed":195,"left":28100,"lost":600,"planet":"Bob Home","sector":400,"sent":600,"seq":54,"text":"You lost 600 fighter(s)\nYou destroyed 195 enemy fighters.","type":"combat"}
+{"fighters":695,"kind":"planet","own":28100,"planet":"Bob Home","sector":400,"seq":54,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Bob Home","sector":400,"seq":55,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"kind":"invaded_planet","number":5,"planet":"Bob Home","sector":400,"seq":56,"text":"You destroyed all the fighters, the planet is cleared to invade!","type":"notice"}
+{"enemy_left":0,"killed":695,"lost":2124,"planet":"Bob Home","sector":400,"sent":9999,"seq":56,"text":"You lost 2124 fighter(s)\nYou destroyed 695 enemy fighters.\nYou destroyed all the fighters, the planet is cleared to invade!","type":"combat"}
+{"action":"balance","balance":1020000,"seq":58,"type":"treasury"}
+{"action":"withdraw","amount":1000,"balance":1019000,"credits":4807000,"seq":61,"type":"treasury"}
+{"action":"balance","balance":1019000,"seq":61,"type":"treasury"}
+{"kind":"planet_claimed","number":5,"planet":"Bob Home","sector":400,"seq":63,"text":"\u003cClaim Ownership of this Planet\u003e","type":"notice"}
+{"action":"balance","balance":1019000,"seq":64,"type":"treasury"}
+{"action":"withdraw","amount":1019000,"balance":0,"credits":5826000,"seq":67,"type":"treasury"}
+{"action":"balance","balance":0,"seq":67,"type":"treasury"}
+{"action":"balance","balance":0,"seq":69,"type":"treasury"}
+{"action":"balance","balance":0,"seq":71,"type":"treasury"}
+{"count":10,"kind":"planet_take","planet":"Bob Home","product":"equipment","sector":400,"seq":77,"text":"You load the Equipment aboard your ship.","type":"notice"}
+{"count":1333,"kind":"quasar_blast","sector":500,"seq":83,"text":"Quasar Blast!\nThe console reports damages of 1333 battle points!\n1333 K3-A Fighters destroyed by the blast!","type":"notice"}
+{"count":2000,"kind":"quasar_blast","sector":500,"seq":87,"text":"Quasar Blast!\nThe console reports damages of 2000 battle points!\n2000 K3-A Fighters destroyed by the blast!","type":"notice"}
+{"count":2087,"kind":"attacked","sector":500,"seq":88,"text":"Fighter Attack!\nCombat computer reports damages of 2087 battle points!\n2087 K3-A Fighters destroyed by the attack!","type":"notice"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":89,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":90,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":91,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":92,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":93,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":94,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":95,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":96,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":97,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":98,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":99,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":100,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":101,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":102,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":103,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":104,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":105,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":106,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":107,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":108,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":109,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":110,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":111,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":112,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":113,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":114,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":115,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":116,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":117,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":118,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":119,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":120,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":121,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":122,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":123,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":124,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":125,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":126,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":127,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":128,"type":"encounter"}
+{"fighters":1000,"kind":"planet","own":20556,"planet":"Cy Home","sector":500,"seq":129,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Cy Home","sector":500,"seq":130,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"kind":"invaded_planet","number":6,"planet":"Cy Home","sector":500,"seq":131,"text":"You destroyed all the fighters, the planet is cleared to invade!","type":"notice"}
+{"enemy_left":0,"killed":1000,"lost":3048,"planet":"Cy Home","sector":500,"sent":9999,"seq":131,"text":"You lost 3048 fighter(s)\nYou destroyed 1000 enemy fighters.\nYou destroyed all the fighters, the planet is cleared to invade!","type":"combat"}
+{"kind":"planet","own":17508,"planet":"Dee Home","sector":641,"seq":138,"shields":200,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Dee Home","sector":641,"seq":139,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"enemy_shields":175,"left":17008,"lost":500,"planet":"Dee Home","sector":641,"sent":500,"seq":140,"shields_killed":25,"text":"You lost 500 fighter(s)\nYou destroyed 25 Planetary Shields","type":"combat"}
+{"kind":"planet","own":17008,"planet":"Dee Home","sector":641,"seq":140,"shields":175,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Dee Home","sector":641,"seq":141,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"enemy_shields":0,"lost":3457,"planet":"Dee Home","sector":641,"sent":9999,"seq":142,"shields_killed":175,"text":"You lost 3457 fighter(s)\nYou destroyed 175 Planetary Shields\nYou destroyed all the Shields, now wipe out the fighters!","type":"combat"}
+{"fighters":1000,"kind":"planet","own":13551,"planet":"Dee Home","sector":641,"seq":143,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Dee Home","sector":641,"seq":144,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"kind":"invaded_planet","number":7,"planet":"Dee Home","sector":641,"seq":145,"text":"You destroyed all the fighters, the planet is cleared to invade!","type":"notice"}
+{"enemy_left":0,"killed":1000,"lost":2861,"planet":"Dee Home","sector":641,"sent":9999,"seq":145,"text":"You lost 2861 fighter(s)\nYou destroyed 1000 enemy fighters.\nYou destroyed all the fighters, the planet is cleared to invade!","type":"combat"}
+{"action":"balance","balance":1020000,"seq":146,"type":"treasury"}
+{"action":"withdraw","amount":1020000,"balance":0,"credits":6846000,"seq":149,"type":"treasury"}
+{"action":"balance","balance":0,"seq":149,"type":"treasury"}
+{"count":493762,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 493,762 credits (10%)","type":"notice"}
+{"fighters":3000,"kind":"planet","own":9000,"planet":"Gus Home","sector":117,"seq":17,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Gus Home","sector":117,"seq":18,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"enemy_left":2488,"killed":512,"left":8000,"lost":1000,"planet":"Gus Home","sector":117,"sent":1000,"seq":19,"text":"You lost 1000 fighter(s)\nYou destroyed 512 enemy fighters.","type":"combat"}
+{"fighters":2488,"kind":"planet","own":8000,"planet":"Gus Home","sector":117,"seq":19,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Gus Home","sector":117,"seq":20,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"enemy_left":1423,"killed":1065,"left":6000,"lost":2000,"planet":"Gus Home","sector":117,"sent":2000,"seq":21,"text":"You lost 2000 fighter(s)\nYou destroyed 1065 enemy fighters.","type":"combat"}
+{"fighters":1423,"kind":"planet","own":6000,"planet":"Gus Home","sector":117,"seq":21,"type":"encounter"}
+{"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Gus Home","sector":117,"seq":22,"text":"How many fighters do you wish to use?","type":"confirm"}
+{"kind":"invaded_planet","number":8,"planet":"Gus Home","sector":117,"seq":23,"text":"You destroyed all the fighters, the planet is cleared to invade!","type":"notice"}
+{"enemy_left":0,"killed":1423,"lost":2809,"planet":"Gus Home","sector":117,"sent":6000,"seq":23,"text":"You lost 2809 fighter(s)\nYou destroyed 1423 enemy fighters.\nYou destroyed all the fighters, the planet is cleared to invade!","type":"combat"}
+{"count":1333,"kind":"cannon_fired","planet":"Cy Home","seq":4,"text":"Quasar Cannon on Cy Home blasted Krell Raider for 1333 points(sect) on","type":"notice","who":"Krell Raider"}
+{"count":2000,"kind":"cannon_fired","planet":"Cy Home","seq":4,"text":"Quasar Cannon on Cy Home blasted Krell Raider for 2000 points(atmos) on","type":"notice","who":"Krell Raider"}
+{"count":1001,"kind":"fighters_lost","planet":"Cy Home","seq":4,"text":"Your fighters on planet Cy Home lost 1001 attacking Krell Raider","type":"notice","who":"Krell Raider"}
+{"count":1000,"kind":"fighters_destroyed","planet":"Cy Home","seq":4,"text":"Krell Raider destroyed 1000 of your fighters on planet Cy Home","type":"notice","who":"Krell Raider"}
+{"kind":"planet_invaded","planet":"Cy Home","seq":4,"text":"Krell Raider invaded and captured Cy Home","type":"notice","who":"Krell Raider"}
+{"citadel":3,"class":"M","class_name":"Earth Type","created_by":"Cy Three","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":50,"name":"Cy Home","number":6,"owner":"Cy Three","products":[{"amount":3001,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"qcannon_atmos":50,"qcannon_power":30,"qcannon_sector":50,"sector":500,"seq":5,"treasury":1060800,"type":"planet"}
+{"count":402750,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 402,750 credits (10%)","type":"notice"}
+{"citadel":3,"class":"M","class_name":"Earth Type","created_by":"Cy Three","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":50,"name":"Cy Home","number":6,"owner":"Cy Three","products":[{"amount":3001,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"qcannon_atmos":50,"qcannon_power":30,"qcannon_sector":50,"sector":500,"seq":14,"treasury":1060800,"type":"planet"}
+{"count":25,"kind":"shields_destroyed","planet":"Dee Home","seq":4,"text":"Krell Raider destroyed 25 of your Planetary Shields on planet Dee Home","type":"notice","who":"Krell Raider"}
+{"count":175,"kind":"shields_destroyed","planet":"Dee Home","seq":4,"text":"Krell Raider destroyed 175 of your Planetary Shields on planet Dee Home","type":"notice","who":"Krell Raider"}
+{"count":1000,"kind":"fighters_destroyed","planet":"Dee Home","seq":4,"text":"Krell Raider destroyed 1000 of your fighters on planet Dee Home","type":"notice","who":"Krell Raider"}
+{"kind":"planet_invaded","planet":"Dee Home","seq":4,"text":"Krell Raider invaded and captured Dee Home","type":"notice","who":"Krell Raider"}
+{"citadel":5,"class":"M","class_name":"Earth Type","created_by":"Dee Five","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":0,"name":"Dee Home","number":7,"owner":"Dee Five","planet_shields":0,"products":[{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"qcannon_atmos":0,"qcannon_power":80,"qcannon_sector":0,"sector":641,"seq":5,"treasury":0,"type":"planet","warp_hops":20}
+{"count":402750,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 402,750 credits (10%)","type":"notice"}
+{"citadel":5,"class":"M","class_name":"Earth Type","created_by":"Dee Five","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":0,"name":"Dee Home","number":7,"owner":"Dee Five","planet_shields":0,"products":[{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"qcannon_atmos":0,"qcannon_power":80,"qcannon_sector":0,"sector":641,"seq":14,"treasury":0,"type":"planet","warp_hops":20}
+{"count":110,"kind":"fighters_destroyed","planet":"Bob Home","seq":4,"text":"Krell Raider destroyed 110 of your fighters on planet Bob Home","type":"notice","who":"Krell Raider"}
+{"count":195,"kind":"fighters_destroyed","planet":"Bob Home","seq":4,"text":"Krell Raider destroyed 195 of your fighters on planet Bob Home","type":"notice","who":"Krell Raider"}
+{"count":695,"kind":"fighters_destroyed","planet":"Bob Home","seq":4,"text":"Krell Raider destroyed 695 of your fighters on planet Bob Home","type":"notice","who":"Krell Raider"}
+{"kind":"planet_invaded","planet":"Bob Home","seq":4,"text":"Krell Raider invaded and captured Bob Home","type":"notice","who":"Krell Raider"}
+{"count":402750,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 402,750 credits (10%)","type":"notice"}
+{"citadel":2,"class":"M","class_name":"Earth Type","created_by":"Bob Two","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":0,"name":"Bob Home","number":5,"owner":"Krell Raider","products":[{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":7990,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"sector":400,"seq":14,"treasury":0,"type":"planet"}
+{"date":"12/05/38","kind":"ferrengi","seq":2,"text":"The Ferrengi moved at 08:38:04 PM, on 12/05/38","type":"news"}
+{"date":"12/05/38","kind":"repelled","planet":"Bob Home","seq":2,"text":"Krell Raider was defeated invading Bob Home","type":"news","who":"Krell Raider"}
+{"date":"12/05/38","kind":"invaded","planet":"Bob Home","seq":2,"text":"Krell Raider invaded Bob Home","type":"news","who":"Krell Raider"}
+{"date":"12/05/38","kind":"blasted","seq":2,"text":"Krell Raider was blasted by a Quasar Cannon!","type":"news","who":"Krell Raider"}
+{"date":"12/05/38","kind":"invaded","planet":"Cy Home","seq":2,"text":"Krell Raider invaded Cy Home","type":"news","who":"Krell Raider"}
+{"date":"12/05/38","kind":"shields_destroyed","planet":"Dee Home","seq":2,"text":"Krell Raider destroyed the Shields on Dee Home","type":"news","who":"Krell Raider"}
+{"date":"12/05/38","kind":"invaded","planet":"Dee Home","seq":2,"text":"Krell Raider invaded Dee Home","type":"news","who":"Krell Raider"}

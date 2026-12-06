@@ -157,7 +157,7 @@ func sectorField(s *events.Sector, label, v string) {
 		s.Unparsed = append(s.Unparsed, "Ports   : "+v)
 	case "Planets":
 		if m := planetRe.FindStringSubmatch(v); m != nil {
-			s.Planets = append(s.Planets, events.Planet{Name: m[1], Class: m[2]})
+			s.Planets = append(s.Planets, events.Planet{Name: m[1], Class: m[2], Shielded: strings.HasSuffix(v, "(Shielded)")})
 			return
 		}
 		s.Unparsed = append(s.Unparsed, "Planets : "+v)

@@ -818,3 +818,57 @@ only part of the tax; by day 40 merchants were 50% richer. `VaultAt`
 1.5M left them where they were at day 20 (1.85M). Without `TreasuryCap`
 (`0`), merchants ended day 20 at 2.56M (1.09-3.97M), 16% more, with
 2.17M in their treasuries, so the cap is now off by default.
+
+### Raiding planets, December 2026
+
+Rivals with Raid from `PlanetRaidFrom` (3: a pirate, a warlord; not a
+baron or merchant) take other traders' planets they have seen
+(`world/prizes.go`, `goals/plunder.go`, `brain/plunder.go`), an errand
+of every day once armed (`HuntFrom`), at most `PlanetTrips` a day; on a
+hunting day after the hunt's share of turns. Fog of war: a sector
+display names a planet (and marks it shielded), never its owner;
+landing shows owner, citadel, treasury and fighters, and a planet's
+fighters stopping the landing show how many (the new `encounter` kind
+`planet`). Facts from the probe (docs/events.md, measured December
+2026, registered 1.03d):
+
+* Below a level 2 citadel anyone lands, empties the treasury without
+  claiming, and can claim. From level 2 the planet's fighters stop the
+  landing ("Option? (A,I,R,?)"); each round loses all the fighters sent
+  while any are left, killing about 3.1 / the ship's odds per fighter
+  sent; the last round lands the ship (`invaded_planet`), the owner
+  unchanged until a claim. Level 5's shields fall first, about 20
+  fighters each at odds 1; level 3's cannon fires at the sector and at
+  landing. The owner's mail says `planet_invaded`, the news `invaded`.
+* **Judging:** at the encounter, where it learns the defences, it
+  fights only if the expected loss (`PlanetLoss` 3.1, `ShieldLoss` 20,
+  over its odds) with `PlanetMargin` (1.3×) fits in its fighters less a
+  quarter, and the loss at the fighters' price is less than it hopes to
+  find: the treasury seen, or `PlanetHope` (400k at Boldness 5) for one
+  not seen lately; otherwise it retreats and tries again in
+  `PlanetRetry` days. A planet seen lately with nothing to take is
+  left alone.
+* **Keeping:** Build + Defend from `PlanetClaim` (6) claims what it
+  takes (a warlord: groundwork for Capitals' hold); a pirate leaves the
+  planet to its owner to fill again. A captured planet joins the
+  estate. Breach no longer fights planet fighters as sector guards.
+  `planet_invaded` mail is a grudge (3), the `invaded` news marks a
+  killer.
+
+Seasons (20 days, seeds 7 11 13 17 19; net = credits + bank +
+treasuries at day 20, mean):
+
+| rivals | persona | before | after | planets raided (seeds) | treasury taken |
+|---|---|---|---|---|---|
+| pirate, baron, merchant | pirate | 2.65M | 3.07M | 3 of 5 | 2.77M |
+| | baron | 0.66M | 0.59M | | |
+| | merchant | 1.01M | 0.88M | | |
+| pirate, merchant ×2 | pirate | 3.06M | 3.75M | 1 of 5 | 2.69M |
+| | merchant | 1.34M | 1.07M | | |
+
+Every raid took a merchant's level 1 vault (a level 2 is the goal, not
+reached by day 20); no planet in these seasons had fighters enough to
+stop a landing, so invasion through fighters is so far tested only in
+the probe. The baron's planets sat behind its own sector guards, which
+blocked the pirate's way. Deaths, kills and errors unchanged (one more
+pirate "agenda done" day, unrelated to raids).
