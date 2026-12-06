@@ -1,10 +1,11 @@
 package web
 
 import (
-	"github.com/mrdon/twvault/twmp/internal/textfmt"
+	"strconv"
 	"strings"
 
 	"github.com/mrdon/twvault/twmp/internal/presets"
+	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -34,4 +35,22 @@ func gameRules(u *universes.Universe) string {
 		parts = append(parts, "Period helpers allowed")
 	}
 	return strings.Join(parts, " · ")
+}
+
+// gameWins is the wins line in Browse games, so a player can see how
+// the game is won before joining, e.g. "To win in 30 days: Most
+// experience · Planet bases · Area of control". The targets are on the
+// game page and the invite. Empty for a game made before wins.
+func gameWins(u *universes.Universe) string {
+	if u.Victory == nil {
+		return ""
+	}
+	if len(u.Victory.Targets) == 0 {
+		return "Lasts " + strconv.Itoa(u.Victory.Days) + " days, no win set"
+	}
+	var wins []string
+	for _, t := range u.Victory.Targets {
+		wins = append(wins, t.Win.Label())
+	}
+	return "To win in " + strconv.Itoa(u.Victory.Days) + " days: " + strings.Join(wins, " · ")
 }

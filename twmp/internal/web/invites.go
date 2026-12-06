@@ -7,6 +7,7 @@ import (
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // A private game is joined through its invite link: one link per game,
@@ -83,7 +84,8 @@ func (s *Server) joinInvitePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, http.StatusOK, "join", page{Title: "Join " + u.Name, Nav: "games",
-		Data: map[string]any{"U": u, "Token": tok}})
+		Data: map[string]any{"U": u, "Token": tok,
+			"Victory": victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())}})
 }
 
 func (s *Server) joinInvite(w http.ResponseWriter, r *http.Request) {
