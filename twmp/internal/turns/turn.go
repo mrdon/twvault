@@ -38,6 +38,7 @@ type Turn struct {
 	keys   *keyFeed
 	end    ending      // how the game ended, from its events (ending.go)
 	turns  *turnsWatch // the player's turns left, from the game's events
+	tap    *eventTap   // the event stream for a client (stream.go)
 	// night is the referee's look after the missed nights' maintenance,
 	// judged once the turn is saved.
 	night Judgement
@@ -64,11 +65,11 @@ type Turn struct {
 
 func newTurn(svc *Service, l *lease, gs *game.Session, maxCatchUp int) *Turn {
 	t := &Turn{svc: svc, lease: l, gs: gs, in: dos.NewInput(), out: newOutBuf(), turns: newTurnsWatch(),
-		maxCatchUp: maxCatchUp, lastKey: time.Now(), done: make(chan struct{})}
+		maxCatchUp: maxCatchUp, lastKey: time.Now(), done: make(chan struct{}), tap: newEventTap()}
 	t.ctx, t.hangUp = context.WithCancel(context.Background())
 	gs.In, gs.Out = t.in, t.out
 	// Not Raw: only what the player was shown, and their own record.
-	gs.Events = events.New(io.MultiWriter(t.turns, &t.end), events.Options{})
+	gs.Events = events.New(io.MultiWriter(t.turns, &t.end, t.tap), events.Options{})
 	return t
 }
 
@@ -138,6 +139,7 @@ func (t *Turn) run() {
 	go t.watch(ctx)
 	caughtUp, err := t.play()
 	t.gs.Events.Close()
+	t.tap.close()
 	cancel()
 	t.hangUp() // releases its context; the game has ended
 	t.mu.Lock()

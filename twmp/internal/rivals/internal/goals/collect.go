@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // A warlord's tolls pile up in its sectors (world/tolls.go): nobody

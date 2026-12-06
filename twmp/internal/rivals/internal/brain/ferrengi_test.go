@@ -5,7 +5,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // The answer to a Ferrengi's hail, from the measured odds (ferrengi.go).

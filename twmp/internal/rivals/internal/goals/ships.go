@@ -6,8 +6,8 @@ import (
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // A merchant values a ship by the goods it can move in a day: its holds

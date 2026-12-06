@@ -37,7 +37,7 @@
 		<span class="ptitle">Your helper</span>
 		<form method="post" action="/games/{{$u.ID}}/helper">{{template "csrf" $}}
 			<label class="field"><span>Play through</span><select name="helper">
-				<option value="">No helper</option>
+				<option value=""{{if eq $u.ChosenHelper ""}} selected{{end}}>{{if $u.AllowAssist}}Kelvin Helper (built in){{else}}No helper{{end}}</option>
 				{{range .Data.Helpers}}<option value="{{.Key}}"{{if eq .Key $u.ChosenHelper}} selected{{end}}>{{.Name}} ({{.Year}})</option>{{end}}
 			</select></label>
 			<button class="btn sm" type="submit">Save</button>
@@ -122,7 +122,7 @@
 			{{range .Data.Settings}}<dt>{{.Name}}</dt><dd>{{if .Bool}}{{if eq .Value 1}}Yes{{else}}No{{end}}{{else}}{{.Value}}{{end}}</dd>{{end}}
 			{{with $u.Ships.PricePercent}}<dt>Ship prices</dt><dd>{{.}}% of normal</dd>{{end}}
 			<dt>Sysop add-ons</dt><dd>{{range $i, $m := .Data.Mods}}{{if $i}}, {{end}}<a href="/addons#{{$m.Key}}">{{$m.Name}}</a>{{else}}None{{end}}</dd>
-			<dt>Helpers</dt><dd>{{if $u.AllowHelpers}}Allowed{{else}}Not allowed{{end}}</dd>
+			<dt>Helpers</dt><dd>{{template "helpersallowed" $u}}</dd>
 			<dt>Day ends</dt><dd>{{if eq $u.DayEnds "all_done"}}When every player is done, or after {{$u.DayHours}} hours{{else}}At midnight{{end}}</dd>
 			<dt>Bug fixes</dt><dd>{{range $i, $f := .Data.Fixes}}{{if $i}}, {{end}}<span title="{{$f.About}}">{{$f.Name}}</span>{{else}}None: 1.03d as it shipped{{end}}</dd>
 		</dl>

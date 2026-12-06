@@ -3,7 +3,17 @@
 <!-- Vendored @xterm/xterm 5.5.0 (as twvault's web build uses) and @xterm/addon-canvas 0.7.0, both MIT: see vendor/xterm/LICENSE*. -->
 <script src="{{static "vendor/xterm/xterm.js"}}" defer></script>
 <script src="{{static "vendor/xterm/addon-canvas.js"}}" defer></script>
+<link rel="stylesheet" href="{{static "assist.css"}}">
+<link rel="stylesheet" href="{{static "assist-command.css"}}">
+<link rel="stylesheet" href="{{static "assist-panel.css"}}">
+<link rel="stylesheet" href="{{static "assist-minimal.css"}}">
+<link rel="stylesheet" href="{{static "skin-windows.css"}}">
+<link rel="stylesheet" href="{{static "skin-bbs.css"}}">
 <script src="{{static "dosterm.js"}}" defer></script>
+<script src="{{static "assist.js"}}" defer></script>
+<script src="{{static "assist-command.js"}}" defer></script>
+<script src="{{static "assist-panel.js"}}" defer></script>
+<script src="{{static "assist-minimal.js"}}" defer></script>
 <script src="{{static "play.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
@@ -12,6 +22,8 @@
 	<span class="spacer"></span>
 	{{if not (or .Data.Problem .Data.Wait)}}<span class="playturns" id="play-turns" hidden></span>
 	<span class="playstatus" id="play-status" role="status"></span>
+	<span class="helperpicks" hidden id="helper-picks"><label class="helperpick">Helper <select id="helper-layout"></select></label>
+	<label class="helperpick" id="helper-skin-label">Skin <select id="helper-skin"></select></label></span>
 	<button class="btn sm danger" id="play-hangup" type="button" disabled>Hang up</button>{{end}}
 </div>
 {{if .Data.Wait}}{{with .Data.Wait}}
@@ -26,8 +38,9 @@
 	<a class="btn" href="/games/{{$u.ID}}">Back to the game</a>
 </section>
 {{else}}
-<div class="playarea{{if .Data.Helper}} withkeys{{end}}">
+<div class="playarea{{if .Data.Helper}} withkeys{{end}}" id="play-area">
 <div class="crt" id="play" data-ws="/games/{{$u.ID}}/play/ws"><div id="term"></div></div>
+<div class="helperbar" id="helper-bar" role="status" hidden></div>
 {{with .Data.Helper}}<aside class="panel helperkeys">
 	<span class="ptitle">{{.Name}}</span>
 	<dl class="facts">{{range .Keys}}<dt>{{.Keys}}</dt><dd>{{.Does}}</dd>{{end}}</dl>

@@ -11,22 +11,28 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
-// helperSwitch fills the "allowhelpers" toggle, on the new-game form
-// and the game's settings.
+// helperSwitch fills the "allowhelpers" toggles, on the new-game form
+// and the game's settings: Allow for the period helpers, Assist for
+// Kelvin Helper.
 type helperSwitch struct {
 	Allow   bool
+	Assist  bool
 	Helpers []helpers.Helper
 }
 
-func (d newGameData) HelperSwitch() helperSwitch { return helperSwitch{d.AllowHelpers, d.Helpers} }
-func (d gameData) HelperSwitch() helperSwitch    { return helperSwitch{d.U.AllowHelpers, d.Helpers} }
+func (d newGameData) HelperSwitch() helperSwitch {
+	return helperSwitch{d.AllowHelpers, d.AllowAssist, d.Helpers}
+}
+func (d gameData) HelperSwitch() helperSwitch {
+	return helperSwitch{d.U.AllowHelpers, d.U.AllowAssist, d.Helpers}
+}
 
-// setAllowHelpers is the game creator's switch for period helpers. It
-// can change any time, unlike the Big Bang's settings: it only decides
-// what the next turns run.
+// setAllowHelpers is the game creator's switches for helpers. They can
+// change any time, unlike the Big Bang's settings: they only decide what
+// the next calls run.
 func (s *Server) setAllowHelpers(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
-	allow := r.PostFormValue("allow_helpers") != ""
-	if err := universes.SetAllowHelpers(r.Context(), s.auth.Pool, u.ID, allow); err != nil {
+	allow := universes.Helpers{Period: r.PostFormValue("allow_helpers") != "", Assist: r.PostFormValue("allow_assist") != ""}
+	if err := universes.SetHelpers(r.Context(), s.auth.Pool, u.ID, allow); err != nil {
 		log.Error("twmp: set allow helpers", "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't save that. Please try again.")
 		return

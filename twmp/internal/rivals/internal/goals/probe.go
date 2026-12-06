@@ -5,7 +5,7 @@ import (
 	"slices"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // A hunter's ether probes (1.03d, measured in the rival lab): a probe

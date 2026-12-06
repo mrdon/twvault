@@ -112,6 +112,9 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 				n.Who = destroyed
 			}
 		case "attacked":
+			if s := entering(t, prev, n); s != nil {
+				n.Sector = s
+			}
 			attacker(n, sectors, before)
 			if n.Sector == nil {
 				n.Sector = sectorOf(before)
@@ -121,9 +124,15 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 			if n.Who == "" {
 				n.Who = shooter // a port that fired back
 			}
+			if n.Sector == nil {
+				n.Sector = entering(t, prev, n)
+			}
 		case "mine_hit":
 			if n.Sector == nil && wreck != nil {
 				n.Sector = wreck // the mines destroyed the ship: not where the pod went
+			}
+			if n.Sector == nil {
+				n.Sector = entering(t, prev, n)
 			}
 			if n.Sector == nil && len(sectors) > 0 {
 				n.Sector = events.Ptr(sectors[0].Sector)
@@ -152,10 +161,8 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 			// "Auto Warping to sector 500", the display after the
 			// pause) or lands, where the ship is.
 			n.Sector = sectorOf(before)
-			if _, m := lastLine(t.Text, autoWarpRe); m != nil {
-				if s, ok := atoi(m[1]); ok {
-					n.Sector = &s
-				}
+			if s := entering(t, prev, n); s != nil {
+				n.Sector = s
 			} else if len(sectors) > 0 {
 				n.Sector = events.Ptr(sectors[len(sectors)-1].Sector)
 			}

@@ -7,8 +7,8 @@ import (
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // The Strategist (bot-architecture.md, "Strategist"): once a day, at

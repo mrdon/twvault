@@ -3,7 +3,7 @@ package brain
 import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/goals"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // realm is a warlord's errands (goals/realm.go), on every day whatever

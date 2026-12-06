@@ -6,8 +6,8 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 func richWorld(credits int64, align int) *world.World {

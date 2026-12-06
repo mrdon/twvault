@@ -1,0 +1,16 @@
+/* The built-in helper's front end (assist.js): its status line and the
+   layout and skin pickers. Each layout has its own assist-<name>.css,
+   each skin its skin-<name>.css. Kept apart from twmp.css: only the play
+   page needs it. */
+
+.helperbar {
+	font: 16px var(--vga); color: var(--vga-3);
+	background: #000; border: 1px solid var(--line); border-top: 0;
+	padding: 4px 18px; min-height: 26px;
+}
+.helperbar.busy { color: var(--vga-e); }
+.helperpicks { display: inline-flex; gap: 12px; white-space: nowrap; }
+.helperpicks[hidden], .helperpick[hidden] { display: none; }
+.helperpick { font: 14px var(--vga); color: var(--dim); }
+.helperpick select { font: 14px var(--vga); background: #000; color: var(--vga-b); border: 1px solid var(--line); width: auto; padding: 2px 4px; }
+.helperpick select:disabled { color: var(--vga-8); }

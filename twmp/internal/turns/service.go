@@ -193,9 +193,10 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	sess.version = u.version
 	sess.day = day
 	// A helper since withdrawn from the catalogue is simply not used.
-	if h, ok := helpers.Lookup(helpers.Chosen(u.helper)); ok {
+	if h, ok := helpers.Lookup(helpers.Chosen(u.helper, u.assist)); ok {
 		sess.helper = &helperRun{h: h, dir: dir + "-helper", game: u.name}
 		sess.keys = &keyFeed{in: sess.in}
+		sess.tap.disable() // the helper's PC types for the player
 	}
 	s.mu.Lock()
 	if s.closing {

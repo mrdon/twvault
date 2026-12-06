@@ -34,6 +34,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/news"
+	"github.com/mrdon/twvault/twmp/internal/notebooks"
 	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
@@ -156,6 +157,7 @@ func serve(args []string) error {
 		return err
 	}
 	site.SetReplays(recs)
+	site.SetNotebooks(&notebooks.Store{Pool: pool, Blobs: blobs})
 	srv := &http.Server{Addr: *addr, Handler: site.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()

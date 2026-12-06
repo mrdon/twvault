@@ -31,8 +31,9 @@ func wantOK(t *testing.T, what string, d map[string]any) {
 }
 
 // Named actions played on a new trader in a new 1.03d universe: plot,
-// move next door and by autopilot, deploy fighters, buy at a port,
-// land on Terra and lift off, and the failures a helper must expect.
+// move next door and by autopilot, deploy fighters, buy at a port
+// (haggling "best"), land on Terra and lift off, and the failures a
+// helper must expect.
 func TestActions103d(t *testing.T) {
 	p := newPlay(t, "Tester")
 
@@ -97,7 +98,7 @@ func TestActions103d(t *testing.T) {
 		t.Logf("no port selling on the course %v; trade untested", course)
 	} else {
 		wantOK(t, "move to port", p.do("move", map[string]any{"sector": port}))
-		d = p.do("trade", map[string]any{"buy": map[string]any{product: "max"}})
+		d = p.do("trade", map[string]any{"buy": map[string]any{product: "max"}, "haggle": "best"})
 		if d["ok"] != true {
 			// With the haggling: how it went depends on the universe.
 			p.fatal(fmt.Sprint("trade: ", d))

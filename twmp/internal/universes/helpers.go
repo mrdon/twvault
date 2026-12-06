@@ -11,11 +11,15 @@ import (
 // ErrNoSuchHelper: the helper isn't one on offer.
 var ErrNoSuchHelper = errors.New("no such helper")
 
-// SetAllowHelpers changes whether players may play through a helper.
-// Players' choices are kept when helpers are turned off, so turning
-// them back on restores them.
-func SetAllowHelpers(ctx context.Context, db users.DB, id string, allow bool) error {
-	tag, err := db.Exec(ctx, `UPDATE universes SET allow_helpers = $2 WHERE id = $1`, id, allow)
+// Helpers is which helpers a game allows: the period helpers players may
+// play through, and Kelvin Helper, the built-in one beside direct calls.
+type Helpers struct{ Period, Assist bool }
+
+// SetHelpers changes which helpers the game allows. Players' choices of
+// period helper are kept when those are turned off, so turning them back
+// on restores them.
+func SetHelpers(ctx context.Context, db users.DB, id string, h Helpers) error {
+	tag, err := db.Exec(ctx, `UPDATE universes SET allow_helpers = $2, allow_assist = $3 WHERE id = $1`, id, h.Period, h.Assist)
 	if err == nil && tag.RowsAffected() != 1 {
 		err = ErrNotFound
 	}

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // A warlord goes for the pile of tolls paying most a move, and only for

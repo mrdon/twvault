@@ -1,0 +1,124 @@
+/* skin "bbs": the helper drawn as an ANSI/TUI window, as a door drew
+   its menus: black ground, the VGA 16-colour palette (--vga-* in
+   twmp.css), the IBM VGA font, double-line box borders, keys in
+   highlighted <K> brackets and a blue lightbar for the chosen row.
+
+   The variables are the same as skin-windows.css, which lists them;
+   the layouts only read them. */
+.skin-bbs {
+	--hs-bg: #000;
+	--hs-fg: var(--vga-7);
+	--hs-font: 16px/1.25 var(--vga);
+	--hs-border: 3px double var(--vga-3);
+	--hs-accent: var(--vga-e);
+	--hs-dim: var(--vga-8);
+	--hs-dim-shadow: none;
+	--hs-btn-bg: var(--vga-1);
+	--hs-btn-fg: var(--vga-f);
+	--hs-btn-border: 0 none;
+	--hs-btn-shadow: 0 0 #0000;
+	--hs-btn-shadow-down: inset 0 0 0 1px var(--vga-e);
+	--hs-field-bg: var(--vga-1);
+	--hs-field-fg: var(--vga-e);
+	--hs-field-border: 0 none;
+
+	--hs-panel-w: 440px; /* as windows: changing skin never resizes the terminal */
+	--hs-side-w: 160px; /* "Colonists 12,345" in the VGA font */
+	--hs-frame-border: 4px double var(--vga-9);
+	--hs-frame-shadow: 6px 6px 0 #000;
+	--hs-frame-pad: 0;
+	--hs-title-bg: var(--vga-1);
+	--hs-title-fg: var(--vga-f);
+	--hs-title-weight: normal;
+	--hs-head-bg: var(--vga-5);
+	--hs-head-fg: var(--vga-f);
+	--hs-head-shadow: none;
+	--hs-label-weight: normal;
+	--hs-value-bg: #000;
+	--hs-value-fg: var(--vga-a);
+	--hs-value-neg: var(--vga-c);
+	--hs-value-font: 16px/1.25 var(--vga);
+	--hs-value-w: 0; /* values are text, right-aligned, not boxes */
+	--hs-sunken-border: 0 none;
+	--hs-sunken-shadow: none;
+	--hs-group-border: 3px double var(--vga-3);
+	--hs-group-shadow: none;
+	--hs-legend-fg: var(--vga-e);
+	--hs-key-fg: var(--vga-e);
+	--hs-acc-key: inline;
+	--hs-acc-decoration: none;
+	--hs-acc-fg: inherit;
+	--hs-detail-fg: var(--vga-3);
+	--hs-detail-size: 1em;
+	--hs-hover-fg: var(--vga-f);
+	--hs-sel-bg: var(--vga-3);
+	--hs-sel-fg: #000;
+	--hs-list-bg: #000;
+	--hs-list-fg: var(--vga-b);
+	--hs-list-font: 16px/1.25 var(--vga);
+	--hs-dialog-border: 3px double var(--vga-e);
+	--hs-dialog-shadow: none;
+	--hs-default-ring: var(--vga-e);
+	--hs-bar-bg: #000;
+	--hs-bar-fill: var(--vga-b);
+	--hs-stop-fg: var(--vga-e);
+	--hs-th-bg: #000;
+	--hs-th-fg: var(--vga-d);
+	--hs-th-shadow: inset 0 -1px var(--vga-5);
+	--hs-status-bg: var(--vga-1);
+	--hs-status-fg: var(--vga-f);
+	--hs-pane-border: 0 none;
+	--hs-pane-shadow: none;
+	--hs-busy-fg: var(--vga-e);
+}
+
+/* Keys as a door showed them: <K> with the letter lit. */
+.assist-panel.skin-bbs .ap-key::before { content: "<"; color: var(--vga-5); }
+.assist-panel.skin-bbs .ap-key::after { content: ">"; color: var(--vga-5); }
+.assist-panel.skin-bbs .ap-lrow:hover:not(:disabled) .ap-key::before,
+.assist-panel.skin-bbs .ap-lrow:hover:not(:disabled) .ap-key::after,
+.assist-panel.skin-bbs .ap-lrow.sel .ap-key::before,
+.assist-panel.skin-bbs .ap-lrow.sel .ap-key::after,
+.assist-panel.skin-bbs .ap-btn:disabled .ap-key::before,
+.assist-panel.skin-bbs .ap-btn:disabled .ap-key::after { color: inherit; }
+.assist-panel.skin-bbs .ap-lrow .ap-key { color: var(--vga-e); }
+
+/* Title bars sit in the top border, ╡ like this ╞. */
+.assist-panel.skin-bbs .ap-title { justify-content: center; gap: 0; color: var(--vga-e); }
+.assist-panel.skin-bbs .ap-title-text::before { content: "\2561  "; color: var(--vga-b); }
+.assist-panel.skin-bbs .ap-title-text::after { content: "  \255E"; color: var(--vga-b); }
+.assist-panel.skin-bbs .ap-title-sector { color: var(--vga-f); margin-left: 1ch; }
+.assist-panel.skin-bbs .ap-asktitle::before,
+.assist-panel.skin-bbs .ap-rtitle > span::before { content: "\2561 "; color: var(--vga-b); }
+.assist-panel.skin-bbs .ap-asktitle::after,
+.assist-panel.skin-bbs .ap-rtitle > span::after { content: " \255E"; color: var(--vga-b); }
+
+/* Sidebar: magenta heading bars, cyan labels, values lit green. */
+.assist-panel.skin-bbs .ap-side { border-right: 3px double var(--vga-1); padding: 4px 6px 4px 4px; }
+.assist-panel.skin-bbs .ap-slabel { color: var(--vga-b); }
+.assist-panel.skin-bbs .ap-srow { margin: 0 2px; }
+.assist-panel.skin-bbs .ap-stype { color: var(--vga-d); }
+
+/* Buttons: blue blocks, lit by hover like a lightbar. */
+.assist-panel.skin-bbs .ap-btn:hover:not(:disabled) { background: var(--vga-9); }
+.assist-panel.skin-bbs .ap-item.sel { background: var(--vga-3); color: #000; }
+.assist-panel.skin-bbs .ap-btn:disabled { background: #000; box-shadow: inset 0 0 0 1px var(--vga-8); }
+.assist-panel.skin-bbs .ap-lrow:hover:not(:disabled) { background: var(--vga-1); color: var(--vga-f); }
+.assist-panel.skin-bbs .ap-lrow.sel { background: var(--vga-3); color: #000; }
+.assist-panel.skin-bbs .ap-lname { color: var(--vga-f); }
+.assist-panel.skin-bbs .ap-lrow:disabled .ap-lname { color: inherit; }
+.assist-panel.skin-bbs .ap-askbtns .ap-btn::before { content: "[ "; }
+.assist-panel.skin-bbs .ap-askbtns .ap-btn::after { content: " ]"; }
+.assist-panel.skin-bbs .ap-field > span { color: var(--vga-b); }
+
+/* The progress bar as shade blocks: ░ empty, █ done. */
+.assist-panel.skin-bbs .ap-bar { gap: 0; padding: 0; height: 16px; }
+.assist-panel.skin-bbs .ap-bar > span { background: var(--vga-8); margin-right: 1px; }
+.assist-panel.skin-bbs .ap-bar > span.on { background: var(--vga-b); }
+
+/* Status line: a blue bar of panes split by single lines, as a door's
+   bottom line. */
+.assist-panel.skin-bbs .ap-status { gap: 0; padding: 0; border-top: 3px double var(--vga-9); }
+.assist-panel.skin-bbs .ap-pane + .ap-pane { box-shadow: inset 1px 0 var(--vga-b); }
+.assist-panel.skin-bbs .ap-msg { color: var(--vga-e); }
+.assist-panel.skin-bbs .ap-main { padding: 4px 6px; }

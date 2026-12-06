@@ -13,15 +13,22 @@ import (
 
 // A destroyed ship's notices name the sector it died in, not the one the
 // escape pod landed in (displayed in the same turn): mines in 986 next
-// to 208, a pod back in 208 and then destroyed by the same mines; and a
-// Ferrengi's parting shot while fleeing in 648; an escape pod's
+// to 208, a pod back in 208 and then destroyed by the same mines (its
+// sector the one warped into, past the avoided-sector warning); the
+// same in 936 next to 450, where the game named no avoided sector (helper
+// QA's screen, December 2026, split into the turns it was typed in);
+// a Ferrengi's parting shot while fleeing in 648; an escape pod's
 // retreat that failed.
 func TestWreckSector(t *testing.T) {
 	for _, c := range []struct {
 		file string
 		want []string
 	}{
-		{"103d_mines_destroyed.jsonl", []string{"mine_hit 986", "ship_destroyed 986", "mine_hit -", "ship_destroyed -"}},
+		{"103d_mines_destroyed.jsonl", []string{"mine_hit 986", "ship_destroyed 986", "mine_hit 986", "ship_destroyed 986"}},
+		// A pod moved next door by the sector typed at the command
+		// prompt ("Warping to Sector 786"), from 756 (helper QA).
+		{"103d_mines_pod_typed.jsonl", []string{"mine_hit 786", "ship_destroyed 786"}},
+		{"103d_mines_pod.jsonl", []string{"mine_hit 936", "ship_destroyed 936", "mine_hit 936", "ship_destroyed 936"}},
 		// A pod retreating from toll fighters it can't pay, shields gone.
 		{"103d_pod_killed.jsonl", []string{"ship_destroyed -"}},
 		{"103d_ferrengi_flee.jsonl", []string{"attacked 648", "ship_destroyed 648"}},

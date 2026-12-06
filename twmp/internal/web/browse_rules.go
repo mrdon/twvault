@@ -25,8 +25,13 @@ func gameRules(u *universes.Universe) string {
 	if n := len(u.Mods); n > 0 {
 		parts = append(parts, plural(n, "add-on"))
 	}
-	if u.AllowHelpers {
+	switch {
+	case u.AllowAssist && u.AllowHelpers:
 		parts = append(parts, "Helpers allowed")
+	case u.AllowAssist:
+		parts = append(parts, "Kelvin Helper allowed")
+	case u.AllowHelpers:
+		parts = append(parts, "Period helpers allowed")
 	}
 	return strings.Join(parts, " · ")
 }

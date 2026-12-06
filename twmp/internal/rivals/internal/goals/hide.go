@@ -4,7 +4,7 @@ import (
 	"context"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // Where and how a careful rival hides for the night (Park).

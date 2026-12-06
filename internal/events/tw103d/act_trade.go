@@ -30,17 +30,20 @@ type trade struct {
 	st     *state
 	buy    map[string]amount
 	sell   map[string]amount
-	haggle string // auto, none
+	haggle string // auto, hard, best, none
 
 	docked  bool
 	retries int // docks again for buys the credits did not cover
 	// tooMany is, per product, the amount whose price was more than the
 	// credits, so a dock again asks for fewer.
 	tooMany map[string]int
-	offers  int               // offers made for the product being traded
-	asked   map[string]bool   // products a quantity was given for
-	failed  map[string]string // products the port broke off, and why
-	done    []events.TradeResult
+	offers  int // offers made for the product being traded
+	// pastFinal: best bid past the port's final offer for the product
+	// being traded; another final is taken.
+	pastFinal bool
+	asked     map[string]bool   // products a quantity was given for
+	failed    map[string]string // products the port broke off, and why
+	done      []events.TradeResult
 }
 
 func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor, error) {
@@ -56,9 +59,9 @@ func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor
 	switch haggle {
 	case "":
 		t.haggle = "auto"
-	case "auto", "hard", "none":
+	case "auto", "hard", "best", "none":
 	default:
-		return nil, fmt.Errorf("haggle %q is not auto, hard or none", haggle)
+		return nil, fmt.Errorf("haggle %q is not auto, hard, best or none", haggle)
 	}
 	if len(t.buy) == 0 && len(t.sell) == 0 {
 		return nil, fmt.Errorf("trade needs buy or sell")
@@ -147,7 +150,7 @@ func (t *trade) Step(tu *events.Turn, evs []events.Semantic) events.Step {
 		}
 		switch last.Step {
 		case events.TradeQuantity:
-			t.offers = 0
+			t.offers, t.pastFinal = 0, false
 			return keys(t.quantity(last))
 		case events.TradeOffer:
 			return keys(t.offer(last))
@@ -213,8 +216,11 @@ func (t *trade) offer(o *events.Trade) string {
 		}
 		return "0\r"
 	}
-	if t.haggle == "hard" {
+	switch t.haggle {
+	case "hard":
 		return t.hard(o, p)
+	case "best":
+		return t.best(o, p)
 	}
 	if t.haggle == "none" || o.Counter != nil || o.Final || t.offers > maxOffers {
 		return "\r"
@@ -248,6 +254,56 @@ func (t *trade) hard(o *events.Trade, p int64) string {
 		next = *o.Counter + (p-*o.Counter)/3
 	}
 	if next == p || (o.Counter != nil && next == *o.Counter) {
+		return "\r"
+	}
+	return fmt.Sprint(next, "\r")
+}
+
+// bestSteps is how far best bids from the port's counter back toward
+// its own refused bid (percent), counter by counter; the last repeats.
+var bestSteps = []int64{80, 60, 45}
+
+// bestFinal is how far best bids past a final offer toward its refused
+// bid (percent).
+const bestFinal = 20
+
+// bestMaxOffers is how many offers best makes before it takes the price.
+const bestMaxOffers = 9
+
+// best haggles from what 1.03d ports were measured to do (December
+// 2026, scratch universes; numbers in docs/events.md). A port takes any
+// bid within a hidden limit, about 4-8% over its first price on a sale
+// and 3-7% under on a buy, and each refused bid moves the limit toward
+// the bid. A refused bid never ended the haggling before the port
+// called its offer final (none of over 2,000); after that, one did
+// every time. So best opens 10% the player's way (no port broke off at
+// 10%; at 11-12% a fifth of buys did), then, while the port counters,
+// bids 80%, 60%, then 45% of the way from its counter back to the bid
+// it refused (45% was always within the limit). Past a final offer it
+// bids only 20% of the way: 15-25% never broke off in 550 tries, 35%
+// did 7% of the time.
+func (t *trade) best(o *events.Trade, p int64) string {
+	if o.Counter == nil {
+		if t.offers > 1 {
+			return "\r"
+		}
+		if o.Side == "buy" {
+			return fmt.Sprint(p*90/100, "\r")
+		}
+		return fmt.Sprint(p*110/100, "\r")
+	}
+	if t.offers > bestMaxOffers {
+		return "\r"
+	}
+	z := bestSteps[min(t.offers-2, len(bestSteps)-1)]
+	if o.Final {
+		if t.pastFinal {
+			return "\r"
+		}
+		t.pastFinal, z = true, bestFinal
+	}
+	next := p + (*o.Counter-p)*z/100
+	if next == p || next == *o.Counter {
 		return "\r"
 	}
 	return fmt.Sprint(next, "\r")

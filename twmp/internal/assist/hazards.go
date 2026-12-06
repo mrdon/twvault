@@ -1,0 +1,156 @@
+package assist
+
+import (
+	"cmp"
+	"errors"
+	"fmt"
+	"slices"
+	"strconv"
+	"time"
+
+	"github.com/mrdon/twvault/internal/events"
+)
+
+// Hazards are sectors the ship was hurt or destroyed in, or that the
+// game avoids. The helper keeps out of them for good: only the player
+// forgets one (the "forget" item), since only they know whether the
+// mines were swept or the avoid list cleared.
+
+// hazard is a remembered hazard: why and the day it was marked.
+type hazard struct {
+	Why  string `json:"why"`
+	Date string `json:"date,omitempty"`
+}
+
+// Why a sector is a hazard.
+const (
+	avoided   = "avoided by the game"
+	destroyed = "ship destroyed"
+)
+
+// hazard says whether the ship was hurt or destroyed in a sector, or
+// the game avoids it.
+func (h *helper) hazard(s int) bool { _, ok := h.nb.Hazards[s]; return ok || h.w.Avoids[s] }
+
+// unsafe says whether routes keep out of a sector: a hazard, or seen
+// holding someone else's mines or fighters.
+func (h *helper) unsafe(s int) bool { return h.hazard(s) || h.w.Unsafe(s) }
+
+// hurt notes a notice that hurt the ship: the sector becomes a hazard
+// and the errand under way stops; a destroyed ship ends it, and the
+// helper's errands, for the rest of the call.
+func (h *helper) hurt(n *events.Notice) {
+	why := harmed(n)
+	if why == "" && n.Kind != "ship_destroyed" {
+		return
+	}
+	s := h.hurtIn(n)
+	if n.Kind == "ship_destroyed" {
+		if n.Sector == nil && h.lastHurt != 0 {
+			s = h.lastHurt // the mines that did it named (or moved into) it
+		}
+		note := "Your ship was destroyed."
+		if s != 0 {
+			note = fmt.Sprintf("Your ship was destroyed in sector %d.", s)
+		}
+		h.destroyed, h.wrecked = note, true
+		h.mark(s, destroyed)
+		// Until a status says otherwise, the player flies the pod.
+		h.self.Status.ShipType = "Escape Pod"
+		if h.errand == nil {
+			h.setNote(fail(note))
+		}
+		return
+	}
+	h.lastHurt = s
+	h.mark(s, n.Kind)
+	if h.errand != nil && h.harm == "" {
+		h.harm = why
+	}
+}
+
+// hurtIn is the sector a notice hurt the ship in: its own when it
+// names one; else the sector the errand's move was entering (mines go
+// off on arrival, and an escape pod may be back where it set out:
+// marking that would leave the deadly one open). Only with neither is
+// it where the ship is.
+func (h *helper) hurtIn(n *events.Notice) int {
+	switch {
+	case n.Sector != nil:
+		return *n.Sector
+	case h.errand != nil && h.sent.action == "move" && h.sent.to != 0:
+		return h.sent.to
+	}
+	return h.w.Here
+}
+
+func (h *helper) mark(s int, why string) {
+	if s == 0 {
+		return
+	}
+	if h.nb.Hazards == nil {
+		h.nb.Hazards = map[int]hazard{}
+	}
+	h.nb.Hazards[s] = hazard{Why: why, Date: h.w.Date.Format(time.DateOnly)}
+}
+
+// keepOut says why the helper won't go to a hazard.
+func (h *helper) keepOut(s int) string {
+	if h.nb.Hazards[s].Why == avoided || h.w.Avoids[s] {
+		return fmt.Sprintf("Not going to %d: it is marked to be avoided.", s)
+	}
+	return fmt.Sprintf("Not going to %d: the ship was hurt there before.", s)
+}
+
+// hazardsReport lists the hazards remembered, by sector.
+func (h *helper) hazardsReport() *Report {
+	r := &Report{Title: "Hazards", Columns: []string{"Sector", "Why", "Since"}}
+	for _, s := range h.hazardSectors() {
+		z, ok := h.nb.Hazards[s]
+		if !ok {
+			z = hazard{Why: avoided} // the game's list, this call
+		}
+		r.Rows = append(r.Rows, fmt.Sprintf("%d\t%s\t%s", s, hazardWhy(z.Why), z.Date))
+	}
+	return r
+}
+
+func (h *helper) hazardSectors() []int {
+	var out []int
+	for s := range h.nb.Hazards {
+		out = append(out, s)
+	}
+	for s, on := range h.w.Avoids {
+		if on && !slices.Contains(out, s) {
+			out = append(out, s)
+		}
+	}
+	slices.SortFunc(out, cmp.Compare)
+	return out
+}
+
+func hazardWhy(why string) string {
+	switch why {
+	case "mine_hit":
+		return "mines"
+	case "attacked":
+		return "fighters attacked"
+	case "quasar_blast":
+		return "quasar cannon"
+	}
+	return why
+}
+
+// forget drops a hazard, at the player's word.
+func (h *helper) forget(a string) error {
+	s, err := strconv.Atoi(a)
+	if err != nil || !h.hazard(s) {
+		return errors.New("Which sector? Give one the Hazards report lists.")
+	}
+	delete(h.nb.Hazards, s)
+	// The game may still avoid it: a move there is then declined, and
+	// marked again.
+	delete(h.w.Avoids, s)
+	h.setNote(done(fmt.Sprintf("Forgot sector %d.", s)))
+	return nil
+}

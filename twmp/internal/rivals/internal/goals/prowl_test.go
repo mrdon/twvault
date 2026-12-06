@@ -7,7 +7,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // A prowl looks first where traders were seen in the last ThreatDays

@@ -65,8 +65,12 @@ type Universe struct {
 	// Fixes are the 1.03d bug fixes (internal/tw103d/fixes IDs) patched
 	// into the universe's copy of the game.
 	Fixes []string
-	// AllowHelpers: the creator lets players play through a helper.
+	// AllowHelpers: the creator lets players play through a period
+	// helper (helpers.List).
 	AllowHelpers bool
+	// AllowAssist: the creator lets Kelvin Helper, the built-in helper,
+	// run beside players' direct calls.
+	AllowAssist  bool
 	Status       string
 	StatusDetail string
 	InitialBlob  string
@@ -121,7 +125,7 @@ func (u *Universe) Over() bool { return u.over }
 
 // ChosenHelper is the helper the asking member has chosen ("" for
 // none), with the default for one who hasn't (helpers.Chosen).
-func (u *Universe) ChosenHelper() string { return helpers.Chosen(u.Helper) }
+func (u *Universe) ChosenHelper() string { return helpers.Chosen(u.Helper, u.AllowAssist) }
 
 // PlayHelper is the helper the asking member plays through: their
 // choice, if the game allows helpers.
@@ -150,6 +154,8 @@ type Spec struct {
 	Fixes []string
 	// AllowHelpers lets players play through a period helper.
 	AllowHelpers bool
+	// AllowAssist lets Kelvin Helper, the built-in helper, run.
+	AllowAssist bool
 	// Preset is the presets key the settings started from, if any: kept
 	// so Browse games can say what the game is like.
 	Preset string
@@ -220,13 +226,13 @@ func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, e
 	}
 	err := db.QueryRow(ctx, `WITH u AS (
 			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset, fixes,
-				victory, ends_at)
+				victory, ends_at, allow_assist)
 			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-				$12, CASE WHEN $13::int > 0 THEN now() + make_interval(days => $13::int) END) RETURNING id)
+				$12, CASE WHEN $13::int > 0 THEN now() + make_interval(days => $13::int) END, $14) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
 		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset, s.Fixes,
-		s.Victory, days).Scan(&id)
+		s.Victory, days, s.AllowAssist).Scan(&id)
 	return id, err
 }
 
@@ -238,7 +244,7 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 		coalesce((SELECT role FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		coalesce((SELECT h.handle FROM universe_turns t JOIN users h ON h.id = t.user_id
 			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
-		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers,
+		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers, u.allow_assist,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
 		u.victory, u.ends_at, u.ended_at, ` + overSQL + `,
@@ -254,7 +260,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
-		&u.AllowHelpers, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt, &u.over,
+		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt, &u.over,
 		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay)
 	return u, err
 }

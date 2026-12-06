@@ -24,6 +24,13 @@ type move struct {
 	replot  int
 	plotted bool // F typed at the computer
 	idle    int  // "Stop in this sector" asked again with no warp between
+	// intoAvoided: the caller asked to warp into a sector the player
+	// marked to avoid. Without it the game's warning is declined and
+	// the move ends avoided: an escape pod flown on into a sector
+	// avoided after mines destroyed the ship was destroyed there, and
+	// the trader with it (helper QA, December 2026).
+	intoAvoided bool
+	declined    bool // the warning was declined
 }
 
 // clearAvoids is the course plotter's question when no route avoids the
@@ -79,9 +86,15 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			// "(Y/N/Single step/Express)": express does not stop at
 			// each port on the way to ask.
 			return keys("e")
-		case strings.Contains(line, "warp there"), strings.Contains(line, "Express mode"):
-			// "Do you really want to warp there?": a sector marked to
-			// avoid; the move asked for it.
+		case strings.Contains(line, "warp there"):
+			// "DANGER! You have marked sector 571 to be avoided!": only
+			// a caller who said so warps on.
+			if m.intoAvoided {
+				return keys("y")
+			}
+			m.declined = true
+			return keys("n")
+		case strings.Contains(line, "Express mode"):
 			return keys("y")
 		case strings.HasPrefix(line, "Do you want to engage the TransWarp drive?"):
 			if m.transwarp {
@@ -129,6 +142,10 @@ func (m *move) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		case m.replot == 1:
 			m.replot = 2
 			return keys("c") // the stale course declined: plot afresh
+		case m.declined:
+			s := fail(events.ReasonAvoided, fmt.Sprintf("sector %d is marked to be avoided", m.to))
+			s.Done.Sector, s.Done.Path = events.Ptr(m.st.sector), m.path
+			return s
 		case m.replot == 3 && m.noRoute:
 			s := fail(events.ReasonNoRoute, fmt.Sprintf("no course to %d around the avoided sectors", m.to))
 			s.Done.Sector = events.Ptr(m.st.sector)

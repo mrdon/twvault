@@ -4,8 +4,8 @@ import (
 	"context"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // A rival whose planet has a citadel of level 2 or more sleeps in it

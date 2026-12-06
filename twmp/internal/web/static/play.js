@@ -1,7 +1,9 @@
 // The Play page: an 80x25 xterm.js screen wired to the game over a
 // WebSocket. Binary frames carry raw bytes both ways (the game's CP437/ANSI
 // output, the caller's keys); the one text frame from the page, "hangup",
-// asks the server to drop carrier, the server's "screen:pc" says the
+// asks the server to drop carrier, "assist:" frames carry the built-in
+// helper's views and the player's choices (assist.js), the server's
+// "screen:pc" says the
 // screen is a helper PC's, as UTF-8, and its "turns:N" gives the player's
 // turns left. The server closes the socket when the game has
 // ended, with the words to show in the close reason. A separate file, not
@@ -14,7 +16,9 @@
 
 	const $ = (id) => document.getElementById(id);
 	const els = { term: $("term"), status: $("play-status"), turns: $("play-turns"), hangup: $("play-hangup"),
-		end: $("play-end"), endMsg: $("play-end-msg") };
+		end: $("play-end"), endMsg: $("play-end-msg"),
+		area: $("play-area"), helperBar: $("helper-bar"), helperPicks: $("helper-picks"),
+		helperLayout: $("helper-layout"), helperSkin: $("helper-skin"), helperSkinLabel: $("helper-skin-label") };
 
 	// Close codes the server uses for "you can't play now"; the terminal
 	// is hidden for these since nothing was ever on it.
@@ -31,6 +35,7 @@
 	};
 
 	let term, sock, online = false, hangingUp = false;
+	let helper = null; // the built-in helper's front end (assist.js), once the server runs one
 	const filter = new window.DosFilter();
 	let pcScreen = null; // a TextDecoder once the server says it's a helper PC's screen
 
@@ -47,6 +52,7 @@
 		}
 		online = false;
 		els.hangup.disabled = true;
+		if (helper) helper.offline(); // nothing it offers can run now
 		let msg = reason;
 		if (!msg) msg = hangingUp ? "Hung up." : "Connection lost. Call again in a minute.";
 		if (code >= REFUSED_MIN) root.hidden = true;
@@ -69,6 +75,7 @@
 	// have no CP437 meaning to a door, so they are dropped.
 	function sendKeys(data) {
 		if (!online || hangingUp) return;
+		if (helper && helper.key(data)) return;
 		const bytes = [];
 		for (const ch of data) {
 			const c = ch.codePointAt(0);
@@ -103,6 +110,11 @@
 				// Playing through a helper: the screen is its PC's, already
 				// rendered as UTF-8 text, not the door's CP437 bytes.
 				if (e.data === "screen:pc") pcScreen = new TextDecoder();
+				// The built-in helper's view (assist.js draws it).
+				if (e.data.startsWith("assist:")) {
+					if (!helper) helper = startHelper();
+					helper.setView(JSON.parse(e.data.slice(7)));
+				}
 				// The game's daily turns left, as the game last showed them.
 				if (e.data.startsWith("turns:")) {
 					const n = Number(e.data.slice(6));
@@ -115,6 +127,17 @@
 			term.write(pcScreen ? pcScreen.decode(bytes, { stream: true }) : filter.write(bytes));
 		});
 		sock.addEventListener("close", (e) => finish(e.code, e.reason));
+	}
+
+	function startHelper() {
+		els.helperBar.hidden = false;
+		els.helperPicks.hidden = false;
+		return new window.TwHelper({
+			send: (input) => { if (online) sock.send("assist:" + JSON.stringify(input)); },
+			area: els.area, crt: root, bar: els.helperBar,
+			layoutPicker: els.helperLayout, skinPicker: els.helperSkin, skinLabel: els.helperSkinLabel,
+			focusTerm: () => term.focus(),
+		});
 	}
 
 	async function main() {
@@ -139,12 +162,15 @@
 		// on a timer, losing one of two keys typed close together. Keep
 		// xterm.js out of those keys and take what was typed from the
 		// textarea's input events, which can arrive after the next keydown.
-		// Keys xterm.js handles itself never reach the textarea, so it
-		// gets no input event to send twice.
+		// Only while the input method has the keys: keys xterm.js takes
+		// in keypress (capitals, space) can still raise an input event,
+		// which xterm.js knows to skip and this listener would send twice.
 		term.attachCustomKeyEventHandler((e) => !(e.type === "keydown" && e.key === "Process"));
+		let viaIME = false;
+		els.term.addEventListener("keydown", (e) => { viaIME = e.key === "Process"; }, true);
 		const typed = { insertText: null, insertLineBreak: "\r", deleteContentBackward: "\x7f" };
 		els.term.addEventListener("input", (e) => {
-			if (!(e.inputType in typed)) return;
+			if (!viaIME || !(e.inputType in typed)) return;
 			e.stopPropagation(); // capture phase: xterm.js's own listener never sees it
 			e.target.value = "";
 			const keys = typed[e.inputType] ?? e.data;

@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // boxWorld is the seed universe's dead end 981 (its only warp 346) and

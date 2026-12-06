@@ -3,18 +3,15 @@ package turns
 import (
 	"bytes"
 	"context"
-	"errors"
 	"fmt"
 	"os"
 	"sync"
 	"time"
 
-	"github.com/jackc/pgx/v5"
-	"github.com/jackc/pgx/v5/pgxpool"
-
 	"github.com/mrdon/twvault/internal/dos"
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/helperdata"
 	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 )
@@ -51,7 +48,7 @@ func (t *Turn) setUpHelper(ctx context.Context, status func(string)) error {
 	if hr.base, err = t.svc.Bases.EnsureHelper(ctx, g.ID); err != nil {
 		return fmt.Errorf("set up %s: %w", g.Name, err)
 	}
-	key, err := helperDataKey(ctx, t.svc.Pool, t.lease.universeID, t.userID, hr.h.Key)
+	key, err := helperdata.Key(ctx, t.svc.Pool, t.lease.universeID, t.userID, hr.h.Key)
 	if err != nil {
 		return err
 	}
@@ -97,35 +94,11 @@ func (t *Turn) saveHelper(ctx context.Context) error {
 	if err := t.svc.Blobs.Put(ctx, key, bytes.NewReader(data)); err != nil {
 		return err
 	}
-	var old *string
-	err = t.svc.Pool.QueryRow(ctx, `WITH prev AS (
-			SELECT blob_key FROM universe_helper_data WHERE universe_id = $1 AND user_id = $2 AND helper = $3)
-		INSERT INTO universe_helper_data (universe_id, user_id, helper, blob_key) VALUES ($1, $2, $3, $4)
-		ON CONFLICT (universe_id, user_id, helper) DO UPDATE SET blob_key = EXCLUDED.blob_key, saved_at = now()
-		RETURNING (SELECT blob_key FROM prev)`, t.lease.universeID, t.userID, hr.h.Key, key).Scan(&old)
-	if err != nil {
-		t.svc.Blobs.Delete(ctx, key)
+	if err := helperdata.Keep(ctx, t.svc.Pool, t.svc.Blobs, t.lease.universeID, t.userID, hr.h.Key, key); err != nil {
 		return err
-	}
-	if old != nil && *old != key {
-		if err := t.svc.Blobs.Delete(ctx, *old); err != nil {
-			log.Error("twmp: drop old helper files", "key", *old, "err", err)
-		}
 	}
 	log.Info("twmp: helper files saved", "universe", t.lease.universeID, "key", key, "bytes", len(data))
 	return nil
-}
-
-// helperDataKey is the blob of the player's saved helper files, "" if
-// there are none yet.
-func helperDataKey(ctx context.Context, db *pgxpool.Pool, universeID, userID, helper string) (string, error) {
-	var key string
-	err := db.QueryRow(ctx, `SELECT blob_key FROM universe_helper_data
-		WHERE universe_id = $1 AND user_id = $2 AND helper = $3`, universeID, userID, helper).Scan(&key)
-	if errors.Is(err, pgx.ErrNoRows) {
-		return "", nil
-	}
-	return key, err
 }
 
 // universeSectors is a 1.03d universe's size, which never varies.

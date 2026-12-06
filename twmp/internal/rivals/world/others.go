@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/events"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // Other traders, as the rival has seen them: where their ships were,

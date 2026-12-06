@@ -5,8 +5,8 @@ import (
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // A line of sectors: Sol (1) - 2 (FedSpace) - 20 - 21 - 22 - 23 - 24,

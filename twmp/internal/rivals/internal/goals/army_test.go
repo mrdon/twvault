@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // huntingWorld is a pirate in a StarMaster with 2,500 fighters and

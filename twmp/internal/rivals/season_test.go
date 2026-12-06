@@ -12,7 +12,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/twmp/internal/rivals"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // seasonNames are the rivals of a simulated season, in slot order.

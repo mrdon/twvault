@@ -426,12 +426,18 @@ Nothing hard-codes what the stream lacks:
 Rivals are one self-contained part of twmp, `twmp/internal/rivals`.
 The rest of twmp sees a small API; everything else sits under Go's
 `internal/` directory, so the compiler refuses imports from outside.
+The exception is `world` (with the `knobs` it reads): what a player
+in a seat can know is the same for a rival and for Kelvin Helper,
+the built-in helper (`internal/assist`), so both learn through one
+model.
 
 ```
-twmp/internal/rivals/            public API: the only importable package
+twmp/internal/rivals/            public API
+twmp/internal/rivals/world/      beliefs from L2 events; paths (shared
+                                 with the built-in helper, docs/helper.md)
+twmp/internal/rivals/knobs/      the judgement numbers world and goals use
 twmp/internal/rivals/internal/
     driver/    the event stream as calls
-    world/     beliefs from L2 events; paths
     races/     preset catalogue, race validation, personas
     brain/     memory, ledger, strategist, agenda, reflexes
     goals/     one file per goal

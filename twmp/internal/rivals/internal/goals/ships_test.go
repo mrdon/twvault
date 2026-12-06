@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // catalogue is part of 1.03d's Shipyards: cost, holds, moves a day.

@@ -23,6 +23,7 @@ func TestGameListing(t *testing.T) {
 	f.Set("description", "  Fast trades, 250 turns a day.  ")
 	f.Set("preset", "ww2") // the edit it started from is kept
 	f.Set("allow_helpers", "1")
+	f.Set("allow_assist", "1")
 	code, loc, cbody := owner.post("/games", f)
 	if code != http.StatusSeeOther {
 		t.Fatalf("create: %d %s", code, flashOf(cbody))

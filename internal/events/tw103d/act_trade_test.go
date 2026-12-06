@@ -102,3 +102,38 @@ func TestTradeHardHaggle(t *testing.T) {
 		t.Errorf("final offer: %q", got)
 	}
 }
+
+// Best haggling, replayed against a session the trade action played
+// with it in a scratch universe (twtext/testdata/103d_trade_best.jsonl,
+// December 2026): every key it types must be the key typed then.
+func TestReplayTradeBest(t *testing.T) {
+	const buy, sell = `{"buy":{"equipment":"max"},"haggle":"best"}`, `{"sell":{"equipment":"all"},"haggle":"best"}`
+	for _, c := range []struct {
+		start int64
+		args  string
+		side  string
+		price int64
+		first int64 // the port's first price
+	}{
+		// 2,028 to an opening of 1,825; 1,982 to 1,859 (80% back);
+		// 1,909 (60% back) taken, for 1 experience.
+		{12, buy, "buy", 1909, 2028},
+		// Final offer of 4,691 to 4,838: 20% past it, 4,720, taken.
+		{20, sell, "sell", 4720, 4556},
+		// Final at once: 2,016 to 1,890; 1,991 taken.
+		{30, buy, "buy", 1991, 2062},
+		{38, sell, "sell", 4731, 4531},
+		{48, buy, "buy", 2026, 2095},
+		{55, sell, "sell", 4663, 4502},
+	} {
+		d := replay(t, "103d_trade_best.jsonl", c.start, "trade", c.args)
+		if !d.OK || len(d.Trades) != 1 || d.Trades[0].Side != c.side || d.Trades[0].Price != c.price {
+			t.Errorf("trade from seq %d: %+v, want a %s at %d", c.start, d, c.side, c.price)
+		}
+		// Better than the first price by at least the 2% the
+		// measurements found as its worst.
+		if gain := (c.price - c.first) * 100 / c.first; c.side == "buy" && gain > -2 || c.side == "sell" && gain < 2 {
+			t.Errorf("trade from seq %d: %d against a first price of %d", c.start, c.price, c.first)
+		}
+	}
+}

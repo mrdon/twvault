@@ -4,7 +4,7 @@ import (
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // A pair across a toll: sectors 1-2-3-4 in a line, 60 toll fighters in

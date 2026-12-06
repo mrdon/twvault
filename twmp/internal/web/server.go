@@ -34,6 +34,7 @@ type Server struct {
 	site      *sitecfg.Store
 	play      play.Sessions    // nil: playing is off
 	replays   *replays.Service // nil: What happened is off (SetReplays)
+	notebooks Notebooks        // nil: the built-in helper is off (SetNotebooks)
 }
 
 // New builds the site. Providers are the configured social logins (an

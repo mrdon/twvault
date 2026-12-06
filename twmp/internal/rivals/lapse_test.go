@@ -4,7 +4,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // The lapse roll is the knob's share of nights, and the same night

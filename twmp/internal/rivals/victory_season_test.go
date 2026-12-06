@@ -13,7 +13,7 @@ import (
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/tw103d/census"
 	"github.com/mrdon/twvault/twmp/internal/rivals"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 

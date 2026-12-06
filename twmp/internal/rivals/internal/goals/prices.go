@@ -4,7 +4,7 @@ import (
 	"slices"
 
 	"github.com/mrdon/twvault/internal/events"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // What things cost, from one source for every purchase and every plan

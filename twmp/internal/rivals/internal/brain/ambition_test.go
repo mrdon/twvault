@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // The 30-day targets (victory.Suggested), money switched on, as a rival

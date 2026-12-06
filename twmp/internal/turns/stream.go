@@ -1,0 +1,108 @@
+package turns
+
+import (
+	"io"
+	"sync"
+
+	"github.com/mrdon/twvault/internal/log"
+)
+
+// A turn offers its event stream and input channel to one client (the
+// web app's helper), the same seam as twvault's --events-out and
+// --events-in: the helper is a client of the turn, never part of it.
+
+// maxTapBuffer bounds the stream kept for a client that isn't reading.
+// A reader keeps it near empty; a turn's whole stream is a few MB.
+const maxTapBuffer = 32 << 20
+
+// eventTap keeps the event stream from the start of the turn until a
+// client reads it, so the client sees the stream's start event and
+// everything after, however late it attaches.
+type eventTap struct {
+	mu     sync.Mutex
+	cond   *sync.Cond
+	buf    []byte
+	closed bool // no more events: Read returns EOF once buf is empty
+	off    bool // nobody will read: writes are dropped
+	taken  bool
+}
+
+func newEventTap() *eventTap {
+	t := &eventTap{}
+	t.cond = sync.NewCond(&t.mu)
+	return t
+}
+
+// Write takes the event stream. It never blocks or fails: the game
+// must not wait on a client.
+func (t *eventTap) Write(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.off || t.closed {
+		return len(p), nil
+	}
+	if len(t.buf)+len(p) > maxTapBuffer {
+		// A client this far behind has stopped reading: end its stream
+		// rather than the game's memory.
+		log.Warn("twmp: event stream client fell behind; ending its stream")
+		t.off, t.closed, t.buf = true, true, nil
+		t.cond.Broadcast()
+		return len(p), nil
+	}
+	t.buf = append(t.buf, p...)
+	t.cond.Broadcast()
+	return len(p), nil
+}
+
+// Read blocks until there are events, or returns io.EOF after the last.
+func (t *eventTap) Read(p []byte) (int, error) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for len(t.buf) == 0 && !t.closed {
+		t.cond.Wait()
+	}
+	if len(t.buf) == 0 {
+		return 0, io.EOF
+	}
+	n := copy(p, t.buf)
+	t.buf = t.buf[n:]
+	if len(t.buf) == 0 {
+		t.buf = nil // let a large buffer go
+	}
+	return n, nil
+}
+
+// take hands the stream to its one reader; false if it was taken.
+func (t *eventTap) take() bool {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	if t.taken || t.off {
+		return false
+	}
+	t.taken = true
+	return true
+}
+
+// disable drops the stream: nobody will read it.
+func (t *eventTap) disable() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.off, t.buf = true, nil
+}
+
+func (t *eventTap) close() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.closed = true
+	t.cond.Broadcast()
+}
+
+// Stream gives the turn's event stream and input channel to a client,
+// once. A turn played through a period helper has none: the helper
+// types into the game itself.
+func (t *Turn) Stream() (io.Reader, func([]byte), bool) {
+	if t.helper != nil || !t.tap.take() {
+		return nil, nil, false
+	}
+	return t.tap, t.gs.Events.Command, true
+}

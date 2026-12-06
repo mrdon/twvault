@@ -2,7 +2,7 @@ package goals
 
 import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // The numbers goals take from the persona and the day's focus. Each

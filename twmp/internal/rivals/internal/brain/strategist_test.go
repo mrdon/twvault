@@ -13,7 +13,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
 // dayWorld is a World after a captured day of a real rival (world's
@@ -22,7 +22,7 @@ import (
 func dayWorld(t *testing.T, date time.Time) *world.World {
 	t.Helper()
 	if dayLines == nil {
-		f, err := os.Open("../world/testdata/day_shipyard.jsonl")
+		f, err := os.Open("../../world/testdata/day_shipyard.jsonl")
 		if err != nil {
 			t.Fatal(err)
 		}

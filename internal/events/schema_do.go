@@ -81,6 +81,7 @@ const (
 	ReasonNoPort      = "no_port"
 	ReasonNoPlanet    = "no_planet"
 	ReasonNoRoute     = "no_route"
+	ReasonAvoided     = "avoided"
 	ReasonNoTarget    = "no_target"
 	ReasonBusted      = "busted"
 	ReasonRefused     = "refused"

@@ -3,6 +3,7 @@ package tw103d
 import (
 	"bufio"
 	"encoding/json"
+	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
@@ -85,7 +86,7 @@ func contains(s []string, v string) bool {
 
 func TestReplayEncounter(t *testing.T) {
 	// Leaving the StarDock, the move into toll fighters is stopped.
-	d := replay(t, "103d_encounter.jsonl", 16, "move", `{"sector":501}`)
+	d := replay(t, "103d_encounter.jsonl", 16, "move", `{"sector":501,"avoided":true}`)
 	if d.OK || d.Reason != events.ReasonBlocked || *d.Sector != 501 {
 		t.Errorf("move into fighters: %+v", d)
 	}
@@ -214,5 +215,26 @@ func TestReplayTradeThenHail(t *testing.T) {
 	d := replay(t, "103d_trade_hail.jsonl", 77, "trade", `{"buy":{"fuel_ore":60},"haggle":"hard"}`)
 	if d.OK || d.Reason != events.ReasonBlocked {
 		t.Errorf("trade into a hail: %+v", d)
+	}
+}
+
+// A sector the player marked to avoid: the game warns ("DANGER! You
+// have marked sector 2 to be avoided!") and the move declines, next
+// door or by autopilot, unless the caller said avoided. A scratch-universe
+// session (December 2026); the warning once flew an escape pod into the
+// mines that destroyed the ship, killing the trader.
+func TestReplayMoveAvoided(t *testing.T) {
+	for _, c := range []struct {
+		start int64
+		to    int
+	}{{11, 2}, {19, 500}} {
+		d := replay(t, "103d_move_avoided.jsonl", c.start, "move", fmt.Sprintf(`{"sector":%d}`, c.to))
+		if d.OK || d.Reason != events.ReasonAvoided || *d.Sector != 1 {
+			t.Errorf("move to avoided %d: %+v", c.to, d)
+		}
+	}
+	d := replay(t, "103d_move_avoided.jsonl", 22, "move", `{"sector":2,"avoided":true}`)
+	if !d.OK || *d.Sector != 2 {
+		t.Errorf("move to avoided 2, asked to: %+v", d)
 	}
 }

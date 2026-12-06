@@ -37,7 +37,7 @@ func TestPlayTurnWithHelper(t *testing.T) {
 	playToCommand(t, scr, turn)
 	endTurn(t, scr, turn)
 
-	if err := universes.SetAllowHelpers(ctx, svc.Pool, id, true); err != nil {
+	if err := universes.SetHelpers(ctx, svc.Pool, id, universes.Helpers{Period: true, Assist: true}); err != nil {
 		t.Fatal(err)
 	}
 	// Allowed, and another player chose to play without one.

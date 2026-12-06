@@ -1,0 +1,33 @@
+/* command layout (assist-command.js): the $ menu drawn over the
+   terminal, as TWX drew in the terminal itself, in the VGA palette and
+   font. No skins. */
+.crt { position: relative; }
+.assist-cmd {
+	position: absolute; top: 12px; left: 50%; transform: translateX(-50%);
+	min-width: 35em; max-width: 92%; max-height: calc(100% - 24px); overflow: auto;
+	background: #000; color: var(--vga-7);
+	border: 4px double var(--vga-d); padding: 8px 14px 10px;
+	font: 16px/1.25 var(--vga); box-shadow: 8px 8px 0 #000a;
+}
+.assist-cmd.ac-s8 { font-size: 8px; }
+.assist-cmd.ac-s24 { font-size: 24px; }
+.assist-cmd .ac-title { color: var(--vga-f); background: var(--vga-5); padding: 0 6px; margin-bottom: 6px; }
+.assist-cmd .ac-head { color: var(--vga-b); margin-top: 6px; }
+.assist-cmd .ac-item { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.assist-cmd .ac-item:hover { background: var(--vga-1); }
+.assist-cmd .ac-key { color: var(--vga-d); }
+.assist-cmd .ac-label { color: var(--vga-e); }
+.assist-cmd .ac-detail { color: var(--vga-3); }
+/* questions, as the game puts its own: magenta prompt, yellow default */
+.assist-cmd .ac-ask { margin-top: 4px; white-space: pre-wrap; }
+.assist-cmd .ac-prompt { color: var(--vga-d); }
+.assist-cmd .ac-choice { color: var(--vga-b); }
+.assist-cmd .ac-def { color: var(--vga-e); }
+.assist-cmd .ac-answer { color: var(--vga-f); }
+.assist-cmd .ac-cursor { color: var(--vga-f); animation: ac-blink 1s steps(1) infinite; }
+/* reports: padded to columns in the terminal's font */
+.assist-cmd .ac-cols { color: var(--vga-a); white-space: pre; border-bottom: 1px solid var(--vga-8); }
+.assist-cmd .ac-row { color: var(--vga-7); white-space: pre; }
+.assist-cmd .ac-line { color: var(--vga-7); white-space: pre-wrap; }
+.assist-cmd .ac-foot { color: var(--vga-8); margin-top: 8px; }
+@keyframes ac-blink { 50% { opacity: 0; } }

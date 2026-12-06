@@ -1,0 +1,376 @@
+// Package assist is TW Kelvin's own helper, in the tradition of SWATH and
+// TWX Proxy's scripts: it keeps a notebook of what the player has seen,
+// lists what it knows (port pairs, unexplored sectors) and runs tedious
+// errands for them (pair trading, exploring, going to a sector).
+//
+// It is a client of a game session and nothing more: it reads the
+// session's event stream and writes commands to its input channel
+// (docs/events.md), which is all a Link carries. It never imports the
+// server's packages, so the same helper could sit behind a telnet front
+// end or play through any server that speaks the event stream. How the
+// helper looks is a front end's business too: Run hands it a View, which
+// says what can be done and with which keys but nothing about how to
+// draw it, and takes Input back.
+//
+// It plays by the player's rules: it knows only what the player's own
+// session showed (L2 events, fog of war), and its errands spend the
+// player's turns as the player would. It suggests what follows from
+// where the player is, never the best move (twmp/docs/design-direction.md:
+// "automations remove tedium; they never choose for you").
+package assist
+
+import (
+	"bufio"
+	"cmp"
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"slices"
+	"strings"
+	"time"
+
+	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
+)
+
+// Link is a game session as a client sees it.
+type Link struct {
+	Events io.Reader         // the session's event stream, JSON lines
+	Send   func(line []byte) // writes one command to its input channel
+}
+
+// Store keeps the helper's notebook between sessions: the player's own
+// record of the universe, as a helper program kept files on the
+// caller's PC. Load returns nil when there is none yet.
+type Store interface {
+	Load(ctx context.Context) ([]byte, error)
+	Save(ctx context.Context, notebook []byte) error
+}
+
+// helper is one session's helper. Everything happens on Run's goroutine:
+// events, input and errands take turns there, so nothing is locked.
+type helper struct {
+	w      *world.World
+	send   func([]byte)
+	show   func(View)
+	prompt string // the kind of prompt the game waits at
+	start  bool   // the stream started: commands can be sent
+	nextID int
+	errand errand
+	again  *again  // the last errand the player ran, to run again
+	note   end     // how the last errand ended
+	report *Report // the last report asked for, until the next input
+	nb     notes   // settings and what was learned of turn costs
+	// self is the player's own status, as status events alone gave it:
+	// the world adds trades to the cargo too, and 1.03d's status (from
+	// the player's record) comes before the trade events of its turn
+	// and already counts them.
+	self *world.World
+	// bestRefused: this game's trade action has no "best" haggle; pair
+	// trades haggle "auto" for the rest of the call.
+	bestRefused bool
+	steps       int // actions the errand under way has sent
+	// harm is what hurt the ship while the errand ran (mines, fighters
+	// attacking on arrival): moves into them succeed, so only notices
+	// tell, and the errand stops rather than walk on.
+	harm string
+	// destroyed is set once the ship was destroyed this call: every
+	// errand ends with it. lastHurt is the sector last hurt in.
+	destroyed string
+	lastHurt  int
+	// wrecked: the ship was destroyed this call; no errand runs again
+	// until the next (an escape pod has no business on errands).
+	wrecked bool
+	lastID  string // the id of the last action sent
+	sent    sent   // the action under way, to learn its turn cost
+}
+
+// Run plays the helper over link until the stream ends or ctx does,
+// showing each new View with show and taking the player's input from
+// inputs. The notebook is loaded from store first and saved at the end
+// (with ctx's values but not its end, so a call cut off still saves).
+func Run(ctx context.Context, link Link, store Store, show func(View), inputs <-chan Input) error {
+	pub := newPublisher(show)
+	defer pub.close()
+	h := &helper{w: world.New(), self: world.New(), send: link.Send, show: pub.put}
+	// The game's date is the host's in 1.03d; the world dates the port
+	// reports it keeps with it.
+	h.w.Date = time.Now()
+	if b, err := store.Load(ctx); err != nil {
+		return fmt.Errorf("load notebook: %w", err)
+	} else if b != nil {
+		if err := h.recall(b); err != nil {
+			h.w, h.nb = world.New(), notes{}
+			h.w.Date = time.Now()
+			// A notebook it can't read is started afresh, not fatal: the
+			// player can still play, and the helper relearns.
+			log.Error("assist: notebook unreadable; starting a new one", "err", err)
+		}
+	}
+	lines := make(chan []byte, 256)
+	go func() {
+		defer close(lines)
+		sc := bufio.NewScanner(link.Events)
+		sc.Buffer(nil, 4<<20)
+		for sc.Scan() {
+			lines <- append([]byte(nil), sc.Bytes()...)
+		}
+		// Keep draining: the stream's writer must never block on us.
+		io.Copy(io.Discard, link.Events)
+	}()
+	defer func() {
+		b, err := h.notebook()
+		if err == nil {
+			err = store.Save(context.WithoutCancel(ctx), b)
+		}
+		if err != nil {
+			log.Error("assist: save notebook", "err", err)
+		}
+	}()
+	h.publish()
+	for {
+		select {
+		case <-ctx.Done():
+			return ctx.Err()
+		case line, ok := <-lines:
+			if !ok {
+				return nil
+			}
+			// A Stop the player sent before this event is taken first:
+			// the event may be the done that starts the next step.
+			h.drain(inputs)
+			h.event(line)
+		case in := <-inputs:
+			h.input(in)
+		}
+	}
+}
+
+// head is the fields of any event the helper routes on.
+type head struct {
+	Type   string        `json:"type"`
+	ID     string        `json:"id"`
+	Error  string        `json:"error"`
+	Prompt events.Prompt `json:"prompt"`
+}
+
+func (h *helper) event(line []byte) {
+	var hd head
+	if json.Unmarshal(line, &hd) != nil {
+		return
+	}
+	if hd.Type == events.TypePort {
+		line = h.portHere(line)
+	}
+	h.w.Apply(hd.Type, line)
+	if hd.Type == events.TypeStatus {
+		h.self.Apply(hd.Type, line)
+	}
+	switch hd.Type {
+	case events.TypeStart:
+		h.start = true
+	case events.TypeTurn:
+		h.prompt = hd.Prompt.Kind
+	case events.TypeTurnEnd:
+		h.publish() // once a wait's events are all in
+	case events.TypeExit:
+		h.start = false
+		h.finish(fail(cmp.Or(h.destroyed, "The game exited.")))
+	case events.TypeError:
+		if h.errand != nil && hd.ID != "" && hd.ID == h.errand.waiting() {
+			if h.noBest(hd.Error) {
+				return
+			}
+			h.finish(fail("Stopped: the game refused it (" + hd.Error + ")."))
+		}
+	case events.TypeCourse:
+		var c events.Course
+		if json.Unmarshal(line, &c) == nil {
+			h.learnCourse(c.Path)
+		}
+	case events.TypeNotice:
+		var n events.Notice
+		if json.Unmarshal(line, &n) == nil {
+			h.hurt(&n)
+		}
+	case events.TypeGame:
+		var g events.Game
+		if json.Unmarshal(line, &g) == nil && g.Sectors != nil {
+			h.nb.Sectors = *g.Sectors
+		}
+	case events.TypeTrade:
+		var t events.Trade
+		if json.Unmarshal(line, &t) == nil && t.Step == events.TradeDone && t.Experience != nil {
+			if e, ok := h.errand.(*pairTrade); ok {
+				e.exp += *t.Experience
+			}
+		}
+	case events.TypeDone:
+		var d events.Done
+		if json.Unmarshal(line, &d) != nil {
+			return
+		}
+		h.learnCourse(d.Path)
+		if d.Reason == events.ReasonAvoided && d.Action == "move" && hd.ID == h.lastID {
+			// The game marks avoids itself (a destroyed ship, a retreat,
+			// mines): plan around it from now on.
+			h.mark(h.sent.to, avoided)
+		}
+		if h.errand != nil && hd.ID == h.errand.waiting() {
+			h.learnCost(&d)
+			h.step(&d)
+		}
+	}
+}
+
+func (h *helper) input(in Input) {
+	h.report = nil // a report shows until the player does anything
+	switch {
+	case in.Stop:
+		if h.errand != nil {
+			// The action under way finishes first, so the player gets the
+			// game back at its command prompt: an abort would leave them
+			// half way through a haggle or an autopilot's questions.
+			h.errand.stop()
+		}
+	case in.Run != "":
+		if !h.ready() {
+			return
+		}
+		h.setNote(end{})
+		e, err := h.choose(in.Run, in.Answers)
+		if err != nil {
+			h.setNote(fail(err.Error()))
+		} else if e != nil {
+			h.errand, h.steps, h.harm, h.destroyed = e, 0, "", ""
+			h.step(nil)
+			return
+		}
+	}
+	h.publish()
+}
+
+// portHere gives a port report without its sector the sector the ship
+// is in: a docking report names only the port (twtext ParsePort), and
+// the world drops a report it can't place.
+func (h *helper) portHere(line []byte) []byte {
+	var p map[string]any
+	if json.Unmarshal(line, &p) != nil || p["sector"] != nil || h.w.Here == 0 {
+		return line
+	}
+	p["sector"] = h.w.Here
+	if b, err := json.Marshal(p); err == nil {
+		return b
+	}
+	return line
+}
+
+// drain takes the inputs already waiting.
+func (h *helper) drain(inputs <-chan Input) {
+	for {
+		select {
+		case in := <-inputs:
+			h.input(in)
+		default:
+			return
+		}
+	}
+}
+
+// noBest falls back to the "auto" haggle when the game refused a pair
+// trade's "best" (a build without it), and trades again. It says
+// whether it did.
+func (h *helper) noBest(why string) bool {
+	e, ok := h.errand.(*pairTrade)
+	if !ok || e.haggle != "best" || !strings.Contains(why, "haggle") {
+		return false
+	}
+	h.bestRefused, e.haggle = true, "auto"
+	h.step(nil)
+	return true
+}
+
+// ready says whether an errand can start: the game waits at its command
+// prompt, where every errand's first action starts, and none is running.
+func (h *helper) ready() bool {
+	return h.start && h.errand == nil && h.prompt == events.PromptCommand
+}
+
+// step advances the errand with the done of its last action (nil to
+// start it), and sends its next action or ends it.
+func (h *helper) step(d *events.Done) {
+	next, end := h.errand.next(h, d)
+	if end.note == "" && next.action != "" {
+		end = h.reserved(next)
+	}
+	if h.harm != "" && (end.note != "" && end.kind != NoteFailed || end.note == "" && atCommand(next.action)) {
+		end = fail(h.harm + h.errand.summary())
+	}
+	if h.destroyed != "" {
+		end = fail(h.destroyed + h.errand.summary())
+	}
+	if end.note != "" || next.action == "" { // a report ends with no note
+		h.finish(end)
+		return
+	}
+	h.nextID++
+	id := fmt.Sprintf("a%d", h.nextID)
+	cmd := map[string]any{}
+	for k, v := range next.args {
+		cmd[k] = v
+	}
+	// fail, not escape: the helper never types its way out of a prompt
+	// the player is at. Its errands only ever start at the command
+	// prompt, where each of their steps ends.
+	cmd["type"], cmd["id"], cmd["action"], cmd["elsewhere"] = events.TypeDo, id, next.action, events.ElsewhereFail
+	to, _ := next.args["sector"].(int)
+	h.sent = sent{action: next.action, hops: h.hops(next), turns: h.w.Turns(), to: to}
+	h.errand.sent(id)
+	h.lastID = id
+	h.steps++
+	h.sendJSON(cmd)
+	h.publish()
+}
+
+func (h *helper) setNote(e end) {
+	if e.note == "" {
+		e.kind = ""
+	}
+	h.note = e
+}
+
+func (h *helper) finish(note end) {
+	if h.errand == nil {
+		return
+	}
+	h.errand = nil
+	h.setNote(note)
+	h.publish()
+}
+
+func (h *helper) sendJSON(v any) {
+	b, err := json.Marshal(v)
+	if err != nil {
+		return
+	}
+	h.send(b)
+}
+
+// learnCourse keeps the warps of a course the game showed: the
+// autopilot flies through sectors without displaying them, and the
+// helper's routes would otherwise stop at the first of them.
+func (h *helper) learnCourse(path []int) {
+	w := h.w
+	h.nb.MaxPath = max(h.nb.MaxPath, len(path)-1)
+	for i := 0; i+1 < len(path); i++ {
+		a, b := path[i], path[i+1]
+		if w.Links == nil {
+			w.Links = map[int][]int{}
+		}
+		if !slices.Contains(w.Links[a], b) {
+			w.Links[a] = append(w.Links[a], b)
+		}
+	}
+}

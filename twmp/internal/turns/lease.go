@@ -146,6 +146,7 @@ type universe struct {
 	blobKey string // the latest state
 	handle  string // the member's trader name (universe_members), as the caller name
 	helper  string // the player's stored choice, if helpers are allowed (helpers.Chosen)
+	assist  bool   // the game allows Kelvin Helper, which a player who hasn't chosen gets
 }
 
 // lookup checks userID may play universeID and returns what Open needs.
@@ -158,10 +159,10 @@ func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*
 			EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2),
 			coalesce((SELECT m.trader_name FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2), ''),
 			CASE WHEN u.allow_helpers THEN coalesce((SELECT m.helper FROM universe_members m
-				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE 'none' END,
+				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE 'none' END, u.allow_assist,
 			u.ended_at IS NOT NULL OR coalesce(u.ends_at <= now(), false)
 		FROM universes u WHERE u.id::text = $1`, universeID, userID).
-		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper, &over)
+		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper, &u.assist, &over)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

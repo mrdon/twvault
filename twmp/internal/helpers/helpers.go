@@ -73,15 +73,16 @@ func List() []Helper {
 const None = "none"
 
 // Chosen is the helper key a player's stored choice stands for ("" for
-// none). A player who hasn't chosen ("") gets the first helper on
-// offer: a game that allows helpers plays through one unless the
-// player opts out.
-func Chosen(stored string) string {
+// none, which is a direct call). A player who hasn't chosen ("") gets
+// Kelvin Helper, the built-in one, on a direct call when the game allows
+// it (builtin); otherwise the first period helper on offer, so a game
+// that allows helpers plays through one unless the player opts out.
+func Chosen(stored string, builtin bool) string {
 	switch stored {
 	case None:
 		return ""
 	case "":
-		if l := List(); len(l) > 0 {
+		if l := List(); len(l) > 0 && !builtin {
 			return l[0].Key
 		}
 		return ""

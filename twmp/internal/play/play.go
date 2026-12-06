@@ -6,6 +6,7 @@ package play
 import (
 	"context"
 	"errors"
+	"io"
 )
 
 // Sessions starts game sessions.
@@ -64,3 +65,11 @@ var (
 	// deploy, which the player should simply retry.
 	ErrRestarting = errors.New("play: the server is restarting")
 )
+
+// Streamer is a Session a helper can play through as a client: the
+// game's event stream (docs/events.md, JSON lines, only what the player
+// was shown) and its input channel. ok is false when the session has
+// none to offer, as when it is played through a period helper's PC.
+type Streamer interface {
+	Stream() (events io.Reader, send func(line []byte), ok bool)
+}

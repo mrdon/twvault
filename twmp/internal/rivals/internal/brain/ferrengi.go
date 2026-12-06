@@ -2,7 +2,7 @@ package brain
 
 import (
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // A Ferrengi's hail, measured on the emulator (December 2026, Merchant

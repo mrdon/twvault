@@ -173,7 +173,9 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 	if tr, ok := sess.(play.TurnsReporter); ok {
 		go sendTurns(ctx, conn, tr.TurnsLeft())
 	}
-	call(ctx, conn, sess, u.ID)
+	helperMsg, helperDone := startHelper(ctx, conn, sess, s.notebookFor(u, auth.From(ctx).User.ID), u.ID)
+	call(ctx, conn, sess, u.ID, helperMsg)
+	helperDone()
 }
 
 // endedMsg says how the game ended for the player: a normal log-off,
@@ -219,8 +221,9 @@ const msgTurnsLeft = "turns:"
 
 // call pumps bytes between the browser and the game until the game ends.
 // If the browser goes first, it hangs up for them and waits for the game
-// to save, so ctx (which Open was given) outlives the game.
-func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe string) {
+// to save, so ctx (which Open was given) outlives the game. Text frames
+// other than "hangup" go to onText, if set.
+func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe string, onText func(string) bool) {
 	var once sync.Once
 	var hungUp atomic.Bool
 	hangup := func() { once.Do(sess.Hangup) }
@@ -255,6 +258,8 @@ func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe
 				if string(data) == "hangup" {
 					hungUp.Store(true)
 					hangup()
+				} else if onText != nil {
+					onText(string(data))
 				}
 				continue
 			}

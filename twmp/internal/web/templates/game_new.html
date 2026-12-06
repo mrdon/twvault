@@ -49,7 +49,7 @@
 		</section>
 	</details>
 
-	<details class="advanced mt"{{if .Data.AllowHelpers}} open{{end}}>
+	<details class="advanced mt"{{if or .Data.AllowHelpers .Data.AllowAssist}} open{{end}}>
 		<summary>Helpers</summary>
 		<section class="panel">
 		{{template "allowhelpers" .Data.HelperSwitch}}

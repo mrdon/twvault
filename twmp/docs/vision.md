@@ -81,7 +81,9 @@ shown once after joining and is available later from Account:
   * "Coming soon": TW Helper, J-TWAT.
 
 A theme is a skin and layout only. Every theme reaches the same
-automations.
+automations. Built so far, in Kelvin Helper (`docs/helper.md`): three
+layouts (the `$` command menu, a panel beside the terminal, minimal
+buttons) and two skins (Windows, BBS).
 
 ## Automations
 
@@ -91,7 +93,8 @@ pair trading, exploring, buying down a port, plus read-only helpers
 They run on twvault's event stream and input channel. A running
 automation shows a small status line, e.g. "Pair trading 83 ⇄ 996: round
 3 of 10, +8,400 cr. Press Esc to stop". They must play by the same rules
-as the player, using only what the player has seen.
+as the player, using only what the player has seen. The first ones
+are built: see `docs/helper.md`.
 
 ## Multiplayer model
 
@@ -108,12 +111,14 @@ as the player, using only what the player has seen.
 * Creating a universe takes a name, the visibility, a few TEDIT
   settings and optional period sysop add-ons; the server runs BIGBANG
   and stores the result as the universe's initial blob.
-* The creator also decides whether players may play through a period
-  helper (off by default; changeable any time). If allowed, each player
-  picks theirs per game, off by default: the turn then shows the
-  helper's PC, wired to the game by null modem (twvault's
-  `game.Helper`), and its files (the player's own map of the universe)
-  are saved per player and game between turns. Only the latest Trade
+* The creator also decides, with two switches (both on by default;
+  changeable any time), whether players get Kelvin Helper, the built-in
+  helper, and whether they may play through a period helper. A player
+  who hasn't chosen gets Kelvin Helper when it's allowed. Playing
+  through a period helper, the turn shows the helper's PC, wired to the
+  game by null modem (twvault's `game.Helper`), and its files (the
+  player's own map of the universe) are saved per player and game
+  between turns. Only the latest Trade
   Wars Helper (8.8) is offered; `internal/helpers` registers more.
 * Nightly maintenance (EXTERN: aliens, Ferrengi, port regeneration) runs
   between sessions on the server's schedule.

@@ -1,0 +1,102 @@
+package web
+
+import (
+	"context"
+	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/coder/websocket"
+
+	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/assist"
+	"github.com/mrdon/twvault/twmp/internal/play"
+	"github.com/mrdon/twvault/twmp/internal/universes"
+)
+
+// The built-in helper runs beside a call as a client of the session
+// (play.Streamer): it reads the turn's event stream and writes to its
+// input channel, and the page only draws its views. Text frames carry
+// it both ways: "assist:" then a View's JSON to the page, "assist:" then
+// an Input's JSON from it.
+const msgAssist = "assist:"
+
+// helperSaveGrace is how long a call that has ended waits for its helper
+// to save the player's notebook.
+const helperSaveGrace = 30 * time.Second
+
+// startHelper runs the helper for a session that offers its stream.
+// The notebook is the helper's own, a client's data kept by the web app
+// (Notebooks), not by the game session. It returns the handler for the
+// page's helper frames and a wait for the helper to finish (nil and a
+// no-op when the session has no stream).
+func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, notebook assist.Store, universe string) (func(string) bool, func()) {
+	st, ok := sess.(play.Streamer)
+	if !ok || notebook == nil {
+		return nil, func() {}
+	}
+	stream, send, ok := st.Stream()
+	if !ok {
+		return nil, func() {}
+	}
+	inputs := make(chan assist.Input, 8)
+	show := func(v assist.View) {
+		b, err := json.Marshal(v)
+		if err != nil {
+			return
+		}
+		// A page gone is the call's business, not the helper's: it
+		// carries on to the end of the stream and saves its notebook.
+		_ = conn.Write(ctx, websocket.MessageText, append([]byte(msgAssist), b...))
+	}
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		// Not ctx's end: the helper ends with the stream, at the end of
+		// the turn, and must save after the page has gone.
+		err := assist.Run(context.WithoutCancel(ctx), assist.Link{Events: stream, Send: send}, notebook, show, inputs)
+		if err != nil {
+			log.Error("twmp: helper", "universe", universe, "err", err)
+		}
+	}()
+	handle := func(msg string) bool {
+		body, ok := strings.CutPrefix(msg, msgAssist)
+		if !ok {
+			return false
+		}
+		var in assist.Input
+		if json.Unmarshal([]byte(body), &in) == nil {
+			select {
+			case inputs <- in:
+			default: // a page sending faster than anyone types
+			}
+		}
+		return true
+	}
+	wait := func() {
+		select {
+		case <-done:
+		case <-time.After(helperSaveGrace):
+			log.Warn("twmp: helper didn't finish after the call", "universe", universe)
+		}
+	}
+	return handle, wait
+}
+
+// Notebooks keeps each player's helper notebook per game.
+type Notebooks interface {
+	For(universeID, userID string) assist.Store
+}
+
+// SetNotebooks turns the built-in helper on: without a place for its
+// notebooks it is off.
+func (s *Server) SetNotebooks(n Notebooks) { s.notebooks = n }
+
+// notebookFor is the player's notebook in the game, or nil, which keeps
+// the built-in helper off, when the game's creator doesn't allow it.
+func (s *Server) notebookFor(u *universes.Universe, userID string) assist.Store {
+	if s.notebooks == nil || !u.AllowAssist {
+		return nil
+	}
+	return s.notebooks.For(u.ID, userID)
+}

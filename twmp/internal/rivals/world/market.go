@@ -5,7 +5,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/events"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
 // What a port has to trade, as the rival last saw it. Ports report each

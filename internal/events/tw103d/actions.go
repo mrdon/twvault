@@ -91,6 +91,7 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 	var args struct {
 		Sector    *int            `json:"sector"`
 		Transwarp bool            `json:"transwarp"`
+		Avoided   bool            `json:"avoided"`
 		To        *int            `json:"to"`
 		From      *int            `json:"from"`
 		Planet    *int            `json:"planet"`
@@ -129,7 +130,7 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		if args.Sector == nil || *args.Sector <= 0 {
 			return nil, errors.New("move needs a sector")
 		}
-		return &move{st: st, to: *args.Sector, transwarp: args.Transwarp}, nil
+		return &move{st: st, to: *args.Sector, transwarp: args.Transwarp, intoAvoided: args.Avoided}, nil
 	case "plot":
 		if args.To == nil || *args.To <= 0 {
 			return nil, errors.New("plot needs to")

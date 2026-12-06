@@ -4,7 +4,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 	"os"
 	"path/filepath"
 	"time"
@@ -67,12 +67,21 @@ func (w *World) Load(path string) error {
 	if err != nil {
 		return err
 	}
-	var m memory
-	if err := json.Unmarshal(b, &m); err != nil {
+	if err := w.Recall(b); err != nil {
 		return fmt.Errorf("%s: %w", path, err)
 	}
+	return nil
+}
+
+// Recall restores what Memory gave: a player's helper keeps it in its
+// own store rather than a file in the game.
+func (w *World) Recall(b []byte) error {
+	var m memory
+	if err := json.Unmarshal(b, &m); err != nil {
+		return err
+	}
 	if m.V > memoryFormat {
-		return fmt.Errorf("%s: memory format %d is newer than %d", path, m.V, memoryFormat)
+		return fmt.Errorf("memory format %d is newer than %d", m.V, memoryFormat)
 	}
 	if m.Sectors != nil {
 		w.Sectors = m.Sectors
@@ -111,15 +120,7 @@ func (w *World) Load(path string) error {
 // Save writes what the rival should remember to path, atomically, so a
 // day cut short never leaves half a file.
 func (w *World) Save(path string) error {
-	b, err := json.Marshal(memory{V: memoryFormat, Sectors: w.Sectors, Ports: w.Ports,
-		Busted: w.Busted, Dropped: w.Dropped, LastPair: w.LastPair, Prices: w.Prices,
-		Ships: w.Ships, NoShipyards: w.NoShipyards, Danger: w.Danger,
-		Scanned: w.Scanned, Links: w.Links, HoloAt: w.HoloAt, Bank: w.Bank,
-		Others: w.Others, Guards: w.Guards, Grudges: w.Grudges,
-		Ambition: w.Ambition, AmbitionAt: w.AmbitionDate,
-		ParkedAt: w.ParkedAt, GuardSeen: w.GuardSeen, Victims: w.Victims, Killers: w.Killers,
-		ParkedWith: w.ParkedWith, Lanes: w.Lanes, Plotted: w.Plotted, Photons: w.Photons, Backdoor: w.Backdoor, Confirmed: w.Confirmed, Walled: w.Walled,
-		Estate: &w.Estate, Realm: &w.Realm, Probe: &w.Probe})
+	b, err := w.Memory()
 	if err != nil {
 		return err
 	}
@@ -131,6 +132,19 @@ func (w *World) Save(path string) error {
 		return err
 	}
 	return os.Rename(tmp, path)
+}
+
+// Memory is what should be remembered, as Save writes it.
+func (w *World) Memory() ([]byte, error) {
+	return json.Marshal(memory{V: memoryFormat, Sectors: w.Sectors, Ports: w.Ports,
+		Busted: w.Busted, Dropped: w.Dropped, LastPair: w.LastPair, Prices: w.Prices,
+		Ships: w.Ships, NoShipyards: w.NoShipyards, Danger: w.Danger,
+		Scanned: w.Scanned, Links: w.Links, HoloAt: w.HoloAt, Bank: w.Bank,
+		Others: w.Others, Guards: w.Guards, Grudges: w.Grudges,
+		Ambition: w.Ambition, AmbitionAt: w.AmbitionDate,
+		ParkedAt: w.ParkedAt, GuardSeen: w.GuardSeen, Victims: w.Victims, Killers: w.Killers,
+		ParkedWith: w.ParkedWith, Lanes: w.Lanes, Plotted: w.Plotted, Photons: w.Photons, Backdoor: w.Backdoor, Confirmed: w.Confirmed, Walled: w.Walled,
+		Estate: &w.Estate, Realm: &w.Realm, Probe: &w.Probe})
 }
 
 // Key names a pair in memory.

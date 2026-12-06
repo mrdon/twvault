@@ -1,7 +1,7 @@
 package world
 
 import (
-	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
+	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 	"slices"
 	"strings"
 )

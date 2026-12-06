@@ -128,7 +128,7 @@ func TestForgiveGuards(t *testing.T) {
 // news lines are the decoder's output for a real session
 // (internal/events/twtext/testdata/103d_destroyed_news.want).
 func TestMenaceFromNews(t *testing.T) {
-	f, err := os.Open("../../../../../internal/events/twtext/testdata/103d_destroyed_news.want")
+	f, err := os.Open("../../../../internal/events/twtext/testdata/103d_destroyed_news.want")
 	if err != nil {
 		t.Fatal(err)
 	}

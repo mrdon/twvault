@@ -1,0 +1,118 @@
+package assist
+
+import (
+	"encoding/json"
+	"slices"
+	"strings"
+
+	"github.com/mrdon/twvault/twmp/internal/rivals/world"
+)
+
+// notes is the helper's own part of the notebook: the player's
+// settings and last answers, and what it learned of the game's turn
+// costs. It is kept under "helper" beside the world's memory in one
+// JSON object, so a notebook saved before it existed still loads, and
+// the world reads its part without knowing this one.
+type notes struct {
+	Keep   int    `json:"keep,omitempty"`
+	Haggle string `json:"haggle,omitempty"` // "best" (default) or "quick"
+	// The last colonize answers: the defaults of the next.
+	Trips int    `json:"trips,omitempty"`
+	Group string `json:"group,omitempty"`
+	// Sectors is the universe's size, once a game listing showed it.
+	Sectors int `json:"sectors,omitempty"`
+	// PerWarp is the turns a one-hop move took, once seen; Cost the
+	// most turns each other action took; MaxPath the longest course
+	// known, in hops: the guess for a move with no known route.
+	PerWarp int            `json:"per_warp,omitempty"`
+	Cost    map[string]int `json:"cost,omitempty"`
+	MaxPath int            `json:"max_path,omitempty"`
+	// Hazards is the sectors the ship was hurt or destroyed in, and why:
+	// errands never route into them again (the game's own avoid list,
+	// World.Avoids, counts too).
+	Hazards map[int]hazard `json:"hazards,omitempty"`
+}
+
+const (
+	haggleBest  = "best"
+	haggleQuick = "quick"
+)
+
+func (n *notes) haggle() string {
+	if n.Haggle == haggleQuick {
+		return haggleQuick
+	}
+	return haggleBest
+}
+
+// haggleMode is the trade action's haggle value for the setting.
+func (n *notes) haggleMode() string {
+	if n.haggle() == haggleQuick {
+		return "none"
+	}
+	return "best"
+}
+
+func (n *notes) trips() int {
+	if n.Trips > 0 {
+		return n.Trips
+	}
+	return defaultTrips
+}
+
+func (n *notes) group() string {
+	if slices.Contains(world.Products, n.Group) {
+		return n.Group
+	}
+	return "organics"
+}
+
+// groupChoices are the production groups by the game's names.
+func groupChoices() []string {
+	var out []string
+	for _, p := range world.Products {
+		out = append(out, product(p))
+	}
+	return out
+}
+
+// groupOf reads a "Work on" answer back to a product.
+func groupOf(answer string) (string, bool) {
+	for _, p := range world.Products {
+		if strings.EqualFold(answer, product(p)) || strings.EqualFold(answer, p) {
+			return p, true
+		}
+	}
+	return "", false
+}
+
+// recall loads a notebook: the world's memory and the helper's notes.
+// What it can't read is started afresh (the caller logs it).
+func (h *helper) recall(b []byte) error {
+	var top struct {
+		Helper *notes `json:"helper"`
+	}
+	if err := json.Unmarshal(b, &top); err != nil {
+		return err
+	}
+	if top.Helper != nil {
+		h.nb = *top.Helper
+	}
+	return h.w.Recall(b)
+}
+
+// notebook is what Store.Save keeps.
+func (h *helper) notebook() ([]byte, error) {
+	b, err := h.w.Memory()
+	if err != nil {
+		return nil, err
+	}
+	var top map[string]json.RawMessage
+	if err := json.Unmarshal(b, &top); err != nil {
+		return nil, err
+	}
+	if top["helper"], err = json.Marshal(h.nb); err != nil {
+		return nil, err
+	}
+	return json.Marshal(top)
+}

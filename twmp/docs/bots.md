@@ -339,7 +339,7 @@ Built since:
   the ship reread the game's avoids so the escape pod
   never warps back into the sector that destroyed it. A pod reads the
   Shipyards' catalogue at once to buy its way out.
-* **Tuning:** every judgement number is in `internal/knobs`. Seasons
+* **Tuning:** every judgement number is in `rivals/knobs`. Seasons
   run with `TestSeason` (`TWMP_RIVALS_SEASON=1`, `TWMP_RIVALS_KNOBS`
   to try other values). They need registered 1.03d (`TW_1X_KEY`), and
   play with the StarDock shown in the game status (`show_stardock`).

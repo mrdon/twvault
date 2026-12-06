@@ -37,6 +37,9 @@ document.addEventListener("click", function (e) {
 	if (f.elements.allow_helpers) {
 		u.searchParams.set("allow_helpers", f.elements.allow_helpers.checked ? "1" : "0");
 	}
+	if (f.elements.allow_assist) {
+		u.searchParams.set("allow_assist", f.elements.allow_assist.checked ? "1" : "0");
+	}
 	a.href = u.toString();
 });
 
