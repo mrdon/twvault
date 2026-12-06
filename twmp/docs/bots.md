@@ -2443,3 +2443,61 @@ Full main baselines (30 days, 5 seeds): mixed merchant 1.0 ships lost,
 Not yet measured: the full mixed and merchant + pirate matrices, and
 solo and with2m merchants (no raider is known there, so `sleepsOn` and
 `bedGuard` act as before; only Fortify's smaller want could differ).
+
+### Parking from the second day, round 4, December 2026
+
+Round 4's mixed seasons (calib-4): 10 of the pirate's 17 kills were
+ships that ended the day out of turns in space, 1.65M of its 1.73M ship
+loot, mostly days 5-7, before the victim had seen any deed (a merchant
+with 0.7M aboard in a space lane, its level 1 still building). Now:
+
+* **Hostile table** (`goals/park.go` `hostileTable`): a careful rival
+  that doesn't hunt reads the rankings once a day for no turns
+  (`goals/trade.go`), and parks every night (Wary) when an evil trader
+  is listed, or from the second day at a table of `ParkTable` (4)
+  traders or more (`world.Table`, `world.ListedEvil`). Before, only a
+  deed or an armed stranger made a merchant Wary.
+* **Reserve kept** (`goals.Strands`): a trade move is one action however
+  far, so trading stops before a move that would leave fewer turns
+  than the parking trip and `ParkSlack`. A planet-bust trip
+  (`goals/evil.go`) stops for tonight's bed or parking spot too.
+* **Where** (`Park`): with `CloakAboard` (400k) or more aboard it parks
+  in a bubble rather than off-lane, and cloaks from `CloakAboard`
+  (leaned) instead of `CloakQuiet` at a hostile table (`cloakAt`). With
+  nothing off-lane in its hops it looks further rather than stay in a
+  lane. Stopped on the way, it chooses once more near by: one merchant
+  blocked on its way to its planet was followed in and lost 0.56M.
+* **Beside a young planet** (`watching`) only with `minGuards` fighters
+  to leave, less than `CloakAboard` aboard, and a real threat (not the
+  table alone): unguarded beside the planet it visits every day, the
+  ship was where the pirate looked first (5 of 9 kills in one trial).
+* Tried and dropped: letting level 1 hold the money of a ship carrying
+  `CloakAboard` (the tax beats the loot on paper). The pirate found the
+  planets: 0.27M a season of treasury raids in merchant+pirate, 0.65M
+  in one mixed season, and the merchant's experience fell.
+
+Seasons: 30 days, seeds 7 11 13 17 19, referee defaults, on main
+1ef0d5c. "before" mixed is a rerun on 1ef0d5c (calib-4 on b3926bb in
+brackets).
+
+| mixed (5 personas) | before | after |
+|---|---|---|
+| pirate kills a season | 2.2 (3.4) | 1.6 |
+| kills of ships out of turns (all seasons) | 5 (10) | 1 (a baron) |
+| pirate ship loot a season | 0.27M (0.35M) | 0.03M |
+| treasury raids a season | 0.25M (0.20M) | 0 |
+| merchant experience, day 30 | 8.6k (7.9k) | 10.0k |
+| nights out of turns, merchant/thief/warlord | 32/30/24 | 0/3/1 |
+
+| merchant + pirate | before | after |
+|---|---|---|
+| kills (all seasons) | 3, 0.92M loot | 1, 10k loot |
+| merchant experience, day 30 | 18.7k | 18.8k |
+
+Solo merchant (no hostile table, so only the rankings read changes):
+experience potential 28.4k against calib-4's 28.9k (median 28.6k
+against 28.4k); 4 of 5 won on day 29-30, seed 17 ended 70 short.
+
+Not yet: parked ships are still found by the pirate's probes (7 of the
+8 mixed kills), barons out of turns while racing (their own goals), and
+a merchant whose stash or bank errand takes the last turns.

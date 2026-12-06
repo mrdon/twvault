@@ -148,3 +148,30 @@ func (w *World) ExperienceOf(name string) int {
 	}
 	return -1
 }
+
+// Table is how many other traders the rankings have listed, and
+// whether any was listed on a day before today: the season is past
+// its first day (goals/park.go).
+func (w *World) Table() (others int, later bool) {
+	for _, n := range sortedNames(w.Standings) {
+		s := w.Standings[n]
+		if s.Date == "" {
+			continue // seen in a sector, never listed
+		}
+		others++
+		later = later || s.PrevDate != "" || s.Date != dayKey(w)
+	}
+	return others, later
+}
+
+// ListedEvil is the first other trader, by name, the rankings lately
+// listed evil: one that may come for a ship it finds; "" if none.
+// Warships don't count: merchants fly StarMasters too.
+func (w *World) ListedEvil() string {
+	for _, n := range sortedNames(w.Standings) {
+		if s := w.Standings[n]; s.Date != "" && w.fresh(s) && s.Alignment < 0 {
+			return n
+		}
+	}
+	return ""
+}

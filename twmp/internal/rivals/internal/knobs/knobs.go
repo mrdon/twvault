@@ -76,6 +76,7 @@ type Knobs struct {
 	ParkSlack     int // turns kept above the moves to the night's parking spot
 	GuardDays     int // days a sector seen guarded by fighters alone stays danger
 	WaryFrom      int // Caution from which armed strangers count as a threat, not only known attackers
+	ParkTable     int // traders at the table (the rival too) from which every night ends parked, from day 2; 0 never
 
 	// The Strategist and ambitions (brain/strategist.go, brain/ambition.go).
 	AmbitionDays   int // days between reconsidering the ambition
@@ -372,7 +373,7 @@ var Default = Knobs{
 	KeepAboard: 10000, BankTurns: 10,
 	ShopTrips: 3, ShipyardTrips: 2, OutfitTrips: 1, BankTrips: 1,
 	ThreatDays: 3, GrudgeDays: 10,
-	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7,
+	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7, ParkTable: 4,
 	WarFighters: 2000, HuntFrom: 500, HuntPerRaid: 6, HuntProbes: 20, ProbeSpend: 30, ProwlProbed: 3, HuntAge: 0,
 	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500, ArmTrip: 80,
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,

@@ -52,6 +52,15 @@ func (g *Trade) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 		g.done = false
 		return agent.Done, nil
 	}
+	if w.Ranks == nil && r.P.Caution() > 0 && !r.P.Hunts() {
+		// Who is at the table, and who is evil: whether tonight ends
+		// parked (hostileTable, park.go). Once a day, for no turns.
+		_, err := r.Do(ctx, "rankings", nil)
+		if w.Ranks == nil {
+			w.Ranks = map[string]events.Ranked{}
+		}
+		return agent.Running, ignoreFailed(err)
+	}
 	if g.Urgent != nil && g.Urgent(r) {
 		return agent.Done, nil
 	}
@@ -87,6 +96,9 @@ func (g *Trade) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) 
 		to = g.unload
 	}
 	if w.Here != to {
+		if g.Urgent != nil && Strands(r, to) {
+			return agent.Done, nil // tonight's parking first (park.go)
+		}
 		_, err := r.Do(ctx, "move", map[string]any{"sector": to})
 		if agent.NoRoute(err) {
 			if g.unload != 0 {
