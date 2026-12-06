@@ -193,10 +193,24 @@ type Knobs struct {
 	// gives no planet bases win (goals.Racing reads the win's own
 	// planets and level).
 	BasePlanets int
-	// BaseGenesisAt is the wealth (treasuries counted) a builder racing
-	// for planet bases needs for each Genesis: the torpedo and its
-	// citadels' products, with a float left to trade on.
-	BaseGenesisAt int
+	// BaseTorpedoAt is the wealth (treasuries counted) a builder racing
+	// for planet bases needs for each Genesis torpedo it buys: the
+	// torpedo (25,000) and a float for the colonist trips and the first
+	// hauls. At 100,000 each, a baron bought one a trip, and its third
+	// planet came on day 5 alone, on day 9 beside two merchants.
+	BaseTorpedoAt int
+	// BaseShipFloat is the credits a builder racing for planet bases
+	// keeps once every planet's first level is under way, to buy its
+	// ship back if it is destroyed (goals/race.go raceFloat): about a
+	// Taurean Mule's price.
+	BaseShipFloat int
+	// BaseHolds is the holds a builder racing for planet bases buys
+	// before the race's torpedoes and products (goals.Shopping).
+	BaseHolds int
+	// BaseShare is the percent of the day's turns a builder racing for
+	// planet bases gives its planets while short of the money they wait
+	// on (goals.RaceShort); trading takes the rest.
+	BaseShare int
 	// BaseTrips is the colonist trips, and as many hauls, a builder
 	// racing for planet bases makes a day at most, whatever its focus:
 	// a trip is 10-15 turns, so the day's turns, not the count, end it.
@@ -364,7 +378,7 @@ var Default = Knobs{
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200, SpoilFrom: 67, SpoilShare: 33,
-	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseGenesisAt: 100000, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ExpThreat: 3000000, ExpKeep: 200000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseTorpedoAt: 35000, BaseShipFloat: 60000, BaseHolds: 60, BaseShare: 50, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ExpThreat: 3000000, ExpKeep: 200000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
 	ScarDays: 10, StruckDays: 3, ShakenDeaths: 2, ShakenDays: 3,
 	VaultThreatAt: 1000000, VaultGuardShare: 150, VaultGuardSpend: 40, FortifyTurns: 150, ArmedDays: 30,

@@ -2,6 +2,7 @@ package goals
 
 import (
 	"context"
+	"slices"
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
@@ -53,7 +54,19 @@ func roomy(p world.Planet) bool {
 // the rival's planets short of its colonistGoal (buildOrder), once its
 // number is known. A ship with few empty holds isn't worth the trip.
 func WantColonize(w *world.World, pr agent.Persona) *world.Planet {
-	if w.InPod() || w.Status.HoldsEmpty == nil || *w.Status.HoldsEmpty+colonistsAboard(w) < 15 {
+	if w.InPod() || w.Status.HoldsEmpty == nil {
+		return nil
+	}
+	room := *w.Status.HoldsEmpty + colonistsAboard(w)
+	if Racing(w, pr) {
+		// The trip leaves a trade load on the planet first (dump), as
+		// its citadel's products: trading asks for errands only at the
+		// far port, with the load back bought, and on a pair that
+		// carries both ways a racing baron's planets got no trip all
+		// day.
+		room += cargo(w)
+	}
+	if room < 15 {
 		return nil
 	}
 	if p := ShortColonists(w, pr); p != nil {
@@ -92,6 +105,12 @@ func buildOrder(w *world.World) []*world.Planet {
 		} else {
 			idle = append(idle, p)
 		}
+	}
+	if w.Ambition == string(agent.PlanetBases) {
+		// Racing for bases, the planet furthest behind comes first:
+		// the last planet's citadel sets the day of the win, and the
+		// first has days to spare.
+		slices.SortStableFunc(idle, func(a, b *world.Planet) int { return w.Now(a).Citadel - w.Now(b).Citadel })
 	}
 	return append(idle, busy...)
 }

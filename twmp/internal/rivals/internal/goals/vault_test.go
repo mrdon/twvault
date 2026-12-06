@@ -207,8 +207,18 @@ func TestBasesStack(t *testing.T) {
 	if n := torpedoes(w, baron); n != 2 {
 		t.Errorf("torpedoes %d, want 2 for the two planets still to make", n)
 	}
-	if raceReserve(w, baron) != int64(knobs.K.BaseGenesisAt) {
-		t.Error("no reserve for the next torpedo")
+	if raceReserve(w, baron) != 2*int64(knobs.K.BaseTorpedoAt) {
+		t.Errorf("reserve %d, want the two torpedoes still to buy", raceReserve(w, baron))
+	}
+	// The money still needed adds two planets' first-level products
+	// (fuel ore 300, organics 200, equipment 250) to the first's, and
+	// the torpedoes; short of it, the baron trades part of the day.
+	first := int64(300*world.UnitCost("fuel_ore", 0) + 200*world.UnitCost("organics", 0) + 250*world.UnitCost("equipment", 0))
+	if n := raceNeed(w, baron); n != raceReserve(w, baron)+3*first {
+		t.Errorf("race need %d, want %d", n, raceReserve(w, baron)+3*first)
+	}
+	if RaceShort(w, baron) != (w.Wealth()+w.Treasuries() < raceNeed(w, baron)) {
+		t.Error("race short disagrees with race need")
 	}
 	w.Estate.Planets = append(w.Estate.Planets, &world.Planet{Number: 4, Sector: 40}, &world.Planet{Number: 5, Sector: 40})
 	if s := stackSite(w, baron); s != 0 {

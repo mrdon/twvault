@@ -139,7 +139,7 @@ func VaultTurns(p agent.Persona) int {
 // float to buy fighters with on the day it finds a ship worth them
 // (arm.go buys with the credits aboard), knobs.K.HuntFloat at Raid 10.
 func keepAboard(w *world.World, p agent.Persona) int64 {
-	n := working(w)
+	n := working(w) + raceFloat(w, p)
 	if p.Hunts() {
 		n += int64(knobs.K.HuntFloat * p.Raid / 10)
 	}

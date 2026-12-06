@@ -24,7 +24,7 @@ const exposedTrips = 15
 // estate is the day's planet errands, counted so none runs twice.
 type estate struct {
 	genesis, citadel, commission, stash, colonize, haul int
-	draw, drive, beacon, sell                           int
+	draw, drive, beacon, sell, raceDraw                 int
 	spares                                              int
 	parked, logged                                      bool
 }
@@ -62,6 +62,13 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	case s.draw < 1 && goals.WantDraw(w, p) > 0:
 		s.draw++
 		return &goals.Stash{Draw: goals.WantDraw(w, p)}
+	case s.raceDraw < 2 && goals.WantRaceDraw(w, p) > 0:
+		// Products wait on money banked or in a treasury (race.go).
+		s.raceDraw++
+		if w.Bank > 0 {
+			return &goals.RaceDraw{Need: goals.WantRaceDraw(w, p)}
+		}
+		return &goals.Stash{Draw: goals.WantRaceDraw(w, p)}
 	case s.drive < 1 && goals.WantDrive(w, p):
 		s.drive++
 		return &goals.Drive{}
@@ -110,7 +117,7 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 		// keeps what they leave (the credits pay only for torpedoes
 		// and products, and the treasury holds millions).
 		trips, hauls = max(trips, knobs.K.BaseTrips), max(hauls, knobs.K.BaseTrips)
-		if goals.RaceShort(w) && w.Turns() >= 0 && w.EstateTurns()*2 >= w.TurnsUsed()+w.Turns() {
+		if goals.RaceShort(w, p) && w.Turns() >= 0 && w.EstateTurns()*100 >= (w.TurnsUsed()+w.Turns())*knobs.K.BaseShare {
 			// Short of the money for the next torpedo and products, it
 			// trades half the day: in a season a racing baron with 40
 			// holds spent six whole days on colonist trips, earned
@@ -120,6 +127,10 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 		}
 	}
 	if pl := goals.WantColonize(w, p); pl != nil && s.colonize < trips {
+		if s.haul < hauls && goals.HaulFirst(w, p, pl) {
+			s.haul++
+			return &goals.Haul{}
+		}
 		s.colonize++
 		return &goals.Colonize{Planet: pl}
 	}

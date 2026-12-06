@@ -1,6 +1,9 @@
 package goals
 
 import (
+	"context"
+	"slices"
+
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/world"
@@ -51,7 +54,10 @@ func Racing(w *world.World, p agent.Persona) bool {
 // torpedoes is the Genesis torpedoes to buy on a trip to the StarDock:
 // one, or for a builder racing for bases one for each planet still to
 // make, as far as the ship carries them and the wealth covers them at
-// knobs.K.BaseGenesisAt each, so the next planets cost no trip there.
+// knobs.K.BaseTorpedoAt each, so the next planets cost no trip there.
+// Seasons that asked 100,000 of wealth for each bought one a trip with
+// the baron's 100,000 of days 2-7, and the third planet, which sets the
+// day of the win, came on day 5 alone, on day 9 beside two merchants.
 func torpedoes(w *world.World, p agent.Persona) int {
 	if !Racing(w, p) {
 		return 1
@@ -61,8 +67,22 @@ func torpedoes(w *world.World, p agent.Persona) int {
 	if lim := w.Status.ShipLimits; lim != nil && lim.GenesisTorpedoes > 0 {
 		n = min(n, lim.GenesisTorpedoes)
 	}
-	n = min(n, int((w.Wealth()+w.Treasuries())/int64(max(1, knobs.K.BaseGenesisAt))))
+	n = min(n, int((w.Wealth()+w.Treasuries())/int64(max(1, knobs.K.BaseTorpedoAt))))
 	return max(1, n)
+}
+
+// torpedoesLeft is the Genesis torpedoes a builder racing for bases
+// has still to buy: its planets still to make, less those aboard.
+func torpedoesLeft(w *world.World, p agent.Persona) int {
+	if !Racing(w, p) {
+		return 0
+	}
+	planets, _ := baseTarget(w)
+	n := planets - len(w.Estate.Planets)
+	if g := w.Status.Gear; g != nil {
+		n -= g.GenesisTorpedoes
+	}
+	return max(0, n)
 }
 
 // stackSite is the sector of its own planets where a builder racing
@@ -103,24 +123,139 @@ func stackSite(w *world.World, p agent.Persona) int {
 const maxStack = 5
 
 // raceReserve is the credits a builder racing for planet bases keeps
-// from gear (holds still come first: they are its colonist trips and
-// its income) while it has planets still to make: the next Genesis
-// (knobs.K.BaseGenesisAt) comes first, as the last planet's torpedo
-// sets the day the bases are done. A season spent 52,000 on shields on
-// day 6 while the third torpedo waited for the money.
+// for the torpedoes it has still to buy, knobs.K.BaseTorpedoAt each
+// (part of raceNeed): the last planet's torpedo sets the day the bases
+// are done. Seasons spent 52,000 on shields on day 6 while the third
+// torpedo waited for the money.
 func raceReserve(w *world.World, p agent.Persona) int64 {
-	if !Racing(w, p) || w.Status.Gear != nil && w.Status.Gear.GenesisTorpedoes > 0 {
+	return int64(torpedoesLeft(w, p)) * int64(knobs.K.BaseTorpedoAt)
+}
+
+// HaulFirst says whether a racing builder hauls before it takes
+// colonists to planet to: the planet short of products comes first in
+// buildOrder (a planet with no level under way before one building, and
+// in the order made), so each planet's next level starts as soon as it
+// can, one after another. Seasons took colonists to the second planet
+// for two days while the first, its colonists aboard, waited on its
+// products.
+func HaulFirst(w *world.World, p agent.Persona, to *world.Planet) bool {
+	if !Racing(w, p) || to == nil || !WantHaul(w, p) {
+		return false
+	}
+	pl, _, _ := Shortage(w, p)
+	if pl == nil {
+		return false
+	}
+	order := buildOrder(w)
+	return slices.Index(order, pl) < slices.Index(order, to)
+}
+
+// raceFloat is the credits a builder racing for planet bases keeps,
+// once every planet's first level is under way, against the loss of
+// its ship: about a Taurean Mule's price, knobs.K.BaseShipFloat. Holds,
+// gear and hauls leave it, and the treasury restores it (keepAboard),
+// so a ship destroyed is bought back the same day. A season's baron
+// spent all it made on holds, lost its Mule on day 11 with 12,000 to
+// its name, flew a 10-hold GunStar after, and its last two planets
+// never reached level 4. Kept sooner, the float starved the first
+// levels' products: the third began on day 7.
+func raceFloat(w *world.World, p agent.Persona) int64 {
+	if planets, _ := baseTarget(w); !Racing(w, p) || len(w.Estate.Planets) < planets {
 		return 0
 	}
-	if planets, _ := baseTarget(w); len(w.Estate.Planets) >= planets {
+	for _, pl := range w.Estate.Planets {
+		if n := w.Now(pl); n.Citadel == 0 && n.BuildDays == 0 {
+			return 0 // a first level still to start: it sets the day of the win
+		}
+	}
+	return int64(knobs.K.BaseShipFloat)
+}
+
+// raceNeed is the money a builder racing for planet bases still needs
+// before it can start each planet's next level: the torpedoes still to
+// buy (raceReserve), the products each planet made lacks for its next
+// level (at an empty port's price, after what the planet makes in a
+// day), and a first level's products for each planet still to make.
+// Holds past knobs.K.BaseHolds and gear wait for it (Shopping), and
+// short of it the builder trades part of the day (RaceShort). Seasons
+// bought 100,000 of holds on days 3-6, at up to 2,500 a hold, while the
+// planets waited days on 20,000 of equipment.
+func raceNeed(w *world.World, p agent.Persona) int64 {
+	if !Racing(w, p) {
 		return 0
 	}
-	return int64(knobs.K.BaseGenesisAt)
+	planets, top := baseTarget(w)
+	need := raceReserve(w, p)
+	cost := func(lv int, have, daily [3]int) int64 {
+		want, ok := citadelNeed[lv]
+		if !ok || lv > top {
+			return 0
+		}
+		n := int64(0)
+		for g, prod := range world.Products {
+			n += int64(max(0, want[g+1]-have[g]-daily[g])) * int64(world.UnitCost(prod, 0))
+		}
+		return n
+	}
+	for _, pl := range w.Estate.Planets {
+		n := w.Now(pl)
+		need += cost(nextLevel(n), n.Amount, n.Daily)
+	}
+	if left := planets - len(w.Estate.Planets); left > 0 {
+		need += int64(left) * cost(1, [3]int{}, [3]int{})
+	}
+	return need
 }
 
 // RaceShort says whether a racing builder's wealth (treasuries counted)
-// is under knobs.K.BaseGenesisAt: short of the next torpedo and a
-// level's products, it must trade as well as build.
-func RaceShort(w *world.World) bool {
-	return w.Wealth()+w.Treasuries() < int64(knobs.K.BaseGenesisAt)
+// is short of raceNeed: it must trade as well as build
+// (brain/builder.go gives its planets knobs.K.BaseShare of the day).
+// Before, it traded half of every day its wealth was under 100,000,
+// with the money for its products in hand.
+func RaceShort(w *world.World, p agent.Persona) bool {
+	return w.Wealth()+w.Treasuries() < raceNeed(w, p)
+}
+
+// WantRaceDraw is what a racing builder draws from the bank or its
+// treasury to haul products with, 0 for none: a planet waits on
+// products the credits aboard can't buy (hauls spend only those), and
+// the money is banked. Seasons went to the port 21 times in a day for
+// equipment with 100,000 in the bank and nothing aboard.
+func WantRaceDraw(w *world.World, p agent.Persona) int64 {
+	if !Racing(w, p) || w.InPod() {
+		return 0
+	}
+	pl, prod, short := Shortage(w, p)
+	if pl == nil || haulable(w, p, prod) >= min(short, haulMin*3) {
+		return 0
+	}
+	return max(0, min(raceNeed(w, p)-raceReserve(w, p)+floatAboard(w, p), w.Bank+w.Treasuries()))
+}
+
+// floatAboard is what of raceFloat the bank doesn't hold: the float
+// may be banked (untaxed, and the StarDock sells the ship), but what
+// the bank lacks stays aboard.
+func floatAboard(w *world.World, p agent.Persona) int64 {
+	return max(0, raceFloat(w, p)-w.Bank)
+}
+
+// RaceDraw draws WantRaceDraw from the bank at the StarDock (a
+// treasury is drawn on with Stash).
+type RaceDraw struct {
+	Need int64
+	done bool
+}
+
+func (*RaceDraw) Name() string { return "draw" }
+
+func (d *RaceDraw) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
+	w := r.W
+	if d.done || w.Bank == 0 {
+		return agent.Done, nil
+	}
+	if here, st, err := goShop(ctx, r, "draw", w.StarDock()); !here {
+		return st, err
+	}
+	d.done = true
+	return agent.Done, withdraw(ctx, r, d.Need)
 }

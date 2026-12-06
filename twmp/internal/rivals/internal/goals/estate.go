@@ -110,16 +110,22 @@ func WantGenesis(w *world.World, p agent.Persona) bool {
 // the first citadel holds its money, credits aboard and banked stay
 // under the bar, and in seasons a baron with millions in its treasury
 // never made the third planet its bases needed); anyone else vaultAt.
-// A builder racing for bases needs only knobs.K.BaseGenesisAt for each
-// planet still to make: the torpedo (25,000) and its citadels'
-// products (some 50,000 bought at ports for three levels) are all a
-// planet costs, colonists being free, and the turns, not the credits,
-// are what holds the bases up.
+// A builder racing for bases needs only knobs.K.BaseTorpedoAt for each
+// planet still to make: the torpedo (25,000) and a float are all a
+// planet costs to start, colonists being free and its products bought
+// as they are wanted, and the turns, not the credits, are what holds
+// the bases up.
 func genesisFunds(w *world.World, p agent.Persona) bool {
 	have := w.Wealth() + w.Treasuries()
 	if Racing(w, p) {
 		// A torpedo aboard is paid for (torpedoes).
-		return have >= int64(knobs.K.BaseGenesisAt) || w.Status.Gear != nil && w.Status.Gear.GenesisTorpedoes > 0
+		if w.Status.Gear != nil && w.Status.Gear.GenesisTorpedoes > 0 {
+			return true
+		}
+		// The ship that carries its colonists comes first (once the
+		// catalogue is read): seasons made the first planets from a
+		// 20-hold Merchant Cruiser and bought the Mule two days later.
+		return (len(w.Ships) == 0 || BestShip(w, p)) && have >= int64(knobs.K.BaseTorpedoAt)
 	}
 	if Builder(p) {
 		return have >= int64(knobs.K.GenesisAt*(len(w.Estate.Planets)+1))

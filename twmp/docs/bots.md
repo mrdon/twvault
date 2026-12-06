@@ -1046,12 +1046,12 @@ The fix is to get a treasury early and to keep it.
   (`BasePlanets` at `VaultLevel` when the page gives no bases win).
   The next planets are stacked in the first one's sector, up to
   the game's default limit of 5, and their torpedoes are bought
-  together, at `BaseGenesisAt` (100,000) of wealth each. Colonists and
+  together, at `BaseTorpedoAt` (35,000) of wealth each. Colonists and
   products take up to `BaseTrips` (30) trips a day whatever the focus,
   first for a planet that can start a level the day they arrive, but
-  only half the day while its wealth is under `BaseGenesisAt`. Hauls
-  skip emptied ports and keep a load's float. Gear waits for the next
-  torpedo; holds don't. Round 3 (bases 3 planets at level 3, held 2
+  only `BaseShare` (50%) of the day while short of the race's money
+  (`raceNeed`). Hauls skip emptied ports and keep a load's float. Gear
+  waits for the next torpedo; holds don't. Round 3 (bases 3 planets at level 3, held 2
   days): solo baron won 5/5 on day 21-23, against 2/5 on day 27.
   `RestTurns` is now 0: a builder with nothing to wait on trades the
   day instead of resting. At 4 planets at level 3, a stack of 3 sent
@@ -1062,6 +1062,44 @@ The fix is to get a treasury early and to keep it.
   turns or parked in space, where pirates destroyed its ship. Solo
   won day 22-23 (mean 22.6, was 23.4), beside two merchants 23-27
   (24.6, was 25.2), mixed 4/5 on day 23-28 (was 2/5).
+* **Bases fast start (round 4):** 3 planets at level 4, held 2 days,
+  is won the day the third planet's level 1 starts plus 25. Each piece
+  below moved that start (`goals/race.go`):
+  * Torpedoes: all the planets still to make on one trip, at
+    `BaseTorpedoAt` (35,000) of wealth each, not 100,000. The ship
+    comes first: no torpedo until the best ship (the Taurean Mule) is
+    bought.
+  * The race's money (`raceNeed`): the torpedoes still to buy plus
+    each planet's next-level products. Holds past `BaseHolds` (60),
+    gear and outfit wait for it. The first 60 holds don't.
+  * `RaceShort` compares wealth with `raceNeed`, not a flat 100,000.
+  * `RaceDraw`: products waiting on money in the bank or a treasury
+    draw it first. Seasons went to a port 21 times in a day with
+    100,000 banked and bought nothing.
+  * `HaulFirst`: the planet earlier in `buildOrder` gets its products
+    before a later one gets colonists. `buildOrder` puts the planet
+    with the lowest citadel first.
+  * Colonize counts a laden trade load as room (it is left on the
+    planet). On pairs that carry both ways, trading never freed the
+    holds and the planets got no trip all day.
+  * `BaseShipFloat` (60,000) is kept aboard or banked once every
+    first level is under way, so a lost Mule is bought back the same
+    day.
+
+  Seasons (30 days, seeds 7 11 13 17 19, referee defaults). Third
+  planet's level 1 start day, then won or reached:
+
+  | table | before (calib-4) | after |
+  |---|---|---|
+  | solo baron | L1 6-7; reached 29-30, 0/5 won | L1 5-6; won day 30 3/5, reached 29 2/5 |
+  | baron + 2 merchants | L1 6-11; 3@L3 by day 21 2/5; 0/5 won | L1 6-8; 3@L3 by day 21 5/5 (14-18); 0/5 won |
+  | mixed | L1 8-19 (4 racing); 0/5 won | L1 7-10 (4 racing; seed 17's baron chose experience); 0/5 won |
+
+  A win by day 29 needs the third level 1 by day 4. Colonist trips
+  bind from there. A day's ~210 turns carry about 1.2M colonists with
+  60-80 holds, and a 3-planet stack needs 1.65M at level 1. The best
+  single run of the variants tried, raising holds early, got 4/5 to
+  day 30 (third L1 on day 5) but no seed to day 4.
 * **Contested sites:** a rival doesn't pick a base site where another
   trader's fighters were seen in the sector or next to it.
 * **Taking it back:** below level 2 anyone can claim a planet. When a
