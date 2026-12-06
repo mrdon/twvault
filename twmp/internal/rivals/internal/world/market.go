@@ -214,9 +214,12 @@ func (w *World) trades(sector int, product string, side byte) bool {
 
 // Dist is the moves from here to every sector reachable over known
 // warps, keeping out of unsafe ones.
-func (w *World) Dist() map[int]int {
-	dist := map[int]int{w.Here: 0}
-	queue := []int{w.Here}
+func (w *World) Dist() map[int]int { return w.DistFrom(w.Here) }
+
+// DistFrom is Dist from another sector: a trip's later legs.
+func (w *World) DistFrom(from int) map[int]int {
+	dist := map[int]int{from: 0}
+	queue := []int{from}
 	for len(queue) > 0 {
 		s := queue[0]
 		queue = queue[1:]

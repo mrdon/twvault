@@ -35,6 +35,13 @@ import (
 // Hunt spends up to Turns of the day hunting.
 type Hunt struct {
 	Turns int
+	// Only, if set, is the one trader this hunt is after, with no
+	// prowling: the way back from a same-day arming trip (arm.go).
+	Only string
+	// ArmFor is the trader this hunt ended to arm for (arm.go), ""
+	// if none; Left is the hunt's turns unspent when it ended.
+	ArmFor string
+	Left   int
 
 	start, base int
 	ranked      bool
@@ -78,8 +85,21 @@ func (g *Hunt) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		return agent.Running, nil
 	}
 	if g.target == nil {
-		g.target = pickTarget(r, g.tried)
+		var arm string
+		g.target, arm = pickTarget(r, g.tried, g.Only)
 		g.rounds, g.fired, g.pursuit = 0, 0, pursuit{}
+		if arm != "" && g.Only == "" && g.ArmFor == "" {
+			g.ArmFor = arm // after any ship it can take now
+		}
+		if g.target == nil && g.ArmFor != "" {
+			return g.over(r, "arming for "+g.ArmFor)
+		}
+	}
+	if g.target == nil && g.Only != "" {
+		if g.tried[g.Only] {
+			return g.over(r, "done with "+g.Only)
+		}
+		return g.over(r, g.Only+" not to be had")
 	}
 	if g.target == nil {
 		ok, err := g.prowl.step(ctx, r)
@@ -93,6 +113,7 @@ func (g *Hunt) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 
 func (g *Hunt) over(r *agent.Rival, why string) (agent.Status, error) {
 	f := r.W.Fights
+	g.Left = max(0, g.Turns-(g.start-r.W.Turns()))
 	r.Logf("hunt: over (%s): %d turns, %d attacks, %d kills, loot %d, fighters lost %d, %d left",
 		why, g.start-r.W.Turns(), f.Attacks, f.Kills, f.Loot, f.FightersLost, r.W.Fighters())
 	return agent.Done, nil
@@ -236,26 +257,33 @@ func (g *Hunt) fightGuards(ctx context.Context, r *agent.Rival) error {
 }
 
 // pickTarget is the ship most worth attacking that the rival can beat,
-// nil if none.
-func pickTarget(r *agent.Rival, tried map[string]bool) *world.Prey {
+// nil if none; only, if set, is the one trader to consider. With none
+// to beat, arm names the best one it could beat after a same-day
+// trip to buy fighters (arm.go), "" if none.
+func pickTarget(r *agent.Rival, tried map[string]bool, only string) (target *world.Prey, arm string) {
 	w := r.W
 	dist := w.Dist()
 	have := w.Fighters() - knobs.K.HuntKeep
 	var best *world.Prey
-	bestScore := 0
+	bestScore, armScore := 0, 0
 	for _, t := range w.Prey(knobs.K.HuntAge) {
-		if tried[t.Name] || !huntable(w, t) || t.Rested && t.Grudge == 0 {
+		if tried[t.Name] || only != "" && t.Name != only || !huntable(w, t) || t.Rested && t.Grudge == 0 {
 			continue
 		}
-		need := need(w, t)
-		if g, ok := w.Guards[t.Sector]; ok && !photonWorth(w, &t) {
-			need += guardNeed(g.Count)
-		}
+		need := needAll(w, t)
 		if have < need {
 			if _, ok := w.Guards[t.Sector]; ok && have >= need-guardNeed(w.Guards[t.Sector].Count) {
 				w.Walled++ // the guards, not the ship, keep it out
 			}
-			r.Logf("hunt: %s in %d too strong: %d fighters (%s), need %d, have %d", t.Name, t.Sector, t.Fighters, t.ShipType, need, have)
+			why := "not arming today: "
+			trip, no := armTrip(w, r.P, t)
+			if no == "" {
+				why = fmt.Sprintf("worth arming today: a %d-turn trip", trip)
+				if sc := preyScore(w, t); arm == "" || sc > armScore {
+					arm, armScore = t.Name, sc
+				}
+			}
+			r.Logf("hunt: %s in %d too strong: %d fighters (%s), need %d, have %d; %s%s", t.Name, t.Sector, t.Fighters, t.ShipType, need, have, why, no)
 			tried[t.Name] = true
 			continue
 		}
@@ -274,7 +302,7 @@ func pickTarget(r *agent.Rival, tried map[string]bool) *world.Prey {
 		r.Logf("hunt: after %s in %d (%s, %d fighters seen %d days ago, grudge %d, experience %d); need %d, have %d",
 			best.Name, best.Sector, best.ShipType, best.Fighters, best.Age, best.Grudge, best.Experience, need(w, *best), have)
 	}
-	return best
+	return best, arm
 }
 
 // huntable says whether a ship is fair game where it is.

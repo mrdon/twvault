@@ -46,7 +46,8 @@ func shipScore(w *world.World, p agent.Persona, s events.ShipSpec) int {
 // arming is a hunter's shopping once it flies the ship it wants: a
 // share of its spare credits that grows with Raid goes to fighters, up
 // to the army its quarry needs (wantArmy) as far as the ship carries,
-// and a quarter of it to shields, which soak a guard's or a mine's
+// and what fighters leave of it (at least a quarter, unless the quarry
+// was seen today) to shields, which soak a guard's or a mine's
 // first hits. The rest is saved, as a merchant does.
 func arming(w *world.World, p agent.Persona, out map[string]int, spare int64, price func(string) int64) map[string]int {
 	lim := w.Status.ShipLimits
@@ -57,10 +58,17 @@ func arming(w *world.World, p agent.Persona, out map[string]int, spare int64, pr
 	} else {
 		army = min(army, armyFloor(p))
 	}
+	// Fighters get three quarters of the budget, and all of it for a
+	// quarry seen today: a same-day arming trip (arm.go) that comes
+	// back a few hundred short (seen: 3,789 of 4,121) is wasted.
+	fbudget := budget * 3 / 4
+	if t, ok := quarry(w); ok && t.Age == 0 {
+		fbudget = budget
+	}
 	// Fighters already wanted for defence (Shopping) count toward the
 	// army: the same fighters serve both.
 	if f := w.Status.Fighters; f != nil && army > *f+out["fighters"] {
-		n := int(min(int64(army-*f-out["fighters"]), budget*3/4/price("fighters")))
+		n := int(min(int64(army-*f-out["fighters"]), fbudget/price("fighters")))
 		if n >= knobs.K.MinBuy {
 			out["fighters"] += n
 			budget -= int64(n) * price("fighters")

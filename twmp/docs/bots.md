@@ -424,8 +424,26 @@ and carries `HuntFrom` fighters, scored by Raid × ("prey" seen lately
   Seasons (thief, pirate and merchant, 20 days, December 2026): the
   pirate arms to 4,121 for the thief, attacks on a lapse night and
   follows it; one season killed it in the neighbour it warped to (loot
-  3.6M). Most nights the pirate first meets it still carrying 2,500
-  and arms only the next day, when the thief has cloaked again.
+  3.6M).
+* **Same-day arming** (`goals/arm.go`): a hunter that finds a ship
+  worth hunting too strong only for the fighters it carries goes to
+  buy them the same day, if the shop errand would buy enough with the
+  credits aboard (the army above), its ship holds them, the ship was
+  seen today, and the trip (to the nearest class 0 port and on to the
+  ship) is at most `ArmTrip` × Boldness/10 turns and fits in the turns
+  left after the attacks, the bank and parking. It first takes any ship
+  it can beat now, then ends the hunt ("arming for"), shops, and hunts
+  again for that ship only, with the hunt's unspent turns. Before, a
+  pirate met the thief still carrying 2,500, armed after the hunt, and
+  traded the day out; by the next morning the thief had cloaked again.
+  With a quarry seen today, fighters may take the whole Raid share of
+  spare credits, not three quarters: trips that would have come back a
+  few hundred short (3,119-3,789 of 4,121) were the usual refusal. A
+  bigger ship stays the next day's choice: a trade-in leaves the
+  fighters with the old ship. Seasons (thief, pirate and merchant, 20
+  days, seeds 7-19): the pirate killed the thief 1 time in 5 seasons
+  at 10% lapse and 3 at 30% (none before); 2 of the 4 kills were
+  same-day arming trips of 9-10 turns.
 * **A hunter doesn't trade down** to a ship that carries fewer
   fighters than the one it flies while armed: the fighters go with
   the trade-in (a pirate filled a BattleShip for a guarded thief, then

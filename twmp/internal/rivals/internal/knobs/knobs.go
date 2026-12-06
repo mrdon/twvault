@@ -93,6 +93,12 @@ type Knobs struct {
 	ProwlTurns  int // turns a day spent looking for prey
 	HuntGrudge  int // the score a grudge's weight adds to a target
 	HuntArmy    int // fighters a Raid-10 hunter carries knowing no prey that needs more (less for less Raid); past it, its quarry sets the army (goals/war.go)
+	// ArmTrip is the most turns a Boldness-10 hunter spends going to
+	// buy the fighters for a ship it found too strong today, and back
+	// to it, the same day (less for less Boldness; 0: never). A ship
+	// seen today mostly stays put until tomorrow, when a rich one has
+	// often cloaked again (goals/arm.go).
+	ArmTrip int
 	// HuntRest is the days a trader whose ship the rival destroyed is
 	// left alone (unless it holds a grudge). 7 since hunters find prey
 	// (merge3): at 3 a pirate killed one merchant every few days and
@@ -175,7 +181,7 @@ var Default = Knobs{
 	ThreatDays: 3, GrudgeDays: 10,
 	ArmedFrom: 400, WarshipAttack: 1500, WrongedThreat: 1000, ParkSlack: 8, GuardDays: 2, WaryFrom: 7,
 	WarFighters: 2000, HuntFrom: 500, HuntPerRaid: 6, HuntProbes: 4, HuntAge: 0,
-	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500,
+	HuntMargin: 15, GuardMargin: 30, HuntRounds: 6, HuntKeep: 50, ProwlTurns: 60, HuntGrudge: 50, HuntRest: 7, HuntArmy: 2500, ArmTrip: 80,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200,
 	GenesisAt: 150000, VaultAt: 400000, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 1000000, RestTurns: 100,

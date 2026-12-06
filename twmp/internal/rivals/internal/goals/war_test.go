@@ -83,11 +83,11 @@ func TestPickTarget(t *testing.T) {
 	w.Ranks = map[string]events.Ranked{"Weak": {Name: "Weak", Experience: &exp}} // richer-looking
 	r := &agent.Rival{W: w, Logf: t.Logf}
 	tried := map[string]bool{}
-	if got := pickTarget(r, tried); got == nil || got.Name != "Weak" {
+	if got, _ := pickTarget(r, tried, ""); got == nil || got.Name != "Weak" {
 		t.Fatalf("picked %+v, want Weak", got)
 	}
 	w.Grudges = map[string]*world.Grudge{"Enemy": {Weight: 3, Date: today}}
-	if got := pickTarget(r, map[string]bool{}); got == nil || got.Name != "Enemy" {
+	if got, _ := pickTarget(r, map[string]bool{}, ""); got == nil || got.Name != "Enemy" {
 		t.Fatalf("picked %+v, want Enemy (a grudge)", got)
 	}
 	if !tried["Strong"] || !tried["Guarded"] {

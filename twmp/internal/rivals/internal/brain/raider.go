@@ -13,13 +13,36 @@ import (
 // the rest of the day. Hunting comes first because ships sit where
 // their traders quit: the longer the day goes on, the more of them
 // have moved.
+//
+// A hunt that ends to arm for a ship it found too strong (goals/arm.go)
+// is followed by the shop errand, if the errands haven't run it
+// already, and a hunt back for that ship once the fighters are aboard:
+// tomorrow it may be cloaked.
 func Raider() Planner {
-	hunted := false
+	var hunt *goals.Hunt
+	shopped, back := false, false
 	return plan(func(r *agent.Rival) agent.Goal {
-		if hunted || !goals.Armed(r.W) || r.W.InPod() {
+		w := r.W
+		switch {
+		case w.InPod():
 			return nil
+		case hunt == nil:
+			if !goals.Armed(w) {
+				return nil
+			}
+			hunt = &goals.Hunt{Turns: goals.HuntTurns(w, r.P)}
+			return hunt
+		case hunt.ArmFor == "" || back:
+			return nil
+		case goals.ArmedFor(w, hunt.ArmFor):
+			back = true
+			return goals.ReturnHunt(w, hunt)
+		case !shopped:
+			shopped = true
+			return &goals.Shop{}
 		}
-		hunted = true
-		return &goals.Hunt{Turns: goals.HuntTurns(r.W, r.P)}
+		back = true
+		r.Logf("hunt: could not arm for %s today: %d fighters aboard", hunt.ArmFor, w.Fighters())
+		return nil
 	})
 }
