@@ -42,11 +42,18 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 				n.Name, n.Sector, n.Citadel, n.Population(), n.Colonists, n.Daily, n.Amount, n.Treasury)
 		}
 	}
+	// A builder racing for planet bases makes each of them and starts
+	// each one's citadel level the day it can; anyone else one a day.
+	most := 1
+	racing := goals.Racing(w, p)
+	if racing {
+		most = len(w.Estate.Planets) + 1
+	}
 	switch {
-	case s.genesis < 1 && goals.WantGenesis(w, p):
+	case s.genesis < most && goals.WantGenesis(w, p):
 		s.genesis++
 		return &goals.Genesis{}
-	case s.citadel < 1 && goals.WantCitadel(w, p) != nil:
+	case s.citadel < most && goals.WantCitadel(w, p) != nil:
 		s.citadel++
 		return &goals.Citadel{}
 	case s.commission < 1 && goals.WantCommission(w, p):
@@ -95,6 +102,21 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 		trips, hauls, sells = knobs.K.ColonizeTripsISS, 3, 6
 		if p.Trade >= 8 {
 			trips, sells = trips/2, 3
+		}
+	}
+	if racing {
+		// The bases are the race: colonists and products take the day
+		// whenever a planet can use them, whatever the focus; trading
+		// keeps what they leave (the credits pay only for torpedoes
+		// and products, and the treasury holds millions).
+		trips, hauls = max(trips, knobs.K.BaseTrips), max(hauls, knobs.K.BaseTrips)
+		if goals.RaceShort(w) && w.Turns() >= 0 && w.EstateTurns()*2 >= w.TurnsUsed()+w.Turns() {
+			// Short of the money for the next torpedo and products, it
+			// trades half the day: in a season a racing baron with 40
+			// holds spent six whole days on colonist trips, earned
+			// nothing, and its second and third planets waited a week
+			// for their products.
+			trips, hauls = 0, 0
 		}
 	}
 	if pl := goals.WantColonize(w, p); pl != nil && s.colonize < trips {

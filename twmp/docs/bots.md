@@ -1040,11 +1040,21 @@ The fix is to get a treasury early and to keep it.
   hunt leaves `VaultGuard` (600) fighters on the planet when it stashes
   and keeps 150 aboard. A raider has to destroy those fighters at
   about 3.1 / odds per fighter before it can land.
-* **Bases:** a builder whose ambition is bases spreads to
-  `BasePlanets` (3) planets at `VaultLevel` before it deepens any.
-  This is a stand-in until the planners read the win rules. `RestTurns`
-  is now 0: a builder with nothing to wait on trades the day instead of
-  resting.
+* **Bases:** a builder whose ambition is bases races for the win as
+  the game's page states it (`goals/race.go`, `Racing`): every planet
+  the win asks for at once, each built straight to the win's level
+  (`BasePlanets` at `VaultLevel` when the page gives no bases win).
+  The next planets are stacked in the first one's sector (at most 3;
+  the game allows 5 by default), and their torpedoes are bought
+  together, at `BaseGenesisAt` (100,000) of wealth each. Colonists and
+  products take up to `BaseTrips` (30) trips a day whatever the focus,
+  first for a planet that can start a level the day they arrive, but
+  only half the day while its wealth is under `BaseGenesisAt`. Hauls
+  skip emptied ports and keep a load's float. Gear waits for the next
+  torpedo; holds don't. Round 3 (bases 3 planets at level 3, held 2
+  days): solo baron won 5/5 on day 21-23, against 2/5 on day 27.
+  `RestTurns` is now 0: a builder with nothing to wait on trades the
+  day instead of resting.
 * **Contested sites:** a rival doesn't pick a base site where another
   trader's fighters were seen in the sector or next to it.
 * **Taking it back:** below level 2 anyone can claim a planet. When a

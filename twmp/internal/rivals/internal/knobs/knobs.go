@@ -189,10 +189,18 @@ type Knobs struct {
 	// for each, so a few hundred turn away a pirate's army.
 	VaultGuard int
 	// BasePlanets is how many planets a builder whose ambition is
-	// planet bases spreads to, each to VaultLevel, before it deepens
-	// any (the rival doesn't read the game's win rules: a stand-in for
-	// the default target).
+	// planet bases makes, each to VaultLevel, when the game's page
+	// gives no planet bases win (goals.Racing reads the win's own
+	// planets and level).
 	BasePlanets int
+	// BaseGenesisAt is the wealth (treasuries counted) a builder racing
+	// for planet bases needs for each Genesis: the torpedo and its
+	// citadels' products, with a float left to trade on.
+	BaseGenesisAt int
+	// BaseTrips is the colonist trips, and as many hauls, a builder
+	// racing for planet bases makes a day at most, whatever its focus:
+	// a trip is 10-15 turns, so the day's turns, not the count, end it.
+	BaseTrips int
 	// HuntFloat is the credits a Raid-10 hunter keeps aboard instead of
 	// in its treasury, to buy fighters the day it finds prey.
 	HuntFloat     int
@@ -331,7 +339,7 @@ var Default = Knobs{
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200, SpoilFrom: 67, SpoilShare: 33,
-	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseGenesisAt: 100000, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ColonistGoal: 1100, ColonizeTrips: 6, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,

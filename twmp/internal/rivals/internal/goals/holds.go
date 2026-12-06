@@ -88,6 +88,7 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	if out["holds"] > 0 || lim.Holds > holds {
 		return out // holds and defence before other gear
 	}
+	spare -= raceReserve(w, p)
 	if w.StarDock() != 0 && BankRoom(w) > 0 && !BestShip(w, p) {
 		return out // save (in the bank, untaxed) for a better ship first
 	}

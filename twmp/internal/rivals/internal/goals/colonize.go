@@ -50,16 +50,14 @@ func roomy(p world.Planet) bool {
 }
 
 // WantColonize is the planet to take colonists to, or nil: the first of
-// the rival's planets short of its colonistGoal, once its number is
-// known. A ship with few empty holds isn't worth the trip.
+// the rival's planets short of its colonistGoal (buildOrder), once its
+// number is known. A ship with few empty holds isn't worth the trip.
 func WantColonize(w *world.World, pr agent.Persona) *world.Planet {
 	if w.InPod() || w.Status.HoldsEmpty == nil || *w.Status.HoldsEmpty+colonistsAboard(w) < 15 {
 		return nil
 	}
-	for _, p := range w.Estate.Planets {
-		if n := w.Now(p); p.Number > 0 && n.Population() < colonistGoal(w, pr, n) && roomy(n) {
-			return p
-		}
+	if p := ShortColonists(w, pr); p != nil {
+		return p
 	}
 	// Colonists aboard with every planet crowded go to the capital all
 	// the same (spread), not stay in the holds.
@@ -67,6 +65,35 @@ func WantColonize(w *world.World, pr agent.Persona) *world.Planet {
 		return w.Estate.Planets[0]
 	}
 	return nil
+}
+
+// ShortColonists is the first of the rival's planets short of its
+// colonistGoal (buildOrder), whatever the ship carries now: the day's
+// focus is chosen at login, often with a load aboard.
+func ShortColonists(w *world.World, pr agent.Persona) *world.Planet {
+	for _, p := range buildOrder(w) {
+		if n := w.Now(p); p.Number > 0 && n.Population() < colonistGoal(w, pr, n) && roomy(n) {
+			return p
+		}
+	}
+	return nil
+}
+
+// buildOrder is the rival's planets in the order their wants are met:
+// those with no citadel level under way first, as colonists or products
+// there start a level the day they arrive, while a planet building one
+// needs them only when it is done (four days or more). In the order
+// made within each.
+func buildOrder(w *world.World) []*world.Planet {
+	var idle, busy []*world.Planet
+	for _, p := range w.Estate.Planets {
+		if w.Now(p).BuildDays > 0 {
+			busy = append(busy, p)
+		} else {
+			idle = append(idle, p)
+		}
+	}
+	return append(idle, busy...)
 }
 
 func colonistsAboard(w *world.World) int {

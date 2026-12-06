@@ -64,9 +64,11 @@ func safeLevel(w *world.World, p agent.Persona, pl *world.Planet) int {
 // maxPlanets is how many planets the rival wants: a second for a
 // devoted builder, once the first is safe.
 //
-// A builder whose ambition is planet bases makes knobs.K.BasePlanets
-// (spreading), the next as soon as every one it has is building or has
-// a citadel, so their four-day builds overlap.
+// A builder racing for planet bases (Racing) makes as many as the win
+// asks for at once: each planet's citadel levels take 13 days or more
+// of building one after another, so the last planet's Genesis sets the
+// day the bases are done. Seasons before made the next only once every
+// one it had was building, and the third came on day 9-13.
 //
 // In the ISS stage the planets are its income, and a class M planet
 // fills up (crowded, colonize.go): a builder with the drive makes
@@ -77,13 +79,8 @@ func maxPlanets(w *world.World, p agent.Persona) int {
 		n = 2
 	}
 	if Builder(p) && w.Ambition == string(agent.PlanetBases) {
-		started := 0
-		for _, pl := range w.Estate.Planets {
-			if now := w.Now(pl); now.Citadel > 0 || now.BuildDays > 0 {
-				started++
-			}
-		}
-		n = max(n, min(knobs.K.BasePlanets, started+1))
+		planets, _ := baseTarget(w)
+		n = max(n, planets)
 	}
 	if starShipStage(p) && w.HasDrive() && len(w.Estate.Planets) >= n && len(w.Estate.Planets) < maxEstate {
 		full := true
@@ -113,9 +110,19 @@ func WantGenesis(w *world.World, p agent.Persona) bool {
 // the first citadel holds its money, credits aboard and banked stay
 // under the bar, and in seasons a baron with millions in its treasury
 // never made the third planet its bases needed); anyone else vaultAt.
+// A builder racing for bases needs only knobs.K.BaseGenesisAt for each
+// planet still to make: the torpedo (25,000) and its citadels'
+// products (some 50,000 bought at ports for three levels) are all a
+// planet costs, colonists being free, and the turns, not the credits,
+// are what holds the bases up.
 func genesisFunds(w *world.World, p agent.Persona) bool {
+	have := w.Wealth() + w.Treasuries()
+	if Racing(w, p) {
+		// A torpedo aboard is paid for (torpedoes).
+		return have >= int64(knobs.K.BaseGenesisAt) || w.Status.Gear != nil && w.Status.Gear.GenesisTorpedoes > 0
+	}
 	if Builder(p) {
-		return w.Wealth()+w.Treasuries() >= int64(knobs.K.GenesisAt*(len(w.Estate.Planets)+1))
+		return have >= int64(knobs.K.GenesisAt*(len(w.Estate.Planets)+1))
 	}
 	return w.Wealth() >= vaultAt(w, p)
 }
@@ -238,8 +245,10 @@ func planetName(r *agent.Rival) string {
 // (site.go), buys a torpedo, fires it there, and lands to learn the
 // planet's number.
 type Genesis struct {
-	tries int
-	made  bool
+	tries   int
+	made    bool
+	spread  bool // a stacked site refused: choose apart (stackSite)
+	stacked bool // the site is one of its own planets' sectors
 }
 
 func (*Genesis) Name() string { return "genesis" }
@@ -258,9 +267,15 @@ func (g *Genesis) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 		}
 		return agent.Done, nil
 	}
-	if e.Site != 0 {
+	if e.Site != 0 && !g.stacked {
 		if k, _ := w.SpotKey(e.Site); k == 0 || w.Backdoor[k] {
 			e.Site = 0 // no longer believed (a back door found since)
+		}
+	}
+	if e.Site == 0 && !g.spread {
+		if st := stackSite(w, r.P); st != 0 {
+			e.Site, g.stacked = st, true
+			r.Logf("site: %d, beside its own planets", st)
 		}
 	}
 	if e.Site == 0 {
@@ -270,7 +285,7 @@ func (g *Genesis) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 		}
 		g.tries++
 	}
-	if !w.SpotConfirmed(e.Site) {
+	if !g.stacked && !w.SpotConfirmed(e.Site) {
 		return agent.Running, confirmSite(ctx, r)
 	}
 	if w.Status.Gear == nil || w.Status.Gear.GenesisTorpedoes == 0 {
@@ -298,6 +313,13 @@ func (g *Genesis) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 		e.Site = 0
 		return agent.Running, err
 	}
+	if g.stacked && unsafe(err) {
+		// The game allows fewer planets in a sector than stackSite
+		// counts on (a sysop's setting): a site of its own after all.
+		r.Logf("genesis: no room for another planet in %d: choosing apart", w.Here)
+		e.Site, g.stacked, g.spread = 0, false, true
+		return agent.Running, nil
+	}
 	return agent.Done, err
 }
 
@@ -305,7 +327,7 @@ func (g *Genesis) buy(ctx context.Context, r *agent.Rival) (agent.Status, error)
 	if here, st, err := goShop(ctx, r, "genesis", r.W.StarDock()); !here {
 		return st, err
 	}
-	n, err := acquire(ctx, r, "genesis", map[string]int{"genesis_torpedoes": 1})
+	n, err := acquire(ctx, r, "genesis", map[string]int{"genesis_torpedoes": torpedoes(r.W, r.P)})
 	if n == 0 || err != nil {
 		return agent.Done, err
 	}

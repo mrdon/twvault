@@ -62,10 +62,15 @@ func taxed(w *world.World) bool { return w.Status.Alignment == nil || w.Alignmen
 // rich (shieldMinded); anyone else knobs.K.VaultLevel (level 2's
 // fighters keep landers off the treasury and let it sleep in the
 // citadel, remain.go), or the cannon once its treasuries are worth a
-// fortress (fortressMinded). A builder whose ambition is planet bases
-// stops at VaultLevel too until it has spread (spread).
+// fortress (fortressMinded). A builder racing for planet bases
+// (Racing) builds every planet to the win's level first, and deepens
+// none past it until its bases are all under way.
 func topLevel(w *world.World, p agent.Persona) int {
-	if Builder(p) && !spreading(w, p) {
+	if Racing(w, p) {
+		_, level := baseTarget(w)
+		return level
+	}
+	if Builder(p) {
 		if shieldMinded(w, p) {
 			return shieldLevel
 		}
@@ -76,24 +81,6 @@ func topLevel(w *world.World, p agent.Persona) int {
 		top = max(top, cannonLevel)
 	}
 	return top
-}
-
-// spreading says whether a builder whose ambition is planet bases is
-// still making its bases: a win counts planets at a level, so it takes
-// knobs.K.BasePlanets planets to VaultLevel before it deepens any. In
-// seasons a baron built its first planet to level 3 and more while
-// its second waited, and never held three level 2 citadels.
-func spreading(w *world.World, p agent.Persona) bool {
-	if !Builder(p) || w.Ambition != string(agent.PlanetBases) {
-		return false
-	}
-	done := 0
-	for _, pl := range w.Estate.Planets {
-		if w.Now(pl).Citadel >= knobs.K.VaultLevel {
-			done++
-		}
-	}
-	return done < knobs.K.BasePlanets
 }
 
 // colonistGoal is the colonists (thousands) the rival wants on planet
