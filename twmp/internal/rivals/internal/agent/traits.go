@@ -118,7 +118,8 @@ func (p Persona) AmbitionScores(w *world.World) []Option {
 	}
 	var exp, wealth, fighters int64
 	if w != nil {
-		wealth, fighters = w.Wealth(), int64(w.Fighters())
+		// Fighters left in its realm count as much as those aboard.
+		wealth, fighters = w.Wealth(), int64(w.Fighters()+w.RealmFighters())
 		if w.Status.Experience != nil {
 			exp = int64(*w.Status.Experience)
 		}

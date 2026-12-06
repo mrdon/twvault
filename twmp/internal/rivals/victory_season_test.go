@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"maps"
 	"os"
+	"path/filepath"
 	"slices"
 	"strings"
 	"testing"
@@ -12,6 +13,7 @@ import (
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/tw103d/census"
 	"github.com/mrdon/twvault/twmp/internal/rivals"
+	"github.com/mrdon/twvault/twmp/internal/rivals/internal/knobs"
 	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
@@ -36,6 +38,23 @@ func TestSeasonVictory(t *testing.T) {
 		personas = []string{"merchant"}
 	}
 	calibrate := os.Getenv("TWMP_VICTORY_DEFAULTS") != ""
+	// As TestSeason: knobs to play by, and what each rival did
+	// (TWMP_RIVALS_VERBOSE) in season.log in TWMP_RIVALS_OUT.
+	if js := os.Getenv("TWMP_RIVALS_KNOBS"); js != "" {
+		if err := knobs.Set(js); err != nil {
+			t.Fatal(err)
+		}
+		t.Cleanup(func() { knobs.K = knobs.Default })
+	}
+	logf := func(string, ...any) {}
+	if out := os.Getenv("TWMP_RIVALS_OUT"); out != "" && os.Getenv("TWMP_RIVALS_VERBOSE") != "" {
+		f, err := os.Create(filepath.Join(out, "season.log"))
+		if err != nil {
+			t.Fatal(err)
+		}
+		defer f.Close()
+		logf = func(format string, a ...any) { fmt.Fprintf(f, format+"\n", a...) }
+	}
 	rules := victory.Defaults(max(days, victory.FinishDay), 250)
 	if !calibrate {
 		rules = victory.Rules{Days: 30, Targets: []victory.Target{
@@ -54,7 +73,7 @@ func TestSeasonVictory(t *testing.T) {
 			rep, err := rivals.PlayDay(context.Background(), rivals.Day{Version: v, GameDir: dir,
 				Name: seasonNames[i], Ship: fmt.Sprintf("Hull %d", i+1), Seed: uint64(envInt("TWMP_RIVALS_SEED", 7)),
 				Persona: rivals.Presets[personas[i%len(personas)]], MaxTurns: envInt("TWMP_RIVALS_MAX_TURNS", 0),
-				Date: date})
+				Date: date, Logf: func(f string, a ...any) { logf("day %d "+f, append([]any{day}, a...)...) }})
 			if err != nil {
 				t.Fatalf("day %d %s: %v", day, seasonNames[i], err)
 			}
@@ -89,6 +108,9 @@ func TestSeasonVictory(t *testing.T) {
 					for _, p := range prog {
 						t.Logf("day %2d %-14s %-10s %10d %5.0f%%", day, seasonNames[j], p.Win, p.Value, p.Share*100)
 					}
+					t.Logf("day %2d %-14s %s net %d credits %d bank %d fighters %d ship %s focus %s ambition %s turns %d",
+						day, seasonNames[j], personas[i%len(personas)], rep.CreditsAfter+rep.Bank+rep.Treasury,
+						rep.CreditsAfter, rep.Bank, rep.Fighters, rep.ShipType, rep.Focus, rep.Ambition, rep.TurnsUsed)
 				}
 			}
 		}

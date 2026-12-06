@@ -79,6 +79,13 @@ var Presets = map[string]Persona{
 		Boldness: 9, Forgiveness: 2, Loyalty: 3, Chattiness: 7},
 	"baron": {Trade: 5, Raid: 1, Build: 10, Defend: 9, Explore: 4, Hoard: 6,
 		Boldness: 4, Forgiveness: 4, Loyalty: 8, Chattiness: 3},
+	// A warlord trades to pay for fighters and leaves them in sector
+	// after sector, for area of control (goals/realm.go). Boldness 5 (at
+	// most 6 with jitter) keeps its fighters in toll mode, Raid 3 (at
+	// most 4) keeps it from hunting, and its Defend + Raid make area its
+	// ambition and keep it there when reconsidered.
+	"warlord": {Trade: 6, Raid: 3, Build: 1, Defend: 7, Explore: 6, Hoard: 4,
+		Boldness: 5, Forgiveness: 4, Loyalty: 6, Chattiness: 4, Ambition: AreaOfControl},
 	// A thief trades its way to a ship and experience, then goes evil
 	// and lives by sell-steal (brain/thief.go). Pirates stay good: their
 	// trade is other ships, not ports.

@@ -31,9 +31,14 @@ func (w *World) MarkDanger(s int) {
 	w.GuardSeen[s] = dayKey(w)
 }
 
-// dangerFrom notes the danger a sector display (or scan) shows.
+// dangerFrom notes the danger a sector display (or scan) shows. Toll
+// fighters are not danger: they let a ship pass for 5 credits a
+// fighter, which breach pays; a rival that can't afford it marks the
+// sector then. (A warlord's realm is toll fighters across a fifth of
+// the universe: walled off, it would leave traders no lanes.)
 func (w *World) dangerFrom(v *events.SectorView) {
-	mines, fighters := hostile(v.Mines), hostile(v.Fighters) && !Trickle(v.Fighters.Count)
+	toll := v.Fighters != nil && v.Fighters.Mode == "toll"
+	mines, fighters := hostile(v.Mines), hostile(v.Fighters) && !Trickle(v.Fighters.Count) && !toll
 	if !mines && !fighters {
 		return
 	}

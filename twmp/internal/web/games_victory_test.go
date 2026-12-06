@@ -22,7 +22,7 @@ func TestNewGameFormHasWins(t *testing.T) {
 	for _, want := range []string{`name="length"`, `<option value="30" selected>`, `<option value="60">`,
 		`name="targets_for" value="30:250"`, `name="amount_money" value="` + itoa(money.Amount) + `"`,
 		`name="win_bases" value="1" checked`, `name="level_bases"`, `name="hold_bases" value="2"`,
-		`name="win_area" value="1" checked`, `name="amount_area" value="20"`, `name="fighters_area" value="50"`,
+		`name="win_area" value="1" checked`, `name="amount_area" value="65"`, `name="fighters_area" value="50"`,
 		`name="hold_area" value="2"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("form lacks %s", want)

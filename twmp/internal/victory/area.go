@@ -19,14 +19,14 @@ const (
 	MaxGuard = 100_000
 )
 
-// The default is a pure placeholder: no rival persona spreads fighters
-// yet (pirates and raiders deploy them only to guard where they park),
-// so nothing measured it. The intent is that an unhindered raider-type
-// rival guards areaPercent of the sectors, areaFighters in each, by day
-// 30; shorter games scale the percent down with the finish day, never
-// below areaMinPercent.
+// The intent is that an unhindered rival of the warlord persona guards
+// areaPercent of the sectors, areaFighters in each, by day 30; shorter
+// games scale the percent down with the finish day, never below
+// areaMinPercent. Measured (December 2026, rivals' bots.md): a warlord
+// alone holds 69-75% by day 30 (65% about day 27), and about 50%
+// beside two merchants, whose turns and tolls slow it down.
 const (
-	areaPercent    = 20
+	areaPercent    = 65
 	areaMinPercent = 5
 	areaFighters   = 50
 )

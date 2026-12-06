@@ -152,6 +152,8 @@ type World struct {
 
 	// Estate is the rival's planets (estate.go).
 	Estate Estate
+	// Realm is the sectors it holds with its fighters (realm.go).
+	Realm Realm
 	// Jumps is today's TransWarp jumps; TurnsBy today's turns by the
 	// goal that spent them (brain.play), for the season's report.
 	Jumps   int
@@ -191,6 +193,7 @@ func New() *World {
 func (w *World) Apply(typ string, line []byte) {
 	w.applyEstate(typ, line)
 	w.applyDrive(typ, line)
+	w.applyRealm(typ, line)
 	switch typ {
 	case events.TypeStatus:
 		var s events.Status

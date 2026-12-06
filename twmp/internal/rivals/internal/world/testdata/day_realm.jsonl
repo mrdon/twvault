@@ -1,0 +1,44 @@
+{"v":1,"t":0,"type":"start","game":"tw2002","version":"1.03d-reg","player":"Zed Warlord","node":1,"raw":false}
+{"v":1,"t":111,"type":"status","seq":1,"source":"file","trader":"Zed Warlord","sector":104,"turns":224,"credits":2516931,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":830,"shields":0,"alignment":200,"experience":0,"corp":0,"times_blown_up":0}
+{"v":1,"t":111,"type":"turn_end","seq":1}
+{"v":1,"t":114,"type":"news","seq":2,"source":"","kind":"ferrengi","date":"12/08/38","text":"The Ferrengi moved at 07:23:00 PM, on 12/08/38"}
+{"v":1,"t":114,"type":"news","seq":2,"source":"","kind":"attacked","date":"12/08/38","who":"Krell Passer","text":"Krell Passer was attacked by Zed Warlord's fighters"}
+{"v":1,"t":114,"type":"news","seq":2,"source":"","kind":"lost","date":"12/08/38","who":"Krell Passer","text":"Krell Passer's Merchant Cruiser was destroyed by Zed Warlord's fighters"}
+{"v":1,"t":114,"type":"turn_end","seq":2}
+{"v":1,"t":123,"type":"turn_end","seq":3}
+{"v":1,"t":126,"type":"status","seq":4,"source":"file","trader":"Zed Warlord","sector":104,"turns":224,"credits":2516931,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":830,"shields":0,"alignment":200,"experience":0,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":126,"type":"msg","seq":4,"source":"text","channel":"system","from":"Deployed Fighters","body":"Report Sector 546: Krell Passer's Merchant Cruiser entered sector."}
+{"v":1,"t":126,"type":"msg","seq":4,"source":"text","channel":"system","from":"Deployed Fighters","body":"Report Sector 89: Krell Passer's Merchant Cruiser entered sector."}
+{"v":1,"t":126,"type":"msg","seq":4,"source":"text","channel":"system","from":"Deployed Fighters","body":"Report Sector 460: Krell Passer's Merchant Cruiser entered sector.\nYour fighters in sector 460 lost 30 attacking Krell Passer\nYour fighters DESTROYED Krell Passer's ship!"}
+{"v":1,"t":126,"type":"notice","seq":4,"source":"text","kind":"entered_sector","text":"Report Sector 546: Krell Passer's Merchant Cruiser entered sector.","sector":546,"who":"Krell Passer"}
+{"v":1,"t":126,"type":"notice","seq":4,"source":"text","kind":"entered_sector","text":"Report Sector 89: Krell Passer's Merchant Cruiser entered sector.","sector":89,"who":"Krell Passer"}
+{"v":1,"t":126,"type":"notice","seq":4,"source":"text","kind":"entered_sector","text":"Report Sector 460: Krell Passer's Merchant Cruiser entered sector.","sector":460,"who":"Krell Passer"}
+{"v":1,"t":126,"type":"notice","seq":4,"source":"text","kind":"fighters_lost","text":"Your fighters in sector 460 lost 30 attacking Krell Passer","sector":460,"who":"Krell Passer","count":30}
+{"v":1,"t":126,"type":"turn_end","seq":4}
+{"v":1,"t":130,"type":"status","seq":5,"source":"file","trader":"Zed Warlord","sector":104,"turns":250,"credits":2265238,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":830,"shields":0,"alignment":368,"experience":1,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":75,"fighters":2500,"shields":400,"mines":50,"beacons":50,"genesis_torpedoes":5,"fighters_per_attack":1000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+{"v":1,"t":130,"type":"sector","seq":5,"source":"text","sector":104,"cluster":"Devanarda","fighters":{"count":50,"owner":"yours","mode":"defensive"},"warps":[89,309]}
+{"v":1,"t":130,"type":"status","seq":5,"source":"text","turns":250}
+{"v":1,"t":130,"type":"notice","seq":5,"source":"text","kind":"taxed","text":"Tax time! You are being taxed 251,693 credits (10%)","count":251693}
+{"v":1,"t":130,"type":"done","id":"r1","action":"login","ok":true,"seq":5,"sector":104}
+{"v":1,"t":130,"type":"turn_end","seq":5}
+{"v":1,"t":133,"type":"status","seq":6,"source":"text","trader":"Zed Warlord","rank":"Civilian","ship":"Hull","ship_type":"AldenShrike Merchant Cruiser","sector":104,"turns":250,"credits":2265238,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":830,"shields":0,"alignment":368,"experience":1,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":133,"type":"done","id":"r2","action":"info","ok":true,"seq":6,"sector":104}
+{"v":1,"t":133,"type":"turn_end","seq":6}
+{"v":1,"t":143,"type":"game","seq":7,"source":"text","turns_per_day":250,"initial_fighters":30,"initial_credits":300,"initial_holds":20,"inactive_days":21,"max_players":150,"sectors":1000,"ports":400,"planets":150,"max_planets_sector":5,"max_corp_members":5,"stardock":593,"registered":true,"days_running":9,"photon_wave":0}
+{"v":1,"t":143,"type":"done","id":"r3","action":"game_status","ok":true,"seq":7,"sector":104}
+{"v":1,"t":143,"type":"turn_end","seq":7}
+{"v":1,"t":144,"type":"turn_end","seq":8}
+{"v":1,"t":155,"type":"avoids","seq":9,"source":"","sectors":[]}
+{"v":1,"t":155,"type":"turn_end","seq":9}
+{"v":1,"t":156,"type":"done","id":"r4","action":"avoid","ok":true,"seq":10}
+{"v":1,"t":156,"type":"turn_end","seq":10}
+{"v":1,"t":159,"type":"status","seq":11,"source":"text","trader":"Zed Warlord","rank":"Civilian","ship":"Hull","ship_type":"AldenShrike Merchant Cruiser","sector":104,"turns":250,"credits":2265238,"holds":20,"holds_empty":20,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":830,"shields":0,"alignment":368,"experience":1,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"psychic_probe":false,"planet_scanner":false}}
+{"v":1,"t":159,"type":"done","id":"r5","action":"info","ok":true,"seq":11,"sector":104}
+{"v":1,"t":159,"type":"turn_end","seq":11}
+{"v":1,"t":165,"type":"deployed","seq":12,"source":"","item":"fighters","sectors":[{"sector":89,"count":50,"owner":"personal","mode":"defensive"},{"sector":104,"count":50,"owner":"personal","mode":"defensive"},{"sector":254,"count":50,"owner":"personal","mode":"toll"},{"sector":309,"count":50,"owner":"personal","mode":"defensive"},{"sector":460,"count":15,"owner":"personal","mode":"offensive"},{"sector":546,"count":50,"owner":"personal","mode":"defensive"}]}
+{"v":1,"t":165,"type":"done","id":"r6","action":"deployed","ok":true,"seq":12,"sector":104}
+{"v":1,"t":165,"type":"turn_end","seq":12}
+{"v":1,"t":165,"type":"done","id":"r7","action":"escape","ok":true,"seq":12,"sector":104}
+{"v":1,"t":165,"type":"turn_end","seq":13}
+{"v":1,"t":184,"type":"turn_end","seq":14}
+{"v":1,"t":184,"type":"exit"}

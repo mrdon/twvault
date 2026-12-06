@@ -24,9 +24,15 @@ func breach(ctx context.Context, r *agent.Rival) bool {
 		sector = *e.Sector
 	}
 	guards := *e.Fighters
-	if e.Mode == "toll" && e.Toll != nil && int64(*e.Toll)*20 <= w.Wealth() {
+	// The game names the toll only once asked to pay it: 5 credits a
+	// fighter in 1.03d (measured December 2026).
+	toll := guards * 5
+	if e.Toll != nil {
+		toll = *e.Toll
+	}
+	if e.Mode == "toll" && int64(toll)*20 <= w.Wealth() {
 		if _, err := r.Do(ctx, "pay_toll", nil); err == nil {
-			r.Logf("breach: paid %d's toll of %d in %d", guards, *e.Toll, sector)
+			r.Logf("breach: paid %d's toll of %d in %d", guards, toll, sector)
 			return true
 		}
 	}

@@ -32,7 +32,7 @@ What other games taught us:
 
 | Win | Rule (numbers are placeholders) | Path |
 |---|---|---|
-| **Area of control** | Your fighters guard X% of all sectors, at least F fighters in each, for D days in a row | Raider |
+| **Area of control** | Your fighters guard X% of all sectors, at least F fighters in each, for D days in a row | Warlord |
 | **Planet bases** | Own N planets with level 5 citadels for D days in a row | Builder |
 | **Capitals** | Hold every other trader's capital and your own at a census | Conqueror |
 | **Most money** | The most credits (ship, bank and citadel treasuries) | Trader |
@@ -99,9 +99,12 @@ end date settles it.
 * **Capitals** (not built): no founding for traders without one;
   destroying isn't capturing; traders only; all capitals while there
   are 4 or fewer, else all but one.
-* **Area of control:** X = 20% (scaled down for games under 30 days,
+* **Area of control:** X = 65% (scaled down for games under 30 days,
   never below 5%), F = 50, D = 2; all fighter modes count, personal
-  fighters only; all sectors is the universe's 1000.
+  fighters only; all sectors is the universe's 1000. Measured with the
+  warlord (bots.md, December 2026): alone it holds 69-75% by day 30
+  (65% about day 27), about 50% beside two merchants. 20%, the first
+  placeholder, fell on day 12-16.
 * **No TransWarp rule.**
 
 ### Built
@@ -163,9 +166,8 @@ end date settles it.
    its form and voice.
 
 Not yet: rivals reacting to bulletins (rivals don't run in production;
-`rivals.Day` would carry bulletins and targets), a rival that spreads
-fighters (no persona deploys them except to guard where it parks, so
-nothing reaches Area of control), Capitals.
+`rivals.Day` would carry bulletins and targets), Capitals. The warlord
+(bots.md) spreads fighters for Area of control.
 
 ### Open questions
 
