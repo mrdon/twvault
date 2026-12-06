@@ -428,7 +428,10 @@ Fighters that are not the player's stop the ship as it enters a sector
 sector."), and the game waits for the player to attack, retreat or pay
 (1.03d: "Option? (A,D,I,R,P,?)", a `menu` prompt). Named commands
 `retreat` and `pay_toll` answer it; attacking is `A`, then a `confirm`
-(`attack_fighters`).
+(`attack_fighters`). Met on an autopilot course, the game then asks
+whether to stop in the sector ("Stop in this sector"); `retreat`,
+`pay_toll` and `attack` say yes, so they end at the command prompt as
+they do off a course, and the caller plots on from there.
 
 Or a ship hails the player's ship (`kind` `ship`): in 1.03d a Ferrengi,
 as the ship arrives in its sector ("Lower your shields and prepare to

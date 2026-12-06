@@ -354,8 +354,20 @@ func (k *keyed) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		return s
 	case t.Prompt.Kind == events.PromptPause:
 		return keys("\r")
+	case k.typed && autopilotAsks(t):
+		return keys("y")
 	}
 	return unexpected(t)
+}
+
+// autopilotAsks says whether the autopilot asks whether to stop in the
+// sector: an encounter met on a course (the move stopped there, blocked)
+// was answered, and the course would go on. The answering actions say
+// yes, so they end at the command prompt as they do off a course, and
+// the caller decides where to go next (measured December 2026: after a
+// retreat the course would lead straight back into the fighters).
+func autopilotAsks(t *events.Turn) bool {
+	return t.Prompt.Kind == events.PromptMenu && strings.HasPrefix(strings.TrimSpace(t.Prompt.Line), "Stop in this sector")
 }
 
 // planetMoved keeps the planet's amounts and place up to date as products and

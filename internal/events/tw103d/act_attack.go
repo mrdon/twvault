@@ -68,6 +68,9 @@ func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		if a.sent && atStandoff(a.st) {
 			return ok()
 		}
+		if a.sent && autopilotAsks(t) {
+			return keys("y") // the guards are gone, on a course: stop here
+		}
 	}
 	return unexpected(t)
 }

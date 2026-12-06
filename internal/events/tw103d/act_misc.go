@@ -154,6 +154,7 @@ func (d *deploy) Step(t *events.Turn, evs []events.Semantic) events.Step {
 type payToll struct {
 	st    *state
 	asked bool
+	paid  bool // the game said so: on a course, a turn before the command prompt
 }
 
 func (p *payToll) Start() []string { return []string{events.PromptMenu} }
@@ -165,6 +166,9 @@ func (p *payToll) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		}
 		return keys("p")
 	}
+	if noticeOf(evs, "toll_paid") != nil {
+		p.paid = true
+	}
 	switch t.Prompt.Kind {
 	case events.PromptYesNo:
 		if strings.HasPrefix(strings.TrimSpace(t.Prompt.Line), "Do you want to pay it") && !p.asked {
@@ -172,6 +176,9 @@ func (p *payToll) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			return keys("y")
 		}
 	case events.PromptMenu:
+		if p.asked && autopilotAsks(t) {
+			return keys("y") // paid on a course: stop here
+		}
 		if atStandoff(p.st) {
 			if p.asked {
 				return fail(events.ReasonCredits, said(t))
@@ -181,7 +188,7 @@ func (p *payToll) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	case events.PromptPause:
 		return keys("\r")
 	case events.PromptCommand:
-		if noticeOf(evs, "toll_paid") != nil {
+		if p.paid {
 			s := ok()
 			s.Done.Sector = events.Ptr(p.st.sector)
 			return s
