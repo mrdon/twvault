@@ -145,6 +145,9 @@ func (h *Haul) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if unsafe(err) {
 		err = nil
 	}
+	if err == nil && h.prod == "fuel_ore" {
+		err = arm(ctx, r, h.planet) // the sector level follows the fuel ore
+	}
 	return agent.Running, err
 }
 

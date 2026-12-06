@@ -189,3 +189,34 @@ func (w *World) ShipsHere() bool {
 	}
 	return false
 }
+
+// RaiderRanked is a trader today's rankings show evil or in a warship,
+// other than the rival: one that may land on a young planet and empty
+// its treasury (goals/vaultsafe.go). "" when none, or the rankings are
+// unread today (they are not remembered).
+func (w *World) RaiderRanked() string {
+	var names []string
+	for n := range w.Ranks {
+		names = append(names, n)
+	}
+	slices.Sort(names)
+	for _, n := range names {
+		r := w.Ranks[n]
+		if n != w.Status.Trader && (r.Alignment != nil && *r.Alignment < 0 || w.Warship(r.Ship)) {
+			return n
+		}
+	}
+	return ""
+}
+
+// SeenAt is a trader other than the rival seen in sector s within
+// ThreatDays, "" when none: at a planet's sector, likely one that
+// landed or will.
+func (w *World) SeenAt(s int) string {
+	for _, n := range w.OthersByName() {
+		if o := w.Others[n]; o.Sector == s && n != w.Status.Trader && w.Age(o.Date) <= knobs.K.ThreatDays {
+			return n
+		}
+	}
+	return ""
+}

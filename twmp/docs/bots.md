@@ -1792,3 +1792,99 @@ the twenty merchants ended at 4,300-6,700, and six of them lost 3.5-
 10.4M from their treasuries to the pirate. A sleeper with millions in
 its treasury is now the pirate's best prize; the planet's defence is
 the fortress work's.
+
+### Fortresses: the quasar cannon and planetary shields, December 2026
+
+A level 3 citadel's quasar cannon, fed by the planet's fuel ore, and a
+level 5 one's shields are the strongest planet defences. Built: two
+engine actions, `planet_defense` (military reaction, the cannon's
+atmospheric and sector levels) and `planet_shields` (ship shields to or
+from the planet's shield system), in docs/events.md; the defender's and
+raider's rules in `goals/fortress.go`; vault safety below level 2 in
+`goals/vaultsafe.go`.
+
+**Scenarios.** Rather than whole seasons, a harness set up a planet
+and an attacker in the game's files (TEDIT-style edits of TWDATA.DAT:
+citadel level, fuel ore, levels, fighters, shields; the attacker's
+ship, fighters, shields, photons), had the owner sleep in the citadel
+and the attacker come in from two sectors away and land, and ran each
+setup several times (registered 1.03d, December 2026):
+
+| defence | attacker | result |
+|---|---|---|
+| 10,000 fuel ore, atmos 100 | BattleShip, 9,000 fighters | destroyed landing (10,000 damage) |
+| 10,000 fuel ore, atmos 100, sector 10, 3,000 fighters | 25,000 fighters | landed, lost about 18,350 |
+| 6,000 fuel ore, atmos 100, sector 10, 2,000 fighters, military 0 | 15,000 fighters | landed with 3,130-3,440 (6 runs) |
+| the same, military 100 | 15,000 fighters | landed with 5,270-5,410 (6 runs) |
+| level 5, 300 planetary shields, no fighters | 15,000 fighters | landed with 8,900-9,130 (about 20 a shield) |
+| 2,000 fighters, military 100 | 3,000 fighters | destroyed (2,500 sent) |
+| any cannon, photon fired from next door first | | cannon and reaction silent; fighters and shields still fight |
+| sector cannon, a photon carried in | | the missile blows up aboard; engines down |
+
+The cannon's damage was the same in every run: landing, fuel ore ×
+atmos / 100 (spending half that); entering the sector, fuel ore ×
+sector / 300 (spending three times that); shields then fighters take
+it. The military reaction sends that share of the planet's fighters at
+about 2 damage each and they are gone; fighters left to defend cost
+about 3 each. So:
+
+* **Defender:** atmos 100 (`CannonAtmos`); sector 10 (`CannonSector`)
+  only while the fuel ore is at `CannonFuel` (6,000), else 0; military
+  reaction 0 (`Military`). Set on every landing that finds them
+  otherwise (no turns). Fuel ore up to `CannonFuel` is never sold, nor
+  drawn below half for the ship; a fortress's colonists lean to fuel
+  ore (50/15/35). It is not hauled: hauling it cost a merchant about
+  500 turns of trading a season (seasons below). A builder
+  builds to level 3, and to level 5 from `ShieldAt` (10M treasuries),
+  leaving ship shields above `ShieldFloor` there; anyone else from
+  `FortressAt` (1.5M; a third of it when hunted). It sleeps in the
+  strongest citadel in reach.
+* **Raider:** the strike (cannon from the display, from blasts it took,
+  or `CannonGuess` 5,000 for an unseen level 3; plus the reaction) must
+  be outlasted by its fighters and shields with `PlanetMargin`, and
+  what the shields don't take is added to the fight's cost; with a
+  photon aboard it fires one from next door first.
+
+**Vault safety below level 2** (round 2's third mistake: pirates took
+1.4-2.1M from level 1 treasuries in 3 of 10 mixed seasons, from a
+planet the pirate had landed on when it was empty). Money goes to a
+level 1 treasury only while the rankings (read once a day before
+stashing, no turns) show no evil trader and none in a warship, and no
+other trader was seen in the planet's sector in `ThreatDays`.
+
+**Against the dig-out hunter** (`goals/digout.go`): the same scenario
+harness, a merchant leader asleep in its best planet (3,500 planet
+fighters) and a pirate that knows it is there, three seeds each:
+
+| planet | pirate | pirate's fighters lost | leader |
+|---|---|---|---|
+| level 2 | 10,000 | about 7,400 | evicted, destroyed, 2.68M taken |
+| level 3, 6,000 fuel ore, cannon seen or not | 10,000 | 0: stays out | safe |
+| level 3, 6,000 fuel ore | 20,000 | 4,691 to the cannon, then about 10,000 | evicted, destroyed, 2.68M taken |
+| level 3, 10,000 fuel ore, unseen (guessed 5,000) | 10,000 | 8,425 to the cannon, then retreats | safe |
+| level 5, 300 shields, 6,000 fuel ore | 20,000 | 0: stays out | safe |
+
+The raider weighs the cannon and the planet's fighters together before
+it goes in (`planetCost`; `digArmy` arms for them), so a 10,000-fighter
+pirate no longer loses half its fighters to a cannon and then finds the
+planet too strong; that check came after the seasons below. `BedGuard`
+fits: the ship's fighters left on the planet for the night all defend,
+the military reaction being 0.
+
+Seasons (30 days, seeds 7 11 13 17 19, main 7980f73 and this change on
+it; means a season):
+
+| table | build | treasury raids (taken) | dig-outs evicting | cannon: pirate fighters lost, ships destroyed | merchant exp, day 30 | pirate exp | baron bases at day 30 |
+|---|---|---|---|---|---|---|---|
+| merchant ×2 + pirate | main | 4.4 (5.2M) | 4.8 | 0, 0 | 10.3k | 14.3k | |
+| | this | 3.2 (3.9M) | 3.4 | 1,925, 0.6 | 10.2k | 10.6k | |
+| mixed | main | 1.6 (2.7M) | 1.4 | 0, 0 | 8.5k | 7.9k | 0.2 |
+| | this | 0 | 0.4 | 1,278, 0.2 | 10.1k | 7.6k | 0.2 |
+| baron + merchant ×2 | main | 0 | 0 | | 20.6k | | 85% of target (2 won) |
+| | this | 0 | 0 | | 20.0k | | 87% (1 won, 1 at 100% not yet held) |
+
+Planets at level 3 or more (a season): 0-1.6 on main, 2.8-3.8 here. The
+cost is colonists: merchants spent about 250 more turns a season
+colonizing (level 3 takes 2,000,000), about 3% of their trading. An
+earlier version hauled the cannon's fuel ore up to `CannonFuel` and
+cost merchants about 500 turns more (0.5-1.2M); it was dropped.

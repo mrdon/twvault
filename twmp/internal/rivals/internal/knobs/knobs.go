@@ -215,6 +215,20 @@ type Knobs struct {
 	ColonistGoalISS, ColonizeTripsISS int
 	SellMin                           int // units of a planet's surplus product worth a trip to sell
 	BuilderGear                       int // most fighters, and shields, a builder in the ISS stage buys with spare credits
+	// Fortresses (goals/fortress.go). FortressAt is the treasuries
+	// from which a non-builder takes its vault on to level 3, the
+	// quasar cannon (a third of it when hunted; 0: never); CannonFuel
+	// the fuel ore it keeps on a planet with a cannon (its landing shot
+	// does the fuel ore × the atmospheric level / 100 damage, measured);
+	// CannonAtmos, CannonSector and Military the levels it sets (the
+	// sector level only while the fuel ore is at CannonFuel); ShieldAt
+	// the treasuries from which a builder goes on to level 5 and leaves
+	// its ship's shields there (0: never).
+	FortressAt, CannonFuel, CannonAtmos, CannonSector, Military, ShieldAt int
+	// CannonGuess is the damage a raider expects from a level 3
+	// planet's cannon it has not yet seen fire; ReactLoss the tenths of
+	// a fighter a planet fighter sent by its military reaction takes.
+	CannonGuess, ReactLoss int
 	// CitadelSleep 1: vault-minded rivals sleep in a citadel of level
 	// 2 or more when one is in reach (goals/remain.go); 0: they park
 	// or cloak as everyone else.
@@ -316,6 +330,8 @@ var Default = Knobs{
 	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
 	StarShipSpare: 300000, StarShipStage: 1, BeaconFighters: 10, JumpHops: 3,
 	ColonistGoalISS: 3000, ColonizeTripsISS: 12, SellMin: 100, BuilderGear: 600, CitadelSleep: 1,
+	FortressAt: 1500000, CannonFuel: 6000, CannonAtmos: 100, CannonSector: 10, Military: 0, ShieldAt: 10000000,
+	CannonGuess: 5000, ReactLoss: 21,
 	ClaimFighters: 50, ClaimShare: 100, ClaimTrip: 16, ClaimTrips: 10, ClaimTurns: 15, ClaimEvening: 40, ClaimNight: 12, ClaimKeep: 250, ClaimLoad: 3000, ConquerMax: 200,
 	TollTurn: 400, TollWeight: 100, TollDetour: 4, TollReserve: 50, TollFight: 3, TollRealm: 30, TollRealmPct: 300, PirateStacks: 2000, CollectMin: 2000, CollectTrips: 2,
 	StealExp: 1000, StealDiv: 20, StealMin: 10, StealHolds: 50, StealShare: 8, StealBusts: 2, BustReserve: 100000,

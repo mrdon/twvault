@@ -67,13 +67,27 @@ func mayHold(w *world.World, pr *world.Prize) bool {
 }
 
 // planetCost is the fighters the rival expects to lose taking pr, as it
-// last saw its defences, in the ship it flies.
+// last saw its defences, in the ship it flies: the cannon's and the
+// military reaction's strike as it comes in (fortress.go; what the ship's
+// shields don't take), then the fight.
 func planetCost(w *world.World, pr *world.Prize) int {
+	return max(0, strikeHit(w, pr)-w.Shields()) + fightCost(w, pr, false)
+}
+
+// fightCost is the fighters the rival expects to lose fighting pr's
+// shields and the fighters left to defend it: those its military
+// reaction sends are gone by then, unless a photon silences it. struck:
+// at the encounter, whose count is what is left.
+func fightCost(w *world.World, pr *world.Prize, struck bool) int {
 	odds := 1.0
 	if c, ok := CurrentShip(w); ok && c.OffensiveOdds > 0 {
 		odds = c.OffensiveOdds
 	}
-	n := float64(pr.Fighters)*float64(knobs.K.PlanetLoss)/10/odds + float64(pr.Shields)*float64(knobs.K.ShieldLoss)/odds
+	figs := pr.Fighters
+	if !struck && !photonReady(w) {
+		figs -= pr.Fighters * pr.Military / 100
+	}
+	n := float64(figs)*float64(knobs.K.PlanetLoss)/10/odds + float64(pr.Shields)*float64(knobs.K.ShieldLoss)/odds
 	return int(math.Ceil(n))
 }
 
@@ -107,7 +121,12 @@ func planetHope(w *world.World, p agent.Persona, pr *world.Prize) int64 {
 // saw them: it has the fighters, with the margin, and they are worth
 // less than the hope. A planet with none is always worth a look.
 func takeable(w *world.World, p agent.Persona, pr *world.Prize) bool {
-	cost := planetCost(w, pr)
+	return survives(w, pr) && worthCost(w, p, pr, planetCost(w, pr))
+}
+
+// worthCost says whether losing cost fighters is worth pr: it has
+// them, with the margin, and they are worth less than the hope.
+func worthCost(w *world.World, p agent.Persona, pr *world.Prize, cost int) bool {
 	if planetHope(w, p, pr) <= 0 {
 		return false // seen lately, with nothing to take
 	}
@@ -173,6 +192,7 @@ type Plunder struct {
 	rounds          int
 	looted, claimed bool
 	done            bool
+	photoned        bool // a photon fired into its sector, or none to fire
 }
 
 func (*Plunder) Name() string { return "plunder" }
@@ -202,6 +222,26 @@ func (g *Plunder) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 	case g.done:
 		return agent.Done, nil
 	}
+	away := w.Here != g.prize.Sector && w.Landed() == nil
+	if away && !g.photoned && !survives(w, g.prize) {
+		// The cannon (and reaction) would destroy the ship before the
+		// fight: even a dig-out with Hope of its own stays out.
+		r.Logf("plunder: %s's cannon too strong: %d damage expected, %d fighters and %d shields aboard", g.prize.Name, strikeHit(w, g.prize), w.Fighters(), w.Shields())
+		return agent.Done, nil
+	}
+	if away && g.Hope > 0 && !g.photoned && cannonHit(g.prize) > 0 && !g.worth(w, r.P, g.prize, planetCost(w, g.prize)) {
+		// A dig-out judges the planet's fighters at the encounter, but
+		// by then the cannon has fired: in scenarios a pirate with
+		// 10,000 fighters lost 4,700 to it and then found the 3,500
+		// planet fighters too many. The cannon and the fight together.
+		r.Logf("plunder: %s too strong with its cannon: %d fighters expected lost of my %d", g.prize.Name, planetCost(w, g.prize), w.Fighters())
+		return agent.Done, nil
+	}
+	if !g.photoned && cannonHit(g.prize) > 0 && photonReady(w) {
+		// Silence the cannon and the reaction from next door first: a
+		// missile carried in is set off by the cannon's shot.
+		return agent.Running, g.photon(ctx, r)
+	}
 	if here, err := travel(ctx, r, g.prize.Sector); !here {
 		if g.moves++; g.moves > 4 || agent.NoRoute(err) || unsafe(err) {
 			r.Logf("plunder: no way to %d: %v", g.prize.Sector, err)
@@ -213,6 +253,12 @@ func (g *Plunder) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 		r.Logf("plunder: could not land on %s", g.prize.Name)
 		return agent.Done, nil
 	}
+	blasted, killed := w.Estate.Plunder.Blasted, w.Estate.Plunder.Killed
+	defer func() {
+		if b := w.Estate.Plunder.Blasted - blasted; b > 0 || w.Estate.Plunder.Killed > killed {
+			r.Logf("plunder: %s's quasar cannon took %d fighters (ship destroyed: %v); expected %d", g.prize.Name, b, w.Estate.Plunder.Killed > killed, cannonHit(g.prize))
+		}
+	}()
 	args := map[string]any{"name": g.prize.Name}
 	if g.prize.Number > 0 {
 		args = map[string]any{"planet": g.prize.Number}
@@ -241,9 +287,9 @@ func (g *Plunder) Step(ctx context.Context, r *agent.Rival) (agent.Status, error
 // retreats.
 func (g *Plunder) fight(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w, pr := r.W, g.prize
-	cost := planetCost(w, pr)
+	cost := fightCost(w, pr, true) // the cannon has fired by now
 	spare := raidSpare(w)
-	if !g.worth(w, r.P, pr) || g.rounds >= knobs.K.HuntRounds {
+	if !g.worth(w, r.P, pr, cost) || g.rounds >= knobs.K.HuntRounds {
 		r.Logf("plunder: %s too strong: %d fighters, %d shields would cost %d of my %d", pr.Name, pr.Fighters, pr.Shields, cost, w.Fighters())
 		g.done = true
 		_, err := r.Do(ctx, "retreat", nil)
@@ -299,14 +345,44 @@ func (g *Plunder) loot(ctx context.Context, r *agent.Rival, pr *world.Prize) (ag
 	return agent.Done, err
 }
 
-// worth says whether to fight pr's defences: as takeable judges them,
-// or, with a Hope of its own (a leader to dig out), whenever the
-// fighters with the margin are aboard.
-func (g *Plunder) worth(w *world.World, p agent.Persona, pr *world.Prize) bool {
-	if g.Hope <= 0 {
-		return takeable(w, p, pr)
+// photon goes next door to the prize's sector and fires a photon
+// missile into it; then the raid goes straight in (fortress.go).
+func (g *Plunder) photon(ctx context.Context, r *agent.Rival) error {
+	w, s := r.W, g.prize.Sector
+	from := w.Approach(s)
+	if from == 0 {
+		g.photoned = true // no way to fire: judged without it
+		return nil
 	}
-	cost := planetCost(w, pr)
+	if w.Here != from {
+		if g.moves++; g.moves > 4 {
+			g.photoned = true
+			return nil
+		}
+		_, err := r.Do(ctx, "move", map[string]any{"sector": from})
+		if agent.NoRoute(err) || unsafe(err) {
+			g.photoned = true
+			return nil
+		}
+		return err
+	}
+	g.photoned = true
+	if _, err := r.Do(ctx, "photon", map[string]any{"sector": s}); err != nil {
+		r.Logf("plunder: photon into %d: %v", s, err)
+		return ignoreFailed(err)
+	}
+	r.Logf("plunder: photon fired into %d: %s's cannon silenced; going in", s, g.prize.Name)
+	return nil
+}
+
+// worth says whether to fight pr's defences at the encounter, losing
+// cost fighters (the cannon has fired): as worthCost judges them, or,
+// with a Hope of its own (a leader to dig out), whenever the fighters
+// with the margin are aboard.
+func (g *Plunder) worth(w *world.World, p agent.Persona, pr *world.Prize, cost int) bool {
+	if g.Hope <= 0 {
+		return worthCost(w, p, pr, cost)
+	}
 	if int64(cost)*Price(w, "fighters") > g.Hope {
 		return false
 	}

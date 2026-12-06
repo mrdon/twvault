@@ -37,6 +37,8 @@ var citadelNeed = map[int][4]int{
 	1: {500, 300, 200, 250},
 	2: {1000, 200, 50, 250},
 	3: {2000, 500, 250, 500},
+	4: {3000, 1000, 1200, 1000},
+	5: {3000, 300, 400, 1000},
 }
 
 // safeLevel is the citadel level the rival trusts with its money on
@@ -46,13 +48,14 @@ var citadelNeed = map[int][4]int{
 // takes it all with the ship. So level 1 holds it while the rival knows
 // of no hunter or raider (hunted: a killer or invader in the news, an
 // attack on it or a claim on its planet, armed strangers for the most
-// careful) and none is near the planet (raiderNear); otherwise a rival
+// careful) and none is near the planet (raiderNear) or shows a sign
+// of raiding (raiderSign, vaultsafe.go); otherwise a rival
 // that isn't reckless waits for level 2, whose fighters must be
 // destroyed first (guard), and races the planet there (Exposed).
 // Seasons before: merchants (level 1) lost half a week's profit to the
 // tax waiting for level 1, barons (level 2 always) another four days.
 func safeLevel(w *world.World, p agent.Persona, pl *world.Planet) int {
-	if p.Caution() > 0 && (hunted(w, p) || raiderNear(w, pl)) {
+	if p.Caution() > 0 && (hunted(w, p) || raiderNear(w, pl) || raiderSign(w, pl) != "") {
 		return 2
 	}
 	return 1
@@ -401,14 +404,21 @@ func WantStash(w *world.World, p agent.Persona) bool {
 // capital from it; with Draw, that much more (the ISS's price,
 // WantDraw).
 type Stash struct {
-	Draw int64
-	done bool
+	Draw   int64
+	done   bool
+	ranked bool
 }
 
 func (*Stash) Name() string { return "stash" }
 
 func (s *Stash) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	w := r.W
+	if !s.ranked && len(w.Estate.Planets) > 0 {
+		s.ranked = true
+		if did, err := rankFirst(ctx, r, w.Estate.Planets[0]); did {
+			return agent.Running, err
+		}
+	}
 	v := vault(w, r.P)
 	if s.done || v == nil {
 		if w.Landed() != nil {
@@ -467,6 +477,9 @@ func settle(ctx context.Context, r *agent.Rival, v *world.Planet, who string) er
 	}
 	if err == nil {
 		err = guard(ctx, r, v)
+	}
+	if err == nil {
+		err = arm(ctx, r, v)
 	}
 	return err
 }

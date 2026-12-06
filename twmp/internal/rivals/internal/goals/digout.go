@@ -237,6 +237,9 @@ func digArmy(w *world.World, p agent.Persona, s events.ShipSpec) int {
 			continue
 		}
 		loss := (float64(pr.Fighters)*float64(knobs.K.PlanetLoss)/10 + float64(pr.Shields)*float64(knobs.K.ShieldLoss)) / odds
+		// The quasar cannon's and military reaction's strike first, in
+		// fighters, whatever the odds (fortress.go).
+		loss += float64(cannonHit(pr) + reactHit(pr))
 		// Then the evicted ship, as last seen.
 		ship := knobs.K.HuntArmy / 2
 		if t, ok := lastSeen(w, n); ok {

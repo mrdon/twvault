@@ -35,6 +35,18 @@ type Prize struct {
 	// BuildDays is the days left on the citadel level under
 	// construction, as its display showed them on Seen; 0 for none.
 	BuildDays int `json:"build_days,omitempty"`
+	// Its quasar cannon, as its display showed it on Seen (Fuel the
+	// planet's fuel ore, its power × 100; the levels in percent) and as
+	// it fired on the rival: Blast is the most fighters one shot took,
+	// Deadly that one destroyed the ship. Military is the display's
+	// military reaction.
+	Cannon   bool `json:"cannon,omitempty"`
+	Fuel     int  `json:"fuel,omitempty"`
+	Atmos    int  `json:"atmos,omitempty"`
+	SectLvl  int  `json:"sect_lvl,omitempty"`
+	Military int  `json:"military,omitempty"`
+	Blast    int  `json:"blast,omitempty"`
+	Deadly   bool `json:"deadly,omitempty"`
 }
 
 // Plunder is what raiding planets has brought the rival, ever.
@@ -42,6 +54,10 @@ type Plunder struct {
 	Invaded int   `json:"invaded,omitempty"` // planets whose fighters it destroyed to land
 	Claimed int   `json:"claimed,omitempty"` // others' planets it claimed
 	Stolen  int64 `json:"stolen,omitempty"`  // credits taken from others' treasuries
+	// Blasted is the fighters others' quasar cannons took from it, and
+	// Killed the ships they destroyed.
+	Blasted int `json:"blasted,omitempty"`
+	Killed  int `json:"killed,omitempty"`
 }
 
 // Prizes lists the other traders' planets the rival knows of: those it
@@ -147,7 +163,21 @@ func (w *World) applyPrizes(typ string, line []byte) {
 		if p.PlanetShields != nil {
 			pr.Shields = *p.PlanetShields
 		}
+		pr.Military = 0
+		if p.MilitaryReaction != nil {
+			pr.Military = *p.MilitaryReaction
+		}
+		if p.QCannonPower != nil && p.QCannonAtmos != nil && p.QCannonSector != nil {
+			// 1.03d: the power is the fuel ore / 100 (docs/events.md).
+			pr.Cannon, pr.Fuel, pr.Atmos, pr.SectLvl = true, *p.QCannonPower*100, *p.QCannonAtmos, *p.QCannonSector
+		}
 		e.onPrize = pr
+	case events.TypeSector:
+		var v events.Sector
+		if e.blast != nil && json.Unmarshal(line, &v) == nil && v.Sector == e.blast.sector {
+			e.markBlast(w, *e.blast, v.Planets)
+			e.blast = nil
+		}
 	case events.TypeEncounter:
 		var en events.Encounter
 		if json.Unmarshal(line, &en) != nil || en.Kind != "planet" {
@@ -201,6 +231,8 @@ func (w *World) applyPrizes(typ string, line []byte) {
 			break
 		}
 		switch n.Kind {
+		case "quasar_blast":
+			w.blasted(&n)
 		case "invaded_planet":
 			e.Plunder.Invaded++
 			if n.Sector != nil && n.Planet != "" {
@@ -243,6 +275,55 @@ func (e *Estate) addPrizes(w *World, byKey map[string]*Prize, s int, planets []e
 		p := &Prize{Sector: s, Name: pl.Name, Shielded: pl.Shielded}
 		e.Prizes = append(e.Prizes, p)
 		byKey[k] = p
+	}
+}
+
+// blasted records a planet's quasar cannon firing on the rival: as it
+// entered the planet's sector or landed (docs/events.md). The planets
+// in that sector that aren't its own all get the mark; it seldom
+// matters which, as a sector rarely has two. A blast that names no
+// fighters destroyed the ship.
+func (w *World) blasted(n *events.Notice) {
+	e := &w.Estate
+	took := w.Fighters() + w.Shields()
+	if n.Count != nil {
+		took = *n.Count
+		e.Plunder.Blasted += took
+	} else {
+		e.Plunder.Killed++
+	}
+	if n.Sector == nil {
+		return
+	}
+	b := blast{sector: *n.Sector, took: took, deadly: n.Count == nil}
+	v := w.Sectors[*n.Sector]
+	if v == nil {
+		// Entering a sector not seen before, the blast comes before
+		// its display: marked when the display comes.
+		e.blast = &b
+		return
+	}
+	e.markBlast(w, b, v.Planets)
+}
+
+// blast is a quasar cannon's shot at the rival, waiting for its
+// sector's display.
+type blast struct {
+	sector, took int
+	deadly       bool
+}
+
+// markBlast marks the others' planets in the blast's sector.
+func (e *Estate) markBlast(w *World, b blast, planets []events.Planet) {
+	for _, pl := range planets {
+		if pl.Name == "" || notPrize(pl.Name) || w.ownPlanet(b.sector, pl.Name) {
+			continue
+		}
+		pr := w.prize(b.sector, pl.Name)
+		pr.Cannon, pr.Blast = true, max(pr.Blast, b.took)
+		if b.deadly {
+			pr.Deadly = true
+		}
 	}
 }
 

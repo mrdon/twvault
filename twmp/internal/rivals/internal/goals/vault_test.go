@@ -236,3 +236,34 @@ func TestHoldable(t *testing.T) {
 		}
 	}
 }
+
+// Below level 2 an evil trader in the rankings, or a trader seen at
+// the planet, keeps the money off the treasury.
+func TestRaiderSign(t *testing.T) {
+	w := world.New()
+	m := agent.Presets["merchant"]
+	pl := &world.Planet{Number: 3, Sector: 349, Citadel: 1}
+	w.Estate.Planets = []*world.Planet{pl}
+	if safeLevel(w, m, pl) != 1 {
+		t.Fatal("quiet: level 1")
+	}
+	good, evil := 300, -40
+	w.Ranks = map[string]events.Ranked{"Mia Merchant": {Name: "Mia Merchant", Alignment: &good}}
+	if safeLevel(w, m, pl) != 1 {
+		t.Error("a good trader in the rankings")
+	}
+	w.Ranks["Tess Quillon"] = events.Ranked{Name: "Tess Quillon", Alignment: &evil}
+	if safeLevel(w, m, pl) != 2 {
+		t.Error("an evil one")
+	}
+	w.Ranks = nil
+	w.Date = time.Date(2026, 12, 4, 0, 0, 0, 0, time.UTC)
+	w.Others = map[string]*world.Sighting{"Tess Quillon": {Sector: 349, Date: "2026-12-03"}}
+	if safeLevel(w, m, pl) != 2 {
+		t.Error("seen at the planet yesterday")
+	}
+	w.Date = w.Date.AddDate(0, 0, 10)
+	if safeLevel(w, m, pl) != 1 {
+		t.Error("long ago")
+	}
+}

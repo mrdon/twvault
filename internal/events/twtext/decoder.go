@@ -158,6 +158,10 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 				}
 			} else if len(sectors) > 0 {
 				n.Sector = events.Ptr(sectors[len(sectors)-1].Sector)
+			} else if s, ok := movedTo(prev, t); ok {
+				// A move next door (M, the sector typed): the blast
+				// comes before the new sector's display.
+				n.Sector = &s
 			}
 		case "retreated", "fed_attacked":
 			// The sector shown before: the fighters held it, or were
@@ -294,3 +298,12 @@ func (d *Decoder) portSector(p *events.Port, t *events.Turn) {
 
 // Sector returns the last sector displayed, or nil.
 func (d *Decoder) Sector() *events.Sector { return d.sector }
+
+// movedTo is the sector typed at the move's "To which Sector" prompt
+// that this turn answers.
+func movedTo(prev, t *events.Turn) (int, bool) {
+	if prev == nil || !strings.HasPrefix(strings.TrimSpace(prev.Prompt.Line), "To which Sector") {
+		return 0, false
+	}
+	return atoi(strings.TrimSpace(strings.TrimSuffix(t.Keys, "\r")))
+}

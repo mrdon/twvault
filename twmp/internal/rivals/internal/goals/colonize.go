@@ -26,6 +26,11 @@ var colonistShare = [3]int{20, 25, 55}
 // gets the most hands, and the jumps burn it too.
 var marketShare = [3]int{45, 35, 20}
 
+// fortressShare is the spread on a planet with a quasar cannon
+// (fortress.go) and no drive: its fuel ore is the cannon's shot, and a
+// thousand colonists make the most of it a day (1/3 a unit).
+var fortressShare = [3]int{50, 15, 35}
+
 // perUnit is the colonists (thousands) that make a unit of each product
 // a day on a class M planet (measured: 1/3, 1/7, 1/13).
 var perUnit = [3]int{3, 7, 13}
@@ -122,8 +127,11 @@ func (c *Colonize) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 	}
 	n := colonistsAboard(w)
 	share := colonistShare
-	if w.HasDrive() {
+	switch {
+	case w.HasDrive():
 		share = marketShare
+	case fortified(w, p):
+		share = fortressShare
 	}
 	split := spread(w.Now(p), n, share)
 	if split == [3]int{} { // nothing aboard to leave

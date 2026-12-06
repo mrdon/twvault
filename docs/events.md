@@ -356,6 +356,34 @@ Measured December 2026 (registered 1.03d):
   claims it; the treasury, products and eviction are open as at level
   1. The owner's mail tells of it (`planet_invaded`), the news
   (`invaded`), not of the claim or the treasury.
+- **Defences** (`planet_defense`, `planet_shields`; scenarios of a
+  lander against a planet set up in the game's files, a fresh universe
+  each, registered 1.03d). The quasar cannon fires before the planet's
+  fighters are met. On a ship landing it does the planet's fuel ore ×
+  AtmosLvl / 100 damage and spends half that in fuel ore; on a ship
+  entering the sector, fuel ore × SectLvl / 300, spending fuel ore ×
+  SectLvl / 100 (10,000 fuel ore: 10,000 landing at 100%, 3,333 entering
+  at 100%; 2,000 at 25%: 500 and 166). Damage takes the ship's shields,
+  then its fighters; more than both destroys the ship (`ship_destroyed`,
+  the trader in an escape pod; a BattleShip with 9,000 fighters fell to
+  10,000). Military reaction then sends that share of the planet's
+  fighters at the lander ("Fighter Attack!", an `attacked` notice):
+  about 2 damage each (2,000 fighters: 4,274), the rest staying to
+  defend, which cost a lander about 3 / its odds each; fighters sent
+  and destroyed are gone, and at 100% a lander that survives them lands
+  without a fight. Sent at a ship they can destroy, they stop once it
+  is (3,000 at 100% against 2,000 fighters: 2,500 spent). A photon
+  missile fired into the sector silences both the cannon (entering and
+  landing) and the reaction for its wave; the planet's defending
+  fighters and its shields still stop the landing. A planet's shields
+  fall first in the fight, 16-19 fighters each (Missile Frigate,
+  Merchant Cruiser), and stop nothing else: the cannon still fires. The
+  shield system takes shields at any citadel level (G), but only level
+  5 shows them or fights with them (a level 2 planet's 200 were never
+  met). The cannon's shot entering the sector sets off a photon
+  missile the ship carries ("Accidental Photon Missile Blast!", "The
+  Mains are down! Your ship won't be able to move for a while!"):
+  fire it first.
 - **Planetary TransWarp** (level 4 up, `planet_warp`): the planet jumps
   to any sector where the player has fighters ("You cannot "Blind
   Jump" a planet."), within `warp_hops`, for 400 fuel ore a hop of the
@@ -938,6 +966,8 @@ Actions (1.03d):
 | `build_citadel` | `planet`, `citadel` | | builds the planet's citadel (`C`, yes), or from inside it the next level (`U`, yes), from what is on the planet; a `citadel_building` notice. Ends at the planet prompt. Not ok (`refused`, the game's words: "You need 250 units of Equipment.", "Be patient, your Citadel is not yet finished", "You may not upgrade while the Combat Control Computer is being built.", "This Citadel cannot be upgraded further.") when nothing was begun |
 | `treasury` | `planet`, `citadel` | `deposit` or `withdraw`: credits or `"all"` (all aboard; the whole balance) | enters the citadel (`C`), moves the credits (`T`, then `T`o or `F`rom the treasury), leaves it; `treasury` events. Ends at the planet prompt. Not ok (`refused`): no citadel, one not finished, or the game's words ("There isn't that much in the Treasury.") |
 | `planet_warp` | `planet`, `citadel` | `sector` | moves the planet with its TransWarp drive (level 4 citadel): enters the citadel (`C`), `P`, the sector, engage: yes; a `planet_warped` notice; `sector` in `done` is the new one (the ship goes with the planet). Leaves the citadel: ends at the planet prompt. Not ok (`refused`, the game's words): no citadel or drive ("This Citadel does not have a Planetary TransWarp Drive system."), no fighters of the player's there ("You do not have any fighters in Sector 486. Your own fighters must be in the destination to make a safe jump. You cannot "Blind Jump" a planet."), too little fuel ore for the hops ("You do not have enough Fuel Ore on this planet to make the jump.") |
+| `planet_defense` | `planet`, `citadel` | `military`, `atmos`, `sector`: percents 0-100, at least one | enters the citadel (`C`) and sets the military reaction (`M`, level 2 up) and the quasar cannon's atmospheric and sector levels (`Q`, `A` or `S`, level 3 up), in that order; leaves the citadel and shows the planet (`D`, no turns): a `planet` event carries the levels. Ends at the planet prompt. Not ok (`refused`, the game's words: "This Citadel does not have a Combat Control Computer", "... a Quasar Cannon"): the levels before the refused one are set |
+| `planet_shields` | `planet`, `citadel` | `leave` or `take`: planetary shields (ten ship shields each), or `"max"` (every ten aboard; the whole system) | moves ship shields to or from the planet's shield system (`C`, `G`, `T` or `F`, the count), leaves the citadel and shows the planet (`D`). Any citadel level takes them; only level 5's display shows `planet_shields`. Ends at the planet prompt. Not ok (`refused`, the game's words): "You don't have the shields, you only have 180 tens of shields", "Your ship is structurally limited to 400 shield points." |
 | `remain` | `planet`, `citadel` | optional `trade`: true lets others in the citadel take the ship (and its credits) in exchange for theirs; default false | ends the day asleep in the citadel (`C`, `R`, yes, the trade answer; an Imperial StarShip is not asked, so `trade` does nothing for it, measured December 2026): the game exits. `ok` once the game shows the trader retiring; the next `login` ends at the planet prompt. Not ok (`refused`): no citadel, or one not finished |
 | `evict` | `planet`, `citadel` | | enters the citadel (`C`) and blasts every ship asleep in it off into the sector (`V`, yes; anyone landed may, owner or not, with no claim); an `evicted` notice per ship. Ends at the planet prompt. Not ok: `no_target` when nobody is asleep there ("There are no other Traders in the Citadel"), `refused` with no citadel |
 | `commission` | `command` (at the StarDock), `stardock` | | docks and applies for a Federal commission at the police (`P`, `A`): granted from alignment 500, it sets alignment to 1,000 and lets the Shipyards sell the Imperial StarShip ("Only those with Federal Commissions can buy a StarShip!"). ok when granted or already held; `refused` when "not worthy"; `no_port` away from the StarDock |

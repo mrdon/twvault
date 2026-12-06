@@ -57,16 +57,25 @@ func vaultAt(w *world.World, p agent.Persona) int64 {
 // +21). Unknown counts as taxed.
 func taxed(w *world.World) bool { return w.Status.Alignment == nil || w.Alignment() >= 0 }
 
-// topLevel is the citadel level the rival builds to: a builder all the
-// way (citadelNeed), anyone else knobs.K.VaultLevel: level 2's
+// topLevel is the citadel level the rival builds to: a builder to the
+// quasar cannon (cannonLevel), and on to the planetary shields once
+// rich (shieldMinded); anyone else knobs.K.VaultLevel (level 2's
 // fighters keep landers off the treasury and let it sleep in the
-// citadel (remain.go). A builder whose ambition is planet bases stops
-// at VaultLevel too until it has spread (spread).
+// citadel, remain.go), or the cannon once its treasuries are worth a
+// fortress (fortressMinded). A builder whose ambition is planet bases
+// stops at VaultLevel too until it has spread (spread).
 func topLevel(w *world.World, p agent.Persona) int {
 	if Builder(p) && !spreading(w, p) {
-		return len(citadelNeed)
+		if shieldMinded(w, p) {
+			return shieldLevel
+		}
+		return cannonLevel
 	}
-	return min(knobs.K.VaultLevel, len(citadelNeed))
+	top := min(knobs.K.VaultLevel, cannonLevel)
+	if fortressMinded(w, p) {
+		top = max(top, cannonLevel)
+	}
+	return top
 }
 
 // spreading says whether a builder whose ambition is planet bases is
