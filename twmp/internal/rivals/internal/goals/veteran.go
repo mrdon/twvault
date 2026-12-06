@@ -24,15 +24,34 @@ import (
 // its game needs good alignment.
 
 // trader says whether racing by money or bought experience is the
-// rival's game: a trader at heart, with no builder's, hunter's or
-// thief's path of its own, and no ambition for area, bases or
+// rival's game: a trader at heart (no builder), a thief, or a hunter
+// whose ambition is experience, with no ambition for area, bases or
 // capitals.
+//
+// Thieves and pirates bust for experience as merchants do: at day 30 of
+// mixed seasons a thief kept 3.3-6.5M in its treasuries at 4,900
+// experience and a pirate 1.7-4.9M at 9,700, about 6,000-9,000 points
+// each that nobody spent. Busting is no cost to the evil path: -40
+// alignment a planet (seasons: a merchant busted from 321 to -14,737
+// and the StarDock still sold it torpedoes), and a thief only needs to
+// be below -100 to steal, with more experience making each steal
+// safer. A pirate's money buys its fighters first (arming, holds.go),
+// so it busts only what is left over, and only when it races for
+// experience: one after money has no use for it.
 func trader(w *world.World, p agent.Persona) bool {
 	switch agent.Ambition(w.Ambition) {
 	case agent.AreaOfControl, agent.PlanetBases, agent.Capitals:
 		return false
 	}
-	return p.Trade >= 8 && !Builder(p) && !p.Hunts() && !p.Evil()
+	switch {
+	case Builder(p):
+		return false
+	case p.Hunts():
+		return agent.Ambition(w.Ambition) == agent.MostExperience
+	case p.Evil():
+		return true
+	}
+	return p.Trade >= 8
 }
 
 // expCost is the credits a point of experience costs by planet busts.
@@ -100,6 +119,13 @@ func ExpRace(w *world.World, p agent.Persona) bool {
 	// Comparing prices alone chose experience whenever it was the
 	// cheaper and nobody reached 12,000,000, though the busting and the
 	// hold cost the experience race 2-4 days.
+	//
+	// Counting the start as expSoon does (the interest the rest of the
+	// treasury earns while busting) was tried: money-on solo merchants
+	// then switched to experience on day 27, and one ended at 24,650
+	// with its money spent where money had won on day 30: busting days
+	// trade less, and the day's draw earns no interest. So the whole
+	// price is the measure; money has no hold, so a tie is money's.
 	rate := max(bustDay(w), 1)
 	busting := (expGap(w)+rate-1)/rate - 1 + expHold
 	money, exp := richDays(w, w.Wins.Money), richDays(w, buyCost(w)+working(w))+busting
@@ -176,7 +202,17 @@ func WantExperience(w *world.World, p agent.Persona) bool {
 // Once begun it converts down to a trip's worth, not to ExpThreat: a
 // merchant that stopped at the line kept 2.7M in its treasury for a
 // pirate to take. A trader's alignment falls below 0 only by busting
-// (-40 a planet; trading raises it), so that is the sign it has begun.
+// (-40 a planet; trading raises it), so that is the sign it has begun;
+// not a pirate's, which an outlaw keeps below 0 (outlaw.go).
+//
+// A thief never converts early for fear: its alignment is below 0
+// from stealing, it counts itself hunted always (cloak.go), and what
+// it keeps behind its citadel's fighters is safer than experience,
+// which a kill takes a tenth of. No mixed season's pirate emptied a
+// thief's treasury (it dug at one for days and evicted nobody), and
+// converting early under a hunter left a mixed thief at 14,100 on day
+// 30, where the base run's thief of that seed held riches worth 15,300
+// in experience: the treasury's 4% a night. It converts as the end presses (expDue), or once robbed.
 func expThreat(w *world.World, p agent.Persona) bool {
 	if knobs.K.ExpThreat <= 0 {
 		return false
@@ -184,7 +220,10 @@ func expThreat(w *world.World, p agent.Persona) bool {
 	if robbed(w) {
 		return true
 	}
-	begun := w.Status.Alignment != nil && w.Alignment() < 0
+	if p.Evil() {
+		return false
+	}
+	begun := !p.Hunts() && w.Status.Alignment != nil && w.Alignment() < 0
 	return hunted(w, p) && (begun || riches(w) >= int64(knobs.K.ExpThreat))
 }
 

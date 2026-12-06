@@ -35,6 +35,14 @@ func TestSeasonVictory(t *testing.T) {
 	defer s.summary()
 	calibrate := os.Getenv("TWMP_VICTORY_DEFAULTS") != ""
 	rules := victory.Defaults(max(s.days, victory.FinishDay), 250)
+	if os.Getenv("TWMP_VICTORY_MONEYON") != "" {
+		// Calibration: money switched on at its suggested target, which
+		// the defaults leave off.
+		if mt, ok := victory.Suggested(max(s.days, victory.FinishDay), 250).Target(victory.Money); ok {
+			rules.Targets = append(rules.Targets, mt)
+			t.Logf("money on: %+v", mt)
+		}
+	}
 	if !calibrate {
 		rules = victory.Rules{Days: 30, Targets: []victory.Target{
 			{Win: victory.Money, Amount: int64(envInt("TWMP_VICTORY_MONEY", 50_000))}}}

@@ -49,19 +49,22 @@ func reconsider(r *agent.Rival) {
 		}
 		if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && (t.known() && !t.on(a) || !fits(r.P, a)) {
 			redraw(r, opts, "ambition %s is not a win in this game or one it can work", r.P.Ambition)
+		} else if idle(r, t) {
+			redraw(r, opts, "ambition none in a game with wins")
 		}
 		r.Logf("ambition %s, from day one: %s", w.Ambition, scoresText(opts, w.Ambition))
 		return
 	}
-	if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && !fits(r.P, a) {
-		// Remembered from before rivals kept to wins they can work.
+	if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && !fits(r.P, a) || idle(r, t) {
+		// Remembered from before rivals kept to wins they can work, or
+		// from before "none" was drawn again in games with wins.
 		opts := r.P.AmbitionScores(w)
 		fit(r.P, opts)
 		if t.known() {
 			t.weigh(w, opts)
 		}
 		w.AmbitionDate = today
-		redraw(r, opts, "ambition %s is not one it can work", a)
+		redraw(r, opts, "ambition %s is not one it can work, or none in a game with wins", a)
 		r.Logf("ambition %s: %s", w.Ambition, scoresText(opts, w.Ambition))
 		return
 	}
@@ -117,6 +120,23 @@ func reconsider(r *agent.Rival) {
 		}
 	}
 	r.Logf("ambition %s kept (%d, %d held): %s", w.Ambition, cur, held, agent.Brief(opts))
+}
+
+// idle says whether the rival holds "just a trader" in a game with a
+// win it can work. In victory games (seasons, round 4) "none" kept 2
+// mixed merchants, 2 thieves and 8 of 15 money-on merchants without a
+// win plan all season, its doubled hold never beaten; a temperament is
+// for games without wins, where nothing is raced.
+func idle(r *agent.Rival, t targets) bool {
+	if r.W.Ambition != string(agent.NoAmbition) || !t.known() {
+		return false
+	}
+	for _, a := range agent.Ambitions {
+		if a != agent.NoAmbition && t.on(a) && fits(r.P, a) {
+			return true
+		}
+	}
+	return false
 }
 
 // redraw picks the ambition again among opts, a win before "just a

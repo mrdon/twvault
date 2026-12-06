@@ -2268,3 +2268,76 @@ Not yet: a merchant still loses ships to a hunter that finds it parked
 (mixed seed 11: two to the pirate). The mixed merchant stays near 12k
 experience by day 30, against about 18k beside a pirate alone; most of
 the gap is tolls and contested pairs, not losses.
+
+### Evil rivals convert, round 4, December 2026
+
+Round 4's review found thieves and pirates hopeless at mixed tables:
+`goals/veteran.go`'s `trader` left them out of buying experience, so a
+thief ended the month with 3.3-6.5M in its treasuries at 4,900
+experience and a pirate with 1.7-4.9M at 9,700, and nobody contended.
+"Just a trader" also held all season in victory games. Now
+(`goals/veteran.go`, `brain/ambition.go`, one check in
+`goals/ships.go`):
+
+* **Thieves and experience pirates bust** (`trader`): a thief, and a
+  hunter whose ambition is experience, race for it as merchants do
+  (expSoon, expDue, the kill buffer). A pirate's money still buys its
+  fighters first (`arming`), and it keeps judging ships as warships on a
+  bust day.
+* **Alignment** (measured in seasons, not assumed): a bust is -40, and
+  the StarDock went on selling torpedoes to a merchant at -14,737.
+  Stealing only needs -100 or less, so busting costs the evil path
+  nothing: thieves ended at -6,300 to -11,300 and stole as often as
+  before.
+* **No early conversion for a thief** (`expThreat`): it counts itself
+  hunted always and is below 0 from stealing, not busting, so neither is
+  a sign. A kill takes a tenth of its experience, while its treasury
+  behind the citadel's fighters was never emptied (the pirate dug at it
+  for days, evicting nobody), so it converts only as the end presses or
+  once robbed. Converting above `ExpThreat` from day 14 left a solo
+  thief at 24,700, and under a hunter a mixed one at 14,100, below what
+  holding was worth. A pirate converts above `ExpThreat` when it knows of
+  a hunter; its outlaw alignment is no sign of having begun.
+* **"None" drawn again** (`brain/ambition.go` `idle`): in a game with a
+  win the rival can work, "just a trader" is drawn again on day one, and
+  at the next login when remembered. Without wins it stays a
+  temperament.
+* **Money or experience** (`ExpRace`): counting the experience race from
+  expSoon's start (riches plus the interest the treasury earns while
+  busting) was tried. Money-on solo merchants switched on day 27 and won
+  1 of 5 (one ended at 24,650 with its money spent): busting days trade
+  less, and the day's draw earns no interest. The whole price stays the
+  measure, and a tie goes to money, which has no hold.
+
+Seasons: 30 days, seeds 7 11 13 17 19, `TWMP_VICTORY_DEFAULTS=1`
+(experience 26,000), main 1ef0d5c before and after; experience at day
+30 from the referee's census.
+
+| mixed (5 personas) | before | after |
+|---|---|---|
+| thief experience, day 30 | 4.8k 4.9k 3.9k 4.6k 6.2k (mean 4.9k) | 12.6k 17.5k 17.0k 14.3k 12.3k (14.8k) |
+| pirate experience, day 30 | 10.2k 4.7k 8.3k 8.3k 7.4k (7.8k) | 16.0k 18.1k 13.4k 8.1k 15.3k (14.2k) |
+| best of thief and pirate | 10.2k 4.9k 8.3k 8.3k 7.4k | 16.0k 18.1k 17.0k 14.3k 15.3k (4 of 5 at 15k) |
+| merchant experience, day 30 (mean) | 8.2k | 10.9k |
+| table leader, day 30 | pirate, merchant, merchant, pirate, merchant | pirate, pirate, thief, thief, pirate |
+| sell-steal sessions / pirate kills | 110 / 11 | 136 / 8 |
+| spoiler days (warlord) | 2 | 6 |
+| rivals holding "none" past day 6 | 4 | 0 |
+
+| solo thief | before | after |
+|---|---|---|
+| experience, day 30 | 5.6k 6.9k 7.6k 7.3k 7.3k | 21.3k 26.1k 23.7k 26.1k 25.8k |
+| reached 26,000 | 0/5 | 2/5, day 30 (not held) |
+
+| money-on solo merchant | before | after |
+|---|---|---|
+| won | 4/5: money, days 28 30 30 30 | 3/5: money, days 29 29 30 |
+| net, day 30 (mean) | 12.37M | 12.43M |
+
+Money-on merchants race exactly as before; the difference is season
+noise (the two misses ended at 11.77M and 11.90M).
+
+Nobody wins mixed yet: the leaders reach 55-70% of the target. The
+pirate leads most tables, and only a spoiler hunts it (the thief and the
+merchant never turn on leaders); a leading thief draws the pirate's
+leader hunts, which fail against its citadel guard.

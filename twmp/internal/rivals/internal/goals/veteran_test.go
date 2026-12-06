@@ -62,11 +62,47 @@ func TestWantExperience(t *testing.T) {
 	if ExpRace(w, m) {
 		t.Error("raced for experience costing 2.75M against a 2M money target")
 	}
-	// Builders, hunters and thieves have games of their own.
-	for _, p := range []string{"baron", "pirate", "thief", "warlord"} {
+	// Builders and warlords have games of their own, and a pirate
+	// busts only when it races for experience; a thief converts its
+	// treasury as a merchant does.
+	for _, p := range []string{"baron", "pirate", "warlord"} {
 		if WantExperience(vetWorld(3_000, 3_000_000), agent.Presets[p]) {
 			t.Errorf("a %s bought experience", p)
 		}
+	}
+	if !WantExperience(vetWorld(3_000, 3_000_000), agent.Presets["thief"]) {
+		t.Error("a thief didn't buy experience with 3.1M")
+	}
+	w = vetWorld(3_000, 3_000_000)
+	w.Ambition = string(agent.MostExperience)
+	if !WantExperience(w, agent.Presets["pirate"]) {
+		t.Error("a pirate after experience didn't buy it with 3.1M")
+	}
+}
+
+// A thief converts as the end presses or once robbed, never early for
+// fear: a kill takes a tenth of its experience, while its treasury
+// behind a citadel's fighters earns 4% a night.
+func TestThiefConvertsLate(t *testing.T) {
+	th := agent.Presets["thief"]
+	at := func(day int, treasury int64) *world.World {
+		w := vetWorld(5_000, treasury)
+		align := -1_200
+		w.Status.Alignment = &align
+		w.Killers = map[string]string{"Grim Reaver": w.Date.Format(time.DateOnly)}
+		w.Wins = world.Wins{Experience: 26_000, Days: 30, Began: w.Date.AddDate(0, 0, 1-day)}
+		return w
+	}
+	if w := at(15, 4_000_000); WantExperience(w, th) {
+		t.Error("day 15, 4M, a hunter about: a thief converted early")
+	}
+	w := at(15, 4_000_000)
+	w.Estate.Planets[0].Robbed = w.Date.Format(time.DateOnly)
+	if !WantExperience(w, th) {
+		t.Error("day 15, 4M, robbed: a thief didn't convert")
+	}
+	if w := at(29, 4_000_000); !WantExperience(w, th) {
+		t.Error("day 29, 4M: a thief didn't convert at the end")
 	}
 }
 

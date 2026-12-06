@@ -114,6 +114,38 @@ func TestAmbitionOffWinRedrawn(t *testing.T) {
 	}
 }
 
+// "Just a trader" is drawn again in a game with wins, on day one and
+// when remembered; without wins it stays.
+func TestAmbitionNoneRedrawn(t *testing.T) {
+	for _, preset := range []string{"thief", "merchant"} {
+		var log []string
+		w := dayWorld(t, day1)
+		r := rival(t, preset, "Odo Brack", 7, w, &log)
+		r.P.Ambition = agent.NoAmbition
+		w.Wins = season
+		Reconsider(r)
+		if w.Ambition == "none" || w.Ambition == "" {
+			t.Errorf("%s, day one: %q, want a win\n%s", preset, w.Ambition, strings.Join(log, "\n"))
+		}
+		w = dayWorld(t, day1.AddDate(0, 0, 3))
+		r = rival(t, preset, "Odo Brack", 7, w, &log)
+		w.Wins = season
+		w.Ambition, w.AmbitionDate = "none", day1.Format(time.DateOnly)
+		Reconsider(r)
+		if w.Ambition == "none" {
+			t.Errorf("%s, remembered none on day 4: kept\n%s", preset, strings.Join(log, "\n"))
+		}
+	}
+	var log []string
+	w := dayWorld(t, day1)
+	r := rival(t, "thief", "Odo Brack", 7, w, &log)
+	r.P.Ambition = agent.NoAmbition
+	Reconsider(r)
+	if w.Ambition != "none" {
+		t.Errorf("no wins: %q, want none kept", w.Ambition)
+	}
+}
+
 // Money starts off in new games: a merchant that drew it races
 // experience instead, and buys it (goals/veteran.go).
 func TestMerchantWithoutMoney(t *testing.T) {
