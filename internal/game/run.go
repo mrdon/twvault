@@ -268,11 +268,14 @@ func (s *Session) execHook(exe, tail, path string, serial bool, hook func(*dos.M
 	if hook != nil {
 		hook(m)
 	}
+	keep := s.keepCrashes(exe, tail, path, extraEnv, m)
 	if err := m.Load(`C:\`+exe, tail, dosEnv(path, extraEnv...)); err != nil {
+		keep.done(s, exe, 0, nil)
 		return fmt.Errorf("load %s: %w", exe, err)
 	}
 	log.Info("starting program", "exe", exe, "tail", tail, "node", s.Caller.Node)
 	code, err := runToExit(m)
+	keep.done(s, exe, code, err)
 	if err != nil {
 		return err
 	}

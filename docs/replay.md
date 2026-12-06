@@ -125,6 +125,22 @@ Otherwise `Run` returns a `*dos.DivergedError` naming the instruction, so
 an emulator change that breaks old recordings is caught, not silently
 replayed wrong.
 
+### Keeping failed runs
+
+Unattended runs (rival seasons, maintenance) hit rare failures that
+leave nothing to debug. With `TWVAULT_CRASH_DIR` set
+(`game.CrashDirEnv`), every DOS program run on a game, sysop programs
+included, is recorded; a run that ends well throws its recording away,
+and one that exits non-zero or fails keeps a directory there with
+`run.twrec`, `screen.txt` (the local screen, e.g. a Turbo Pascal
+"Runtime error N at XXXX:YYYY", and where the CPU stopped) and
+`after.zip` (the game directory as the run left it). `game.Replay` runs
+the kept recording again exactly, sysop programs as the maintenance ran
+them; `ReplayOptions.Patch` changes the restored files first (a bug fix,
+say), and `Fork` lets the run go on live where the recording ends.
+Recording costs a snapshot of the game directory per run, so leave it
+unset for normal play.
+
 ## File format
 
 Version 1. All integers are unsigned LEB128 varints unless noted.

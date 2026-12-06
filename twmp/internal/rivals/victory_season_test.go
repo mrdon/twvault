@@ -32,6 +32,7 @@ func TestSeasonVictory(t *testing.T) {
 	if os.Getenv("TWMP_RIVALS_VICTORY") == "" {
 		t.Skip("set TWMP_RIVALS_VICTORY=1")
 	}
+	keepCrashes(t)
 	n, days := min(envInt("TWMP_RIVALS_N", 1), len(seasonNames)), envInt("TWMP_RIVALS_DAYS", 1)
 	personas := strings.Split(os.Getenv("TWMP_RIVALS_PERSONAS"), ",")
 	if personas[0] == "" {

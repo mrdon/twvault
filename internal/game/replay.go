@@ -4,6 +4,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"strings"
 	"time"
 
 	"github.com/mrdon/twvault/internal/dos"
@@ -52,6 +53,12 @@ type ReplayOptions struct {
 	// the recording started, which a replay reproduces exactly. Clips
 	// and replay viewers pace the screen by it.
 	Output func(at time.Duration, p []byte)
+	// Patch, if set, changes the restored game directory before the
+	// program starts: to see how a recorded run goes with changed game
+	// files (a bug fix, say). The run follows the recording until the
+	// change makes a difference (a *dos.DivergedError) or the recording
+	// ends, where Fork lets it play on live.
+	Patch func(dir string) error
 }
 
 // ErrReplayEnd is returned by Replay when the replay stopped before the
@@ -66,17 +73,27 @@ var ErrReplayEnd = dos.ErrReplayEnd
 // s.Events and s.In (for a fork) are used as for Run. A replay that
 // stops matching its recording returns a *dos.DivergedError.
 func Replay(s *Session, r *replay.Reader, opt ReplayOptions) error {
-	h := r.Header()
-	v, err := Lookup(h.Version)
+	v, err := Lookup(r.Header().Version)
 	if err != nil {
 		return err
 	}
+	return replayAs(s, r, v, opt)
+}
+
+// replayAs is Replay with the recording's version given.
+func replayAs(s *Session, r *replay.Reader, v Version, opt ReplayOptions) error {
+	h := r.Header()
 	if v.Win32 {
 		return fmt.Errorf("%s cannot be replayed", v.ID)
 	}
 	s.Version, s.Caller.Name, s.Caller.Node = v, h.Player, h.Node
 	if err := r.Restore(s.GameDir); err != nil {
 		return err
+	}
+	if opt.Patch != nil {
+		if err := opt.Patch(s.GameDir); err != nil {
+			return err
+		}
 	}
 	if s.In == nil {
 		s.In = dos.NewInput()
@@ -117,6 +134,17 @@ func Replay(s *Session, r *replay.Reader, opt ReplayOptions) error {
 		}
 	}
 	defer s.Events.OnTurn(nil)
+	if !strings.EqualFold(h.Exe, v.Exe) {
+		// A sysop program (setup, maintenance) kept by CrashDirEnv: run
+		// on the console as local runs it, which the program can tell.
+		return s.execHook(h.Exe, h.Tail, h.Path, false, func(m *dos.Machine) {
+			setup(m)
+			m.NoMouse = true
+			if s.Started != nil {
+				s.Started(m)
+			}
+		}, h.Env...)
+	}
 	return s.runDOS(launch{Exe: h.Exe, Tail: h.Tail, Path: h.Path, Env: h.Env}, setup)
 }
 

@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/rivals"
 )
@@ -50,6 +51,13 @@ func newUniverse(t testing.TB) (game.Version, string) {
 	// Photon missiles' wave in seconds: off by default, as in 1.03d.
 	vals["photon_duration"] = envInt("TWMP_RIVALS_PHOTON", 0)
 	if err := settings.Write(s.GameDir, vals); err != nil {
+		t.Fatal(err)
+	}
+	// New twmp games get every bug fix. The seasons take only the one
+	// against a crash (a path check to a sector next door, by an escape
+	// pod or the maintenance's towing: KNOWN_BUGS.md), so the exploit
+	// fixes stay out of the rivals' tuning.
+	if err := fixes.Apply(s.GameDir, []string{"path-walk"}); err != nil {
 		t.Fatal(err)
 	}
 	return v, s.GameDir

@@ -33,11 +33,13 @@ var seasonNames = []string{"Madame Oro", "Krell Ashfang", "Varn Hauler", "Tess Q
 // comma-separated list of persona presets (agent.Presets) given to the
 // rivals in slot order, repeating (default "merchant").
 // TWMP_RIVALS_TAP=1 keeps each day's event stream that had failures in
-// TWMP_RIVALS_OUT; TWMP_RIVALS_TAP=all keeps every day's.
+// TWMP_RIVALS_OUT; TWMP_RIVALS_TAP=all keeps every day's. A game
+// program that fails is kept in TWMP_RIVALS_OUT/crash (keepCrashes).
 func TestSeason(t *testing.T) {
 	if os.Getenv("TWMP_RIVALS_SEASON") == "" {
 		t.Skip("set TWMP_RIVALS_SEASON=1")
 	}
+	keepCrashes(t)
 	maxTurns := envInt("TWMP_RIVALS_MAX_TURNS", 0) // 0: all but a few
 	n, days := min(envInt("TWMP_RIVALS_N", 3), len(seasonNames)), envInt("TWMP_RIVALS_DAYS", 60)
 	out := os.Getenv("TWMP_RIVALS_OUT")
@@ -129,6 +131,20 @@ func TestSeason(t *testing.T) {
 		}
 	}
 	t.Logf("%d rivals x %d days in %s", n, days, time.Since(start).Round(time.Second))
+}
+
+// keepCrashes records the season's game programs so that one failing
+// (a game exiting with a runtime error, say) leaves its recording,
+// screen and files in TWMP_RIVALS_OUT/crash to replay (game.CrashDirEnv;
+// docs/replay.md). Seasons hit such failures once in many runs, and
+// rerunning one plays differently, so only a kept run can be debugged.
+// TWVAULT_CRASH_DIR, if set, wins.
+func keepCrashes(t *testing.T) {
+	out := os.Getenv("TWMP_RIVALS_OUT")
+	if out == "" || os.Getenv(game.CrashDirEnv) != "" {
+		return
+	}
+	t.Setenv(game.CrashDirEnv, filepath.Join(out, "crash"))
 }
 
 func tapOf(f *os.File) io.Writer {

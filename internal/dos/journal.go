@@ -102,6 +102,9 @@ func (m *Machine) Record(w JournalWriter, start time.Time) {
 	}
 }
 
+// Journaled reports whether the run is being recorded or replayed.
+func (m *Machine) Journaled() bool { return m.jr != nil }
+
 // Replay runs the program from the journal r of a run recorded from
 // start (the start given to Record), in place of the host's clock
 // and the keyboard: Console.In takes no keys while replaying. Call it

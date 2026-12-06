@@ -73,6 +73,7 @@ segment's offset in TW2002.OVR) and a disassembler:
 | `steal-holds` | TW2002.OVR, port overlay (0x5E3F) +0xCCA: the steal prompt's input length | 3 → 2 digits, as AEDIT |
 | `colonists` | TW2002.OVR, busted routine (0x4B752) +0x5724: zeroes ore, organics, equipment | Also zeroes colonists (player +108) |
 | `take-all` | TW2002.EXE image +0x4709: the planet menu's `cmp al,'A'; jnz` | Always jumps, so (A) shows the menu; MENUFILE.TXT still lists it, as under AEDIT |
+| `path-walk` (not AEDIT's) | TW2002.OVR 0x509AD and EXTERN.EXE segment 0x45E +0x9D1: "is the path to sector N clear of fighters and mines?", +0xD0 the loop's `cmp ax,[bp+6]` | `cmp ax,0`: the walk ends at the path's end, not past it (see KNOWN_BUGS.md) |
 
 Each is a same-length change inside one routine, touching no EXE
 relocation or overlay fixup. A fix checks the bytes it replaces, not the

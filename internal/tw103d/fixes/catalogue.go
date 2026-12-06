@@ -15,6 +15,10 @@ const (
 	exeParse  = exeImage + 0x5E2*16 // number-input unit
 	ovrSteal  = 0x5E3F              // port: trade, steal, rob
 	ovrBusted = 0x4B752             // caught stealing
+	ovrPath   = 0x509AD             // is the path to a sector clear?
+	// EXTERN.EXE's load image starts at 0x1490; segment 0x45E holds its
+	// own copy of the path check.
+	externPath = 0x1490 + 0x45E*16 + 0x9D1
 )
 
 // All is every fix, in the order the sysop sees them.
@@ -75,6 +79,26 @@ var All = []Fix{
 		patches: []patch{
 			// The planet menu's "cmp al,'A'; jnz next": now always jumps.
 			bytesAt("TW2002.EXE", exeImage+0x4709, hexb("7511"), hexb("eb11")),
+		},
+	},
+	{
+		ID:   "path-walk",
+		Name: "Escape pod and maintenance crash",
+		About: "Checking whether the way to a random sector was clear of fighters " +
+			"and mines (where an escape pod flees to, where the Feds tow ships out " +
+			"of FedSpace) walked past the end of the path when the sector was next " +
+			"door, into memory the plotter never set: the game or the nightly " +
+			"maintenance crashed (Runtime error 100) or hung. The check now stops " +
+			"at the end of the path.",
+		patches: []patch{
+			// The walk's loop ends on "cur = destination", tested after
+			// stepping on, so a one-hop path steps past it into
+			// next[0], which the plotter never sets. The path's end is
+			// next = 0 (the plotter sets it so), and the loop body
+			// already checks the destination when it reaches it: end on
+			// "cur = 0" instead. TW2002's other path walkers do.
+			bytesAt("TW2002.OVR", ovrPath+0xD0, hexb("3b4606"), hexb("3d0000")),
+			bytesAt("EXTERN.EXE", externPath+0xD0, hexb("3b4606"), hexb("3d0000")),
 		},
 	},
 }

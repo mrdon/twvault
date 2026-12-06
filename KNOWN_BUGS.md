@@ -16,6 +16,21 @@ running them here. TradeWars 2.x bugs found in its Pascal source are in
   lists no avoids. 0.98 doesn't have it. twvault fills the programs'
   uninitialised memory with a non-zero byte (`Version.StaleRAM`) to
   match old PCs.
+- **A path check to a sector next door runs off the end of the path
+  (seen in 1.03d).** Where an escape pod flees after its ship is
+  destroyed (TW2002.OVR), and where the nightly maintenance tows ships
+  out of crowded FedSpace ("Checking for excessive ships", EXTERN.EXE),
+  the game picks a random sector and asks whether the course there is
+  clear of fighters and mines. The check follows the plotter's "next
+  sector" table, testing for the destination only after stepping on, so
+  a one-hop course steps past the destination into entry 0 of that
+  same warp table, which the plotter never sets. With twvault's
+  stale-RAM byte that is sector -6683, read past the end of TWDATA.DAT:
+  "Runtime error 100", so TW2002 or EXTERN exits with code 100. In zeroed
+  memory the check would spin on sector 0 for ever. Rival seasons park
+  many ships at StarDock, so about one first night in 80 hit it. The
+  `path-walk` fix (`internal/tw103d/fixes`) ends the walk at the path's
+  end.
 
 ## TradeWars 2002 1.03d exploits
 

@@ -30,7 +30,7 @@ func installed(t *testing.T) string {
 func read(t *testing.T, dir string) map[string][]byte {
 	t.Helper()
 	out := map[string][]byte{}
-	for _, f := range []string{"TW2002.EXE", "TW2002.OVR"} {
+	for _, f := range []string{"TW2002.EXE", "TW2002.OVR", "EXTERN.EXE"} {
 		b, err := os.ReadFile(filepath.Join(dir, f))
 		if err != nil {
 			t.Fatal(err)
@@ -67,7 +67,7 @@ func TestCatalogue(t *testing.T) {
 		}
 	}
 	// IDs that games have been made with: they must stay.
-	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all"} {
+	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk"} {
 		if !seen[id] {
 			t.Errorf("fix %q is gone; games made with it need it", id)
 		}
