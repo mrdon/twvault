@@ -217,6 +217,17 @@ func TestBasesStack(t *testing.T) {
 	if raceReserve(w, baron) != 0 {
 		t.Error("a reserve with every planet made")
 	}
+	// Four to make: the fourth joins the three.
+	w.Wins.Bases = 4
+	if s := stackSite(w, baron); s != 40 {
+		t.Errorf("stack site %d, want 40 for the fourth", s)
+	}
+	// Five there: the game's limit, so the next goes apart.
+	w.Wins.Bases = 6
+	w.Estate.Planets = append(w.Estate.Planets, &world.Planet{Number: 6, Sector: 40}, &world.Planet{Number: 7, Sector: 40})
+	if s := stackSite(w, baron); s != 0 {
+		t.Errorf("stack site %d with five there", s)
+	}
 }
 
 // A base site beside another trader's fighters is not chosen.

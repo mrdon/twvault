@@ -39,6 +39,14 @@ func TestSeasonVictory(t *testing.T) {
 		rules = victory.Rules{Days: 30, Targets: []victory.Target{
 			{Win: victory.Money, Amount: int64(envInt("TWMP_VICTORY_MONEY", 50_000))}}}
 	}
+	// Calibration: TWMP_VICTORY_BASES / TWMP_VICTORY_BASELEVEL replace
+	// the bases target, to measure alternatives to the default.
+	for i, g := range rules.Targets {
+		if g.Win == victory.Bases {
+			rules.Targets[i].Amount = int64(envInt("TWMP_VICTORY_BASES", int(g.Amount)))
+			rules.Targets[i].Level = envInt("TWMP_VICTORY_BASELEVEL", g.Level)
+		}
+	}
 	wins := winsOf(rules)
 	states := make([]map[victory.Win]victory.State, s.n)
 	reached := map[string]int{}

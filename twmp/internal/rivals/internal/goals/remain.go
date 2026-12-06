@@ -22,6 +22,20 @@ import (
 // lander must destroy the planet's fighters first.
 const bedLevel = 2
 
+// bedFrom is the lowest citadel the rival sleeps in: bedLevel, but
+// level 1 for a builder racing for bases. Its planets spend days 5-15
+// at level 1, and in mixed seasons it ran out of turns or parked in
+// space those nights and pirates destroyed its ship (and the
+// torpedoes' and products' money) days 7-11. Inside, no hunt in space
+// finds it; only a lander who evicts it, which hunters do only to a
+// contender (digout.go), and it is not one before its level 3s.
+func bedFrom(w *world.World, p agent.Persona) int {
+	if Racing(w, p) {
+		return 1
+	}
+	return bedLevel
+}
+
 // Bed is the planet the rival sleeps in tonight, nil for none: a
 // vaulting rival's (Vaults) nearest
 // planet with a citadel of bedLevel or more, the trip there in reach
@@ -39,7 +53,7 @@ func Bed(w *world.World, p agent.Persona) *world.Planet {
 	hard := hunted(w, p)
 	for _, pl := range w.Estate.Planets {
 		now := w.Now(pl)
-		if pl.Number == 0 || now.Citadel < bedLevel {
+		if pl.Number == 0 || now.Citadel < bedFrom(w, p) {
 			continue
 		}
 		t := turnsTo(w, pl.Sector)
@@ -120,10 +134,10 @@ func (g *Remain) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 		_, err := r.Do(ctx, "liftoff", nil) // on another of its planets
 		return agent.Running, err
 	}
-	if w.Now(g.bed).Citadel < bedLevel {
+	if w.Now(g.bed).Citadel < bedFrom(w, r.P) {
 		// The display corrected the projection: the citadel is not
 		// (or no longer) one to sleep in.
-		return g.noBed(ctx, r, "citadel below level 2")
+		return g.noBed(ctx, r, "citadel too low")
 	}
 	if !g.stashed {
 		g.stashed = true

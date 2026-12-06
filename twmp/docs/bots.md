@@ -1044,8 +1044,8 @@ The fix is to get a treasury early and to keep it.
   the game's page states it (`goals/race.go`, `Racing`): every planet
   the win asks for at once, each built straight to the win's level
   (`BasePlanets` at `VaultLevel` when the page gives no bases win).
-  The next planets are stacked in the first one's sector (at most 3;
-  the game allows 5 by default), and their torpedoes are bought
+  The next planets are stacked in the first one's sector, up to
+  the game's default limit of 5, and their torpedoes are bought
   together, at `BaseGenesisAt` (100,000) of wealth each. Colonists and
   products take up to `BaseTrips` (30) trips a day whatever the focus,
   first for a planet that can start a level the day they arrive, but
@@ -1054,7 +1054,14 @@ The fix is to get a treasury early and to keep it.
   torpedo; holds don't. Round 3 (bases 3 planets at level 3, held 2
   days): solo baron won 5/5 on day 21-23, against 2/5 on day 27.
   `RestTurns` is now 0: a builder with nothing to wait on trades the
-  day instead of resting.
+  day instead of resting. At 4 planets at level 3, a stack of 3 sent
+  the fourth planet looking for a site of its own for 1-5 days; now
+  all 4 share the first's sector, made by day 4-5. A racing builder
+  also sleeps in a level 1 citadel (`bedFrom`, remain.go): its
+  planets spend days 5-15 at level 1, and those nights it ran out of
+  turns or parked in space, where pirates destroyed its ship. Solo
+  won day 22-23 (mean 22.6, was 23.4), beside two merchants 23-27
+  (24.6, was 25.2), mixed 4/5 on day 23-28 (was 2/5).
 * **Contested sites:** a rival doesn't pick a base site where another
   trader's fighters were seen in the sector or next to it.
 * **Taking it back:** below level 2 anyone can claim a planet. When a

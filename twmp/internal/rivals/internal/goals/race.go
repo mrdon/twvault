@@ -75,7 +75,7 @@ func torpedoes(w *world.World, p agent.Persona) int {
 // its third planet came 7-16 hops from Sol). The game allows five
 // planets in a sector unless its sysop says otherwise.
 func stackSite(w *world.World, p agent.Persona) int {
-	if !Racing(w, p) || len(w.Estate.Planets) == 0 {
+	if planets, _ := baseTarget(w); !Racing(w, p) || len(w.Estate.Planets) == 0 || len(w.Estate.Planets) >= planets {
 		return 0
 	}
 	s := w.Estate.Planets[0].Sector
@@ -95,9 +95,12 @@ func stackSite(w *world.World, p agent.Persona) int {
 	return s
 }
 
-// maxStack is the most planets a builder stacks in one sector: under the
-// game's default limit of five.
-const maxStack = 3
+// maxStack is the most planets a builder stacks in one sector: the
+// game's default limit of five (a sysop's lower limit refuses the
+// torpedo, and Genesis chooses apart). At three, a baron racing for
+// four bases spent days 5-9 looking for a fourth site 5-7 hops from
+// Sol, and that planet's citadel set the day of the win.
+const maxStack = 5
 
 // raceReserve is the credits a builder racing for planet bases keeps
 // from gear (holds still come first: they are its colonist trips and
