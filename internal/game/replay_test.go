@@ -131,6 +131,10 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 	t.Helper()
 	computer := []string{"t", "f", "q"}
 	seen, haggles := 0, 0
+	// A move's sector, typed once the game asks for it: keys typed
+	// before the prompt can be lost, and a lost digit moves the trader
+	// somewhere the autopilot has to plot.
+	moveTo := ""
 	// About 20s on a desktop, but CI runs every package at once on a
 	// small runner and has taken over 3 minutes; go test's own -timeout
 	// still catches a real hang.
@@ -197,7 +201,7 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 			switch step {
 			case "move":
 				m := warpsRE.FindAllStringSubmatch(ansiRE.ReplaceAllString(text, ""), -1)
-				keys = "m" + m[len(m)-1][1] + "\r"
+				keys, moveTo = "m", m[len(m)-1][1]
 			case "trade":
 				keys = "d"
 				if strings.Contains(fresh, "Ports   :") && !strings.Contains(fresh, "Class 0") {
@@ -208,6 +212,8 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 			default:
 				keys = step
 			}
+		case strings.HasPrefix(last, "To which Sector") && strings.HasSuffix(last, "?") && moveTo != "":
+			keys, moveTo = moveTo+"\r", ""
 		case strings.HasPrefix(last, "To which Sector") && strings.HasSuffix(last, "?"):
 			// A move's sector is still being typed: keys go one at a
 			// time, and a slow CI runner can go quiet between them. Read
