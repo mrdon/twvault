@@ -9,11 +9,13 @@
 <link rel="stylesheet" href="{{static "assist-minimal.css"}}">
 <link rel="stylesheet" href="{{static "skin-windows.css"}}">
 <link rel="stylesheet" href="{{static "skin-bbs.css"}}">
+<link rel="stylesheet" href="{{static "portpanel.css"}}">
 <script src="{{static "dosterm.js"}}" defer></script>
 <script src="{{static "assist.js"}}" defer></script>
 <script src="{{static "assist-command.js"}}" defer></script>
 <script src="{{static "assist-panel.js"}}" defer></script>
 <script src="{{static "assist-minimal.js"}}" defer></script>
+<script src="{{static "portpanel.js"}}" defer></script>
 <script src="{{static "play.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
@@ -41,6 +43,7 @@
 <div class="playarea{{if .Data.Helper}} withkeys{{end}}" id="play-area">
 <div class="crt" id="play" data-ws="/games/{{$u.ID}}/play/ws"><div id="term"></div></div>
 <div class="helperbar" id="helper-bar" role="status" hidden></div>
+<aside class="panel portpanel" id="port-panel" aria-label="Port" aria-live="polite" hidden><span class="ptitle">Port</span><div class="portbody"></div></aside>
 {{with .Data.Helper}}<aside class="panel helperkeys">
 	<span class="ptitle">{{.Name}}</span>
 	<dl class="facts">{{range .Keys}}<dt>{{.Keys}}</dt><dd>{{.Does}}</dd>{{end}}</dl>

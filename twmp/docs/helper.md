@@ -64,6 +64,10 @@ How it looks is two choices on the play page, kept in the browser
 
 Every layout runs the same items; minimal only offers fewer of them.
 
+Beside every layout but off, a **port panel** shows the View's `port`:
+what the player knows of the port in the ship's sector and how old it
+is (`helper-features.md`, F14).
+
 ## The game creator's switches
 
 Two switches on the new-game form and in the game's settings, both on

@@ -2,7 +2,8 @@
 // WebSocket. Binary frames carry raw bytes both ways (the game's CP437/ANSI
 // output, the caller's keys); the one text frame from the page, "hangup",
 // asks the server to drop carrier, "assist:" frames carry the built-in
-// helper's views and the player's choices (assist.js), the server's
+// helper's views and the player's choices (assist.js; a view's port is
+// drawn by portpanel.js), the server's
 // "screen:pc" says the
 // screen is a helper PC's, as UTF-8, and its "turns:N" gives the player's
 // turns left. The server closes the socket when the game has
@@ -18,7 +19,8 @@
 	const els = { term: $("term"), status: $("play-status"), turns: $("play-turns"), hangup: $("play-hangup"),
 		end: $("play-end"), endMsg: $("play-end-msg"),
 		area: $("play-area"), helperBar: $("helper-bar"), helperPicks: $("helper-picks"),
-		helperLayout: $("helper-layout"), helperSkin: $("helper-skin"), helperSkinLabel: $("helper-skin-label") };
+		helperLayout: $("helper-layout"), helperSkin: $("helper-skin"), helperSkinLabel: $("helper-skin-label"),
+		port: $("port-panel") };
 
 	// Close codes the server uses for "you can't play now"; the terminal
 	// is hidden for these since nothing was ever on it.
@@ -36,6 +38,7 @@
 
 	let term, sock, online = false, hangingUp = false;
 	let helper = null; // the built-in helper's front end (assist.js), once the server runs one
+	let portPanel = null; // the port panel (portpanel.js), drawn from the helper's views
 	const filter = new window.DosFilter();
 	let pcScreen = null; // a TextDecoder once the server says it's a helper PC's screen
 
@@ -113,7 +116,10 @@
 				// The built-in helper's view (assist.js draws it).
 				if (e.data.startsWith("assist:")) {
 					if (!helper) helper = startHelper();
-					helper.setView(JSON.parse(e.data.slice(7)));
+					const v = JSON.parse(e.data.slice(7));
+					helper.setView(v);
+					if (!portPanel) portPanel = new window.TwPortPanel(els.port, els.area);
+					portPanel.show(v.port);
 				}
 				// The game's daily turns left, as the game last showed them.
 				if (e.data.startsWith("turns:")) {

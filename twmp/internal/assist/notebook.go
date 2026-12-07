@@ -31,6 +31,9 @@ type notes struct {
 	// errands never route into them again (the game's own avoid list,
 	// World.Avoids, counts too).
 	Hazards map[int]hazard `json:"hazards,omitempty"`
+	// PortSeen is when each port's latest report was shown, Unix
+	// seconds by sector: its age within a day (port.go).
+	PortSeen map[int]int64 `json:"port_seen,omitempty"`
 }
 
 const (

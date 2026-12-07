@@ -51,6 +51,7 @@ reference); Views and Inputs travel as JSON in `assist:` frames.
 | `report {title, columns, rows}` | a read-only result. Without `columns` a row is a line of text; with them a row is its cells joined by a tab, so a table splits on `\t` and a text front end prints the row as it is |
 | `settings {keep, haggle}` | always present; `haggle` is `best` or `quick` |
 | `ship` | the player's own state from `status` events, for a sidebar (`swath-reference.md`): `sector`, `turns`, `credits`, `holds`, `holds_empty`, `cargo {fuel_ore, organics, equipment}`, `colonists`, `fighters`, `shields`, `alignment`, `experience`, `ship_type`; each omitted while unknown, the whole object until a status is seen. `cargo` is the status event's, never adjusted by trade events (1.03d's status comes ahead of the trade events it already counts) |
+| `port` | the port in the ship's sector as the player knows it, for the port panel (F14): `sector`, `name`, `class`; `kind` (`StarDock`, `Special`) for a special port, which shows nothing more; else `trades` ("Buys fuel ore · Sells organics, equipment"), `products [{product, status, amount, percent}]` from the latest report there (absent before one), `seen` ("Seen just now", "Seen today, 2 hours ago", "Seen 3 days ago", "Not docked yet"). Omitted where there is no port |
 | `sections [{id, title, items}]` | in order `here`, `pairs`, `planets`, `commands`, `reports`, `settings`; empty ones left out. `minimal` draws only `here`; tests address sections by ID |
 
 An **item** is `{id, key, label, detail, asks}`. Its `id` is a stable
@@ -362,6 +363,30 @@ and skip any reserved key (see C1).
 * **Accept (core):** `hazard_test.go`: never back to where the ship
   died; a hurt sector is avoided; go to detours a hazard on a ring; an
   avoided sector is declined and marked.
+
+### F14 Port here (added while building)
+
+* **Player:** beside the terminal, what they know of the port in the
+  sector they're in, and how old it is.
+* **Shows:** View `port`, drawn by the page's port panel (`portpanel.js`)
+  in every layout but `off`: name, class, the pattern in words, each
+  product's status, amount and % from the latest report there (docking
+  or the computer's report), and its age. Ages go by days from the
+  report's day (the world's `ReportDate`), within today by the wall
+  clock (the notebook's `port_seen`, when the report was shown):
+  "Seen just now" (under 2 minutes), "Seen today, 25 minutes ago",
+  "Seen today, 2 hours ago", "Seen yesterday", "Seen 3 days ago". Never
+  reported: the pattern and "Not docked yet". Special ports (class 0,
+  class 9: the StarDock) show name and type only. No port: the panel
+  says "No port", dimmed.
+* **Guardrail:** facts only, no "good port" marks; only what the
+  player's own session showed.
+* **Accept (core):** `port_test.go` over a real session's stream:
+  docked at Amber shows its report "Seen just now"; the next call shows
+  it before docking; Thornastor "Not docked yet"; the StarDock its
+  type; a sector without a port none.
+* **Accept (page):** the play page has the panel's container; moving
+  updates it at each turn's end.
 
 ## Cross-cutting rules (all features)
 

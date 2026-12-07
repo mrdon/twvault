@@ -52,6 +52,9 @@ type View struct {
 	// displays last showed them (own state only: fog of war). Omitted
 	// until a status is seen.
 	Ship *Ship `json:"ship,omitempty"`
+	// Port is the port in the ship's sector as the player knows it
+	// (port.go), for a port panel. Omitted where there is none.
+	Port *Port `json:"port,omitempty"`
 	// Sections in a fixed order: here, pairs, planets, commands,
 	// reports, settings. A section with no items is left out.
 	Sections []Section `json:"sections"`

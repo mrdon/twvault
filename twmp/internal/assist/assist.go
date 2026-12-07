@@ -165,6 +165,7 @@ func (h *helper) event(line []byte) {
 		line = h.portHere(line)
 	}
 	h.w.Apply(hd.Type, line)
+	h.seenPort(hd.Type, line, time.Now())
 	if hd.Type == events.TypeStatus {
 		h.self.Apply(hd.Type, line)
 	}

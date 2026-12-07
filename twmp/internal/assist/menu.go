@@ -25,7 +25,8 @@ func (h *helper) publish() {
 func (h *helper) view() View {
 	w := h.w
 	v := View{Ready: h.ready(), Sector: w.Here, Note: h.note.note, NoteKind: h.note.kind, Report: h.report,
-		Settings: Settings{Keep: h.nb.Keep, Haggle: h.nb.haggle()}, Ship: ship(h.self)}
+		Settings: Settings{Keep: h.nb.Keep, Haggle: h.nb.haggle()}, Ship: ship(h.self),
+		Port: h.port()}
 	if e := h.errand; e != nil {
 		r := &Running{Label: e.label(), Progress: e.progress(), Stopping: e.stopping()}
 		if k := e.reserve(); k > 0 {
