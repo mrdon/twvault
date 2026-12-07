@@ -1,35 +1,31 @@
 # TW Kelvin (beta)
 
-Multiplayer **TradeWars 2002 v1.03d** in your browser. The original
-TW2002.EXE runs unmodified on twvault's emulator. One trader plays at a
-time, as on a single-node BBS: call in, play your turns, hang up, and the
-next trader gets the game.
+TradeWars 2002 v1.03d in your browser, with other players. Like a
+single-node BBS, one person plays at a time.
 
 ### [▶ Play now at twkelvin.twdata.org](https://twkelvin.twdata.org)
 
-Sign in with your email, pick a handle, join a game from Browse and press
-Play. Free, nothing to install.
+Free, nothing to install. Sign in with your email and join a game.
 
 ## Gallery
 
 <table>
 <tr><td align="center"><img src="docs/images/hud-lcars.png" alt="HUD, LCARS skin" width="100%"><br><sub>HUD, LCARS skin</sub></td><td align="center"><img src="docs/images/hud-win95.png" alt="HUD, Win95 skin" width="100%"><br><sub>HUD, Win95 skin</sub></td><td align="center"><img src="docs/images/hud-bbs.png" alt="HUD, BBS skin" width="100%"><br><sub>HUD, BBS skin</sub></td></tr>
 <tr><td align="center"><img src="docs/images/classic-bbs.png" alt="Classic, BBS skin" width="100%"><br><sub>Classic, BBS skin</sub></td><td align="center"><img src="docs/images/classic-menu.png" alt="Classic, the $ menu" width="100%"><br><sub>Classic, the $ menu</sub></td><td align="center"><img src="docs/images/classic-win95.png" alt="Classic, Win95 skin" width="100%"><br><sub>Classic, Win95 skin</sub></td></tr>
+<tr><td align="center"><img src="docs/images/new-game.png" alt="Start a new game" width="100%"><br><sub>Start a new game</sub></td><td align="center"><img src="docs/images/new-game-addons.png" alt="Sysop add-ons" width="100%"><br><sub>Sysop add-ons</sub></td><td align="center"><img src="docs/images/new-game-tedit.png" alt="TEDIT settings" width="100%"><br><sub>TEDIT settings</sub></td></tr>
 </table>
 
 ## Features
 
-- Computer rivals with their own styles (merchant, raider, warlord,
-  baron...) who play between human calls
-- Daily or rolling turns, and "Email me when it's free" when someone else
-  is on
-- Kelvin Helper: trade at any port, auto-haggle, pair trading, explore with
-  density scans, path and port reports
-- Classic, HUD or Off layouts, in BBS, Win95 or LCARS skins
-- Trade Wars Helper 8.8 (1995) for players who want the real thing
-- Daily Log, rankings, recordings of every call and GIF clips
-- Your own games: TEDIT settings, 1990s sysop add-ons, renamed ships and
-  presets, private or public
+- The **original TW2002.EXE v1.03d**, unmodified, on an emulated PC
+- **Create your own games**, private or public
+- Change any **TEDIT setting**, plus **ship names, prices and stats**
+- Turn on **period add-ons**: Roaming StarDock, Galactic Bank Interest,
+  Rogue Mercenaries, HooMan!, TW Missions and more
+- **Fixes for 1.03d's known exploits** (the AEDIT patches), each one
+  optional
+- Play through **Trade Wars Helper 8.8**, or use the **built-in helper**
+- Add **computer players** that take turns between yours
 
 ## Run your own
 
