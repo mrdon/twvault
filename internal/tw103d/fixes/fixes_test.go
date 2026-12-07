@@ -51,7 +51,7 @@ func TestCatalogue(t *testing.T) {
 		from, to int
 	}
 	spans := map[string][]span{}
-	for _, f := range All {
+	for _, f := range catalogue() {
 		if !idRE.MatchString(f.ID) || seen[f.ID] || f.Name == "" || f.About == "" || len(f.patches) == 0 {
 			t.Errorf("fix %q: bad or duplicate ID, or incomplete", f.ID)
 		}
@@ -67,10 +67,22 @@ func TestCatalogue(t *testing.T) {
 		}
 	}
 	// IDs that games have been made with: they must stay.
-	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk"} {
+	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk", RollingTurns} {
 		if !seen[id] {
 			t.Errorf("fix %q is gone; games made with it need it", id)
 		}
+	}
+	// A mode is opt-in: never a default.
+	for _, m := range Modes {
+		if slices.Contains(IDs(), m.ID) || !IsMode(m.ID) {
+			t.Errorf("mode %q is listed as a fix", m.ID)
+		}
+		if _, ok := Lookup(m.ID); !ok {
+			t.Errorf("mode %q can't be looked up", m.ID)
+		}
+	}
+	if IsMode("negatives") {
+		t.Error("a fix counts as a mode")
 	}
 }
 
@@ -159,6 +171,35 @@ func TestApplyRefuses(t *testing.T) {
 	for name, b := range read(t, dir) {
 		if !bytes.Equal(b, before[name]) {
 			t.Errorf("%s changed by a refused apply", name)
+		}
+	}
+}
+
+// A mode applies on its own, changing only its bytes, and Applied
+// names it.
+func TestApplyMode(t *testing.T) {
+	dir := installed(t)
+	stock := read(t, dir)
+	if err := Apply(dir, []string{RollingTurns}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := Applied(dir); !slices.Equal(got, []string{RollingTurns}) {
+		t.Fatalf("applied = %v", got)
+	}
+	m, _ := Lookup(RollingTurns)
+	for name, b := range read(t, dir) {
+		for i := range b {
+			if b[i] == stock[name][i] {
+				continue
+			}
+			in := false
+			for _, p := range m.patches {
+				file, from, to := p.span()
+				in = in || file == name && i >= from && i < to
+			}
+			if !in {
+				t.Fatalf("%s: byte %#x changed outside the mode", name, i)
+			}
 		}
 	}
 }

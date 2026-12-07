@@ -27,6 +27,27 @@
 	</section>
 	{{template "victoryform" .Data.Victory}}
 
+	{{with .Data.Turns}}
+	<details class="advanced mt"{{if .Rolling}} open{{end}}>
+		<summary>Turns</summary>
+		<section class="panel">
+		<label class="field"><span>Turns</span><select name="turn_mode">
+			<option value="classic"{{if not .Rolling}} selected{{end}}>Classic: a day's turns each day</option>
+			<option value="rolling"{{if .Rolling}} selected{{end}}>Rolling: added through the day, banked</option>
+		</select></label>
+		<div class="grid cols2">
+			<label class="field"><span>Bank (rolling)</span><select name="bank_days">
+				{{range .Banks}}<option value="{{.}}"{{if eq . $.Data.Turns.BankDays}} selected{{end}}>{{.}} day{{if ne . 1}}s{{end}}</option>{{end}}
+			</select></label>
+			<label class="field"><span>Refresh (rolling)</span><select name="grant_hours">
+				{{range .Hours}}<option value="{{.}}"{{if eq . $.Data.Turns.GrantHours}} selected{{end}}>{{if eq . 1}}Every hour{{else if eq . 24}}Once a day{{else}}Every {{.}} hours{{end}}</option>{{end}}
+			</select></label>
+		</div>
+		<p class="hint">Rolling turns add a ship's day of turns over 24 hours, up to the bank. The day still ends at midnight. Set once: the game's copy of 1.03d is patched for it.</p>
+		</section>
+	</details>
+	{{end}}
+
 	<details class="advanced mt"{{if .Data.ModsOpen}} open{{end}}>
 		<summary>Sysop add-ons</summary>
 		<section class="panel">

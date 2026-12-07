@@ -15,6 +15,8 @@ var Players = Kind[Player]{Table{File: DataFile, Size: RecordSize, First: 2, Las
 const (
 	PlayerName       = 0   // String[41]: the trader name (maybe an alias)
 	PlayerBBSName    = 42  // String[41]: the BBS user name
+	PlayerLastOn     = 84  // word: days since 1988-01-01 (see Game.Day)
+	PlayerKilledBy   = 86  // word: who destroyed the ship; 0 until then
 	PlayerTurns      = 88  // word
 	PlayerShields    = 90  // word
 	PlayerSector     = 92  // word (see Player.Sector)
@@ -26,6 +28,7 @@ const (
 	PlayerBlownUp    = 104 // word
 	PlayerCorp       = 106 // word: 0 when on no corp
 	PlayerColonists  = 108 // word
+	PlayerActive     = 110 // word: 1, or 0 once deleted (idle)
 	PlayerLastSector = 114 // word: the sector moved from
 	PlayerAlignment  = 116 // int16
 	PlayerExperience = 118 // word
@@ -39,8 +42,15 @@ const NameMax = 41
 type Player struct {
 	Name    string // the trader name, as stored (maybe an alias)
 	BBSName string // the caller's name, as the BBS passed it
-	Turns   int
-	Shields int
+	// LastOn is the game day (Game.Day's count) the trader last
+	// entered on. The login refills turns when it is before today; a
+	// destroyed trader's is set to tomorrow, which locks them out.
+	LastOn int
+	// KilledBy is nonzero from the ship's destruction until the trader
+	// restarts, the next day.
+	KilledBy int
+	Turns    int
+	Shields  int
 	// Sector is the word as stored. A ship left overnight in a citadel
 	// is recorded at its planet's sector plus 1,000 (see InSector).
 	Sector     int
@@ -56,6 +66,8 @@ type Player struct {
 	Alignment  int
 	Experience int
 	Credits    float64 // aboard, with the fractions the game keeps
+	// Active is 1, or 0 once EXTERN has deleted an idle trader.
+	Active int
 
 	raw [RecordSize]byte
 }
@@ -64,6 +76,8 @@ var playerWords = []struct {
 	off int
 	get func(*Player) *int
 }{
+	{PlayerLastOn, func(p *Player) *int { return &p.LastOn }},
+	{PlayerKilledBy, func(p *Player) *int { return &p.KilledBy }},
 	{PlayerTurns, func(p *Player) *int { return &p.Turns }},
 	{PlayerShields, func(p *Player) *int { return &p.Shields }},
 	{PlayerSector, func(p *Player) *int { return &p.Sector }},
@@ -77,6 +91,7 @@ var playerWords = []struct {
 	{PlayerColonists, func(p *Player) *int { return &p.Colonists }},
 	{PlayerLastSector, func(p *Player) *int { return &p.LastSector }},
 	{PlayerExperience, func(p *Player) *int { return &p.Experience }},
+	{PlayerActive, func(p *Player) *int { return &p.Active }},
 }
 
 // DecodePlayer decodes a player record.

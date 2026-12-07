@@ -6,6 +6,7 @@ import (
 	"compress/gzip"
 	"encoding/hex"
 	"io"
+	"math"
 	"os"
 	"path/filepath"
 	"strings"
@@ -152,7 +153,7 @@ func TestGameRoundTrip(t *testing.T) {
 	}
 	g := DecodeGame(readFile(t, filepath.Join(settingsTD, "more-patched.gen")))
 	if g.MaxCorpMembers != 7 || g.MaxPlanetsSector != 9 || g.ColonistRegen != 751 ||
-		g.FedSpaceShipLimit != 17 || g.PhotonDuration != 13 {
+		g.FedSpaceShipLimit != 17 || g.PhotonDuration != 13 || g.StarDock < 1 || g.StarDock > MaxSectors {
 		t.Errorf("more-patched = %+v", g)
 	}
 	g.TurnsPerDay = -40000
@@ -173,12 +174,25 @@ func TestPlayerAndShipRoundTrip(t *testing.T) {
 	}
 	last := DecodePlayer(recs[len(recs)-1])
 	if last.Name != "Tester" || last.InSector() != 1 || last.Turns != 52 || int(last.Credits) != 159 ||
-		last.FuelOre != 5 || last.Colonists != 2 {
+		last.FuelOre != 5 || last.Colonists != 2 || last.LastOn != 14215 || last.KilledBy != 0 || last.Active != 1 {
 		t.Errorf("last = %+v", last)
+	}
+	// The login bookkeeping round-trips on its own bytes.
+	day := last
+	day.LastOn, day.KilledBy, day.Active = 14216, 3, 0
+	b, err := day.Encode()
+	if err != nil {
+		t.Fatal(err)
+	}
+	if Word(b, PlayerLastOn) != 14216 || Word(b, PlayerKilledBy) != 3 || Word(b, PlayerActive) != 0 {
+		t.Errorf("encoded % x", b[PlayerLastOn:PlayerTurns])
+	}
+	if p := DecodePlayer(b); p.LastOn != 14216 || p.KilledBy != 3 || p.Active != 0 || p.Turns != 52 || p.Name != "Tester" {
+		t.Errorf("decoded %+v", p)
 	}
 	// Changed fields are written; the rest stays.
 	last.Credits, last.Sector, last.Name = 123_456.5, 1400, "Renamed"
-	b, err := last.Encode()
+	b, err = last.Encode()
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -204,6 +218,12 @@ func TestShipClassesRoundTrip(t *testing.T) {
 	all := roundTrip(t, "class", ShipClasses, b)
 	if mc := all[1]; mc.Price() != 26_300 || mc.MaxFighters != 2500 || !mc.PlanetScan || mc.TransWarp {
 		t.Errorf("Merchant Cruiser = %+v", mc)
+	}
+	// Each ship's share of the base day.
+	for class, want := range map[int]float64{1: 1, 2: 2, 6: 0.5833} {
+		if got := all[class].DayShare(); math.Abs(got-want) > 1e-4 {
+			t.Errorf("class %d: day share %v, want %v", class, got, want)
+		}
 	}
 	st, err := DecodeStats(b)
 	if err != nil {

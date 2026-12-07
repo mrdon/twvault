@@ -113,6 +113,8 @@ type Universe struct {
 	GameDay      *time.Time
 	DayStartedAt *time.Time
 	DoneDay      *time.Time
+	// Turns is how the game hands out turns, fixed when it was made.
+	Turns TurnMode
 }
 
 // overSQL says whether universe u has ended: won, or past its end date.
@@ -162,6 +164,8 @@ type Spec struct {
 	// Victory is how the game is won and how long it lasts; nil for a
 	// game with neither.
 	Victory *victory.Rules
+	// Turns is how turns come; the zero value is classic.
+	Turns TurnMode
 }
 
 // Check validates the spec, trimming the name.
@@ -183,6 +187,14 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 		return err
 	}
 	if err := fixes.Check(s.Fixes); err != nil {
+		return err
+	}
+	for _, id := range s.Fixes {
+		if fixes.IsMode(id) { // the turn mode decides those
+			return fmt.Errorf("unknown bug fix %q", id)
+		}
+	}
+	if err := s.Turns.Check(); err != nil {
 		return err
 	}
 	if s.Victory != nil {
@@ -226,13 +238,16 @@ func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, e
 	}
 	err := db.QueryRow(ctx, `WITH u AS (
 			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset, fixes,
-				victory, ends_at, allow_assist)
+				victory, ends_at, allow_assist, turn_mode, bank_days, grant_hours)
 			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-				$12, CASE WHEN $13::int > 0 THEN now() + make_interval(days => $13::int) END, $14) RETURNING id)
+				$12, CASE WHEN $13::int > 0 THEN now() + make_interval(days => $13::int) END, $14,
+				$15, $16, $17) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
-		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset, s.Fixes,
-		s.Victory, days, s.AllowAssist).Scan(&id)
+		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset,
+		// The mode's patch goes in with the fixes: Bang applies them all.
+		append(s.Fixes[:len(s.Fixes):len(s.Fixes)], s.Turns.patches()...),
+		s.Victory, days, s.AllowAssist, s.Turns.Mode, s.Turns.BankDays, s.Turns.GrantHours).Scan(&id)
 	return id, err
 }
 
@@ -249,7 +264,8 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
 		u.victory, u.ends_at, u.ended_at, ` + overSQL + `,
 		u.day_ends, u.day_hours, u.game_day, u.day_started_at,
-		(SELECT done_day FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1)
+		(SELECT done_day FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1),
+		u.turn_mode, u.bank_days, u.grant_hours
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
 	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
@@ -261,7 +277,8 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
 		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt, &u.over,
-		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay)
+		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay,
+		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours)
 	return u, err
 }
 

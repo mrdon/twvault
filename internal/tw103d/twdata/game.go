@@ -26,6 +26,7 @@ package twdata
 //     116 showed nowhere). The game's own status screen (V) then showed
 //     the same values to a player.
 type Game struct {
+	StarDock          int // 90: the StarDock's sector
 	FerrengiMove      int // 96: 1 in N moves; BIGBANG leaves 0, TEDIT shows 30
 	AlienMove         int // 98: likewise
 	LockAliases       int // 104: 1 makes traders use their real names
@@ -59,6 +60,7 @@ var gameInts = []struct {
 	off int
 	get func(*Game) *int
 }{
+	{90, func(g *Game) *int { return &g.StarDock }},
 	{96, func(g *Game) *int { return &g.FerrengiMove }},
 	{98, func(g *Game) *int { return &g.AlienMove }},
 	{104, func(g *Game) *int { return &g.LockAliases }},

@@ -138,6 +138,7 @@ type newGameData struct {
 	AllowAssist  bool
 	Helpers      []helpers.Helper
 	Victory      victory.Form // how the game is won
+	Turns        turnsForm    // classic or rolling (games_turns.go)
 }
 
 // shipRow is one ship class on the form: its stock name, the name
@@ -188,6 +189,7 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 		d.Fixes = append(d.Fixes, fixRow{Fix: f, Checked: has(spec.Fixes, f.ID)})
 	}
 	d.Victory = victory.FormFor(spec.Victory, turnsPerDay(spec.Settings))
+	d.Turns = newTurnsForm(spec.Turns)
 	return d
 }
 
@@ -226,6 +228,7 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	if q.Get("visibility") == universes.Public {
 		spec.Visibility = universes.Public
 	}
+	spec.Turns, _ = turnsFromForm(q) // app.js carries it across presets
 	// Every bug fix starts on; app.js carries the creator's choice
 	// (fixes=1 and a fix= per one left on) across presets.
 	spec.Fixes = fixes.IDs()
@@ -304,6 +307,10 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	if problem == "" {
 		problem = bad
 	}
+	spec.Turns, bad = turnsFromForm(r.PostForm)
+	if problem == "" {
+		problem = bad
+	}
 	if problem == "" {
 		if err := spec.Check(s.games.Mods); err != nil {
 			problem = sentence(err.Error())
@@ -353,6 +360,7 @@ type gameData struct {
 	Published []*replays.Highlight // highlights its players chose to show (feed.go)
 	Victory   *victory.Summary     // how the game is won; nil for games without wins
 	Day       dayInfo              // when the day ends once everyone's done (games_day.go)
+	Rolling   string               // a rolling game's turns, "" for classic (games_turns.go)
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -426,8 +434,9 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 			d.Mods = append(d.Mods, m)
 		}
 	}
+	d.Rolling = rollingLine(u)
 	for _, id := range u.Fixes {
-		if f, ok := fixes.Lookup(id); ok {
+		if f, ok := fixes.Lookup(id); ok && !fixes.IsMode(id) { // the turn mode shows on its own
 			d.Fixes = append(d.Fixes, f)
 		}
 	}

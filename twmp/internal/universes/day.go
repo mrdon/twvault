@@ -37,14 +37,21 @@ func SetDayEnds(ctx context.Context, db users.DB, id, ends string, hours int) er
 	if ends != DayAtMidnight && ends != DayAllDone || hours < 1 || hours > MaxDayHours {
 		return ErrBadDay
 	}
-	// The right-hand sides read the row as it was.
-	tag, err := db.Exec(ctx, `UPDATE universes SET day_ends = $2, day_hours = $3,
+	// The right-hand sides read the row as it was. A rolling game keeps
+	// midnight (ErrRollingDay); the table refuses anything else too.
+	var rolling bool
+	err := db.QueryRow(ctx, `WITH r AS (SELECT turn_mode = 'rolling' AS rolling FROM universes WHERE id = $1),
+		up AS (UPDATE universes SET day_ends = $2, day_hours = $3,
 			game_day = CASE WHEN $2 = 'all_done' AND day_ends = 'all_done' THEN game_day END,
 			day_started_at = CASE WHEN $2 = 'all_done' THEN
 				CASE WHEN day_ends = 'all_done' THEN day_started_at ELSE now() END END
-		WHERE id = $1`, id, ends, hours)
-	if err == nil && tag.RowsAffected() != 1 {
-		err = ErrNotFound
+		WHERE id = $1 AND NOT (turn_mode = 'rolling' AND $2 = 'all_done'))
+		SELECT rolling FROM r`, id, ends, hours).Scan(&rolling)
+	switch {
+	case errors.Is(err, pgx.ErrNoRows):
+		return ErrNotFound
+	case err == nil && rolling && ends == DayAllDone:
+		return ErrRollingDay
 	}
 	return err
 }

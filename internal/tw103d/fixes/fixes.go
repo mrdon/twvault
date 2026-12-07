@@ -15,7 +15,10 @@
 //     (a text file, a data file) implements patch.
 //   - Show it in TestBugsInGame: the bug on stock, gone when fixed.
 //
-// New games get every fix in All by default (IDs).
+// New games get every fix in All by default (IDs). Modes (catalogue.go)
+// are patches of the same kind that change how the game plays rather
+// than fix it: Lookup, Check, Apply and Applied know them, IDs never
+// lists them, and each has its own game test.
 package fixes
 
 import (
@@ -63,13 +66,16 @@ func IDs() []string {
 
 // Lookup finds a fix by ID.
 func Lookup(id string) (Fix, bool) {
-	for _, f := range All {
+	for _, f := range catalogue() {
 		if f.ID == id {
 			return f, true
 		}
 	}
 	return Fix{}, false
 }
+
+// catalogue is every patch set: the fixes, then the modes.
+func catalogue() []Fix { return append(All[:len(All):len(All)], Modes...) }
 
 // Check reports an unknown ID.
 func Check(ids []string) error {
@@ -111,7 +117,7 @@ func Apply(gameDir string, ids []string) error {
 func Applied(gameDir string) ([]string, error) {
 	fs := &files{dir: gameDir}
 	var out []string
-	for _, f := range All {
+	for _, f := range catalogue() {
 		in := true
 		for _, p := range f.patches {
 			ok, err := p.applied(fs)

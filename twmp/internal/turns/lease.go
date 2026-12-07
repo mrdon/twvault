@@ -102,8 +102,10 @@ func SnapshotKey(universeID string, seq int) string {
 // finish records key as the universe's latest state and releases the
 // turn, together, only if this lease still holds it. turnsLeft, if
 // known, is the player's turns left as the call ended; doneDay, if set,
-// is the game day they finished (universes.MarkDone).
-func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int, doneDay *time.Time) error {
+// is the game day they finished (universes.MarkDone); grantedAt, if
+// set, is their new rolling-turns grant time (rolling.go), saved with
+// the turns it granted.
+func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int, doneDay, grantedAt *time.Time) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return err
@@ -123,8 +125,9 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE universe_members SET last_played_at = now(),
-			turns_left = coalesce($3, turns_left) WHERE universe_id = $1 AND user_id = $2`,
-		l.universeID, userID, turnsLeft); err != nil {
+			turns_left = coalesce($3, turns_left), turns_granted_at = coalesce($4, turns_granted_at)
+		WHERE universe_id = $1 AND user_id = $2`,
+		l.universeID, userID, turnsLeft, grantedAt); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `INSERT INTO universe_turn_log (universe_id, user_id) VALUES ($1, $2)`,
@@ -147,6 +150,11 @@ type universe struct {
 	handle  string // the member's trader name (universe_members), as the caller name
 	helper  string // the player's stored choice, if helpers are allowed (helpers.Chosen)
 	assist  bool   // the game allows Kelvin Helper, which a player who hasn't chosen gets
+	// turns is how the game hands out turns; grantedAt the member's last
+	// rolling grant, and now the database's clock, which grants count by.
+	turns     universes.TurnMode
+	grantedAt *time.Time
+	now       time.Time
 }
 
 // lookup checks userID may play universeID and returns what Open needs.
@@ -160,9 +168,12 @@ func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*
 			coalesce((SELECT m.trader_name FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2), ''),
 			CASE WHEN u.allow_helpers THEN coalesce((SELECT m.helper FROM universe_members m
 				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE 'none' END, u.allow_assist,
-			u.ended_at IS NOT NULL OR coalesce(u.ends_at <= now(), false)
+			u.ended_at IS NOT NULL OR coalesce(u.ends_at <= now(), false),
+			u.turn_mode, u.bank_days, u.grant_hours,
+			(SELECT m.turns_granted_at FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2), now()
 		FROM universes u WHERE u.id::text = $1`, universeID, userID).
-		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper, &u.assist, &over)
+		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper, &u.assist, &over,
+			&u.turns.Mode, &u.turns.BankDays, &u.turns.GrantHours, &u.grantedAt, &u.now)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
 	}

@@ -49,6 +49,10 @@ type Turn struct {
 	// day is the game day the turn's calendar is pinned to (day.go); nil
 	// when the host's calendar turns the days.
 	day *time.Time
+	// rolling, set in a rolling-turns game, grants the player's turns
+	// before the game starts; granted is the grant time to save.
+	rolling *rollingGrant
+	granted *time.Time
 
 	mu       sync.Mutex
 	game     *dos.Machine // the game's machine once it starts (not maintenance's)
@@ -209,6 +213,12 @@ func (t *Turn) play() (caughtUp bool, err error) {
 	if n > 0 {
 		t.night = t.look()
 	}
+	// After the nights, so the grant lands in the game as it now is.
+	if t.rolling != nil {
+		if t.granted, err = t.rolling.apply(gs.GameDir, gs.Caller.Name); err != nil {
+			return false, fmt.Errorf("granting turns: %w", err)
+		}
+	}
 	if hungUp {
 		return true, nil
 	}
@@ -317,7 +327,7 @@ func (t *Turn) save() error {
 	if known {
 		turnsLeft = &left
 	}
-	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay()); err != nil {
+	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay(), t.granted); err != nil {
 		if errors.Is(err, errLostTurn) {
 			// Someone took over; this state must not shadow theirs.
 			svc.Blobs.Delete(ctx, key)

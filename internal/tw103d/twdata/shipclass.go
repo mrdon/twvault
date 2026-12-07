@@ -32,8 +32,8 @@ type ShipClass struct {
 	HullCost     int // 6
 	MaxHolds     int // 8
 	InitHolds    int // 10: holds a newly bought ship comes with
-	// TurnsPerWarp is the Real48 at 12, kept as stored: it scales how
-	// many moves a day the ship's owner gets.
+	// TurnsPerWarp is the Real48 at 12, kept as stored: despite the
+	// TWFiles name, it is the ship's share of the base day (DayShare).
 	TurnsPerWarp [Real48Size]byte
 	MaxFighters  int  // 18
 	MaxShields   int  // 20
@@ -112,6 +112,12 @@ func flag(b bool) byte {
 	}
 	return 0
 }
+
+// DayShare is the ship's share of the game's turns a day: a day's
+// turns in it are DayShare * turns_per_day, rounded (a trade-in for a
+// Colonial Transport at 60 a day leaves 35). Stock: Scout 2, Merchant
+// Cruiser 1, Colonial Transport 0.583.
+func (s ShipClass) DayShare() float64 { return Real48(s.TurnsPerWarp[:]) }
 
 // Price is the class's base cost in the shipyard: its four costs added
 // up, as the game's ship catalog shows it.

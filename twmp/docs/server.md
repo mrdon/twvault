@@ -131,6 +131,41 @@ for midnight. It can change any time (Settings on the game page).
 Not built yet: telling players a new day has begun (email, as for
 waiting players).
 
+## Rolling turns (December 2026)
+
+A game's creator picks its turns when making it: **classic** (the
+default), 1.03d's own day of turns on the first call after midnight, or
+**rolling**, where turns come through the day and bank up.
+
+* A rolling game's Big Bang patches the game's refill out (the
+  `rolling-turns` mode in `internal/tw103d/fixes`, listed in
+  `universes.fixes`; docs/tw103d-edits.md). The mode is fixed when the
+  game is made: adding or removing the patch later would change every
+  trader's turns mid-game.
+* Each call, after the calendar is set and the missed nights run and
+  before the game starts, twmp adds to the caller's own record (through
+  `internal/tw103d/rolling`):
+  `turns = min(cap, turns + share × turns_per_day ÷ 24 × hours)`, where
+  `share` is their ship's share of a day (Merchant Cruiser 1, Scout 2,
+  Colonial Transport 0.583) and the cap is `bank_days × share ×
+  turns_per_day`, at most 32,767. `bank_days` is 1 to 3 (default 2).
+* Turns come in whole refresh intervals (`grant_hours`: 1, 4 or 24),
+  counted from `universe_members.turns_granted_at`, which moves on by
+  just the time the whole turns granted are worth, so neither the rest
+  of an interval nor a fraction of a turn is lost. It is saved with the
+  call's snapshot, in the same transaction: a call that isn't saved
+  grants nothing.
+* The first call that finds the trader only starts the clock (a new
+  trader already has a day from the game). A trader not made yet is
+  left alone. A destroyed trader gets nothing and their clock restarts:
+  the game gives them a fresh day when they come back. A full bank also
+  restarts the clock, so time spent full isn't paid out later.
+* A trade-in still cuts turns to the new ship's day, as in 1.03d.
+* The day still ends at midnight (EXTERN, idle deletion, the daily
+  experience bonus): a rolling game can't end its day when everyone's
+  done, and has no Done for today. The database refuses the mix.
+* Bots (rivals) don't get grants yet.
+
 ## Retention
 
 Idle games are deleted after the retention period (default 14 days, `0`

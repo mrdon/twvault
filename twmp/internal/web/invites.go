@@ -84,7 +84,7 @@ func (s *Server) joinInvitePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, http.StatusOK, "join", page{Title: "Join " + u.Name, Nav: "games",
-		Data: map[string]any{"U": u, "Token": tok,
+		Data: map[string]any{"U": u, "Token": tok, "Rolling": rollingLine(u),
 			"Victory": victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())}})
 }
 

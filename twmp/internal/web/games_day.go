@@ -61,7 +61,7 @@ func (s *Server) setDayEnds(w http.ResponseWriter, r *http.Request, u *universes
 	hours, _ := strconv.Atoi(r.PostFormValue("day_hours"))
 	err := universes.SetDayEnds(r.Context(), s.auth.Pool, u.ID, r.PostFormValue("day_ends"), hours)
 	switch {
-	case errors.Is(err, universes.ErrBadDay):
+	case errors.Is(err, universes.ErrBadDay), errors.Is(err, universes.ErrRollingDay):
 		s.errorPage(w, r, http.StatusBadRequest, err.Error())
 		return
 	case err != nil:

@@ -157,3 +157,46 @@ func hexb(s string) []byte {
 	}
 	return b
 }
+
+// The login code that refills a trader's turns on a new day: "daily :=
+// Trunc(SHIPSTAT[class] factor * turns_per_day); if turns <= daily and
+// laston < today then turns := daily; laston := today".
+const ovrLoginTurns = 0x470E0 // its "mov [turns],ax"
+
+// RollingTurns is the mode a host who grants turns itself patches in.
+const RollingTurns = "rolling-turns"
+
+// Modes are patches a universe opts into for a different game, not bug
+// fixes: never in IDs, so no game gets one by default. Their IDs follow
+// All's rules.
+var Modes = []Fix{
+	{
+		ID:   RollingTurns,
+		Name: "Rolling turns",
+		About: "The game no longer refills turns on a trader's first call of a day; " +
+			"the host adds turns over time by editing the trader's record. The last-on " +
+			"date is still kept, for idle-trader deletion and the destroyed lockout, and " +
+			"new traders still start with a day's turns. A trade-in still cuts turns to " +
+			"the new ship's day.",
+		patches: []patch{
+			// The refill's turns store goes; the last-on store after it
+			// stays.
+			bytesAt("TW2002.OVR", ovrLoginTurns, hexb("a3dc34"), hexb("909090")),
+			// The test's "turns <= daily" ("and al,dl") goes too, so
+			// last-on moves on every new day even for a trader holding
+			// more than a day's turns: idle deletion and the daily
+			// experience bonus read it.
+			bytesAt("TW2002.OVR", ovrLoginTurns-0x34, hexb("22c2"), hexb("9090")),
+		},
+	},
+}
+
+// IsMode reports whether id is one of Modes, not a bug fix.
+func IsMode(id string) bool {
+	for _, m := range Modes {
+		if m.ID == id {
+			return true
+		}
+	}
+	return false
+}

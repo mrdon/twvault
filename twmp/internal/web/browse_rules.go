@@ -10,15 +10,19 @@ import (
 )
 
 // gameRules is the one line a veteran picks a game by in Browse games:
-// turns a day, the edit it started from, how many add-ons, and whether
-// helpers are allowed, e.g. "250 turns a day · World War II · 2 add-ons
-// · Helpers allowed". Add-ons are counted, not named: their names are
-// long, and the game page lists them.
+// turns a day (a rolling game's rate and bank), the edit it started
+// from, how many add-ons, and whether helpers are allowed, e.g. "250
+// turns a day · World War II · 2 add-ons · Helpers allowed". Add-ons
+// are counted, not named: their names are long, and the game page lists
+// them.
 func gameRules(u *universes.Universe) string {
 	turns := turnsPerDay(u.Settings)
 	parts := []string{textfmt.Comma(turns) + " turns a day"}
 	if turns == 1 {
 		parts[0] = "1 turn a day"
+	}
+	if r := rollingLine(u); r != "" {
+		parts[0] = r
 	}
 	if p, ok := presets.Lookup(u.Preset); ok {
 		parts = append(parts, p.Name)

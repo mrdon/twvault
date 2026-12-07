@@ -88,6 +88,39 @@ to `TestBugsInGame`. A fix that isn't a byte patch (a text or data file)
 is a new `patch` kind. TWUNBUG-style repairs of bad records would run at
 maintenance instead, and aren't built.
 
+### Rolling turns (built; opt-in)
+
+1.03d refills turns on a trader's first call of each day. In TW2002.OVR,
+the login (0x47045–0x470F2) works out `daily` as the ship's share of
+the base day (SHIPSTAT.DAT +12, `twdata.ShipClass.DayShare`: Scout 2,
+Merchant Cruiser 1, Colonial Transport 0.583) times turns per day, then
+`if turns <= daily and laston < today then turns := daily; laston :=
+today`. The refill sets turns; it doesn't add to them. Last-on is player
+record +84, a word counting days since 1988-01-01 (the general record's
+day counter counts the same way).
+
+The `rolling-turns` mode (`fixes.Modes`, never in `fixes.IDs()`) lets a
+host hand out turns itself, by editing the trader's record between
+calls. Two same-length edits:
+
+| Offset | Stock | Patched | Why |
+|---|---|---|---|
+| TW2002.OVR 0x470E0 | `a3 dc 34` (`mov [turns],ax`) | `90 90 90` | The refill no longer stores turns. The last-on store after it stays |
+| TW2002.OVR 0x470AC | `22 c2` (`and al,dl`: "turns <= daily" and "laston < today") | `90 90` | Last-on moves on every new day, even for a trader holding more than a day's turns: idle deletion and the daily +1 experience and alignment read it |
+
+Deliberately unchanged: a new or restarted trader still gets a day's
+turns, a destroyed trader is still locked out until the next day, and a
+trade-in at the Shipyards (TW2002.OVR 0x3A40A) still cuts turns to the
+new ship's day (rounded: a Colonial Transport at 60 a day leaves 35).
+`TestRollingTurnsInGame` (internal/tw103d/fixes) plays each of these on
+stock and patched registered 1.03d. EXTERN never touches turns or
+last-on, so it needs no edit. Turns are a 16-bit word the game reads as
+an integer: a host must keep them at most 32,767.
+
+`internal/tw103d/rolling` reads and sets the caller's own turns for
+such a host. TW Kelvin (twmp) patches the mode into games made with
+rolling turns (see `twmp/docs/server.md`).
+
 ### Other limits (not built; proposals)
 
 | Limit | Where | Patchable? |

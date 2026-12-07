@@ -192,6 +192,9 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	sess.userID = userID
 	sess.version = u.version
 	sess.day = day
+	if u.turns.Rolling() {
+		sess.rolling = &rollingGrant{mode: u.turns, now: u.now, at: u.grantedAt}
+	}
 	// A helper since withdrawn from the catalogue is simply not used.
 	if h, ok := helpers.Lookup(helpers.Chosen(u.helper, u.assist)); ok {
 		sess.helper = &helperRun{h: h, dir: dir + "-helper", game: u.name}
