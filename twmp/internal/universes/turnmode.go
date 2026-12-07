@@ -78,3 +78,19 @@ func (m TurnMode) patches() []string {
 	}
 	return nil
 }
+
+// patches are the fixes IDs to patch into the game: the chosen bug
+// fixes, then the modes'.
+func (s Spec) patches() []string {
+	ids := append(s.Fixes[:len(s.Fixes):len(s.Fixes)], s.Turns.patches()...)
+	if s.PortTrades {
+		ids = append(ids, fixes.PortTrade)
+	}
+	return ids
+}
+
+// PortTrades reports whether the game's sector displays show what each
+// port buys and sells, "Class 2 (BSB)" (fixes.PortTrade). Like the turn
+// mode it is patched in at the Big Bang and fixed after; the universe's
+// fixes keep it.
+func (u *Universe) PortTrades() bool { return slices.Contains(u.Fixes, fixes.PortTrade) }

@@ -137,6 +137,7 @@
 			<dt>Sysop add-ons</dt><dd>{{range $i, $m := .Data.Mods}}{{if $i}}, {{end}}<a href="/addons#{{$m.Key}}">{{$m.Name}}</a>{{else}}None{{end}}</dd>
 			<dt>Helpers</dt><dd>{{template "helpersallowed" $u}}</dd>
 			<dt>Turns</dt><dd>{{with .Data.Rolling}}{{.}}{{else}}Classic: a day's turns each day{{end}}</dd>
+			<dt>Port trades</dt><dd>{{if $u.PortTrades}}Shown: &ldquo;Class 2 (BSB)&rdquo;{{else}}Not shown{{end}}</dd>
 			<dt>Day ends</dt><dd>{{if eq $u.DayEnds "all_done"}}When every player is done, or after {{$u.DayHours}} hours{{else}}At midnight{{end}}</dd>
 			<dt>Bug fixes</dt><dd>{{range $i, $f := .Data.Fixes}}{{if $i}}, {{end}}<span title="{{$f.About}}">{{$f.Name}}</span>{{else}}None: 1.03d as it shipped{{end}}</dd>
 		</dl>

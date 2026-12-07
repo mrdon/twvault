@@ -36,8 +36,11 @@ var (
 	// "Warps to Sector(s) :  2 - (3) - 4": 3.x brackets unexplored ones.
 	warpsRe = regexp.MustCompile(`^Warps to Sector\(s\) ?: (.*)$`)
 	// A labelled line, "Ports   : ...", or its continuation, indented.
-	labelRe  = regexp.MustCompile(`^([A-Za-z][A-Za-z ]{0,8}?) *: ?(.*)$`)
-	contRe   = regexp.MustCompile(`^ {8,}(\S.*)$`)
+	labelRe = regexp.MustCompile(`^([A-Za-z][A-Za-z ]{0,8}?) *: ?(.*)$`)
+	contRe  = regexp.MustCompile(`^ {8,}(\S.*)$`)
+	// "Sol, Class 0", "Stargate Alpha I, Class 9 (StarDock)", or with
+	// the trades, "Gitosy, Class 2 (BSB)" (later versions, and 1.03d's
+	// port-trade-display mode). The trade comes from the class either way.
 	portRe   = regexp.MustCompile(`^(.+?), Class (\d+)(?: \((.+)\))?`)
 	planetRe = regexp.MustCompile(`^(?:<<<< )?(.*?) ?\(([A-Z])\)(?: >>>>)?`)
 	// "Joe [3], w/ 30 ftrs," (3 is a corp) or the Ferrengi's "with".

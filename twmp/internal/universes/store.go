@@ -166,6 +166,8 @@ type Spec struct {
 	Victory *victory.Rules
 	// Turns is how turns come; the zero value is classic.
 	Turns TurnMode
+	// PortTrades shows ports' trades in sector displays (PortTrades).
+	PortTrades bool
 	// Rivals are the game's computer rivals, fixed at creation.
 	Rivals []Rival
 }
@@ -192,7 +194,7 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 		return err
 	}
 	for _, id := range s.Fixes {
-		if fixes.IsMode(id) { // the turn mode decides those
+		if fixes.IsMode(id) { // the modes' own choices decide those
 			return fmt.Errorf("unknown bug fix %q", id)
 		}
 	}
@@ -250,8 +252,8 @@ func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, e
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
 		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset,
-		// The mode's patch goes in with the fixes: Bang applies them all.
-		append(s.Fixes[:len(s.Fixes):len(s.Fixes)], s.Turns.patches()...),
+		// The modes' patches go in with the fixes: Bang applies them all.
+		s.patches(),
 		s.Victory, days, s.AllowAssist, s.Turns.Mode, s.Turns.BankDays, s.Turns.GrantHours).Scan(&id)
 	return id, err
 }

@@ -189,7 +189,65 @@ var Modes = []Fix{
 			bytesAt("TW2002.OVR", ovrLoginTurns-0x34, hexb("22c2"), hexb("9090")),
 		},
 	},
+	{
+		ID:   PortTrade,
+		Name: "Port trades",
+		About: "Sector displays show what a port buys (B) and sells (S) after its " +
+			"class, as later versions do: \"Gitosy, Class 2 (BSB)\" for fuel ore, " +
+			"organics and equipment. Sol and the StarDock are unchanged.",
+		patches: []patch{
+			// Free the second copies (see ovrLifeSupport).
+			bytesAt("TW2002.OVR", ovrSector+0x36AD, hexb("bf2b32"), hexb("bf461f")),
+			bytesAt("TW2002.OVR", ovrSector+0x3644, hexb("bfe631"), hexb("bffb1e")),
+			bytesAt("TW2002.OVR", ovrLifeSupport,
+				append([]byte{57}, "~6Life Support knocked out!  Energy generation shut down"...),
+				portTradeCave),
+			bytesAt("TW2002.OVR", ovrBattlePts, append([]byte{17}, "~5 batt"...), portTradeTable),
+			// "call portTradeCave" in the "les di,[bp+6]"'s 3 bytes.
+			bytesAt("TW2002.OVR", ovrPortWrite, hexb("c47e06"), hexb("e80e26")),
+		},
+	},
 }
+
+// PortTrade is the mode that shows what a port buys and sells.
+const PortTrade = "port-trade-display"
+
+// The sector display's overlay segment (stub 0x5A4). Its Ports line is
+// built in a temp string at [bp-0x286]: "~3Ports   ~2: ~1", the name,
+// "~2, ~3Class ~1", Str(class); then "les di,[bp+6]" starts the call
+// that writes it. It is the only place 1.03d shows a port's class.
+const (
+	ovrSector    = 0xD1C6
+	ovrPortWrite = ovrSector + 0xC1A
+	// Two messages the segment holds twice, word for word ("Life
+	// Support knocked out!", "battle points!"): each second copy's one
+	// reader is pointed at the first, freeing the copy.
+	ovrLifeSupport = ovrSector + 0x322B // read at +0x36AD; 58 bytes, now code
+	ovrBattlePts   = ovrSector + 0x31E6 // read at +0x3644; 18 bytes, now a table
+)
+
+// portTradeCave appends " (BSB)" to the temp for classes 1-8, a B or S
+// for fuel ore, organics and equipment from the top bits of the class's
+// table byte (set: sells; the bit after them ends the loop), then does
+// the "les di,[bp+6]" its call replaced. Classes 0 and 9 get nothing.
+// The temp holds at most 124 characters (the name field is under 84),
+// so cbw zero-extends its length and six more fit. It is near-called
+// and calls nothing, so it needs no overlay fixup.
+//
+//	mov bx,[3556]; dec bx; cmp bx,7; ja done   ; class-1, 0..7
+//	mov dl,cs:[bx+31E6]
+//	mov al,[bp-286]; cbw; xchg di,ax; lea di,[bp+di-285]
+//	add byte [bp-286],6; push ss; pop es; cld
+//	mov ax,' ('; stosw
+//	l: shl dl,1; jz e; mov al,'B'; jnc s; mov al,'S'; s: stosb; jmp l
+//	e: mov al,')'; stosb
+//	done: les di,[bp+6]; ret
+var portTradeCave = hexb("8b1e5635 4b 83fb07 772b 2e8a97e631 8a867afd 98 97 8dbb7bfd 80867afd06" +
+	"16 07 fc b82028 ab d0e2 7409 b042 7302 b053 aa ebf3 b029 aa c47e06 c3")
+
+// portTradeTable is classes 1-8's trades, fuel ore in bit 7: BBS, BSB,
+// SBB, SSB, SBS, BSS, SSS, BBB, each with the end bit (0x10).
+var portTradeTable = hexb("30 50 90 d0 b0 70 f0 10")
 
 // IsMode reports whether id is one of Modes, not a bug fix.
 func IsMode(id string) bool {

@@ -67,7 +67,7 @@ func TestCatalogue(t *testing.T) {
 		}
 	}
 	// IDs that games have been made with: they must stay.
-	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk", RollingTurns} {
+	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk", RollingTurns, PortTrade} {
 		if !seen[id] {
 			t.Errorf("fix %q is gone; games made with it need it", id)
 		}
@@ -175,30 +175,31 @@ func TestApplyRefuses(t *testing.T) {
 	}
 }
 
-// A mode applies on its own, changing only its bytes, and Applied
+// Each mode applies on its own, changing only its bytes, and Applied
 // names it.
 func TestApplyMode(t *testing.T) {
-	dir := installed(t)
-	stock := read(t, dir)
-	if err := Apply(dir, []string{RollingTurns}); err != nil {
-		t.Fatal(err)
-	}
-	if got, _ := Applied(dir); !slices.Equal(got, []string{RollingTurns}) {
-		t.Fatalf("applied = %v", got)
-	}
-	m, _ := Lookup(RollingTurns)
-	for name, b := range read(t, dir) {
-		for i := range b {
-			if b[i] == stock[name][i] {
-				continue
-			}
-			in := false
-			for _, p := range m.patches {
-				file, from, to := p.span()
-				in = in || file == name && i >= from && i < to
-			}
-			if !in {
-				t.Fatalf("%s: byte %#x changed outside the mode", name, i)
+	for _, m := range Modes {
+		dir := installed(t)
+		stock := read(t, dir)
+		if err := Apply(dir, []string{m.ID}); err != nil {
+			t.Fatal(err)
+		}
+		if got, _ := Applied(dir); !slices.Equal(got, []string{m.ID}) {
+			t.Fatalf("%s: applied = %v", m.ID, got)
+		}
+		for name, b := range read(t, dir) {
+			for i := range b {
+				if b[i] == stock[name][i] {
+					continue
+				}
+				in := false
+				for _, p := range m.patches {
+					file, from, to := p.span()
+					in = in || file == name && i >= from && i < to
+				}
+				if !in {
+					t.Fatalf("%s: %s byte %#x changed outside the mode", m.ID, name, i)
+				}
 			}
 		}
 	}

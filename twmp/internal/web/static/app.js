@@ -45,6 +45,9 @@ document.addEventListener("click", function (e) {
 	if (f.elements.allow_assist) {
 		u.searchParams.set("allow_assist", f.elements.allow_assist.checked ? "1" : "0");
 	}
+	if (f.elements.port_trades) {
+		u.searchParams.set("port_trades", f.elements.port_trades.checked ? "1" : "0");
+	}
 	a.href = u.toString();
 });
 

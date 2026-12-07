@@ -1,0 +1,59 @@
+D
+<Re-Display>
+
+Sector  : 1 in The Federation.
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Sol, Class 0
+Planets : Terra (M)
+Warps to Sector(s) :  2 - 3 - 4 - 5 - 6 - 7
+
+Command [TL=01:59:57] (?=Help)? 4
+<Move>
+Warping to Sector 4 
+Sector  : 4 in The Federation (unexplored).
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Jackpot, Class 5 (SBS)
+Warps to Sector(s) :  3 - 62 - 470 - 551 - 5 - 1
+
+Command [TL=01:59:56] (?=Help)? 1
+<Move>
+Warping to Sector 1 
+Sector  : 1 in The Federation.
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Sol, Class 0
+Planets : Terra (M)
+Warps to Sector(s) :  2 - 3 - 4 - 5 - 6 - 7
+
+Command [TL=01:59:56] (?=Help)? 7
+<Move>
+Warping to Sector 7 
+Sector  : 7 in The Federation (unexplored).
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Crout, Class 3 (SBB)
+Warps to Sector(s) :  8 - 2 - 1 - 6 - 396 - 546
+
+Command [TL=01:59:55] (?=Help)? D
+<Re-Display>
+
+Sector  : 593 in The Federation.
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Stargate Alpha I, Class 9 (StarDock)
+Aliens  : Warrant Officer Thevo Veajin, w/ 31 ftrs,
+          in Ovuut Borawih (Markham Space Tech Missile Frigate)
+          Annoyance Gide Theejeh, w/ 149 ftrs,
+          in Ekoish Selidich (Impetuoso Scout Marauder)
+          Annoyance Tepi Jaashil, w/ 100 ftrs,
+          in Achouj Matoqoq (Martel Matra Merchant Cruiser)
+          Annoyance Juchu Giajiq, w/ 69 ftrs,
+          in Okaith Zogezas (4 Dragons Ltd CargoTran)
+Federals: Captain Zyrain, w/ 75,000 ftrs,
+          in The U.S.S. Intrepid (Martin Ind Federation StarShip)
+          Fleet Admiral Clausewitz, w/ 50,000 ftrs,
+          in The U.S.S. Valiant (Martin Ind Federation StarShip)
+          Admiral Nelson, w/ 65,000 ftrs,
+          in The U.S.S. Lexington (Martin Ind Federation StarShip)
+Warps to Sector(s) :  230 - 87 - 380 - 96 - 423 - 712
+
+Thevo Veajin warps out of the sector.
+Juchu Giajiq warps out of the sector.
+Command [TL=01:59:57] (?=Help)? 

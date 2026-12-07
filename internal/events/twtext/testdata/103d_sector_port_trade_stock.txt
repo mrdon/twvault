@@ -1,0 +1,45 @@
+D
+<Re-Display>
+
+Sector  : 1 in The Federation.
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Sol, Class 0
+Planets : Terra (M)
+Warps to Sector(s) :  2 - 3 - 4 - 5 - 6 - 7
+
+Command [TL=01:59:57] (?=Help)? 4
+<Move>
+Warping to Sector 4 
+Sector  : 4 in The Federation (unexplored).
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Jackpot, Class 5
+Warps to Sector(s) :  3 - 62 - 470 - 551 - 5 - 1
+
+Command [TL=01:59:56] (?=Help)? 1
+<Move>
+Warping to Sector 1 
+Sector  : 1 in The Federation.
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Sol, Class 0
+Planets : Terra (M)
+Warps to Sector(s) :  2 - 3 - 4 - 5 - 6 - 7
+
+Command [TL=01:59:56] (?=Help)? 7
+<Move>
+Warping to Sector 7 
+Sector  : 7 in The Federation (unexplored).
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Crout, Class 3
+Warps to Sector(s) :  8 - 2 - 1 - 6 - 396 - 546
+
+Command [TL=01:59:55] (?=Help)? D
+<Re-Display>
+
+Sector  : 593 in The Federation.
+Beacon  : FedSpace, FedLaw Enforced
+Ports   : Stargate Alpha I, Class 9 (StarDock)
+Federals: Fleet Admiral Clausewitz, w/ 50,000 ftrs,
+          in The U.S.S. Valiant (Martin Ind Federation StarShip)
+Warps to Sector(s) :  230 - 87 - 380 - 96 - 423 - 712
+
+Command [TL=01:59:58] (?=Help)? 

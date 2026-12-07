@@ -166,6 +166,15 @@ default), 1.03d's own day of turns on the first call after midnight, or
   done, and has no Done for today. The database refuses the mix.
 * Rivals get their own grant, without a bank ("Rivals", below).
 
+## Port trades (December 2026)
+
+The new-game form's "Show port trades" (on by default) patches the
+`port-trade-display` mode into the game at its Big Bang, so sector
+displays read "Class 2 (BSB)", as later versions do. It is kept in
+`universes.fixes` like `rolling-turns`, fixed once the game is made,
+and shown on the game page. The event decoder reads the line either
+way, so rivals and Kelvin Helper see the same events.
+
 ## Rivals (December 2026)
 
 A game's creator can add up to 10 computer rivals on the new-game form,

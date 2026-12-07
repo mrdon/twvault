@@ -49,6 +49,10 @@
 		</section>
 	</details>
 	{{end}}
+	<section class="panel mt">
+		<label class="toggle"><input type="checkbox" name="port_trades" value="1"{{if .Data.PortTrades}} checked{{end}}><span class="sw"></span>
+			<span><b>Show port trades</b><small>Sector displays show what a port buys and sells, as later versions do: &ldquo;Class 2 (BSB)&rdquo;. Set once: the game's copy of 1.03d is patched for it.</small></span></label>
+	</section>
 
 	{{with .Data.Rivals}}
 	<details class="advanced mt" id="rivals"{{if .Rows}} open{{end}}>

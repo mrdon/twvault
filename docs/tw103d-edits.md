@@ -121,6 +121,41 @@ an integer: a host must keep them at most 32,767.
 such a host. TW Kelvin (twmp) patches the mode into games made with
 rolling turns (see `twmp/docs/server.md`).
 
+### Port trades (built; opt-in)
+
+Later versions print what a port trades after its class: "Gitosy,
+Class 2 (BSB)", B or S for fuel ore, organics and equipment. 1.03d
+prints "Gitosy, Class 2" in one place only: the sector display (moves,
+redisplay, holo scans, ether probes), in TW2002.OVR's overlay segment at
+0xD1C6 (stub 0x5A4). There, +0xBE2..+0xC28 builds the line in a temp
+string at `[bp-0x286]` ("~3Ports   ~2: ~1", the name, "~2, ~3Class ~1",
+`Str(class)`) and writes it; " ~d(StarDock)" follows for class 9. No
+other screen shows a port's class.
+
+The `port-trade-display` mode (`fixes.Modes`) appends " (BSB)" for
+classes 1-8; Sol (0) and the StarDock (9) are unchanged. Later versions
+are said to show "(Special)" for those; not checked, and the StarDock
+already says what it is. The segment has no free space, but it holds
+two messages twice, word for word, each copy with one reader:
+
+| Offset (TW2002.OVR) | Stock | Patched |
+|---|---|---|
+| 0xD1C6+0x36AD | `mov di,322Bh` ("Life Support knocked out!", 2nd copy) | `mov di,1F46h`, the 1st copy |
+| 0xD1C6+0x3644 | `mov di,31E6h` ("battle points!", 2nd copy) | `mov di,1EFBh`, the 1st copy |
+| 0xD1C6+0x322B | the freed message, 58 bytes | the routine, 57 bytes |
+| 0xD1C6+0x31E6 | the freed message, 18 bytes | the table, 8 bytes: a byte per class, B/S as bits |
+| 0xD1C6+0xC1A | `les di,[bp+6]` (the write's first argument) | `call` the routine, which appends to the temp and does the `les` |
+
+The routine is near-called and calls nothing, so it needs no overlay
+fixup; no patched byte is a fixup. It is about 70 bytes in all.
+`TestPortTradeInGame` (internal/tw103d/fixes) shows Sol, two ports and
+the StarDock on stock and patched registered 1.03d.
+
+The event decoder's port pattern already took a bracket after the class
+(the StarDock's), and reads the trade from the class, so a patched line
+decodes to the same `sector` event (`twtext.TestPortTradeDisplay`, from
+those sessions).
+
 ### Other limits (not built; proposals)
 
 | Limit | Where | Patchable? |

@@ -139,6 +139,7 @@ type newGameData struct {
 	Helpers      []helpers.Helper
 	Victory      victory.Form // how the game is won
 	Turns        turnsForm    // classic or rolling (games_turns.go)
+	PortTrades   bool         // show ports' trades (universes.Spec)
 	Rivals       rivalsForm   // computer rivals (games_rivals.go)
 }
 
@@ -158,7 +159,8 @@ type shipRow struct {
 func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.Renames) newGameData {
 	d := newGameData{Name: spec.Name, Description: spec.Description, Visibility: spec.Visibility, Presets: presets.List(),
 		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName,
-		StatHeads: shipStatHeads(), AllowHelpers: spec.AllowHelpers, AllowAssist: spec.AllowAssist, Helpers: helpers.List()}
+		StatHeads: shipStatHeads(), AllowHelpers: spec.AllowHelpers, AllowAssist: spec.AllowAssist, Helpers: helpers.List(),
+		PortTrades: spec.PortTrades}
 	if d.PricePercent == 0 {
 		d.PricePercent = 100
 	}
@@ -225,8 +227,8 @@ func classicSettings() settings.Values {
 func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	spec := universes.Spec{Name: q.Get("name"), Description: q.Get("description"), Visibility: universes.Invite, Settings: classicSettings(), Mods: q["mod"],
-		// Both helpers are on unless switched off.
-		AllowHelpers: q.Get("allow_helpers") != "0", AllowAssist: q.Get("allow_assist") != "0"}
+		// Both helpers, and port trades, are on unless switched off.
+		AllowHelpers: q.Get("allow_helpers") != "0", AllowAssist: q.Get("allow_assist") != "0", PortTrades: q.Get("port_trades") != "0"}
 	if q.Get("visibility") == universes.Public {
 		spec.Visibility = universes.Public
 	}
@@ -258,7 +260,8 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	p := auth.From(r.Context())
 	spec := universes.Spec{Name: r.PostFormValue("name"), Description: r.PostFormValue("description"),
 		Visibility: r.PostFormValue("visibility"), Settings: settings.Values{},
-		AllowHelpers: r.PostFormValue("allow_helpers") != "", AllowAssist: r.PostFormValue("allow_assist") != ""}
+		AllowHelpers: r.PostFormValue("allow_helpers") != "", AllowAssist: r.PostFormValue("allow_assist") != "",
+		PortTrades: r.PostFormValue("port_trades") != ""}
 	var problem string
 	for _, f := range settings.Fields {
 		if f.Bool {
@@ -445,7 +448,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	}
 	d.Rolling = rollingLine(u)
 	for _, id := range u.Fixes {
-		if f, ok := fixes.Lookup(id); ok && !fixes.IsMode(id) { // the turn mode shows on its own
+		if f, ok := fixes.Lookup(id); ok && !fixes.IsMode(id) { // the modes show on their own
 			d.Fixes = append(d.Fixes, f)
 		}
 	}
