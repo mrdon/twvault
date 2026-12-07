@@ -156,6 +156,7 @@ func Check(r Rules, s Standing, day time.Time, states map[Win]State) ([]Progress
 // target, and their wealth to break a tie.
 type Score struct {
 	UserID string
+	Rival  string // a rival's name; UserID is then empty
 	Best   Progress
 	Wealth int64
 }

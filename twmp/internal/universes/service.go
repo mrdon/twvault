@@ -132,6 +132,9 @@ func (s *Service) Create(ctx context.Context, ownerID string, spec Spec) (string
 	if err != nil {
 		return "", err
 	}
+	if err := insertRivals(ctx, tx, id, ownerID, spec.Rivals); err != nil {
+		return "", err
+	}
 	if err := tx.Commit(ctx); err != nil {
 		return "", err
 	}

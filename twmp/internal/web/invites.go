@@ -63,6 +63,10 @@ func (s *Server) join(w http.ResponseWriter, r *http.Request, u *universes.Unive
 		s.errorPage(w, r, http.StatusConflict, "That game is over.")
 		return
 	}
+	if errors.Is(err, universes.ErrRivalNamed) {
+		s.errorPage(w, r, http.StatusConflict, sentence(err.Error()))
+		return
+	}
 	if err != nil {
 		log.Error("twmp: join game", "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't join the game. Please try again.")
@@ -84,7 +88,7 @@ func (s *Server) joinInvitePage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	s.render(w, r, http.StatusOK, "join", page{Title: "Join " + u.Name, Nav: "games",
-		Data: map[string]any{"U": u, "Token": tok, "Rolling": rollingLine(u),
+		Data: map[string]any{"U": u, "Token": tok, "Rolling": rollingLine(u), "Rivals": s.rivalLines(r.Context(), u.ID),
 			"Victory": victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())}})
 }
 

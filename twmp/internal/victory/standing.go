@@ -6,6 +6,10 @@ import (
 	"github.com/mrdon/twvault/internal/tw103d/census"
 )
 
+// Sectors is every game's size (1.03d's is fixed), which the area win
+// is a share of: for whoever shows players the targets.
+const Sectors = census.Sectors
+
 // Standing is a trader's state at a census of the game's files: what
 // every win measures. Only what they own themselves counts: a
 // corporation's planets and fighters count for no trader.

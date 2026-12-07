@@ -98,19 +98,42 @@ func (r *Referee) settle(ctx context.Context, universeID string, now time.Time) 
 	if err != nil {
 		return false, err
 	}
+	// The rivals race too, after the members, by slot: a dead heat goes
+	// to the player.
+	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (r.slot) r.name, p.win, p.share,
+			(SELECT q.wealth FROM rival_victory_progress q WHERE q.universe_id = p.universe_id AND q.slot = p.slot
+				ORDER BY q.updated_at DESC LIMIT 1)
+		FROM universe_rivals r
+		JOIN rival_victory_progress p ON p.universe_id = r.universe_id AND p.slot = r.slot
+		WHERE r.universe_id = $1 AND p.win = ANY($2)
+		ORDER BY r.slot, p.share DESC, p.win`, universeID, onWins(rules))
+	if err != nil {
+		return false, err
+	}
+	sc = Score{}
+	_, err = pgx.ForEachRow(rows, []any{&sc.Rival, &win, &sc.Best.Share, &sc.Wealth}, func() error {
+		sc.Best.Win = Win(win)
+		scores = append(scores, sc)
+		return nil
+	})
+	if err != nil {
+		return false, err
+	}
 	lead, ok := Leader(scores)
 	text := NoWinner
 	if ok {
-		who, err := handle(ctx, tx, universeID, lead.UserID)
-		if err != nil {
-			return false, err
+		who := lead.Rival
+		if who == "" {
+			if who, err = handle(ctx, tx, universeID, lead.UserID); err != nil {
+				return false, err
+			}
 		}
 		text = Settled(who, lead.Best)
 	}
 	if err := bulletin(ctx, tx, universeID, lead.UserID, lead.Best.Win, "settled", text); err != nil {
 		return false, err
 	}
-	if err := end(ctx, tx, universeID, lead.UserID, lead.Best.Win, "end_date", lead.Best.Share, text); err != nil {
+	if err := end(ctx, tx, universeID, lead.UserID, lead.Rival, lead.Best.Win, "end_date", lead.Best.Share, text); err != nil {
 		return false, err
 	}
 	return true, tx.Commit(ctx)

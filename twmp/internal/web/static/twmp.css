@@ -493,3 +493,12 @@ table.shipstats input[type=text] { width: 12em; }
 .playturns { font: 16px var(--vga); color: var(--vga-e); }
 .waitnote { color: var(--dim); align-self: center; }
 .gcard-rules { margin: 2px 14px 0; color: var(--dim); font-size: 13px; }
+
+/* The new-game form's computer rivals: a row each, wrapping on narrow
+   screens. The default submit comes first in the form, off screen, so
+   Enter makes the game rather than pressing a rival's Remove. */
+.rivalrow { display: grid; grid-template-columns: 2fr 1.4fr repeat(4, 1fr) auto; gap: 0 12px; align-items: end; }
+.rivalrow .btn { margin-bottom: 14px; }
+@media (max-width: 900px) { .rivalrow { grid-template-columns: 1fr 1fr; } }
+.defaultsubmit { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
+ul.rivals { margin: 0; padding: 0; list-style: none; }

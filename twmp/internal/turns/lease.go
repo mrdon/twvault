@@ -104,16 +104,21 @@ func SnapshotKey(universeID string, seq int) string {
 // known, is the player's turns left as the call ended; doneDay, if set,
 // is the game day they finished (universes.MarkDone); grantedAt, if
 // set, is their new rolling-turns grant time (rolling.go), saved with
-// the turns it granted.
-func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int, doneDay, grantedAt *time.Time) error {
+// the turns it granted. keep holds on to the turn instead, for the
+// rivals to play after (rivals.go); release gives it up later.
+func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int, doneDay, grantedAt *time.Time,
+	keep bool) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
 	var userID string
-	err = tx.QueryRow(ctx, `DELETE FROM universe_turns WHERE universe_id = $1 AND token = $2 RETURNING user_id`,
-		l.universeID, l.token).Scan(&userID)
+	q := `DELETE FROM universe_turns WHERE universe_id = $1 AND token = $2 RETURNING user_id`
+	if keep {
+		q = `SELECT user_id FROM universe_turns WHERE universe_id = $1 AND token = $2 FOR UPDATE`
+	}
+	err = tx.QueryRow(ctx, q, l.universeID, l.token).Scan(&userID)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errLostTurn
 	}

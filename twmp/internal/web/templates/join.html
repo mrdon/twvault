@@ -6,6 +6,7 @@
 		<dt>Players</dt><dd>{{.Data.U.Members}}</dd>
 		<dt>Started</dt><dd>{{when .Data.U.CreatedAt}}</dd>
 		{{with .Data.Rolling}}<dt>Turns</dt><dd>{{.}}</dd>{{end}}
+		{{with .Data.Rivals}}<dt>Computer rivals</dt><dd><ul class="rivals">{{range .}}<li>{{.Name}} <span class="dim">({{.Preset}})</span></li>{{end}}</ul></dd>{{end}}
 	</dl>
 	{{with .Data.Victory}}
 	<h2 class="mt">To win</h2>

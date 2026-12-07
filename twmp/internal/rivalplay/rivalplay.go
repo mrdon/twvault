@@ -1,0 +1,221 @@
+// Package rivalplay plays a game's computer rivals (package rivals) in a
+// live TW Kelvin game: turns calls it right after a player's turn is
+// saved, while the game is still held (docs/server.md, "Rivals"). It
+// never runs on its own, so a game nobody plays costs nothing.
+//
+// Each slice, every rival in turn plays at most the server's turns per
+// play, all of them within the server's time per play; those that
+// don't fit go first next time. Rivals get no banked time: in a classic
+// game they spend what the game's day gave them, a slice at a time; in
+// a rolling game each is granted its ship's share of the hours since
+// its last run, at most a slice's turns, replacing what it held.
+package rivalplay
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/internal/tw103d/rolling"
+	"github.com/mrdon/twvault/twmp/internal/rivals"
+	"github.com/mrdon/twvault/twmp/internal/sitecfg"
+	"github.com/mrdon/twvault/twmp/internal/turns"
+	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory"
+)
+
+// Hook is turns' Rivals hook.
+type Hook struct {
+	Pool     *pgxpool.Pool
+	Settings *sitecfg.Store
+}
+
+var _ turns.Rivals = (*Hook)(nil)
+
+// playDay plays one rival's day; a variable so a test can make one fail.
+var playDay = rivals.PlayDay
+
+// gameInfo is what a slice needs to know of the game.
+type gameInfo struct {
+	seed   uint64
+	cursor int
+	mode   universes.TurnMode
+	wins   rivals.Wins
+	now    time.Time // the database's clock, which grants count by
+	rivals []universes.Rival
+}
+
+// Due says whether the game has rivals to play: some, and a turns per
+// play above 0. See turns.Rivals.
+func (h *Hook) Due(ctx context.Context, universeID string) (bool, error) {
+	limit, err := h.Settings.Int(ctx, sitecfg.RivalTurns)
+	if err != nil || limit <= 0 {
+		return false, err
+	}
+	var n int
+	err = h.Pool.QueryRow(ctx, `SELECT count(*) FROM universe_rivals WHERE universe_id = $1`, universeID).Scan(&n)
+	return n > 0, err
+}
+
+// Play plays the slice. See turns.Rivals.
+func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, error) {
+	limit, err := h.Settings.Int(ctx, sitecfg.RivalTurns)
+	if err != nil || limit <= 0 {
+		return nil, err
+	}
+	secs, err := h.Settings.Int(ctx, sitecfg.RivalSliceSeconds)
+	if err != nil {
+		return nil, err
+	}
+	g, err := load(ctx, h.Pool, s.UniverseID)
+	if err != nil || len(g.rivals) == 0 {
+		return nil, err
+	}
+	date := game.GameNow(s.GameDir)
+	ran := map[int]time.Time{} // rolling clocks to save, by slot
+	var played []int           // slots that played their day
+	start := time.Now()
+	slots := failedLast(order(len(g.rivals), g.cursor), g.rivals)
+	gone, err := runSlice(ctx, slots, time.Duration(secs)*time.Second,
+		func() time.Duration { return time.Since(start) },
+		func(ctx context.Context, slot int, wall time.Duration) error {
+			r := g.rivals[slot]
+			if benched(r, g.now) {
+				return nil
+			}
+			if g.mode.Rolling() {
+				at, ok, err := grantRival(s.GameDir, r, g, limit)
+				if err != nil || !ok {
+					return err
+				}
+				ran[slot] = at
+			}
+			began := time.Now()
+			rep, err := playDay(ctx, rivals.Day{Version: s.Version, GameDir: s.GameDir, Name: r.Name, Ship: r.Name,
+				Persona: r.Persona(), Seed: g.seed, Date: date, MaxTurns: limit, MaxBusy: s.MaxBusy, Wall: wall,
+				Wins: g.wins, Logf: func(f string, a ...any) { log.Debug("twmp: rival " + fmt.Sprintf(f, a...)) }})
+			log.Info("twmp: rival played", "universe", s.UniverseID, "rival", r.Name, "turns", rep.TurnsUsed,
+				"stopped", rep.Stopped, "took", rep.Wall, "err", err)
+			if err != nil && (errors.Is(err, context.DeadlineExceeded) || time.Since(began) >= wall) {
+				played = append(played, slot)
+				return errOutOfTime
+			}
+			if err != nil {
+				return fmt.Errorf("rival %s: %w", r.Name, err)
+			}
+			played = append(played, slot)
+			return nil
+		})
+	if err != nil {
+		// The game's files go, but the failure is kept: the rival sits
+		// out a while, then plays last (failedLast), so the others play.
+		return failed(s.UniverseID, slots[gone], len(g.rivals), err), err
+	}
+	log.Info("twmp: rivals' slice", "universe", s.UniverseID, "played", len(played), "of", len(slots),
+		"took", time.Since(start))
+	if len(played) == 0 {
+		return nil, nil
+	}
+	next := nextCursor(g.cursor, len(g.rivals), gone)
+	return func(ctx context.Context, tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE universes SET rival_cursor = $2 WHERE id = $1`,
+			s.UniverseID, next); err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE universe_rivals SET last_error = NULL, last_error_at = NULL
+			WHERE universe_id = $1 AND slot = ANY($2)`, s.UniverseID, played); err != nil {
+			return err
+		}
+		for slot, at := range ran {
+			if _, err := tx.Exec(ctx, `UPDATE universe_rivals SET last_run_at = $3
+				WHERE universe_id = $1 AND slot = $2`, s.UniverseID, slot, at); err != nil {
+				return err
+			}
+		}
+		return nil
+	}, nil
+}
+
+// failed records a failed slice: the error on the rival's row, and the
+// order turned so that it comes last (rivals.Order starts at the
+// cursor, so the slot before the cursor is last).
+func failed(universeID string, slot, n int, cause error) turns.RivalSave {
+	return func(ctx context.Context, tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE universes SET rival_cursor = $2 WHERE id = $1`,
+			universeID, (slot+1)%n); err != nil {
+			return err
+		}
+		_, err := tx.Exec(ctx, `UPDATE universe_rivals SET last_error = $3, last_error_at = now()
+			WHERE universe_id = $1 AND slot = $2`, universeID, slot, cause.Error())
+		return err
+	}
+}
+
+// grantRival sets a rolling game's rival's turns for the slice, through
+// the same edit of its own record as a player's grant. ok is false when
+// it has nothing to play yet. A rival with no trader yet is left to the
+// game, which gives a new trader a day; its clock starts now.
+func grantRival(dir string, r universes.Rival, g gameInfo, limit int) (at time.Time, ok bool, err error) {
+	at, ok = g.now, true
+	found, err := rolling.Update(dir, r.Name, func(tr rolling.Trader) int {
+		var n int
+		n, at, ok = grant(tr, g.mode.GrantHours, r.LastRunAt, g.now, limit)
+		return n
+	})
+	if err != nil {
+		return at, false, err
+	}
+	if !found {
+		return g.now, true, nil
+	}
+	return at, ok, nil
+}
+
+// load reads the game's rivals and what they play by.
+func load(ctx context.Context, db *pgxpool.Pool, id string) (gameInfo, error) {
+	var g gameInfo
+	var seed int64
+	var rules *victory.Rules
+	var ends *time.Time
+	err := db.QueryRow(ctx, `SELECT rival_seed, rival_cursor, turn_mode, bank_days, grant_hours, victory, ends_at, now()
+		FROM universes WHERE id = $1`, id).Scan(&seed, &g.cursor, &g.mode.Mode, &g.mode.BankDays,
+		&g.mode.GrantHours, &rules, &ends, &g.now)
+	if err != nil {
+		return g, err
+	}
+	g.seed = uint64(seed)
+	g.wins = winsOf(rules, ends)
+	g.rivals, err = universes.Rivals(ctx, db, id)
+	return g, err
+}
+
+// winsOf is the game's targets as a rival knows them: what the game's
+// page shows every player, so a rival races for the wins that are on.
+func winsOf(rules *victory.Rules, ends *time.Time) rivals.Wins {
+	if rules == nil {
+		return rivals.Wins{}
+	}
+	w := rivals.Wins{Days: rules.Days, Sectors: victory.Sectors}
+	if ends != nil && rules.Days > 0 {
+		w.Began = ends.AddDate(0, 0, -rules.Days)
+	}
+	for _, t := range rules.Targets {
+		switch t.Win {
+		case victory.Money:
+			w.Money = t.Amount
+		case victory.Experience:
+			w.Experience = int(t.Amount)
+		case victory.Bases:
+			w.Bases, w.BaseLevel = int(t.Amount), t.Level
+		case victory.Area:
+			w.Area, w.AreaFighters = int(t.Amount), t.Fighters
+		}
+	}
+	return w
+}

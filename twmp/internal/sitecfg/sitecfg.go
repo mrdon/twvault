@@ -22,6 +22,8 @@ const (
 	GameRetentionDays = "game_retention_days"
 	MaxGamesPerUser   = "max_games_per_user"
 	MaxGames          = "max_games"
+	RivalTurns        = "rival_turns_per_slice"
+	RivalSliceSeconds = "rival_slice_seconds"
 )
 
 // Def describes one whole-number setting.
@@ -47,6 +49,14 @@ var Defs = []Def{
 	{Key: MaxGames, Name: "Games on the server", Unit: "games", Env: "TWMP_MAX_GAMES",
 		Help:    "How many games can exist across everyone. 0 means no limit.",
 		Default: 1000, Min: 0, Max: 1000000},
+	// Rivals play only after a human's turn is saved, while the game is
+	// still held (docs/server.md, "Rivals"): these bound that work.
+	{Key: RivalTurns, Name: "Rival turns per play", Unit: "turns", Env: "TWMP_RIVAL_TURNS",
+		Help:    "The most game turns each computer rival plays after a player's turn. Turns it doesn't play then are lost. 0 stops rivals playing.",
+		Default: 100, Min: 0, Max: 1000},
+	{Key: RivalSliceSeconds, Name: "Time for rivals per play", Unit: "seconds", Env: "TWMP_RIVAL_SLICE_SECONDS",
+		Help:    "How long all of a game's rivals may play after a player's turn, while the game stays busy. Rivals that don't fit wait for the next turn.",
+		Default: 15, Min: 1, Max: 300},
 }
 
 // ErrUnknown means no setting has that key.

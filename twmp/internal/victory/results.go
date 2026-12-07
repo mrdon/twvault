@@ -40,7 +40,7 @@ type Result struct {
 // GameResult is the game's result; nil while it is still on.
 func GameResult(ctx context.Context, db users.DB, universeID string) (*Result, error) {
 	var r Result
-	err := db.QueryRow(ctx, `SELECT coalesce(nullif(u.handle, ''), nullif(u.display_name, ''), ''),
+	err := db.QueryRow(ctx, `SELECT coalesce(nullif(u.handle, ''), nullif(u.display_name, ''), g.winner_rival, ''),
 			g.win, g.how, g.text, g.decided_at
 		FROM game_results g LEFT JOIN users u ON u.id = g.winner_id WHERE g.universe_id = $1`, universeID).
 		Scan(&r.Winner, &r.Win, &r.How, &r.Text, &r.At)

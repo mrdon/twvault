@@ -166,6 +166,8 @@ type Spec struct {
 	Victory *victory.Rules
 	// Turns is how turns come; the zero value is classic.
 	Turns TurnMode
+	// Rivals are the game's computer rivals, fixed at creation.
+	Rivals []Rival
 }
 
 // Check validates the spec, trimming the name.
@@ -195,6 +197,9 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 		}
 	}
 	if err := s.Turns.Check(); err != nil {
+		return err
+	}
+	if err := CheckRivals(s.Rivals); err != nil {
 		return err
 	}
 	if s.Victory != nil {
@@ -332,14 +337,25 @@ func Search(ctx context.Context, db users.DB, q string, limit, offset int) ([]*U
 // Join adds the user as a player. Joining twice is harmless.
 // A game that has ended takes no one new: ErrOver.
 func Join(ctx context.Context, db users.DB, universeID, userID string) error {
-	var over bool
+	// A rival with the player's trader name would be their trader too:
+	// the game knows traders only by name.
+	var over, named bool
 	err := db.QueryRow(ctx, `WITH j AS (INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT u.id, $2, 'player' FROM universes u WHERE u.id = $1 AND NOT `+overSQL+`
+				AND NOT EXISTS (SELECT 1 FROM universe_rivals r
+					WHERE r.universe_id = u.id AND lower(r.name) = lower(trader_name_of($2)))
 			ON CONFLICT DO NOTHING RETURNING universe_id),
 		a AS (UPDATE universes SET last_active_at = now() WHERE id IN (SELECT universe_id FROM j))
-		SELECT `+overSQL+` FROM universes u WHERE u.id = $1`, universeID, userID).Scan(&over)
-	if err == nil && over {
+		SELECT `+overSQL+`,
+			NOT EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2)
+			AND EXISTS (SELECT 1 FROM universe_rivals r
+				WHERE r.universe_id = u.id AND lower(r.name) = lower(trader_name_of($2)))
+		FROM universes u WHERE u.id = $1`, universeID, userID).Scan(&over, &named)
+	switch {
+	case err == nil && over:
 		err = ErrOver
+	case err == nil && named:
+		err = ErrRivalNamed
 	}
 	return err
 }

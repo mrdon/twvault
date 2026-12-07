@@ -100,13 +100,13 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 // judge checks one member's standing; it reports whether they won.
 func judge(ctx context.Context, tx pgx.Tx, universeID string, m member, rules Rules,
 	st Standing, at time.Time) (bool, error) {
-	states, err := loadStates(ctx, tx, universeID, m.id)
+	states, err := loadStates(ctx, tx, universeID, m)
 	if err != nil {
 		return false, err
 	}
 	progress, next, evs := Check(rules, st, at, states)
 	for _, p := range progress {
-		if err := saveProgress(ctx, tx, universeID, m.id, p, next[p.Win], st.Wealth()); err != nil {
+		if err := saveProgress(ctx, tx, universeID, m, p, next[p.Win], st.Wealth()); err != nil {
 			return false, err
 		}
 	}
@@ -116,7 +116,11 @@ func judge(ctx context.Context, tx pgx.Tx, universeID string, m member, rules Ru
 			return false, err
 		}
 		if ev.Kind == Won {
-			return true, end(ctx, tx, universeID, m.id, ev.Target.Win, "won", 1, text)
+			rival := ""
+			if m.rival {
+				rival = m.handle
+			}
+			return true, end(ctx, tx, universeID, m.id, rival, ev.Target.Win, "won", 1, text)
 		}
 	}
 	return false, nil

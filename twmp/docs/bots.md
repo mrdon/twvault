@@ -267,6 +267,16 @@ days, and are placeholders until 30-day seasons measure that
 (`TestSeasonVictory`, `TWMP_RIVALS_VICTORY=1 TWMP_VICTORY_DEFAULTS=1`).
 Rivals don't react to the bulletins yet.
 
+**Built (December 2026): rivals in live games.** A creator adds up to
+10 rivals on the new-game form (name, preset, optional dials); they play
+a slice right after each player's turn is saved, in the held turn, with
+no banked time and a time budget, and race for the game's wins like
+any trader. How and when is in [server.md](server.md), "Rivals"
+(`twmp/internal/rivalplay`). It replaced playing bot days in catch-up:
+rivals never run for a game nobody plays. Races, retiring a rival, and
+the sitecfg cap per universe planned under "Adding rivals" aren't
+built: rivals are fixed at creation, at most 10.
+
 Built: the foundation in `twmp/internal/rivals` (driver, world, agent,
 one goal, the day loop, `PlayDay`), as in
 [bot-architecture.md](bot-architecture.md). A rival logs in, explores

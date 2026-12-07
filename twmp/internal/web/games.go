@@ -139,6 +139,7 @@ type newGameData struct {
 	Helpers      []helpers.Helper
 	Victory      victory.Form // how the game is won
 	Turns        turnsForm    // classic or rolling (games_turns.go)
+	Rivals       rivalsForm   // computer rivals (games_rivals.go)
 }
 
 // shipRow is one ship class on the form: its stock name, the name
@@ -190,6 +191,7 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	}
 	d.Victory = victory.FormFor(spec.Victory, turnsPerDay(spec.Settings))
 	d.Turns = newTurnsForm(spec.Turns)
+	d.Rivals = newRivalsForm(nil)
 	return d
 }
 
@@ -311,6 +313,15 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	if problem == "" {
 		problem = bad
 	}
+	rivalRows, edited := rivalRowsFromForm(r.PostForm)
+	spec.Rivals, bad = rivalsFromRows(rivalRows)
+	if problem == "" {
+		problem = bad
+	}
+	if edited { // adding or removing a rival only shows the form again
+		s.newGameAgain(w, r, spec, typed, rivalRows, "")
+		return
+	}
 	if problem == "" {
 		if err := spec.Check(s.games.Mods); err != nil {
 			problem = sentence(err.Error())
@@ -321,7 +332,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		var err error
 		id, err = s.games.Create(r.Context(), p.User.ID, spec)
 		switch {
-		case errors.Is(err, universes.ErrTooMany), errors.Is(err, universes.ErrFull):
+		case errors.Is(err, universes.ErrTooMany), errors.Is(err, universes.ErrFull), errors.Is(err, universes.ErrRivalIsYou):
 			problem = sentence(err.Error())
 		case err != nil:
 			log.Error("twmp: create game", "err", err)
@@ -329,11 +340,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	if problem != "" {
-		d := s.newGameData(spec, r.PostFormValue("preset"), typed)
-		d.RenameShips = r.PostFormValue("rename_ships") != ""
-		d.Advanced = true
-		s.render(w, r, http.StatusBadRequest, "game_new", page{Title: "Start a new game", Nav: "games",
-			Error: problem, Data: d})
+		s.newGameAgain(w, r, spec, typed, rivalRows, problem)
 		return
 	}
 	http.Redirect(w, r, "/games/"+id, http.StatusSeeOther)
@@ -361,6 +368,7 @@ type gameData struct {
 	Victory   *victory.Summary     // how the game is won; nil for games without wins
 	Day       dayInfo              // when the day ends once everyone's done (games_day.go)
 	Rolling   string               // a rolling game's turns, "" for classic (games_turns.go)
+	Rivals    []rivalLine          // its computer rivals (games_rivals.go)
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -418,6 +426,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 		log.Error("twmp: players", "err", err)
 	}
 	d.Players = players
+	d.Rivals = s.rivalLines(r.Context(), u.ID)
 	d.Day = gameDay(u, players)
 	d.Published, err = replays.Published(r.Context(), s.auth.Pool, u.ID, 6)
 	told(d.Published, "")

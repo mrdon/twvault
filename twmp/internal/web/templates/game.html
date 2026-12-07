@@ -80,6 +80,19 @@
 	</table>
 </section>
 
+{{if .Data.Rivals}}
+<section class="panel mt">
+	<span class="ptitle">Computer rivals</span>
+	<table class="t">
+		<thead><tr><th>Trader</th><th>Preset</th></tr></thead>
+		<tbody>
+		{{range .Data.Rivals}}<tr><td>{{.Name}}</td><td>{{.Preset}}</td></tr>{{end}}
+		</tbody>
+	</table>
+	<p class="hint">They play a few turns each right after every player's turn.</p>
+</section>
+{{end}}
+
 {{if .Data.Owner}}
 <section class="panel mt" id="listing">
 	<span class="ptitle">Listing</span>

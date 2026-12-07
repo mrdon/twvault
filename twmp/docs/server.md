@@ -164,7 +164,75 @@ default), 1.03d's own day of turns on the first call after midnight, or
 * The day still ends at midnight (EXTERN, idle deletion, the daily
   experience bonus): a rolling game can't end its day when everyone's
   done, and has no Done for today. The database refuses the mix.
-* Bots (rivals) don't get grants yet.
+* Rivals get their own grant, without a bank ("Rivals", below).
+
+## Rivals (December 2026)
+
+A game's creator can add up to 10 computer rivals on the new-game form,
+one at a time: a trader name (the handle rules, unique in the game
+ignoring case, and not the creator's), a preset (`rivals.Presets`) and,
+optionally, the persona's dials (Boldness, Forgiveness, Loyalty,
+Chattiness, 0-10) over the preset's. They are stored in
+`universe_rivals` (the slot 0-9 is the cap), with a seed per game
+(`universes.rival_seed`), and can't be added or removed after. The join
+page and the game page list them. A player whose trader name is a
+rival's can't join: the game knows traders only by name.
+
+This replaces the plan above of playing bot days in catch-up.
+
+* **Rivals run only because a human played.** No timer, no scheduler,
+  no work for a game nobody plays. Right after a player's turn is saved
+  (`turns`, `lease.finish` keeps the lease instead of releasing it, but
+  only when the hook's `Due` says the game has rivals and *Rival turns
+  per play* is above 0; any other game releases it with the save, as
+  before), the
+  player's screen ends, and the `turns.Rivals` hook (wired in `main` to
+  `rivalplay.Hook`) plays one slice in the same working directory,
+  under the game's lock. The turn stays held a few seconds longer, so a
+  player pressing Play meanwhile finds the game busy, as with any held
+  turn.
+* After the slice, a new snapshot is saved with the rivals' changes and
+  memories (`.twmp/bots/` in the game directory), with the slice's own
+  records in the same transaction; the referee takes a census as after
+  a player's turn; then the turn is released. If a rival fails, the
+  slice is logged and dropped (its files go with the working directory)
+  and the turn is still released: the player's saved turn never
+  depends on the rivals. The failure itself is kept
+  (`universe_rivals.last_error`, `last_error_at`) and the order turned
+  so the failing rival is last: it sits out the next 6 hours of slices
+  while the others play and are saved, then is tried again after them.
+  One that always fails costs the others one slice in six hours.
+* **No banked time.** In a slice each rival plays at most *Rival turns
+  per play* (Sysop → Settings, `sitecfg`, default 100; 0 stops rivals),
+  and what it doesn't play then is lost.
+  * Classic: the game refills a rival on its first login of a game day,
+    as anyone's. Each slice plays up to the limit from what is left, so
+    over a game day a rival spends at most its day's turns, however many
+    slices that takes.
+  * Rolling: the game never refills (the patch), so before a rival
+    plays twmp sets its turns (`internal/tw103d/rolling.Update`, its own
+    record) to its ship's share of a day for each whole refresh interval
+    since its last run (`universe_rivals.last_run_at`; one interval on
+    its first), at most the limit. It replaces what the rival held, and
+    the whole intervals are used up however few turns they gave: no
+    bank. A rival without a trader yet is left to the game, which gives
+    a new trader a day; a destroyed one is left alone to come back as
+    the game allows.
+* **A time budget.** All of a game's rivals share *Time for rivals per
+  play* (default 15 s). Each starts with what's left (its `Day.Wall`);
+  one with less than 2 s left is skipped, with everyone after it. The
+  order is `rivals.Order` turned by a cursor kept with the game
+  (`universes.rival_cursor`) instead of the date: it moves on by the
+  rivals that had their go, so the first skipped goes first next time,
+  and by one when all played, so nobody always finds the ports full.
+  A rival stopped by the budget drops carrier, which the game saves.
+* Programs run at the turns' `MaxBusy`.
+* Rivals race for the game's wins: they get its targets (`Day.Wins`),
+  and the referee judges them with the members (progress in
+  `rival_victory_progress`; a rival winner in `game_results.winner_rival`).
+* Measured on the dev machine: two rivals of 20 turns each took 0.9 s
+  (0.44 s each); two of 100 turns (they ran out at 58, the game's 60 a
+  day less the reserve) 1.6 s.
 
 ## Retention
 

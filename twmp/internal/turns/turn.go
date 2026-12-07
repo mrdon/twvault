@@ -62,6 +62,10 @@ type Turn struct {
 	lastKey  time.Time
 	nights   int
 	savedKey string
+	// rivalsKey is the snapshot the rivals saved after the turn;
+	// keptForRivals says the save kept the turn for them.
+	rivalsKey     string
+	keptForRivals bool
 
 	done chan struct{}
 	err  error
@@ -171,6 +175,15 @@ func (t *Turn) run() {
 	}
 	t.judge(t.night, end)
 	t.removeHelperDir()
+	// The player's call is over: their screen ends now, not after the
+	// rivals have played.
+	t.out.close()
+	t.mu.Lock()
+	due := t.savedKey != "" && t.keptForRivals
+	t.mu.Unlock()
+	if due {
+		t.playRivals()
+	}
 	if rerr := t.lease.release(context.Background(), t.svc.Pool); rerr != nil {
 		err = errors.Join(err, rerr)
 	}
@@ -186,7 +199,6 @@ func (t *Turn) run() {
 	// os.Remove fails harmlessly if another turn's directory is there.
 	_ = os.Remove(filepath.Dir(t.gs.GameDir))
 	t.err = err
-	t.out.close()
 	close(t.done)
 }
 
@@ -307,19 +319,8 @@ func (t *Turn) save() error {
 	}
 	ctx := context.Background()
 	svc := t.svc
-	base, err := svc.Bases.Ensure(ctx, t.version)
+	key, size, err := t.putSnapshot(ctx)
 	if err != nil {
-		return err
-	}
-	data, err := snapshot.Pack(t.gs.GameDir, base)
-	if err != nil {
-		return err
-	}
-	key, err := t.lease.nextSnapshotKey(ctx, svc.Pool)
-	if err != nil {
-		return err
-	}
-	if err := svc.Blobs.Put(ctx, key, bytes.NewReader(data)); err != nil {
 		return err
 	}
 	left, known := t.turns.get()
@@ -327,16 +328,40 @@ func (t *Turn) save() error {
 	if known {
 		turnsLeft = &left
 	}
-	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay(), t.granted); err != nil {
+	// With rivals to play, the turn stays held until they have.
+	keep := t.rivalsDue(ctx)
+	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay(), t.granted, keep); err != nil {
 		if errors.Is(err, errLostTurn) {
 			// Someone took over; this state must not shadow theirs.
 			svc.Blobs.Delete(ctx, key)
 		}
 		return err
 	}
-	log.Info("twmp: turn saved", "universe", t.lease.universeID, "key", key, "bytes", len(data))
+	log.Info("twmp: turn saved", "universe", t.lease.universeID, "key", key, "bytes", size)
 	t.mu.Lock()
-	t.savedKey = key
+	t.savedKey, t.keptForRivals = key, keep
 	t.mu.Unlock()
 	return nil
+}
+
+// putSnapshot packs the game directory as a new snapshot blob under a
+// fresh key, which only the lease's holder can get.
+func (t *Turn) putSnapshot(ctx context.Context) (key string, size int, err error) {
+	svc := t.svc
+	base, err := svc.Bases.Ensure(ctx, t.version)
+	if err != nil {
+		return "", 0, err
+	}
+	data, err := snapshot.Pack(t.gs.GameDir, base)
+	if err != nil {
+		return "", 0, err
+	}
+	key, err = t.lease.nextSnapshotKey(ctx, svc.Pool)
+	if err != nil {
+		return "", 0, err
+	}
+	if err := svc.Blobs.Put(ctx, key, bytes.NewReader(data)); err != nil {
+		return "", 0, err
+	}
+	return key, len(data), nil
 }

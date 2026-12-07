@@ -36,6 +36,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/news"
 	"github.com/mrdon/twvault/twmp/internal/notebooks"
 	"github.com/mrdon/twvault/twmp/internal/replays"
+	"github.com/mrdon/twvault/twmp/internal/rivalplay"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/turns"
@@ -131,7 +132,10 @@ func serve(args []string) error {
 	judge := victory.Start(ctx, pool)
 	plays := &turns.Service{Pool: pool, Blobs: blobs, Bases: games.Bases,
 		WorkDir: filepath.Join(*data, "turns"), Limits: games.Limits, Recorder: turns.Recorders{recs, feed},
-		Referee: judge}
+		Referee: judge,
+		// Computer rivals play right after a player's turn is saved,
+		// never on their own (docs/server.md, "Rivals").
+		Rivals: &rivalplay.Hook{Pool: pool, Settings: settings}}
 	// Players who found the game busy and asked are emailed once it's free.
 	waiters := &waiting.Notifier{DB: pool, Mail: mailer, BaseURL: cfg.BaseURL.String()}
 	plays.Freed = func(universeID, userID string) {

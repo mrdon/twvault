@@ -71,6 +71,9 @@ type Service struct {
 	Freed func(universeID, userID string)
 	// Referee, if set, judges each saved turn for the game's wins.
 	Referee Referee
+	// Rivals, if set, plays the game's computer rivals after each saved
+	// turn, while the turn is still held (rivals.go).
+	Rivals Rivals
 	// Limits gives the retention period, which bounds how many missed
 	// nights are run on waking. nil: DefaultMaxCatchUp.
 	Limits func(context.Context) (universes.Limits, error)
