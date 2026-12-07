@@ -5,7 +5,10 @@ TW2002.EXE runs unmodified on twvault's emulator. One trader plays at a
 time, as on a single-node BBS: call in, play your turns, hang up, and the
 next trader gets the game.
 
-**Play at <https://twkelvin.twdata.org>.**
+### [▶ Play now at twkelvin.twdata.org](https://twkelvin.twdata.org)
+
+Sign in with your email, pick a handle, join a game from Browse and press
+Play. Free, nothing to install.
 
 ## Gallery
 
@@ -27,6 +30,17 @@ next trader gets the game.
 - Daily Log, rankings, recordings of every call and GIF clips
 - Your own games: TEDIT settings, 1990s sysop add-ons, renamed ships and
   presets, private or public
+
+## Run your own
+
+TW Kelvin is one Go server plus Postgres. To try it locally (Go and
+Docker needed):
+
+    make -C twmp serve      # Postgres on 5491, then the server on http://localhost:8090
+
+For a real server, build `twmp/Dockerfile` from the repo root, give it a
+`DATABASE_URL`, and set `TWMP_BASE_URL` and the SMTP variables (see
+Configuration under Development). It runs on Dokku as-is.
 
 <details>
 <summary>Development</summary>
