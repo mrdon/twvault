@@ -44,10 +44,18 @@ func TestModFighters(t *testing.T) {
 		t.Run(id, func(t *testing.T) {
 			s := modGame(t)
 			enable(t, s, id)
-			before := readTW(t, s, "TWDATA.DAT")
-			nightly(t, s)
-			after := readTW(t, s, "TWDATA.DAT")
-			secs := newFighters(before, after)
+			// The mods draw their count at random, and Pascal's
+			// Random(M) can come up 0: a night may place nothing.
+			// Retry a few nights; five empty draws in a row are
+			// vanishingly rare.
+			var after twFile
+			var secs []int
+			for night := 0; night < 5 && len(secs) == 0; night++ {
+				before := readTW(t, s, "TWDATA.DAT")
+				nightly(t, s)
+				after = readTW(t, s, "TWDATA.DAT")
+				secs = newFighters(before, after)
+			}
 			if len(secs) != 1 {
 				t.Fatalf("fighters changed in sectors %v, want one", secs)
 			}
