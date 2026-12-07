@@ -15,17 +15,28 @@ Free, nothing to install. Sign in with your email and join a game.
 <tr><td align="center"><img src="docs/images/new-game.png" alt="Start a new game" width="100%"><br><sub>Start a new game</sub></td><td align="center"><img src="docs/images/new-game-addons.png" alt="Sysop add-ons" width="100%"><br><sub>Sysop add-ons</sub></td><td align="center"><img src="docs/images/new-game-tedit.png" alt="TEDIT settings" width="100%"><br><sub>TEDIT settings</sub></td></tr>
 </table>
 
-## Features
+## For players
 
 - The **original TW2002.EXE v1.03d**, unmodified, on an emulated PC
+- **Never an empty game**: computer players take turns between yours
+- Play through **Trade Wars Helper 8.8**, or use the **built-in helper**
+- **Watch your calls again**, and save clips as GIFs
+
+## For sysops
+
 - **Create your own games**, private or public
 - Change any **TEDIT setting**, plus **ship names, prices and stats**
+- Set a **win condition**: most money, planet bases, most experience or
+  area of control, over 5 to 60 days
+- **Three ways to run the day**: at midnight like a BBS, **hot seat**
+  (the day ends once everyone's done), or **rolling turns** that build
+  up through the day
 - Turn on **period add-ons**: Roaming StarDock, Galactic Bank Interest,
   Rogue Mercenaries, HooMan!, TW Missions and more
 - **Fixes for 1.03d's known exploits** (the AEDIT patches), each one
   optional
-- Play through **Trade Wars Helper 8.8**, or use the **built-in helper**
-- Add **computer players** that take turns between yours
+- Add up to ten **computer players**, each with a style: merchant,
+  raider, warlord and others
 
 ## Run your own
 
