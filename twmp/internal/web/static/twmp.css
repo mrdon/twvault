@@ -85,6 +85,7 @@ p { margin: 0 0 .6em; }
 }
 .logo { font: 24px/1 var(--vga); color: var(--vga-f); text-decoration: none; white-space: nowrap; }
 .logo b { color: var(--vga-e); font-weight: normal; }
+.beta { display: inline-block; font: 13px/1 var(--mono); color: var(--vga-0); background: var(--vga-e); padding: 3px 6px; margin-left: 6px; vertical-align: 4px; letter-spacing: .08em; text-transform: uppercase; }
 .logo small { font-size: 16px; color: var(--vga-7); margin-left: 6px; }
 .nav { display: flex; gap: 4px; flex-wrap: wrap; }
 .nav a { font: 17px var(--vga); color: var(--vga-f); opacity: .8; text-decoration: none; padding: 6px 12px; }
