@@ -30,7 +30,7 @@ func pathReport(to int, r []int) *Report {
 		s = append(s, fmt.Sprint(n))
 	}
 	return &Report{Title: fmt.Sprintf("Path to %d", to),
-		Rows: []string{fmt.Sprintf("Path to %d: %s (%s)", to, strings.Join(s, " > "), plural(len(r)-1, "hop"))}}
+		Rows: []string{fmt.Sprintf("%s (%s)", strings.Join(s, " > "), plural(len(r)-1, "hop"))}}
 }
 
 // plot asks the game's course plotter for a route.
@@ -39,7 +39,7 @@ type plot struct {
 	to int
 }
 
-func (e *plot) label() string  { return fmt.Sprintf("Plotting a course to %d", e.to) }
+func (e *plot) label() string  { return fmt.Sprintf("Plotting to %d", e.to) }
 func (*plot) progress() string { return "" }
 
 func (e *plot) next(h *helper, d *events.Done) (step, end) {
@@ -50,7 +50,7 @@ func (e *plot) next(h *helper, d *events.Done) (step, end) {
 		h.report = pathReport(e.to, d.Path)
 		return step{}, end{kind: NoteDone}
 	}
-	return step{}, fail(fmt.Sprintf("No route to %d known, and the computer found none.", e.to))
+	return step{}, fail(fmt.Sprintf("No route to %d.", e.to))
 }
 
 // portsReport lists the ports seen, with what each trades and the last
@@ -67,7 +67,7 @@ func (h *helper) portsReport() *Report {
 	slices.SortStableFunc(ports, func(a, b *world.PortInfo) int {
 		return cmp.Or(cmp.Compare(hopsTo(hops, a.Sector), hopsTo(hops, b.Sector)), cmp.Compare(a.Sector, b.Sector))
 	})
-	r := &Report{Title: "Ports you know",
+	r := &Report{Title: "Ports",
 		Columns: []string{"Sector", "Port", "Class", "Trades", "Fuel Ore", "Organics", "Equipment", "Seen", "Hops"}}
 	for _, p := range ports {
 		cells := []string{fmt.Sprint(p.Sector), p.Name, fmt.Sprint(p.Class), p.Trade}
@@ -128,7 +128,7 @@ func (h *helper) deadEnds() *Report {
 	slices.SortStableFunc(rows, func(a, b row) int {
 		return cmp.Or(cmp.Compare(hopsTo(hops, a.at), hopsTo(hops, b.at)), cmp.Compare(a.at, b.at), cmp.Compare(a.kind, b.kind))
 	})
-	r := &Report{Title: "Dead ends and tunnels", Columns: []string{"Kind", "Sector", "Detail", "Hops", "Known"}}
+	r := &Report{Title: "Dead ends", Columns: []string{"Kind", "Sector", "Detail", "Hops", "Known"}}
 	for _, x := range rows {
 		r.Rows = append(r.Rows, strings.Join(x.text, "\t"))
 	}

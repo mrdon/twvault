@@ -22,7 +22,7 @@ func rows(t *testing.T, v assist.View) []string {
 func TestPath(t *testing.T) {
 	c := play(t, &memStore{})
 	v := c.run(t, "P", "4")
-	if r := rows(t, v); !slices.Equal(r, []string{"Path to 4: 1 > 2 > 3 > 4 (3 hops)"}) {
+	if r := rows(t, v); !slices.Equal(r, []string{"1 > 2 > 3 > 4 (3 hops)"}) {
 		t.Fatalf("rows %q", r)
 	}
 	wantCommands(t, c.g, `plot {"to":4}`)
@@ -31,7 +31,7 @@ func TestPath(t *testing.T) {
 	}
 	// The course taught the warps: no plot the second time.
 	c.g.forget()
-	if r := rows(t, c.run(t, "P", "3")); r[0] != "Path to 3: 1 > 2 > 3 (2 hops)" {
+	if r := rows(t, c.run(t, "P", "3")); r[0] != "1 > 2 > 3 (2 hops)" {
 		t.Fatalf("rows %q", r)
 	}
 	wantCommands(t, c.g)
@@ -40,7 +40,7 @@ func TestPath(t *testing.T) {
 	c.in <- assist.Input{Stop: true}
 	c.v.until(t, "report cleared", func(v assist.View) bool { return v.Report == nil })
 
-	if v := c.run(t, "P", "999"); v.Note != "No route to 999 known, and the computer found none." {
+	if v := c.run(t, "P", "999"); v.Note != "No route to 999." {
 		t.Fatalf("note %q", v.Note)
 	}
 }
@@ -76,7 +76,7 @@ func TestDeadEnds(t *testing.T) {
 
 func TestNoDeadEnds(t *testing.T) {
 	c := play(t, &memStore{}, func(g *fakeGame) { g.warps[1] = []int{2, 3} })
-	if v := c.run(t, "D"); v.Note != "No dead ends among the sectors you've seen." {
+	if v := c.run(t, "D"); v.Note != "No dead ends known." {
 		t.Fatalf("note %q", v.Note)
 	}
 }
@@ -86,7 +86,7 @@ func TestNoDeadEnds(t *testing.T) {
 func TestPortsReport(t *testing.T) {
 	store := &memStore{}
 	c := play(t, store)
-	if v := c.run(t, "R"); v.Note != "No ports seen yet." {
+	if v := c.run(t, "R"); v.Note != "No ports seen." {
 		t.Fatalf("note %q", v.Note)
 	}
 	c.g.reveal(2, 3)

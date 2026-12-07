@@ -1,0 +1,91 @@
+{{define "content"}}
+{{$r := .Data.R}}
+<div class="pagehead"><div><h1>Activity</h1><p class="sub">Who played when: one row per call, logged as it ends. The last {{.Data.Days}} days unless it says otherwise.</p></div></div>
+{{template "adminnav" .}}
+<div class="counts">
+	<div class="panel single count"><b>{{len $r.NowPlaying}}</b><span>playing now</span></div>
+	<div class="panel single count"><b>{{$r.Calls}}</b><span>calls in {{.Data.Days}} days</span></div>
+	<div class="panel single count"><b>{{span $r.AvgLength}}</b><span>average call{{if $r.Timed}} ({{$r.Timed}} timed){{end}}</span></div>
+</div>
+<section class="panel mt">
+	<span class="ptitle">Now playing</span>
+	{{if $r.NowPlaying}}
+	<table class="t"><tbody>
+	{{range $r.NowPlaying}}<tr><td><a href="/admin/users/{{.PlayerID}}">{{.Player}}</a></td><td><a href="/games/{{.GameID}}">{{.Game}}</a></td><td class="dim">since {{when .Since}}</td></tr>{{end}}
+	</tbody></table>
+	{{else}}<p class="dim">Nobody is on.</p>{{end}}
+</section>
+<section class="panel mt">
+	<span class="ptitle">Calls per day</span>
+	<p class="legend"><span class="key calls"></span> calls <span class="key players"></span> players</p>
+	{{template "barchart" .Data.Daily}}
+</section>
+<div class="grid cols2 mt">
+	<section class="panel">
+		<span class="ptitle">Most calls</span>
+		<table class="t"><tbody>
+		{{range $r.ByCalls}}<tr><td><a href="/admin/users/{{.ID}}">{{.Name}}</a></td><td class="r num">{{.Calls}}</td></tr>{{else}}<tr><td class="dim">No calls yet.</td></tr>{{end}}
+		</tbody></table>
+	</section>
+	<section class="panel">
+		<span class="ptitle">Most time played</span>
+		<table class="t"><tbody>
+		{{range $r.ByTime}}<tr><td><a href="/admin/users/{{.ID}}">{{.Name}}</a></td><td class="r num">{{span .Played}}</td></tr>{{else}}<tr><td class="dim">No timed calls yet.</td></tr>{{end}}
+		</tbody></table>
+	</section>
+</div>
+<div class="grid cols2 mt">
+	<section class="panel">
+		<span class="ptitle">Helpers used</span>
+		{{range .Data.Shares}}
+		<div class="share"><span>{{.Label}}</span><span class="num">{{.Calls}} &middot; {{.Pct}}%</span></div>
+		<svg class="sharebar" viewBox="0 0 100 4" preserveAspectRatio="none" aria-hidden="true"><rect class="track" width="100" height="4"/><rect class="fill {{.Helper}}" width="{{.W}}" height="4"/></svg>
+		{{else}}<p class="dim">No calls yet.</p>{{end}}
+	</section>
+	<section class="panel">
+		<span class="ptitle">New callers per week</span>
+		{{template "barchart" .Data.Weekly}}
+	</section>
+</div>
+<section class="panel mt">
+	<span class="ptitle">Games</span>
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Game</th><th>Last played</th><th>By</th><th class="r">Calls this week</th></tr></thead>
+		<tbody>
+		{{range $r.Games}}<tr><td><a href="/games/{{.ID}}">{{.Name}}</a></td><td>{{when .LastAt}}</td><td><a href="/admin/users/{{.LastID}}">{{.LastBy}}</a></td><td class="r num">{{.Week}}</td></tr>
+		{{else}}<tr><td colspan="4" class="dim">No game played yet.</td></tr>{{end}}
+		</tbody>
+	</table>
+	</div>
+</section>
+<section class="panel mt">
+	<span class="ptitle">Recent calls</span>
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Player</th><th>Game</th><th>Start</th><th>End</th><th class="r">Length</th><th class="r">Turns</th><th>Helper</th></tr></thead>
+		<tbody>
+		{{range $r.Recent}}<tr>
+			<td><a href="/admin/users/{{.PlayerID}}">{{.Player}}</a></td>
+			<td><a href="/games/{{.GameID}}">{{.Game}}</a></td>
+			<td>{{with .Start}}{{date .}}{{else}}<span class="dim">-</span>{{end}}</td>
+			<td>{{date .End}}</td>
+			<td class="r num">{{span .Length}}</td>
+			<td class="r num">{{with .Turns}}{{.}}{{else}}<span class="dim">-</span>{{end}}</td>
+			<td>{{or .Helper "-"}}</td>
+		</tr>{{else}}<tr><td colspan="7" class="dim">No calls yet.</td></tr>{{end}}
+		</tbody>
+	</table>
+	</div>
+</section>
+{{end}}
+
+{{define "barchart"}}
+<svg class="barchart" viewBox="0 0 {{.W}} {{.H}}" role="img" aria-label="Bar chart, highest {{.Max}}">
+	<line class="axis" x1="0" y1="120" x2="{{.W}}" y2="120"/>
+	{{range .Bars}}<rect class="bar" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}"><title>{{.Title}}</title></rect>{{end}}
+	{{range .Inner}}<rect class="bar inner" x="{{.X}}" y="{{.Y}}" width="{{.W}}" height="{{.H}}"><title>{{.Title}}</title></rect>{{end}}
+	{{range .Labels}}<text class="lbl{{if eq .W 0.0}} first{{end}}" x="{{.X}}" y="{{.Y}}">{{.Title}}</text>{{end}}
+	<text class="lbl max" x="2" y="10">{{.Max}}</text>
+</svg>
+{{end}}

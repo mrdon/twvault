@@ -38,7 +38,7 @@
 		selectionBackground: "#00aaaa80",
 	};
 
-	let term, filter, chunks = [], duration = 0;
+	let term, scroller, filter, chunks = [], duration = 0;
 	let pos = 0, next = 0, timer = null;
 	// The clip: start and end (ms), limit the turn's length as the server
 	// counts it (a clip must fit in it), stopAt where a preview stops.
@@ -198,6 +198,13 @@
 			if (step) { e.preventDefault(); seek(pos + step); }
 		});
 		document.addEventListener("keydown", (e) => {
+			// Shift+PageUp/PageDown read back from anywhere on the page;
+			// the screen itself, focused, does that by itself.
+			if (e.shiftKey && (e.key === "PageUp" || e.key === "PageDown") && !e.target.closest("#term")) {
+				e.preventDefault();
+				scroller.page(e.key === "PageUp" ? -1 : 1);
+				return;
+			}
 			if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select")) return;
 			if (e.key === "i" || e.key === "I") setStart(pos);
 			else if (e.key === "o" || e.key === "O") setEnd(pos);
@@ -226,11 +233,15 @@
 			cols: 80, rows: 25,
 			fontFamily: '"IBM VGA", monospace', fontSize: 16, lineHeight: 1, letterSpacing: 0,
 			theme: vga, cursorBlink: false, cursorStyle: "underline", disableStdin: true,
-			scrollback: 0, drawBoldTextInBrightColors: true, customGlyphs: true,
+			scrollback: 2000, drawBoldTextInBrightColors: true, customGlyphs: true,
 		});
 		// The canvas renderer: the DOM one injects styles the CSP blocks.
 		term.loadAddon(new window.CanvasAddon.CanvasAddon());
 		term.open(els.term);
+		// 2,000 lines to read back (termscroll.js). A seek back redraws
+		// from the start after term.reset(), which empties the
+		// scrollback too, so no line is ever there twice.
+		scroller = window.TwTermScroll(term, els.term, "More below: click to return to the bottom");
 		window.twTerm = term; // for debugging and tests
 		fit();
 		addEventListener("resize", fit);

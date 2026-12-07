@@ -20,23 +20,28 @@ never knows them.
 
 | Layout | Drives by | Shows | Skins |
 |--------|-----------|-------|-------|
-| `command` (default; was "menu") | `$` at the command prompt opens a boxed menu over the terminal; keys pick | status line under the terminal; menu only while open | none: always ANSI, the game's font and colours |
-| `panel` (was "window") | buttons in an always-visible window beside the terminal | every section, status bar (no status line), report pane, Stop | `windows` (default), `bbs` |
-| `minimal` (new) | buttons only | only the `here` section's items, and a Stop button while an errand runs. No status line, no Note, no lists, no hotkeys | `bbs` (default), `windows` |
+| `classic` (Classic, default; merges the old `command` and `minimal`) | the bar's buttons for the `here` items; `$` at the command prompt opens the whole menu over the terminal, keys pick (the same keys as the bar's buttons); questions in that box from either | a thin bar under the terminal: `here` items with their keys, the Note (failures lit), the running errand with progress, a meter and Stop (Esc); the menu, its questions and reports only while open | the bar: `bbs` (default), `win95`; the `$` menu none: always ANSI |
+| `hud` (HUD; was "panel", before that "window") | three columns: ship stats left, the terminal filling the middle, the helper's buttons right | every section, status bar (no status line), report pane under the terminal, Stop | `win95` (default), `bbs`, `lcars` |
 | `off` | nothing | status line only; keys all go to the game | none |
 
 * **Skins are pure CSS.** Each layout renders one DOM; the skin is a
-  class on the layout's root elements (`skin-windows`, `skin-bbs`) plus
+  class on the layout's root elements (`skin-win95`, `skin-bbs`, `skin-lcars`) plus
   CSS variables. Adding a skin is one CSS file (`skin-<name>.css`) and
-  one picker entry: no layout change. `windows` = Win 3.x/95 chrome
+  one picker entry: no layout change. `win95` = Windows 95 chrome
   (grey bevels, title bar, system font); `bbs` = ANSI box drawing in the
-  VGA 16-colour palette, the game's font.
-* Two pickers: **Layout** and **Skin**. The skin picker is hidden for
-  `command` and `off`. Stored values from before are renamed on first
-  load: `menu`→`command`, `window`→`panel`+`windows`, `buttons`→`minimal`.
-* Every layout reaches the same items except where the table says
-  `minimal` hides them; no layout can run something another can't
-  offer in its own context.
+  VGA 16-colour palette, the game's font; `lcars` (HUD only) = a
+  starship console: black ground, elbow frames, pill buttons, condensed
+  capitals, CSS shapes only.
+* Two pickers: **Layout** (Classic, HUD, Off) and **Skin**. The skin
+  picker is hidden for `off`. Stored values from before are renamed on
+  first load: `command`, `minimal`, `menu` and `buttons` → `classic`
+  (keeping a skin saved for `minimal`), `window`→`hud`+`win95`; the
+  layout `panel` (or `window`) → `hud`, keeping its saved skin, and the
+  skin `windows` → `win95` in every layout.
+* Every layout reaches the same items; no layout can run something
+  another can't offer in its own context.
+* Future: TWHELP-dialect slash-commands typed at the game's prompt,
+  read in Classic's `key()` (helper.md, "Future: slash-commands").
 
 ## The View
 
@@ -45,35 +50,54 @@ reference); Views and Inputs travel as JSON in `assist:` frames.
 
 | Field | What |
 |-------|------|
-| `ready` | items can run: the game waits at its command prompt and no errand runs |
+| `ready` | items can run: no errand runs and the game waits at its command prompt, or at a port's quantity or offer question while the player trades by hand (then only Auto-haggle, F15, reports and settings are in the View) |
 | `sector`, `running {label, progress, stopping}` | where the ship is; the errand under way |
 | `note`, `note_kind` | how the last errand ended; `note_kind` `done` (finished as asked; also an errand ended by the turn reserve, a setting changed, a report with nothing to list), `stopped` (the player pressed Stop) or `failed` (the game refused or an action was not ok, nothing reachable, the game exited, an answer not understood, the ship hurt, or the reserve reached before the errand did anything), so front ends needn't read its words. Absent with no note |
 | `report {title, columns, rows}` | a read-only result. Without `columns` a row is a line of text; with them a row is its cells joined by a tab, so a table splits on `\t` and a text front end prints the row as it is |
 | `settings {keep, haggle}` | always present; `haggle` is `best` or `quick` |
 | `ship` | the player's own state from `status` events, for a sidebar (`swath-reference.md`): `sector`, `turns`, `credits`, `holds`, `holds_empty`, `cargo {fuel_ore, organics, equipment}`, `colonists`, `fighters`, `shields`, `alignment`, `experience`, `ship_type`; each omitted while unknown, the whole object until a status is seen. `cargo` is the status event's, never adjusted by trade events (1.03d's status comes ahead of the trade events it already counts) |
-| `port` | the port in the ship's sector as the player knows it, for the port panel (F14): `sector`, `name`, `class`; `kind` (`StarDock`, `Special`) for a special port, which shows nothing more; else `trades` ("Buys fuel ore · Sells organics, equipment"), `products [{product, status, amount, percent}]` from the latest report there (absent before one), `seen` ("Seen just now", "Seen today, 2 hours ago", "Seen 3 days ago", "Not docked yet"). Omitted where there is no port |
-| `sections [{id, title, items}]` | in order `here`, `pairs`, `planets`, `commands`, `reports`, `settings`; empty ones left out. `minimal` draws only `here`; tests address sections by ID |
+| `port` | the port in the ship's sector as the player knows it, for the port panel (F18): `sector`, `name`, `class`; `kind` (`StarDock`, `Special`) for a special port, which shows nothing more; else `trades` ("Buys fuel ore · Sells organics, equipment"), `products [{product, status, amount, percent}]` from the latest report there (absent before one), `seen` ("Seen just now", "Seen 2 hours ago", "Seen 3 days ago", "Not docked yet"). Omitted where there is no port |
+| `sections [{id, title, items}]` | in order `here`, `pairs`, `planets`, `commands`, `reports`, `settings`; empty ones left out. Classic's bar draws only `here` (its `$` menu all); tests address sections by ID |
 
 An **item** is `{id, key, label, detail, asks}`. Its `id` is a stable
 command name, the same in every View while what it names exists:
 `explore`, `goto`, `path`, `ports`, `deadends`, `hazards`, `forget`,
-`haggle`, `again`, `pair:<a>:<b>`, `colonize:<sector>:<number>:<name>`.
+`haggle`, `stopat`, `again`, `pair:<a>:<b>`, `colonize:<sector>:<number>:<name>`,
+`trade`, `tradeto:<sector>`, `autohaggle`, `buyscanner`.
 Its `asks` are its questions in order, each `{prompt, default,
-choices}` (with `choices` the answer must be one of them). An errand's
-last Ask is always "Keep turns".
+choices, more, ends}` (with `choices` the answer must be one of them;
+an answer in `ends` ends the questions: the front end asks no more and
+runs the item with the answers so far, which the helper refuses,
+saying why). An errand's last Ask is always "Keep turns". With no long
+range scanner aboard, `explore` asks "No scanner. Go blind?" (Yes/No,
+default No, `ends: ["No"]`) first (F16). `trade` doesn't ask Buy when
+Nothing is the only answer.
+
+**Terse text, long form on hover.** An item's `label` and `detail` are
+an old BBS helper's: the label fits a bar button ("Pair ⇄ 3", "Trade
+here", "Explore"), the detail says what it does or what is wrong
+("Equipment / Fuel Ore", "→ 279 (1 hop) · no scanner", "3 low (18%)").
+Neither restates the section ("from here" in From here) nor a setting
+the player chose (haggle, stop %, keep turns). The long form is the
+optional `more` (on items and asks): route and hops, the settings that
+apply ("Stops when a port drops below 30%"), the nearest buyer, why it
+can't run. Front ends show it as a tooltip or hover; textui ignores it.
+Notes keep their numbers and lose filler ("Stopped: hit 3 mines in 5.",
+"Not going to 3: avoided.").
 
 An **Input** is `{run: <item id>, answers: [...]}` (one per Ask; missing
-or empty answers take the defaults, so minimal sends `answers: []`) or
-`{stop: true}`. A Run while not `ready` is ignored. Any Input (Stop
+or empty answers take the defaults), `{stop: true}`, or `{typed:
+true, keys: "…"}`, which the server sends with each frame of keys the
+player types into the game (F15). A Run while not `ready` is ignored. Any Input (Stop
 included) clears the Report; running an item clears the Note. Haggle,
 forget and the reports answer at once (`ready` stays true); only Path
 with no known route runs (one `plot`) before its report.
 
 Menu flow with several asks: one question at a time, Enter takes each
-default, Esc backs out with nothing sent. Panel: one inline form with a
+default, Esc backs out with nothing sent. HUD: one inline form with a
 field (or select, for `choices`) per ask.
 
-**Numbers in notes** have thousands separators ("Keeping 9,218 turns;
+**Numbers in notes** have thousands separators ("Keep 9,218 turns;
 9,218 left."). Sector numbers don't, as in the game.
 
 ## v1 features
@@ -99,21 +123,22 @@ and skip any reserved key (see C1).
   yields an empty but working helper; save happens when ctx is
   cancelled mid-errand.
 * **Accept (page, all layouts):** hang up, call again: the pair and
-  ports are listed before moving (panel, command); `minimal` offers
-  "Pair trade from here" at once when the ship starts at a pair port.
+  ports are listed before moving (HUD, Classic's `$` menu); Classic's
+  bar offers "Pair ⇄ N" at once when the ship starts at a
+  pair port.
 
 ### F2 Explore
 
 * **Player:** explore the nearest unexplored sectors, N of them.
-* **Shows:** `here` item "Explore from here" (detail: nearest
-  unexplored and hops) when one is reachable over known warps;
+* **Shows:** `here` item "Explore" (detail "→ 279 (1 hop)", the
+  nearest unexplored, and " · no scanner" without one) when one is reachable over known warps;
   `commands` item `X` "Explore" always. Asks: Sectors (default 5),
   Keep turns (F8).
 * **Steps:** one warp at a time along the helper's route (F13) to the
   nearest unseen sector → on arrival count it → repeat. Nearest by
   hops, ties by sector number; hazards are never targets.
 * **Ends:** count reached "Explored N sectors."; none reachable
-  "Nothing unexplored within reach of the warps you know. Explored N.";
+  "Nothing unexplored in reach. Explored N.";
   stop "Stopped after N sectors."; failure `failed(done)`; reserve
   (F8); hurt (F13).
 * **Guardrail:** nearest, never "most promising".
@@ -121,54 +146,53 @@ and skip any reserved key (see C1).
   then 3, Note "Explored 2 sectors."; with all seen the `here` item is
   absent; `blocked` ends with "Stopped: something stopped the ship in
   sector N."
-* **Accept (page):** command `$`,`1`,Enter runs it; panel button +
-  Run; minimal button runs it with defaults (no question asked:
-  minimal takes every default).
+* **Accept (page):** Classic `$`,`1`,Enter (or its bar button, then
+  Enter) runs it; HUD button + Run.
 
 ### F3 Go to a sector
 
 * **Player:** fly to a sector.
-* **Shows:** `commands` `G` "Go to a sector". Asks: Sector, Keep turns.
+* **Shows:** `commands` `G` "Go to". Asks: Sector, Keep turns.
 * **Steps:** one warp at a time along the helper's hazard-free route
   (F13); with no route known, one `plot{to}` first (no turns).
 * **Ends:** "Arrived at N." / `failed(done)` / reserve / hurt. A hazard
-  as the destination is refused: "Not going to 3: it is marked to be
-  avoided." (or "…: the ship was hurt there before."); no route around
-  the hazards: "No route to N that avoids your hazards."
+  as the destination is refused: "Not going to 3: avoided." (or
+  "…: hurt there before."); no route around the hazards: "No safe
+  route to N."
 * **Guardrail:** the player names the sector.
 * **Accept (core):** goto 4 from 1 with no route known sends `plot
   {"to":4}`, then `move` 2, 3, 4, Note "Arrived at 4."; a non-number
-  answer, 0 or above the universe size gives "Which sector? Give its
-  number." and sends nothing; with a hazard at 2 on a ring, it goes
+  answer, 0 or above the universe size gives "Sector number?" and sends
+  nothing; with a hazard at 2 on a ring, it goes
   round by 5 and 6.
-* **Accept (page):** command and panel; absent in minimal.
+* **Accept (page):** Classic (`$` menu) and HUD.
 
 ### F4 Path to a sector (display)
 
 * **Player:** see the route to a sector without moving.
-* **Shows:** `reports` `P` "Path to a sector". Ask: Sector. Result in
+* **Shows:** `reports` `P` "Path to". Ask: Sector. Result in
   `Report`: "Path to 83: 1 > 2 > 7 > 83 (3 hops)", from known warps.
   When the notebook has no route, it runs one `plot{to}` (computer;
   costs no turns) and shows the game's course, learning its warps.
-* **Ends / Note:** no route either way: "No route to N known, and the
-  computer found none."
+* **Ends / Note:** no route either way: "No route to N."
 * **Guardrail:** facts only; it does not move.
 * **Accept (core):** path 4 from 1 shows `1 > 2 > 3 > 4 (3 hops)` and
   sends nothing; a sector with no known route sends exactly one `plot`
   and shows the `course` path; no turns spent.
 * **Accept (page):** command shows the report in the menu box until a
-  key; panel in its report pane until the next action.
+  key; HUD in its report pane until the next action.
 
 ### F5 Port pairs and pair trading
 
 * **Player:** list the adjacent port pairs known; trade one back and
   forth for N rounds.
-* **Shows:** `pairs` section, up to 8, nearest first, each "A ⇄ B"
-  with product(s) and hops ("· here" at 0 hops; "· avoided" when a port
-  is a hazard: listed as a fact, never run). `here` offers "Pair trade
-  from here: A ⇄ B" **only when the ship is at one of the pair's
-  ports**: every pair that port is in, by hops of the other end, then
-  its sector. Asks: Rounds (default 10), Keep turns.
+* **Shows:** `pairs` section ("Pairs"), up to 8, nearest first, each
+  "A ⇄ B" with its products, "Equipment / Fuel Ore" (" · avoided" when
+  a port is a hazard: listed as a fact, never run; " · no route"; hops
+  and the stop % are in `more`). `here` offers "Pair ⇄ B", B the other
+  end, **only when the ship is at one of the pair's ports**: every pair
+  that port is in, by hops of the other end, then its sector. Asks:
+  Rounds (default 10), Stop at % (F17), Keep turns.
 * **Steps:** at a pair port and not just traded: `trade{sell: what
   this port buys: "all", buy: {carry: "max"}, haggle: setting}`;
   then the other port, a warp at a time; a round = a sale at the far
@@ -188,17 +212,19 @@ and skip any reserved key (see C1).
   (only the `pairs` entry); 2 rounds from 2 trades at 2, 3, 2, 3 and
   ends "Done. 2 of 2 rounds"; a port that stops buying ends with
   "traded nothing"; a port in three pairs offers all three.
-* **Accept (page):** pair runs from each layout's control; minimal
-  shows it only at 2 or 3.
+* **Accept (page):** pair runs from each layout's control; Classic's
+  bar shows it only at 2 or 3.
 
 ### F6 Again
 
 * **Player:** repeat the last errand with the same answers.
 * **Shows:** `here` item naming the action and answers: "Again: Explore
-  5 sectors", "Again: Pair trade 3 ⇄ 2, 10 rounds", "Again: Go to 83",
+  5 sectors", "Again: Pair 3 ⇄ 2, 10 rounds", "Again: Go to 83",
   "Again: Colonize Home, 3 trips", once an errand has run this call.
   No asks. Left out when it would repeat an item already in `here`,
-  go where the ship already is, or run a pair with a hazard.
+  go where the ship already is, or run a pair with a hazard; a Go to
+  refused before its first warp ("No safe route to N.") leaves no
+  Again.
 * **Accept (core):** after explore 2, Again runs explore 2; a pair no
   longer known gives "A and B are no longer a pair you know."
 * **Accept (page):** visible in all three layouts.
@@ -207,7 +233,7 @@ and skip any reserved key (see C1).
 
 * **Player:** stop the errand; the game comes back at its command
   prompt.
-* **Shows:** while running: Esc in every layout; panel and minimal a
+* **Shows:** while running: Esc in every layout; HUD and Classic's bar a
   "Stop (Esc)" button, which turns "Stopping…" (disabled). Status:
   "<label>: <progress>. Press Esc to stop." then "… Stopping after this
   step."
@@ -228,22 +254,22 @@ and skip any reserved key (see C1).
   learned, 1), `trade` and `land` = largest drop seen for that action,
   else 1. If `turns − cost < keep`: end. Progress shows "keeping N
   turns".
-* **Ends / Note:** "Stopped: keeping N turns (M left)." plus the
+* **Ends / Note:** "Stopped: keep N turns, M left." plus the
   errand's summary (`done`); reached before the errand did anything:
-  "Keeping 50 turns; 40 left." (`failed`).
+  "Keep 50 turns; 40 left." (`failed`).
 * **Guardrail:** the player sets the number.
 * **Accept (core):** turns 12, keep 10, pair trade: stops before the
   step that would cross 10, never sends it; keep 0 runs to `no_turns`
   with "Stopped: you're out of turns."; the answer is remembered in the
   notebook.
-* **Accept (page):** asked in command and panel; minimal uses the
-  remembered value.
+* **Accept (page):** asked in Classic and HUD (the remembered
+  value is the default).
 
 ### F9 Better haggle
 
 * **Player:** a setting, `settings` item `H` "Haggle: best / quick"
-  (Ask with choices `best`, `quick`; default best). Pair trading uses
-  it.
+  (Ask with choices `best`, `quick`; default best). Pair trading and
+  trade at this port (F14) use it; Auto-haggle (F15) always bids best.
 * **Behaviour:** `do trade` haggle mode `"best"` (`docs/events.md`,
   `internal/events/tw103d`; additive, schema `v` unchanged), fixed from
   about 5,000 measured 1.03d haggles: open 10% the player's way, re-bid
@@ -261,15 +287,15 @@ and skip any reserved key (see C1).
   port state, and reports `experience` when the game awards it.
   **Accept (core, helper):** pair trade sends `haggle: "best"` or
   `"none"` per the setting; the setting survives a new call.
-* **Accept (page):** setting changeable in command and panel; shown in
-  panel's status bar.
+* **Accept (page):** setting changeable in command and HUD; shown in
+  HUD's status bar.
 
 ### F10 Auto-colonize
 
 * **Player:** ferry colonists from Terra (sector 1) to a planet they
   own, N trips, into the production group they choose.
 * **Shows:** `planets` section: each planet the notebook knows the
-  player owns (own `planet` events only), "Colonize <name> (sector S)",
+  player owns (own `planet` events only), "Colonize <name> (S)",
   detail hops to Terra and to it. `here` item "Colonize <name>" when at
   sector 1 or at that planet's sector. Asks: Trips (default 3), Work
   on (choices `Fuel Ore`, `Organics`, `Equipment`, default last used),
@@ -290,32 +316,31 @@ and skip any reserved key (see C1).
   trader is never listed; stop mid-trip ends at a command prompt (stop
   is checked only where the ship is at the command prompt, i.e. after
   `planet take` on Terra and after `liftoff`).
-* **Accept (page):** both questions in command and panel; minimal
-  "Colonize" at 1 runs with remembered answers.
+* **Accept (page):** both questions in Classic and HUD (the
+  remembered answers are the defaults).
 
 ### F11 Dead ends, tunnels and one-way warps
 
 * **Player:** a report of hideouts the known map shows, for a planet
   base.
-* **Shows:** `reports` `D` "Dead ends and tunnels". Report rows,
+* **Shows:** `reports` `D` "Dead ends". Report rows,
   nearest first: dead end (a sector whose known warps are one way
   back), tunnel (a chain of 2-warp sectors ending in a dead end: entry
   and length), one-way warp (A→B where B's warps are known and lack A).
   Each row says "from what you've seen" confidence (share of the
   neighbours' warps known; reuse `world.Bubbles`).
-* **Ends / Note:** none known: "No dead ends among the sectors you've
-  seen."
+* **Ends / Note:** none known: "No dead ends known."
 * **Guardrail:** facts sorted by hops; no "best base" pick.
 * **Accept (core):** fake 1-2-3-4: 1 and 4 are dead ends; adding 2→5
   with 5's warps lacking 2 lists one-way 2→5; unseen sectors never
   appear; nothing sent.
-* **Accept (page):** command and panel; not in minimal.
+* **Accept (page):** Classic (`$` menu) and HUD.
 
 ### F12 Ports you know
 
 * **Player:** list the ports seen, with class and what each buys and
   sells.
-* **Shows:** `reports` `R` "Ports you know". Columns: sector, name,
+* **Shows:** `reports` `R` "Ports". Columns: sector, name,
   class, B/S per product (from `sector.port.trade`), last amounts and
   % when a `port` event was seen, `Seen` (the day of the last port
   report; a docking report without a sector is the ship's sector's),
@@ -324,8 +349,8 @@ and skip any reserved key (see C1).
 * **Accept (core):** after visiting 2 and 3 the report lists both, 2
   "SBB" class 1, 1 hop from 1; nothing sent; the report survives a new
   call via F1.
-* **Accept (page):** command shows a scrolling list in the box; panel
-  a table; not in minimal.
+* **Accept (page):** Classic shows a scrolling list in the `$` box;
+  HUD a table.
 
 ### F13 Hazards and harm (added while building)
 
@@ -342,40 +367,252 @@ and skip any reserved key (see C1).
   game's autopilot to a far sector: the game doesn't add a sector where
   mines destroyed the ship to its avoid list, and in QA an autopilot
   course flew the escape pod back into those mines. No route known: one
-  `plot` (no turns) first; none around the hazards: `failed`, "No route
-  to N that avoids your hazards."
+  `plot` (no turns) first; none around the hazards: `failed`, "No safe
+  route to N."
 * **Never confirms the avoid warning:** a move into a sector the game
   avoids is declined (`move` done `avoided`): "Stopped: sector N is
   marked to be avoided."
 * **Hurt on the way:** a move into mines, attacking fighters or a
   quasar cannon succeeds in 1.03d with only a notice. Any errand then
   stops at the next command prompt, `failed`: "Stopped: fighters
-  attacked the ship in sector 2 (328 fighters lost)."
-* **Destroyed:** the errand ends `failed`, "Your ship was destroyed in
-  sector N." (also when the game then exits); `ship` shows the escape
-  pod. No errand runs for the rest of the call ("Your ship was
-  destroyed: the helper is off until your next call."); reports and
+  in 2, lost 328 fighters."
+* **Destroyed:** the errand ends `failed`, "Ship destroyed in
+  N." (also when the game then exits); `ship` shows the escape
+  pod. No errand runs for the rest of the call ("Ship destroyed:
+  helper off till your next call."); reports and
   settings still work.
 * **Shows:** `reports` `Z` "Hazards" (ID `hazards`): columns Sector,
-  Why (`ship destroyed`, `mines`, `fighters attacked`, `quasar cannon`,
-  `avoided by the game`), Since. `settings` `U` "Forget a hazard" (ID
-  `forget`, Ask "Sector to forget").
+  Why (`ship destroyed`, `mines`, `fighters`, `quasar cannon`,
+  `avoided by the game`; "mines, fighters" when one move met both, in
+  the order met, so it agrees with the note, which names the first),
+  Since. `settings` `U` "Forget hazard" (ID `forget`, Ask "Sector").
 * **Accept (core):** `hazard_test.go`: never back to where the ship
   died; a hurt sector is avoided; go to detours a hazard on a ring; an
   avoided sector is declined and marked.
 
-### F14 Port here (added while building)
+### F14 Trade at this port (added after v1)
+
+* **Player:** "the context-sensitive menu is missing basic port
+  trading": trade at the port the ship is at, in one go.
+* **Shows:** `here` items, after the pair trades (so a pair keeps key
+  1), at every trading port (class 1-8, from the notebook's sector
+  display; QA D1, D5, D6):
+  * `trade` "Trade here", detail what it does ("sell Equipment, buy
+    Fuel Ore"; `more` says why that load). Asks: Buy (choices:
+    the products the port sells, and `Nothing`; default what the
+    nearest known pair partner buys from this port, else the dearest
+    product it sells: Equipment, Organics, Fuel Ore), Keep turns. Only
+    products the credits buy a unit of are offered: at the price the
+    port last asked for one (its first offer this call), else at what a
+    unit costs by its last report, else the cheapest a unit goes for;
+    never less the haggle, as the game sizes the most you can buy at
+    its asking price (QA D9; QA engine 2: 6 credits, Fuel Ore asked at
+    7, docked, offered 0, a turn gone). Cargo the port
+    won't take adds " · 412 buys, 3 hops".
+  * When it can do nothing, it stays, asks nothing, and its detail
+    says why, tersely (`more` in full): "holds full: Equipment not
+    bought; 412 buys, 3 hops", "nothing to sell", "holds full:
+    colonists", "6 cr: can't buy"; in a hazard "hazard". Running
+    it notes "Nothing to trade: <why>." and sends nothing: no
+    dock, no turn. (No jettison item: dumping cargo is the player's
+    call, and the nearest buyer is the useful pointer.)
+  * `tradeto:<n>` "Trade → N", for the nearest known pair
+    this port is in only (more would crowd `here`; the rest are a pair
+    trade away), when the pair carries something from here: bought
+    here, or already aboard with nothing to do here (holds full of
+    it: it sails first, sells at N and trades there). Detail "Fuel
+    Ore → 3", plus " · 3 low (25%)" when a port of the pair is under
+    the stop % (F17). Ask: Keep turns.
+* **Steps:** `trade{sell: every product aboard the port buys: "all",
+  buy: {product: "max"}, haggle: setting}` (no buy with the holds full
+  and nothing sold). `tradeto` then sails to N a warp at a time on the
+  helper's route (F13) and trades there the same way, with the default
+  Buy at N. A trip buys a load only with turns for the trade, the sail
+  and the sale above the reserve; otherwise it sells here and ends.
+* **Ends:** "Sold 30 Equipment for 1,234; bought 30 Fuel Ore for 456."
+  (", +2 exp" when the port paid any); a trip "At 2: bought …. At 3:
+  sold …; bought …."; "N traded nothing." (`failed`);
+  `failed(done)` + what it traded; reserve (F8); hurt (F13). Again
+  (F6) never repeats a trade: the items are right there.
+* **Guardrail:** the default Buy follows the map (what next door buys)
+  or the product's standing, never a price forecast; the player can
+  pick another, or Nothing.
+* **Accept (core):** `trade_test.go`: not at Sol; at 2 it buys Fuel
+  Ore (what 3 buys) and notes it; absent with full holds of what the
+  port doesn't buy; "Nothing" sells only; a product the port doesn't
+  sell is refused with nothing sent; the trip trades at 2, moves to 3
+  and trades there; in a hazard it says so; the reserve holds the trade
+  back, and the trip sells only. `trade_plan_test.go`: full holds the
+  port won't buy, class 8 empty, class 7 full, 6 credits: shown with
+  the reason, nothing sent; unaffordable buys never offered or docked.
+
+### F15 Auto-haggle (added after v1)
+
+* **Player:** docked and trading by hand (`P`, `T`), at the port's
+  "How many holds…" or "Your offer […]" question: one click finishes
+  that product's trade with the best haggle.
+* **Shows:** while the last turn was the port's quantity or offer
+  question (`port_haggle` prompt and a `trade` event `quantity` or
+  `offer`) and no errand runs, the View is `ready` with `here` holding
+  only `autohaggle` "Auto-haggle", key 1, detail "buy 20 Fuel Ore" or
+  "sell 20 Fuel Ore, offers 1,234"; reports and settings stay; pairs,
+  planets and commands are left out (they start at the command prompt,
+  and are refused mid-trade: "Finish trading first."). A turn at
+  the same prompt with no question in it (the player typing an answer)
+  withdraws it: it never types into a half answer.
+* **Steps:** one `haggle{haggle: "best"}` (`docs/events.md`; `"auto"`
+  on a build that refuses `"best"`, as F9): it answers the quantity
+  with the game's suggestion, then bids by the `best` algorithm, taking
+  a counter the player already made as its opening bid. It types
+  nothing for the next product: that question, or the command prompt,
+  is the player's again, and the item comes back at the next question.
+* **Ends:** "Bought 20 Fuel Ore for 400." (", +1 exp"); "The port isn't
+  asking anything now." (`wrong_prompt`); `failed(done)`.
+* **Guardrail:** sends only the keys of the trade the player started
+  and clicked for, never into a part typed answer (QA D3): the server
+  sends `Input.typed` with each frame of the player's keys, so the
+  first key withdraws the item at once (the stream holds an echo turn
+  back up to `events.EchoTimeout`); a turn whose prompt line runs on
+  past the question ("…[20]? 4") keeps it withdrawn, and erasing the
+  answer brings it back: at once, by the keys (`Input.keys`, backspace
+  or DEL), without waiting for the echo turn. Clicking it meanwhile notes "Finish your
+  answer (Enter) or erase it first."; the haggle action refuses too (`wrong_prompt`).
+* **Mid-answer** (QA D2): at the port's prompt with no question to
+  answer, the View holds only reports and settings, no errands or
+  commands. The same at the command prompt with anything typed and
+  not sent (QA engine 2: "5" typed, then Explore sent "5M"): the
+  helper tracks the line from `Input.keys` (unknown keys count as
+  something typed) and each turn's prompt line (`events.PartAnswer`),
+  withdraws the errands at the first key and gives them back once it
+  is erased; one run anyway notes "Finish your answer (Enter) or erase
+  it first." and sends nothing, and Path won't plot.
+* **Part answers** (QA D4): the 1.03d decoder settles nothing on a
+  turn of the player's half-typed answer (one who pauses gets the echo
+  cut as a turn of its own): the answer is put together at Enter, so a
+  pause no longer records a "sale" at the digits so far nor drops the
+  quantity from the port's next offer, and haggle reports the sale.
+* **Accept (events):** `tw103d/act_haggle_test.go` replays the action
+  against real captures: `103d_trade_best.jsonl` (from the quantity,
+  the first offer, after a counter) and `103d_haggle*.jsonl` (a player
+  docked, answered and countered by hand, then the action finished).
+  **Accept (core):** `trade_test.go` `TestAutoHaggle*`.
+* **Accept (page):** the item shows at the port's questions in every
+  layout (command: `$` at the question opens the menu with it).
+
+### F16 Scanning ahead (added after v1)
+
+* **Player:** "does auto explore run a density scanner? Otherwise it is
+  way too reckless." Every errand that warps (Explore, Go to, Trade
+  here then at N, pair legs, colonize routes) looks before it leaps.
+* **Density scanner (or holo):** before each warp, one `scan{kind:
+  density}` from the sector the ship is in, once per arrival (1.03d
+  charges no turn for it: TW2002.OVR prints "One turn deducted" only
+  for the holo). The errand is then asked again with what the scan
+  showed, so routes go around any neighbour it suspects.
+* **Suspected:** a neighbour whose density what is known of it cannot
+  explain: known port 100, each known planet 500, own fighters 5 each;
+  beyond that one unseen port and **at most two unseen planets**, and
+  never more planets than the game allows a sector (its V listing's
+  "Planets per sector", kept in the notebook; 5 until shown). More
+  would explain almost any density near a multiple of 500 (QA: 8,601
+  read as a port and 17 planets was 25 mines and 1,500 Ferrengi
+  fighters, and the ship lost 1,672 fighters): a sector heavy with
+  planets nobody has seen is rare, and being wrong costs the ship. A
+  residue under 5 (a beacon reads 1) is ignored; a nav hazard or anomaly (versions that show them; 1.03d's
+  table has neither) is always suspect. FedSpace (1-10, the StarDock,
+  "The Federation", a FedSpace beacon) is never suspect. Suspects last
+  the game day, are kept in the notebook, are hazards to routes and
+  Explore's choice, and show in the Hazards report as "suspected:
+  density 65, 0 expected" (or "holo scan: 13 fighters"); Forget clears
+  them. Note and progress: "Skipped 109: density 65, 0 expected."; Explore's
+  note counts them ("Explored 4 sectors, skipped 2 suspect.").
+* **Holo, only when needed:** chosen over a setting so no turn is
+  spent unless the errand would otherwise stop. With a holo scanner, a
+  holo scan (1 turn, counted against Keep turns) is made only when the
+  errand finds no other way and the sector it needs (the only way on,
+  or where it is going) is suspected: from afar it goes the safe way to
+  next door first (QA: Go to a suspected 693, 9 hops off, was refused).
+  Others' fighters, mines or a Ferrengi keep it a hazard ("Holo 109 (1
+  turn): 13 fighters."); anything else clears it for the call ("Holo
+  109 (1 turn): clear (density 65, 0 expected).", replacing the
+  "Skipped" line) and the errand goes on. The holo's "Mined Sector: avoid?" is answered yes by
+  the action.
+* **No scanner:** Explore's detail ends "no scanner"
+  and it asks "No scanner. Go blind?" (default No); No refuses
+  with a pointer to the 2,000-credit density scanner. Other errands go
+  over known space and are unchanged. At the StarDock with gear known
+  and no scanner, `buyscanner` "Buy scanner" (detail "density, 2,000 cr") sends `buy
+  {items: {density_scanner: 1}}`.
+* **Gear unknown** (a status without gear, as 1.03d's first after
+  login): the helper claims nothing. Explore neither warns nor asks;
+  every errand tries the density scan before its first warp. If it
+  works, there is a scanner. If it is refused, there is none: Explore
+  stops with the "No scanner: answer Yes to go blind. …" note unless it was told to go
+  blind, and from then on it warns and asks. Other errands go on over
+  known space.
+* **Scan refused** (gear said a scanner was aboard): the errand stops before warping ("Stopped: scan
+  refused (…)."), and from then on the helper treats
+  the ship as having none.
+* **Masses, measured on 1.03d** (dist/explore-scan): empty 0, beacon 1,
+  port 100, planet 500, a ship 40, a fighter 5 (13 fighters read 65).
+* **Accept (core):** `scan_test.go`: scans before every warp at no
+  turn; a dense neighbour skipped, noted, reported and kept; a port and
+  planet explained; holo only when it is the only way (fighters stop,
+  a lone ship clears); no scanner asks; a refused scan stops; pair legs
+  scan without docking twice; the scanner on sale at the StarDock.
+  **Accept (e2e):** a real 1.03d run with planted fighters (density
+  65 skipped; one holo showed 13 fighters).
+
+### F17 Stop at % (added after v1)
+
+* **Player:** "the port trading algo should stop when the ports are
+  empty or ideally at a configurable %".
+* **Watches:** each port's amount and percent of its most, as the
+  player was shown them: the docking report (`port` event), less what
+  the trades since took (`trade` events), regrown about 5% a day
+  (`world.Stock`). A port never shown is not held against a pair.
+* **Stops:** Pair trade, before each dock at a port of the pair, when
+  the port selling the product or the one buying it has less than a
+  full load (holds less colonists) or is under the percent: that dock
+  sells what is aboard and buys nothing, so no cargo is stranded, and
+  the errand ends: "Stopped: 3 Equipment at 18% (< 30%). 24 of 50
+  rounds, +12,345 cr." (`done`); "Stopped: 3 Equipment: 10, under a
+  load (20).". The load back is skipped, not a reason to
+  stop, while its ports are low; the sale at home then ends a round.
+  Trade here, then at N buys no load when either port is low.
+* **Doesn't start** when a port is already low: "Not started: 3
+  Equipment at 18% (< 30%); regrows 5%/day, retry in ~3 days." Nothing
+  is sent.
+* **Shows:** setting `stopat` "Stop at: 30%" (key C, ask "Stop at %",
+  0-100, kept in the notebook as `stop_at`, in
+  `View.settings.stop_at`). Pair items ask it second (Rounds, Stop at
+  %, Keep turns; default the setting); their detail ends " · 3 low
+  (18%)" for a drained port, and their `more` says "Stops when a port
+  drops below 30%".
+* **Default 30%,** not 20: the measured 1.03d prices (world/market.go)
+  make an Equipment pair's margin about 15+0.41s+0.37b credits a unit
+  (s, b the ports' percents): 93 full, 38 at 30/30 (40%), 30 at 20/20
+  (32%); 30% is also what the rivals leave ports at (knobs.PortFloor),
+  so regrowth (5%/day) refills them in days, not a week.
+* **Accept (core):** `stock_test.go`: stops at the percent, stops at
+  less than a load, sells the load back before stopping, refuses to
+  start when low (and the pair says so), Trade here then at N refuses
+  when low, the setting persists and is the pair's default.
+
+### F18 Port here (added on main beside F14–F17)
 
 * **Player:** beside the terminal, what they know of the port in the
   sector they're in, and how old it is.
 * **Shows:** View `port`, drawn by the page's port panel (`portpanel.js`)
-  in every layout but `off`: name, class, the pattern in words, each
+  beside the terminal in Classic, and in the HUD as a Port group under
+  Ship in the stats column (B/S and % a product, the amounts on hover);
+  hidden in `off`: name, class, the pattern in words, each
   product's status, amount and % from the latest report there (docking
   or the computer's report), and its age. Ages go by days from the
   report's day (the world's `ReportDate`), within today by the wall
   clock (the notebook's `port_seen`, when the report was shown):
-  "Seen just now" (under 2 minutes), "Seen today, 25 minutes ago",
-  "Seen today, 2 hours ago", "Seen yesterday", "Seen 3 days ago". Never
+  "Seen just now" (under 2 minutes), "Seen 25 minutes ago",
+  "Seen 2 hours ago", "Seen yesterday", "Seen 3 days ago". Never
   reported: the pattern and "Not docked yet". Special ports (class 0,
   class 9: the StarDock) show name and type only. No port: the panel
   says "No port", dimmed.
@@ -391,12 +628,12 @@ and skip any reserved key (see C1).
 ## Cross-cutting rules (all features)
 
 * **C1 Keys unique per View.** Fixed: `1`–`9` (`here`), `G X P R D H C
-  Z U` (`C` unused in v1); list keys are `A B E F I J K L M N O Q S T V
+  Z U` (`C` is "Stop at %", F17); list keys are `A B E F I J K L M N O Q S T V
   W Y`, pairs first, then planets. Input sends the item ID, not the
   key. Test: 8 pairs + 3 planets, all keys distinct, case-insensitive.
 * **C2 Command prompt only.** `Ready` only at `prompt.kind == command`
-  with no errand; `Run` otherwise is ignored; every `do` has
-  `elsewhere: fail`.
+  with no errand, or at a port's question for Auto-haggle alone (F15);
+  `Run` otherwise is ignored; every `do` has `elsewhere: fail`.
 * **C3 Keys while running.** The page swallows every key except Esc
   (stop after the action under way), in every layout.
 * **C4 Notebook per call.** Saved at the end of each call, restored on
@@ -437,7 +674,7 @@ and skip any reserved key (see C1).
 * Scripts and macros.
 * Sysop per-feature switches.
 * Charted universes: give the helper the universe map.
-* Command-layout dialects (the command layout's skin). Default `twx`
+* Classic's dialects (TWX by default; slash-commands to come, the place marked in `assist-classic.js` `key()`). Default `twx`
   (`$` opens the menu). `twhelp`: the same items by Trade Wars Helper's
   slash commands (its COMMANDS.TXT): `/x` pairs, `/e` explore nearest
   unexplored, `/u` nearest unexplored, `/23g` go to 23, `/23d` path to
@@ -457,9 +694,9 @@ once:
 
 | Pass | Layout | Skin |
 |------|--------|------|
-| 1 | command | (none) |
-| 2 | panel | windows |
-| 3 | minimal | bbs |
+| 1 | classic | win95 |
+| 2 | hud | win95 |
+| 3 | classic | bbs |
 
 Steps per pass (screenshot names `pN-<step>.png`):
 
@@ -475,7 +712,7 @@ Steps per pass (screenshot names `pN-<step>.png`):
    the terminal. Shot: `running`. Wait for "Explored 3 sectors."
 5. Explore 20, then Esc after the first move (pass 2: Stop button).
    Shot: `stopping`; then confirm prompt is back and Note "Stopped
-   after N sectors." (minimal: no Note; prompt is back).
+   after N sectors." (Classic: the Note in its bar).
 6. Go to (F3) a sector seen 2+ hops away with keep turns 5. Shot:
    `arrived`.
 7. Path to (F4) a known sector and to an unknown one. Shot: `path`.
@@ -490,7 +727,7 @@ Steps per pass (screenshot names `pN-<step>.png`):
     universe where the trader owns one (see the capturing notes); one
     trip. Shot: `colonized`. Skip with a written reason if none.
 12. Set keep turns near the turns left and pair trade 10: stops with
-    "Stopped: keeping N turns". Shot: `reserve`.
+    "Stopped: keep N turns". Shot: `reserve`.
 13. Hang up (quit the game). Call again: pairs, ports, hazards and
     settings are back before any move. Shot: `recalled`.
 

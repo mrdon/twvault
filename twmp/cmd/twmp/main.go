@@ -64,6 +64,9 @@ func run(args []string) error {
 	if len(args) > 0 && args[0] == "admin" {
 		return adminCommand(args[1:])
 	}
+	if len(args) > 0 && args[0] == "feedback" {
+		return feedbackCommand(args[1:])
+	}
 	return serve(args)
 }
 
@@ -136,15 +139,11 @@ func serve(args []string) error {
 		// Computer rivals play right after a player's turn is saved,
 		// never on their own (docs/server.md, "Rivals").
 		Rivals: &rivalplay.Hook{Pool: pool, Settings: settings}}
-	// Players who found the game busy and asked are emailed once it's free.
+	// Players who found the game busy and asked are emailed when the
+	// call ends, if the game is still free a little later: no timer
+	// runs while nobody plays (internal/waiting).
 	waiters := &waiting.Notifier{DB: pool, Mail: mailer, BaseURL: cfg.BaseURL.String()}
-	plays.Freed = func(universeID, userID string) {
-		go func() {
-			if err := waiters.Free(context.Background(), universeID, userID); err != nil {
-				log.Error("twmp: emailing players waiting for a game", "universe", universeID, "err", err)
-			}
-		}()
-	}
+	plays.Freed = waiters.Freed
 	if err := plays.CleanWorkDir(); err != nil {
 		return err
 	}

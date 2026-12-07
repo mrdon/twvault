@@ -1,0 +1,6 @@
+{"available":780,"default":50,"on_board":50,"port":"Clarke","product":"organics","sector":236,"seq":7,"side":"sell","step":"quantity","type":"trade"}
+{"port":"Clarke","price":3396,"product":"organics","quantity":50,"sector":236,"seq":8,"side":"sell","step":"offer","type":"trade"}
+{"counter":3735,"port":"Clarke","price":3415,"product":"organics","quantity":50,"sector":236,"seq":10,"side":"sell","step":"offer","type":"trade"}
+{"counter":3756,"final":true,"port":"Clarke","price":3434,"product":"organics","quantity":50,"sector":236,"seq":11,"side":"sell","step":"offer","text":"My patience grows short with you.","type":"trade"}
+{"counter":3498,"port":"Clarke","price":3498,"product":"organics","quantity":50,"sector":236,"seq":12,"side":"sell","step":"done","text":"Agreed! We'll purchase them!","type":"trade"}
+{"available":1000,"default":50,"on_board":0,"port":"Clarke","product":"fuel_ore","sector":236,"seq":12,"side":"buy","step":"quantity","type":"trade"}

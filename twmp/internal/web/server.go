@@ -35,6 +35,7 @@ type Server struct {
 	play      play.Sessions    // nil: playing is off
 	replays   *replays.Service // nil: What happened is off (SetReplays)
 	notebooks Notebooks        // nil: the built-in helper is off (SetNotebooks)
+	calls     calls            // live calls, for a reload to take over (play_takeover.go)
 }
 
 // New builds the site. Providers are the configured social logins (an
@@ -124,10 +125,14 @@ func handleExempt(path string) bool {
 		strings.HasPrefix(path, "/auth/") || strings.HasPrefix(path, "/signin")
 }
 
-// limitBody caps request bodies: every form here is tiny.
+// limitBody caps request bodies: every form here is tiny. Feedback (a
+// screen, a transcript, a picture) is the one exception; postFeedback
+// caps it itself (feedbackReadLimit), and only for a signed-in player.
 func limitBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+		if !(r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/feedback")) {
+			r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+		}
 		next.ServeHTTP(w, r)
 	})
 }

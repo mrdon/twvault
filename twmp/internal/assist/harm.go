@@ -12,7 +12,7 @@ import (
 func harmed(n *events.Notice) string {
 	in := ""
 	if n.Sector != nil {
-		in = fmt.Sprintf(" in sector %d", *n.Sector)
+		in = fmt.Sprintf(" in %d", *n.Sector)
 	}
 	count := 0
 	if n.Count != nil {
@@ -20,18 +20,18 @@ func harmed(n *events.Notice) string {
 	}
 	switch n.Kind {
 	case "mine_hit":
-		return fmt.Sprintf("Stopped: %s went off against the ship%s.", plural(count, "mine"), in)
+		return fmt.Sprintf("Stopped: hit %s%s.", plural(count, "mine"), in)
 	case "attacked":
-		return fmt.Sprintf("Stopped: fighters attacked the ship%s (%s lost).", in, plural(count, "fighter"))
+		return fmt.Sprintf("Stopped: fighters%s, lost %s.", in, plural(count, "fighter"))
 	case "quasar_blast":
-		return fmt.Sprintf("Stopped: a planet's quasar cannon fired on the ship%s (%s lost).", in, plural(count, "fighter"))
+		return fmt.Sprintf("Stopped: quasar cannon%s, lost %s.", in, plural(count, "fighter"))
 	case "fighters_destroyed":
 		if n.Sector == nil && n.Planet == "" { // the ship's own
 			who := n.Who
 			if who == "" {
 				who = "someone"
 			}
-			return fmt.Sprintf("Stopped: %s destroyed %s of the ship's.", who, plural(count, "fighter"))
+			return fmt.Sprintf("Stopped: %s killed %s.", who, plural(count, "fighter"))
 		}
 	}
 	return ""

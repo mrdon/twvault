@@ -1,4 +1,6 @@
-{{define "head"}}{{if or (eq .Data.U.Status "new") (eq .Data.U.Status "banging")}}<meta http-equiv="refresh" content="3">{{end}}{{end}}
+{{define "head"}}{{if or (eq .Data.U.Status "new") (eq .Data.U.Status "banging")}}<meta http-equiv="refresh" content="3">{{end}}{{if .Data.Feedback}}
+<link rel="stylesheet" href="{{static "assist.css"}}">
+<script src="{{static "feedback.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
 <div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div></div>
@@ -12,6 +14,9 @@
 	<section class="panel">
 		{{if $u.Over}}
 		{{else if $u.OnNow}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>
+		{{with .Data.Wait}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="back" value="game">
+			{{if .Asked}}<input type="hidden" name="cancel" value="1"><span class="waitnote">We'll email you when it's free.</span> <button class="btn sm" type="submit">Cancel</button>
+			{{else}}<button class="btn primary big" type="submit">Email me when it's free</button>{{end}}</form>{{end}}
 		{{else if .Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
 		<a class="btn big" href="/games/{{$u.ID}}/happened">What happened</a>
 	</section>
@@ -172,4 +177,5 @@
 	<button class="btn sm danger" type="submit">Delete game</button>
 </form>
 {{end}}
+{{if .Data.Feedback}}{{template "feedbackbox" .}}{{end}}
 {{end}}

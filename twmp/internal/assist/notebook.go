@@ -16,11 +16,17 @@ import (
 type notes struct {
 	Keep   int    `json:"keep,omitempty"`
 	Haggle string `json:"haggle,omitempty"` // "best" (default) or "quick"
+	// StopAt is the "Stop at port %" setting; nil: the default
+	// (stock.go).
+	StopAt *int `json:"stop_at,omitempty"`
 	// The last colonize answers: the defaults of the next.
 	Trips int    `json:"trips,omitempty"`
 	Group string `json:"group,omitempty"`
 	// Sectors is the universe's size, once a game listing showed it.
 	Sectors int `json:"sectors,omitempty"`
+	// MaxPlanets is the planets one sector may hold, once a game
+	// listing showed it (1.03d's V: "Planets per sector: 5").
+	MaxPlanets int `json:"max_planets,omitempty"`
 	// PerWarp is the turns a one-hop move took, once seen; Cost the
 	// most turns each other action took; MaxPath the longest course
 	// known, in hops: the guess for a move with no known route.
@@ -34,6 +40,9 @@ type notes struct {
 	// PortSeen is when each port's latest report was shown, Unix
 	// seconds by sector: its age within a day (port.go).
 	PortSeen map[int]int64 `json:"port_seen,omitempty"`
+	// Suspects is the sectors a scan made the helper keep out of, by
+	// the day of the scan: routes avoid that day's (scan.go).
+	Suspects map[int]suspect `json:"suspects,omitempty"`
 }
 
 const (

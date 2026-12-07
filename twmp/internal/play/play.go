@@ -49,6 +49,12 @@ type Ender interface {
 	Ending() Ending
 }
 
+// HelperMarker is a Session that records which helper the play page ran
+// for the call ("kelvin"), for the call's log.
+type HelperMarker interface {
+	MarkHelper(name string)
+}
+
 // TurnsReporter is a Session that reports the player's turns left (the
 // game's daily turns) each time the game shows a new count.
 type TurnsReporter interface {

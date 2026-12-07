@@ -17,9 +17,9 @@ func TestSeenText(t *testing.T) {
 		want       string
 	}{
 		{"just now", "2026-12-06", at(30 * time.Second), "Seen just now"},
-		{"minutes", "2026-12-06", at(25 * time.Minute), "Seen today, 25 minutes ago"},
-		{"hours", "2026-12-06", at(2*time.Hour + 10*time.Minute), "Seen today, 2 hours ago"},
-		{"one hour", "2026-12-06", at(time.Hour), "Seen today, 1 hour ago"},
+		{"minutes", "2026-12-06", at(25 * time.Minute), "Seen 25 minutes ago"},
+		{"hours", "2026-12-06", at(2*time.Hour + 10*time.Minute), "Seen 2 hours ago"},
+		{"one hour", "2026-12-06", at(time.Hour), "Seen 1 hour ago"},
 		{"today, time unknown", "2026-12-06", 0, "Seen today"},
 		{"yesterday", "2026-12-05", at(20 * time.Hour), "Seen yesterday"},
 		{"days", "2026-12-03", at(3 * 24 * time.Hour), "Seen 3 days ago"},

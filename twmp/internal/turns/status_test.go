@@ -14,7 +14,7 @@ func TestTurnsWatch(t *testing.T) {
 		t.Fatal(err)
 	}
 	w := newTurnsWatch()
-	if _, ok := w.get(); ok {
+	if _, ok := w.get(); ok || w.used() != nil {
 		t.Fatal("turns known before any event")
 	}
 	for len(b) > 0 {
@@ -24,6 +24,9 @@ func TestTurnsWatch(t *testing.T) {
 	}
 	if left, ok := w.get(); !ok || left != 35 {
 		t.Errorf("turns left = %d, %v; want 35", left, ok)
+	}
+	if u := w.used(); u == nil || *u != 55-35 {
+		t.Errorf("turns used = %v, want 20", u)
 	}
 	select {
 	case left := <-w.changed:

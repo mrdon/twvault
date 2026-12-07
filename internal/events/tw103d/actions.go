@@ -33,6 +33,10 @@ type state struct {
 	// prices are the last price per unit paid for a product at a port,
 	// so a later "max" buy there fits the credits.
 	prices map[priceKey]float64
+	// question is the port's quantity or offer question the game waits
+	// at, from the last turn; nil at any other prompt (haggle starts
+	// from it).
+	question *events.Trade
 }
 
 type priceKey struct {
@@ -51,6 +55,11 @@ func newActions() *Actions {
 func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 	st := a.st
 	st.prompt = t.Prompt
+	if t.Prompt.Kind != events.PromptPortHaggle || t.Keys == "" || strings.ContainsAny(t.Keys, "\r\n") {
+		// Kept over turns of the player typing (or erasing) an answer:
+		// the port still asks the same; haggle checks what is typed.
+		st.question = nil
+	}
 	if t.Prompt.Kind == events.PromptCommand {
 		st.planet, st.guard = nil, nil // back in space
 	}
@@ -84,6 +93,10 @@ func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 		case *events.Notice:
 			st.planetMoved(e)
 		case *events.Trade:
+			st.question = nil
+			if t.Prompt.Kind == events.PromptPortHaggle && (e.Step == events.TradeQuantity || e.Step == events.TradeOffer) {
+				st.question = e
+			}
 			if e.Step == events.TradeDone && e.Side == "buy" && e.Sector != nil &&
 				e.Quantity != nil && *e.Quantity > 0 && e.Price != nil {
 				st.prices[priceKey{*e.Sector, e.Product}] = float64(*e.Price) / float64(*e.Quantity)

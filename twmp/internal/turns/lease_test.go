@@ -51,7 +51,7 @@ func TestLease(t *testing.T) {
 	if _, err := la.nextSnapshotKey(ctx, pool); !errors.Is(err, errLostTurn) {
 		t.Errorf("old holder got a snapshot key: %v", err)
 	}
-	if err := la.finish(ctx, pool, "universes/x/stale.zip", nil, nil, nil, false); !errors.Is(err, errLostTurn) {
+	if err := la.finish(ctx, pool, "universes/x/stale.zip", nil, nil, nil, false, callLog{}); !errors.Is(err, errLostTurn) {
 		t.Errorf("old holder recorded a save: %v", err)
 	}
 	if err := la.release(ctx, pool); err != nil {
@@ -66,8 +66,20 @@ func TestLease(t *testing.T) {
 	if k1 == k2 || k1 != SnapshotKey(id, 1) {
 		t.Errorf("snapshot keys %q, %q", k1, k2)
 	}
-	if err := lb.finish(ctx, pool, k2, nil, nil, nil, false); err != nil {
+	used := 7
+	if err := lb.finish(ctx, pool, k2, nil, nil, nil, false, callLog{turnsUsed: &used, helper: "kelvin"}); err != nil {
 		t.Fatal(err)
+	}
+	// The call's log row: who, from when the turn was taken, what it used.
+	var who, helper string
+	var gotUsed int
+	var length time.Duration
+	if err := pool.QueryRow(ctx, `SELECT user_id::text, turns_used, helper, ended_at - started_at
+		FROM universe_turn_log WHERE universe_id = $1`, id).Scan(&who, &gotUsed, &helper, &length); err != nil {
+		t.Fatal(err)
+	}
+	if who != b || gotUsed != 7 || helper != "kelvin" || length < 0 || length > time.Minute {
+		t.Errorf("log row: %s used %d via %s, %v long", who, gotUsed, helper, length)
 	}
 	var latest string
 	if err := pool.QueryRow(ctx, `SELECT latest_blob FROM universes WHERE id = $1`, id).Scan(&latest); err != nil {

@@ -56,17 +56,25 @@ func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor
 	if t.sell, err = amounts(sell, "all"); err != nil {
 		return nil, fmt.Errorf("sell: %v", err)
 	}
-	switch haggle {
-	case "":
-		t.haggle = "auto"
-	case "auto", "hard", "best", "none":
-	default:
-		return nil, fmt.Errorf("haggle %q is not auto, hard, best or none", haggle)
+	if t.haggle, err = haggleMode(haggle); err != nil {
+		return nil, err
 	}
 	if len(t.buy) == 0 && len(t.sell) == 0 {
 		return nil, fmt.Errorf("trade needs buy or sell")
 	}
 	return t, nil
+}
+
+// haggleMode reads a haggle argument: auto (the default), hard, best or
+// none.
+func haggleMode(haggle string) (string, error) {
+	switch haggle {
+	case "":
+		return "auto", nil
+	case "auto", "hard", "best", "none":
+		return haggle, nil
+	}
+	return "", fmt.Errorf("haggle %q is not auto, hard, best or none", haggle)
 }
 
 // amounts reads {"organics": 20, "fuel_ore": "max"}. word is the

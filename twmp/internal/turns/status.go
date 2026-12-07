@@ -20,6 +20,7 @@ type turnsWatch struct {
 	partial []byte
 	left    int
 	known   bool
+	first   int      // the first count seen, for the turns a call used
 	changed chan int // the latest count, if not yet taken
 }
 
@@ -56,6 +57,9 @@ func (w *turnsWatch) line(b []byte) {
 	if w.known && w.left == *e.Turns {
 		return
 	}
+	if !w.known {
+		w.first = *e.Turns
+	}
 	w.left, w.known = *e.Turns, true
 	select { // keep only the latest for the reader
 	case <-w.changed:
@@ -71,6 +75,40 @@ func (w *turnsWatch) get() (int, bool) {
 	return w.left, w.known
 }
 
+// used is the turns spent since the first count seen, when known: the
+// count only falls during a call (a rolling grant comes before the game
+// starts), so a rise means it can't be told.
+func (w *turnsWatch) used() *int {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !w.known || w.first < w.left {
+		return nil
+	}
+	n := w.first - w.left
+	return &n
+}
+
 // TurnsLeft gives the player's turns left each time the game shows a new
 // count; only the latest is kept for a slow reader.
 func (t *Turn) TurnsLeft() <-chan int { return t.turns.changed }
+
+// MarkHelper notes a helper the play page runs for this call ("kelvin"
+// for Kelvin Helper), for the call's log row; a period helper on the
+// helper's PC is known already.
+func (t *Turn) MarkHelper(name string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.assist = name
+}
+
+// callLog is what the call's universe_turn_log row records.
+func (t *Turn) callLog() callLog {
+	c := callLog{turnsUsed: t.turns.used()}
+	t.mu.Lock()
+	c.helper = t.assist
+	t.mu.Unlock()
+	if t.helper != nil {
+		c.helper = t.helper.h.Key
+	}
+	return c
+}

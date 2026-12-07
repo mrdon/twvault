@@ -4,7 +4,8 @@ TW Kelvin's own helper, in the tradition of SWATH and TWX Proxy's
 scripts: a notebook of what the player has seen, lists drawn from it
 (port pairs, the player's planets, unexplored sectors), reports (a
 path, ports known, dead ends, hazards) and errands run for the player
-(exploring, going to a sector, pair trading, colonizing). It sits
+(exploring, going to a sector, trading at a port, pair trading,
+colonizing, finishing a haggle). It sits
 beside the period helpers (Trade Wars Helper 8.8, `internal/helpers`),
 which still run on their own emulated PC; a call through one of those
 has no Kelvin Helper. What it does, item by item: `helper-features.md`.
@@ -47,22 +48,197 @@ How it looks is two choices on the play page, kept in the browser
 (`localStorage`); the server never knows them.
 
 * **Layout** is what it shows and how it is driven:
-  * **command** (default): TWX Proxy's way. A status line under the
-    terminal; `$` at the command prompt opens a boxed menu over it in
-    the game's font and colours. Keys pick items; questions are put one
-    at a time (Enter takes the default). No skins.
-  * **panel**: a helper window beside the terminal: every section as
-    buttons, a status bar, a report pane, Stop.
-  * **minimal**: buttons for what follows from where the ship is, and
-    Stop. No menu, lists, reports or questions: it takes every default.
+  * **Classic** (`classic`, default; the old command and minimal
+    layouts merged): the terminal at its normal size, unframed, and a
+    thin bar under it with the "here" items as buttons (Trade at this
+    port, Auto-haggle, Again, a pair's trade, Explore), each with its
+    key, how the last errand ended (the Note; a failure lit), and while
+    an errand runs its label, progress, a meter and Stop (Esc). `$` at
+    the command prompt opens the whole menu over the terminal, TWX
+    Proxy's way, in the game's font and colours: every section, report
+    and setting, by the same keys as the bar's buttons. An item's
+    questions are put in that box one at a time (Enter takes the
+    default; a choice by its number or a click) whether it was picked
+    by key or button, and a report shows there until a key. The
+    feedback box stays under the bar. Code: `assist-classic.js/.css`.
+  * **HUD** (`hud`; was "panel"): a menu bar, three columns, then the
+    page's bar (game, turns, Connected, Hang up) under them as the
+    window's foot, then the feedback box. On the left the ship's stats
+    and a Port group (the port here: name, class, each product's B/S
+    and %, how old; the amounts on hover), in the middle the game's
+    terminal as large as the window allows (it fills the column's
+    width and the window's height), on the right what belongs to the
+    place: From here, pairs, planets, the running errand and Stop,
+    notes and questions, a status bar. A report opens under the
+    terminal, as wide as it, so the game stays in view. Below 1100px
+    wide the columns fold: the terminal on top, as wide as the window,
+    the stats and the helper under it (the page scrolls there). The
+    site's footer is hidden, so at 1280, 1440 and 1920 the page fits
+    the window without scrolling.
+  * **The HUD's menu bar** (`assist-hud-menu.js`): Game (the View's
+    `commands` section, Stop while an errand runs, Hang up), Reports
+    (`reports`), Settings (`settings`, then Layout and Skin submenus,
+    which replace the pickers in the HUD), Help (Keys, generated from
+    the View, and About). Sections go to menus by id
+    (`assist-hud-data.js` `menuOf`), so items the core adds appear by
+    themselves; a section it doesn't know stays in the right panel. An
+    item that asks opens its form in the right panel. Items show their
+    key at the right (Alt+G) and are disabled while the helper isn't
+    ready or an errand runs (Stop, Hang up, Layout, Skin and Help stay
+    live, so the player can always switch back). Keyboard: Alt+key is
+    the items', and any letter can be one (lists take the letters
+    commands don't), so the bar opens without a letter, as in Windows:
+    F10, or Alt pressed and let go on its own, opens Game with its
+    first item focused (the bar's right end says "F10: menu"); both are
+    caught before the terminal sees them, so the game never gets F10's
+    escape sequence. Then a menu's underlined letter, the arrows (Right opens a submenu), Enter, Esc (a submenu,
+    the menu, then back to the game), and an item's own key picks it.
+    Focus is in the bar while it is open, so no key reaches the game.
+    `role=menubar`/`menu`/`menuitem`/`menuitemradio`, `aria-expanded`,
+    `aria-checked`. Skins: win95 a Windows menu bar (98.css 0.1.21 has
+    no menu styles, so they are drawn in `skin-win95.css`), bbs a DOS
+    pull-down bar (cyan bar, double-ruled boxes with a shadow), lcars a
+    top band of pills opening panels edged in the band's colour.
   * **off**: the status line alone; every key goes to the game.
-* **Skin** is the look of panel and minimal, each keeping its own:
-  **windows** (Win 3.x/95 chrome; panel's default) and **bbs** (ANSI
-  box drawing in the VGA palette; minimal's default). Skins are pure
-  CSS (`skin-<name>.css`), a class on the layout's root, so a new one
-  is a CSS file and a picker entry.
 
-Every layout runs the same items; minimal only offers fewer of them.
+  The picker offers Classic, HUD, Off. Saved `command` or `minimal`
+  (and the older `menu` and `buttons`) load as `classic`, keeping
+  minimal's saved skin.
+* **The port panel** (`portpanel.js/.css`): the port here, from
+  `View.port`, as a column beside the terminal in Classic (folded under
+  it below 1100px); hidden in Off, and in the HUD, whose stats column
+  has it as the Port group.
+* **Explanations.** An item's `more` (the View's longer words) shows as
+  a skin-styled tooltip (`tip.js`) on hover and keyboard focus, on the
+  HUD's buttons, pairs and menu items and Classic's bar, given to
+  screen readers through `aria-describedby`; in Classic's `$` menu the
+  entry under the pointer puts it in the box's foot line. An item
+  without `more` keeps its plain title.
+* **Skin** is the look of HUD and Classic's bar, each keeping its own:
+  **win95** (Windows 95 chrome; HUD's default; was "windows"),
+  **bbs** (ANSI box drawing in the VGA palette; Classic's default) and,
+  for HUD only, **lcars** (a starship console: black ground, elbow
+  frames, pill buttons, condensed capitals). Classic's `$` menu has no
+  skin: it is always the game's ANSI. Skins are pure CSS
+  (`skin-<name>.css`), a class on the layout's roots, so a new one is
+  a CSS file and a picker entry.
+* **The terminal in a skin.** In HUD the skin frames the game's screen
+  too (the class also goes on the play area): a title bar over it
+  ("TradeWars 2002 – <game>") and a status line under it (TW Kelvin,
+  sector, turns, the helper's keys), which `assist-hud.js` puts in the
+  terminal's box. win95 draws a window (Windows title bar and buttons,
+  sunken client edge, status fields) on a teal desktop; bbs the panels'
+  double-line box with the title in its top border and a door's blue
+  bottom line; lcars an elbow with a header band (a red Hang up pill)
+  and a footer of segments. The window's close button hangs up (after
+  asking). The skin also restyles the page's bar and the feedback box.
+  Only the frame changes: the screen stays 80 columns in the game's
+  own colours, and `play.js` counts the frame (whatever is in the
+  terminal's box besides the screen) when it fits the font, and fits
+  again on a skin change. In Classic the terminal is unframed.
+* **The terminal's size** (`play.js` fit, told by CSS variables on the
+  play area). Classic and Off: 80x25, the font in steps of 8px for
+  crisp VGA pixels, as wide as the page allows. HUD (`--term-fill: 1`):
+  a whole-pixel font, fractional steps if need be, and `--term-rows`:
+  bbs and lcars use `auto` (the font the column's width allows, then as
+  many rows as the height holds, 25 to 60), so the screen fills its
+  column both ways; a cell is a whole number of pixels, so 80 columns
+  can fall short of the width by up to 79px. win95 asks for 48 rows (a
+  tall console window, centred on the desktop): the font is what the
+  height allows for 48, but never under 14px (`--term-min-font`); where
+  48 would need less, it takes as many rows as fit at 14px. Measured
+  with the menu bar: 1920x1080 48 rows at 17px; 1440x900 and 1280x900
+  43 rows at 14px. Folded (under 1100px, `--term-fill: width`): 25 rows,
+  the largest whole-pixel font the width allows (1000px: 23px, 960
+  wide; lcars 21px inside its elbow). A report under the terminal
+  keeps only the room it needs, up to 220px.
+
+  More rows only show more of what scrolled. 1.03d writes lines; its
+  few positioned screens (the title's ANSI art, the planet and
+  computer displays) clear the screen first (ESC[2J, which also homes
+  the cursor) and position within rows 1 to 25, from the top, so on a
+  taller screen they draw at the top with blank rows under them; no
+  screen of the game is anchored to row 25. The server has no notion
+  of the screen's size, `dosterm.js` passes row positions through, and
+  `feedback.js` reads `term.rows`, so nothing else assumes 25.
+* **Scrollback.** The terminal keeps 2,000 lines. The wheel or
+  trackpad and Shift+PageUp/PageDown scroll back (no key reaches the
+  game); typing snaps to the bottom; new output doesn't move the view
+  while the player reads back, and a cue over the screen's foot ("▼
+  More below", in the skin's style) goes down on a click. There is no
+  scrollbar: xterm.js's overlays the 80th column and a real one would
+  take width from the fit, so it is hidden and the cue stands in.
+  The wheel over the screen never scrolls the page (at the top or foot
+  of the scrollback it stops there), and a resize or skin change keeps
+  a player who was at the bottom at the bottom. The replay viewer
+  (`replay.js`) has the same scrollback (`termscroll.js`, shared): a
+  seek back redraws from the start after `term.reset()`, which empties
+  it, so no line shows twice.
+
+### Win95 and 98.css
+
+Researched for the win95 skin (December 2026):
+
+| Library | Licence | Size | Scope | Fidelity |
+|---------|---------|------|-------|----------|
+| [98.css](https://github.com/jdan/98.css) 0.1.21 | MIT; its pixel "MS Sans Serif" fonts are CC BY-SA 3.0 | 27 KB CSS, 4 fonts 29 KB, icons inline as data: SVGs | styles bare elements (`body`, `button`, `input`, `fieldset`, scrollbars, `h1`) | Windows 98: gradient title bars, otherwise as 95 |
+| [95CSS](https://github.com/YoshiMannaert/95CSS) 0.4.2 | MIT | 49 KB | bare elements plus Bootstrap's reboot and grid | Windows 95, looser |
+| [css95](https://www.npmjs.com/package/css95) 0.3.0 | MIT | 105 KB + 82 KB tokens | class-scoped (`.Window`, `.Button`) | Windows 95 (wes.dev's); young, React/Solid oriented |
+| [React95](https://github.com/react95-io/React95) | MIT | large | React components only | Windows 95 |
+
+We use **98.css**: the best known and most faithful pixel by pixel,
+small, MIT, no JavaScript, and "Win98 is close enough". Its one problem
+is that it styles bare elements, which would restyle the whole site, so
+it is vendored scoped: `static/vendor/98css/98-win95.css` is the
+package's `dist/98.css` with its two `@font-face` rules left at the top
+and everything else wrapped in `@scope (.skin-win95) to (.xterm)`, its
+`body` rule becoming `:scope` (the header of that file says how). It
+applies only inside an element wearing the skin, never to the terminal
+inside it, and with its own low specificity, so the layout's rules
+win; it is a base. The HUD's terminal frame carries 98.css's class names
+(`title-bar`, `title-bar-controls`, `status-bar`, `status-bar-field`),
+so those come from 98.css as they are; the rest of the skin is our
+`--hs-*` variables, in 98.css's bevels and its pixel font. Title bars
+are overridden to Win95's solid navy. The skin keeps the id and label
+win95. Licences: `vendor/98css/LICENSE` and the fonts' files beside it.
+
+### LCARS and joernweissenborn/lcars
+
+Researched for the lcars skin (December 2026), licence first, since a
+library we vendor we redistribute:
+
+| Library | Licence | Verdict |
+|---------|---------|---------|
+| [joernweissenborn/lcars](https://github.com/joernweissenborn/lcars) | MIT | **used**: 106 KB CSS, classes prefixed `lcars-`, no JavaScript needed, the canonical colour names |
+| LCARS-SDK (Aricwithana) | custom: non-profit only, no sublicensing | rejected |
+| TheLCARS.com templates | EULA: personal use, no redistribution | rejected |
+| htmlcars (Xiphoseer) | MPL-2.0, Vue-based; its font's terms warn off commercial use | not chosen |
+| louh/lcars | GPL-3.0, an app rather than a library | rejected |
+| @kung-fu/lcars | MIT, 0.0.1; pulls Orbitron from Google's CDN | rejected |
+| @openfantasymap/lcars-core | "MIT" in package.json, no licence file | rejected: terms unclear |
+| @withstudiocms/lcars-stylus | MIT, a Stylus fork of joernweissenborn's | not chosen |
+
+`static/vendor/lcars/lcars-skin.css` is its `lcars.min.css` scoped as
+98.css is: `@font-face` and `@keyframes` left at the top, the rest in
+`@scope (.skin-lcars) to (.xterm)` (its html, body and heading rules
+then match nothing). The skin uses its classes where they fit (the
+`lcars-bar horizontal` bands with an `lcars-title` notch and decorated
+end, the `lcars-element button rounded` Hang up pill) and its palette
+by name (neon carrot, golden tanoi, lilac, melrose, chestnut rose,
+hopbush). Its font is Arial; ours is Antonio (SIL OFL 1.1, Google
+Fonts' variable `Antonio[wght].ttf`, renamed), self-hosted in
+`static/vendor/antonio/` with its licence: no CDN. Body text is 15px
+and up for our readers; disabled text is #a3927a, 6.5:1 on black.
+
+Every layout runs the same items; Classic's bar offers the "here"
+ones, its `$` menu all of them.
+
+### Future: slash-commands
+
+A place is left in `assist-classic.js` (`key()`) for slash-commands
+typed at the game's prompt in the TWHELP dialect (`/trade`,
+`/haggle best`), read before keys go to the game. Not built: `/` is the
+game's today.
 
 Beside every layout but off, a **port panel** shows the View's `port`:
 what the player knows of the port in the ship's sector and how old it
@@ -105,7 +281,9 @@ swept. An unreadable notebook starts afresh; play goes on.
   (hops), never by what pays best: "automations remove tedium; they
   never choose for you" (`design-direction.md`).
 * **It never fights the player for the keyboard.** Errands start only
-  at the command prompt and send actions with `elsewhere: fail`. While
+  at the command prompt and send actions with `elsewhere: fail`; the
+  one exception is Auto-haggle, offered only while the port asks the
+  question the player clicked it for (`helper-features.md` F15). While
   one runs the page keeps keys from the game; Esc stops it after the
   action under way, so the player gets the game back at a prompt.
 * **Its moves cost the player's turns,** as typing them would, and stop
@@ -134,13 +312,79 @@ watching, so the helper keeps its own:
 * **Off after the ship is destroyed,** for the rest of the call: the
   player is in an escape pod. Reports and settings still work.
 
+## Feedback for agents
+
+A box under the play page's terminal (every layout) and on the game's
+page takes written feedback; Send or Ctrl+Enter saves it with a
+snapshot of the moment, so an agent can later read what was wrong and
+fix it. It needs no call: it works before dialling, after hanging up
+or a takeover (4012), and with the socket dropped.
+
+* **Who sees it:** any signed-in player, on the play and game pages of
+  a game they can see (a member, or a public game). Signed out, or
+  without the CSRF token, a request is refused and nothing is saved.
+* **How it travels:** `POST /games/{id}/feedback`, JSON, with the CSRF
+  token in `X-CSRF-Token` as the site's forms send theirs
+  (`static/feedback.js`), up to 2 MB. The server adds what it knows,
+  saves it and answers `{"id": n}` (the page shows "Thanks, saved
+  (#n)") or `{"error"}`. Always HTTP, never the play socket: one path
+  that works whether or not a call is up, and the server still finds
+  the live call's recent helper events by itself, from its table of
+  live calls (the same one a takeover uses), so nothing is lost by
+  leaving the socket. A call on another server instance isn't found:
+  `server.live_call` is then false.
+* **How much:** a player may send 3 a minute and 10 a day, counted from
+  the table (HTTP 429: "Give it a minute", "That's plenty for today").
+  Caps: words 10,000 bytes, `state` 1.5 MB, the request 2 MB.
+* **What's kept, and for how long:** nothing runs on a timer; each new
+  entry prunes as it is written (`feedback.Store.Add`): entries handled
+  over 30 days ago go, and the player's oldest beyond their newest 50.
+  Open entries are otherwise kept.
+* **Where it is:** the `helper_feedback` table: `id`, `created_at`,
+  `user_id`, `universe_id`, `layout` (classic, hud, off), `skin`,
+  `body` (the words), `state` (jsonb) and `handled_at` (null while
+  open; migration 00023).
+* **Reading it in a browser:** `/admin/feedback` (admins only) lists
+  entries newest first, Open, Handled or All, linked to the player and
+  the game. An entry's page (`/admin/feedback/{id}`) shows the words,
+  the terminal's picture (`/admin/feedback/{id}/picture.png`), the
+  screen's text, the moment's viewport, layout and skin, and the
+  helper's View, regions, server events and transcript folded away;
+  Mark handled / Reopen; and Download JSON (`/admin/feedback/{id}.json`,
+  the same as `feedback show`). The dashboard counts the open ones.
+* **Reading it from a shell:** `twmp feedback list [--open|--handled] [n]`
+  lists the newest entries; `twmp feedback show <id>` prints one as
+  JSON; `twmp feedback handle <id>` (or `reopen <id>`) marks it. All
+  need `DATABASE_URL`. On production, from a machine with the Dokku
+  key: `ssh dokku@apps.twdata.org run twkelvin twmp feedback list --open`.
+* **For a local agent:** the Claude Code skill
+  `.claude/skills/twmp-feedback/SKILL.md` walks through triage: list
+  the open entries, dump one, extract its picture, reproduce it at its
+  viewport with playwright-cli, find the code, fix it, mark it handled.
+
+`state` holds:
+
+| Field | What |
+|-------|------|
+| `url`, `at` | the page and the browser's time |
+| `connected` | whether the page's call was up when sent |
+| `viewport` | window `w`, `h` and `dpr` |
+| `terminal` | `cols`, `rows`, `font_px`, and its size in pixels (`w`, `h`); null off the play page |
+| `screen` | `lines`: the terminal's text, one string per row: up to 200 lines of scrollback, then the screen (its last `terminal.rows` lines); `cursor` `x`, `y` (on the screen) |
+| `transcript` | the last 32 KB the game sent the terminal, ANSI codes and all: what scrolled off |
+| `picture` | the terminal as a PNG data URL, or "" when too big |
+| `regions` | the page's parts as boxes in CSS pixels (`x`, `y`, `w`, `h`, from the window's top left): `topbar`, `menubar`, `playarea`, `stats`, `terminal` (its frame), `screen`, `helper`, `report`, `classic_bar`, `port`, `playbar`, `feedback`, `footer`, each only when shown; and `page` (`w`, `h`: the scroll size; `scroll_x`, `scroll_y`). Gaps, overlaps and overflow read from these, which the terminal-only picture can't show |
+| `helper` | the page's helper state, or null before the helper started: `layout`, `skin`, `busy`, `pending` (a Run sent, not yet shown), `report_open`, `report`, `asking` (the item whose questions are open: `id`, `key`, `label`, `asks`, `question`, `answers`, `typed`) and `view`, the last View drawn (`assist/view.go`) |
+| `server` | what the server adds: `user_id`, `universe_id`, `time`, `live_call` (the player has a call on this game on this server), `helper_on`, and `events` (null with no call or no helper): the call's last 100 helper records, oldest first, each `{t, kind, data}` where `kind` is `event` (a line of the turn's event stream, `docs/events.md`) or `input` (an Input the page sent the helper) |
+
 ## Later
 
 * Skins `futuristic` (sci-fi HUD) and `attac` (from ATTAC's real
   screens, once researched); a SWATH-faithful layout.
-* A `twhelp` dialect for the command layout: the same items by Trade
-  Wars Helper's slash commands (`/x`, `/e`, `/23g`), through the items'
-  stable IDs.
+* A `twhelp` dialect for Classic: the same items by Trade Wars
+  Helper's slash commands (`/x`, `/e`, `/23g`) typed at the game's
+  prompt, through the items' stable IDs (the place is marked in
+  `assist-classic.js` `key()`; see "Future: slash-commands" above).
 * Per-feature switches for the game creator or sysop.
 * Charted universes: give the helper the universe map.
 * Scripts and macros.

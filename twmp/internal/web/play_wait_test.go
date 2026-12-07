@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"net/http"
+	"net/url"
 	"strings"
 	"testing"
 	"time"
@@ -56,7 +57,8 @@ func TestPlayWaiting(t *testing.T) {
 		t.Fatalf("ask to wait: %d %s", code, loc)
 	}
 	_, _, body = other.get(game + "/play")
-	if !strings.Contains(body, "We'll email you when it's free.") || strings.Contains(body, game+"/wait") {
+	if !strings.Contains(body, "We'll email you when it's free.") || !strings.Contains(body, `name="cancel"`) ||
+		strings.Contains(body, "Email me when it's free") {
 		t.Error("asking isn't shown")
 	}
 	var asked bool
@@ -68,11 +70,67 @@ func TestPlayWaiting(t *testing.T) {
 	if _, _, body := owner.get(game + "/play"); !strings.Contains(body, "already on this game in another window") {
 		t.Error("the caller on the line got no word of it")
 	}
+	// Nor does the game page offer zed the email.
+	if _, _, body := owner.get(game); strings.Contains(body, "Email me when it's free") {
+		t.Error("the caller on the line was offered an email about their own call")
+	}
+	// Asking about one's own call does nothing.
+	if code, _, _ := owner.post(game+"/wait", nil); code != http.StatusSeeOther {
+		t.Fatalf("ask own call: %d", code)
+	}
+	var zedAsked bool
+	if err := st.svc.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM universe_waiters w JOIN users u ON u.id = w.user_id
+		WHERE w.universe_id = $1 AND u.handle = $2)`, id, zed).Scan(&zedAsked); err != nil || zedAsked {
+		t.Errorf("zed waits for zed: %v", err)
+	}
+
+	// The game page shows the ask too, and cancels it, back to itself.
+	_, _, body = other.get(game)
+	if !strings.Contains(body, zed+" is playing.") || !strings.Contains(body, "We'll email you when it's free.") {
+		t.Error("the game page doesn't show the ask")
+	}
+	cancel := url.Values{"cancel": {"1"}, "back": {"game"}}
+	if code, loc, _ := other.post(game+"/wait", cancel); code != http.StatusSeeOther || loc != game {
+		t.Fatalf("cancel: %d %s", code, loc)
+	}
+	_, _, body = other.get(game)
+	if !strings.Contains(body, "Email me when it's free") || strings.Contains(body, "We'll email you") {
+		t.Error("the game page doesn't offer the email after cancelling")
+	}
+	if code, loc, _ := other.post(game+"/wait", url.Values{"back": {"game"}}); code != http.StatusSeeOther || loc != game {
+		t.Fatalf("ask from the game page: %d %s", code, loc)
+	}
+	if _, _, body = other.get(game); !strings.Contains(body, "We'll email you when it's free.") {
+		t.Error("asking from the game page isn't shown")
+	}
+
 	// Strangers can't put themselves on the list.
 	stranger := st.browser(t)
 	st.signInByEmail(t, stranger, uniqueEmail(), uniqueHandle())
 	if code, _, _ := stranger.post(game+"/wait", nil); code != http.StatusForbidden {
 		t.Errorf("a non-member asked to wait: %d", code)
+	}
+	// Nor find a private game that way.
+	if _, err := st.svc.Pool.Exec(ctx, `UPDATE universes SET visibility = 'invite' WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := stranger.post(game+"/wait", nil); code != http.StatusNotFound {
+		t.Errorf("a stranger asked to wait on a private game: %d", code)
+	}
+
+	// Once zed is off, asking does nothing: the game is free to play.
+	if _, err := st.svc.Pool.Exec(ctx, `DELETE FROM universe_turns WHERE universe_id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if code, _, _ := other.post(game+"/wait", cancel); code != http.StatusSeeOther {
+		t.Fatal(code)
+	}
+	if code, _, _ := other.post(game+"/wait", nil); code != http.StatusSeeOther {
+		t.Fatal(code)
+	}
+	if err := st.svc.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM universe_waiters WHERE universe_id = $1)`,
+		id).Scan(&asked); err != nil || asked {
+		t.Errorf("asked about a free game: %v", err)
 	}
 }
 

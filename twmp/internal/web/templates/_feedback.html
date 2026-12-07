@@ -1,0 +1,23 @@
+{{/* The feedback box (feedback.js), on the play and game pages: called
+   with the page's data. "What's included" lists what a send carries;
+   Show me fills in the very JSON. */}}
+{{define "feedbackbox"}}<div class="feedbackbox" id="feedback" data-url="/games/{{.Data.U.ID}}/feedback">{{template "csrf" .}}
+	<textarea id="feedback-text" rows="2" maxlength="10000" aria-label="Feedback" placeholder="Something wrong, or could it be better? Tell us. Ctrl+Enter sends."></textarea>
+	<div class="fbside"><button class="btn sm" type="button">Send</button>
+	<details class="fbwhat"><summary>What's included</summary>
+		<div class="fbpop">
+			<p>With your words we save, to help fix things:</p>
+			<ul>
+				<li>the game screen and recent game text, which can include other players' messages you were shown</li>
+				<li>a picture of the terminal</li>
+				<li>the helper's state</li>
+				<li>recent game events</li>
+				<li>the page's layout and your window's size</li>
+			</ul>
+			<p>No IP address is stored.</p>
+			<button class="fbshow" type="button" aria-expanded="false">Show me</button>
+			<pre class="fbjson" hidden></pre>
+		</div>
+	</details>
+	<span class="fbstatus" role="status"></span></div>
+</div>{{end}}

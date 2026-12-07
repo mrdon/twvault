@@ -30,6 +30,8 @@ func (s *Server) adminRoutes(mux *http.ServeMux) {
 	h("POST /admin/settings/{key}", s.adminSetSetting)
 	h("GET /admin/games", s.adminGames)
 	h("POST /admin/games/{id}/delete", s.adminDeleteGame)
+	s.adminFeedbackRoutes(h)
+	h("GET /admin/activity", s.adminActivity)
 }
 
 func (s *Server) adminDashboard(w http.ResponseWriter, r *http.Request) {
@@ -43,8 +45,13 @@ func (s *Server) adminDashboard(w http.ResponseWriter, r *http.Request) {
 		s.adminError(w, r, err)
 		return
 	}
+	openFeedback, err := s.feedbackStore().CountOpen(r.Context())
+	if err != nil {
+		s.adminError(w, r, err)
+		return
+	}
 	s.render(w, r, http.StatusOK, "admin_dashboard", page{Title: "Sysop console", Nav: "admin",
-		Data: map[string]any{"Counts": c, "Recent": recent}})
+		Data: map[string]any{"Counts": c, "Recent": recent, "OpenFeedback": openFeedback}})
 }
 
 func (s *Server) adminUsers(w http.ResponseWriter, r *http.Request) {

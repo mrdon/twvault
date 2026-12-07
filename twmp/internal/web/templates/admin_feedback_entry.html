@@ -1,0 +1,47 @@
+{{define "content"}}
+{{$d := .Data}}{{$e := $d.E}}
+<div class="pagehead"><div><h1>Feedback #{{$e.ID}}</h1><p class="sub">{{date $e.CreatedAt}} ({{when $e.CreatedAt}}) &middot; <a href="/admin/users/{{$e.UserID}}">{{or $d.Player "(no handle)"}}</a>{{if $e.UniverseID}} in <a href="/games/{{$e.UniverseID}}">{{or $d.Game "(gone)"}}</a>{{end}}</p></div></div>
+{{template "adminnav" .}}
+<div class="grid cols2">
+	<section class="panel">
+		<span class="ptitle">Words</span>
+		<pre class="fbwords">{{$e.Body}}</pre>
+		<div class="row mt">
+			<form method="post" action="/admin/feedback/{{$e.ID}}/handled">{{template "csrf" $}}
+			{{if $e.HandledAt}}<input type="hidden" name="action" value="reopen"><button class="btn" type="submit">Reopen</button>
+			{{else}}<input type="hidden" name="action" value="handle"><button class="btn" type="submit">Mark handled</button>{{end}}
+			</form>
+			<a class="btn" href="/admin/feedback/{{$e.ID}}.json" download>Download JSON</a>
+			<a class="btn" href="/admin/feedback">Back to the list</a>
+		</div>
+	</section>
+	<section class="panel">
+		<span class="ptitle">Moment</span>
+		<dl class="facts">
+			<dt>Status</dt><dd>{{if $e.HandledAt}}<span class="chip go">handled {{when $e.HandledAt}}</span>{{else}}<span class="chip wait">open</span>{{end}}</dd>
+			<dt>Layout</dt><dd class="mono">{{or $e.Layout "-"}}</dd>
+			<dt>Skin</dt><dd class="mono">{{or $e.Skin "-"}}</dd>
+			<dt>Viewport</dt><dd class="mono">{{with $d.S.Viewport}}{{.W}}x{{.H}} @ {{.DPR}}x{{else}}-{{end}}</dd>
+			<dt>Terminal</dt><dd class="mono">{{with $d.S.Terminal}}{{.Cols}}x{{.Rows}}, {{.FontPx}}px font, {{.W}}x{{.H}}px{{else}}none (not the play page){{end}}</dd>
+			<dt>Call</dt><dd>{{if $d.S.Connected}}connected{{else}}no call{{end}}; {{if $d.S.Server.LiveCall}}live on this server{{else}}none live here{{end}}; helper {{if $d.S.Server.HelperOn}}on{{else}}off{{end}}</dd>
+			<dt>Page</dt><dd class="mono">{{or $d.S.URL "-"}}</dd>
+		</dl>
+	</section>
+</div>
+<section class="panel mt">
+	<span class="ptitle">Terminal picture</span>
+	{{if $d.HasPicture}}<img class="fbpicture" src="/admin/feedback/{{$e.ID}}/picture.png" alt="The terminal when the feedback was sent">
+	{{else}}<p class="dim">No picture: off the play page, or too big to send.</p>{{end}}
+</section>
+<section class="panel mt">
+	<span class="ptitle">Screen text</span>
+	{{if $d.Screen}}<p class="dim">Scrollback first, the screen last (scrolled to the end is what was showing).</p><pre class="fbscreen">{{$d.Screen}}</pre>{{else}}<p class="dim">No screen.</p>{{end}}
+</section>
+<section class="panel mt">
+	<span class="ptitle">Helper and server</span>
+	<details class="advanced"><summary>The helper's View{{if not $d.View}} (none){{end}}</summary>{{if $d.View}}<pre class="detail">{{$d.View}}</pre>{{end}}</details>
+	<details class="advanced"><summary>Page regions{{if not $d.Regions}} (none){{end}}</summary>{{if $d.Regions}}<pre class="detail">{{$d.Regions}}</pre>{{end}}</details>
+	<details class="advanced"><summary>Server events ({{$d.NEvents}})</summary>{{if $d.Events}}<pre class="detail">{{$d.Events}}</pre>{{end}}</details>
+	<details class="advanced"><summary>Transcript (raw, ANSI codes and all)</summary>{{if $d.S.Transcript}}<pre class="detail">{{$d.S.Transcript}}</pre>{{end}}</details>
+</section>
+{{end}}

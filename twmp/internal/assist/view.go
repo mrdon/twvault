@@ -21,18 +21,24 @@ import (
 //	 "settings":{"keep":0,"haggle":"best"},
 //	 "ship":{"sector":2,"turns":96,"credits":9600,"holds":20,"holds_empty":0,
 //	         "cargo":{"fuel_ore":20,"organics":0,"equipment":0}},
-//	 "report":{"title":"Path to 4","rows":["Path to 4: 2 > 3 > 4 (2 hops)"]},
+//	 "report":{"title":"Path to 4","rows":["2 > 3 > 4 (2 hops)"]},
 //	 "sections":[
 //	  {"id":"here","title":"From here","items":[
-//	   {"id":"pair:3:2","key":"1","label":"Pair trade from here: 3 ⇄ 2","detail":"Equipment, Fuel Ore back",
-//	    "asks":[{"prompt":"Rounds","default":"10"},{"prompt":"Keep turns","default":"0"}]}]},
+//	   {"id":"pair:3:2","key":"1","label":"Pair ⇄ 3","detail":"Equipment / Fuel Ore",
+//	    "more":"Buy Equipment at 3, sell it at 2; Fuel Ore back. 1 hop away. ...",
+//	    "asks":[{"prompt":"Rounds","default":"10"},{"prompt":"Stop at %","default":"30"},
+//	            {"prompt":"Keep turns","default":"0"}]}]},
 //	  {"id":"settings","title":"Settings","items":[
 //	   {"id":"haggle","key":"H","label":"Haggle: best",
 //	    "asks":[{"prompt":"Haggle","default":"best","choices":["best","quick"]}]}]}]}
 type View struct {
-	// Ready: the items can run now (the game waits at its command prompt
-	// and no errand is running). An Input's Run sent when not Ready is
-	// ignored, so a front end offers items only then.
+	// Ready: the items can run now: no errand is running, and the game
+	// waits at its command prompt, or at a port's quantity or offer
+	// question while the player trades by hand. There the View holds
+	// only "here" (the one item Auto-haggle, key 1), reports and
+	// settings, so a front end draws what it is given as always (the
+	// command layout opens its menu there too). An Input's Run sent when
+	// not Ready is ignored, so a front end offers items only then.
 	Ready   bool     `json:"ready"`
 	Sector  int      `json:"sector,omitempty"` // where the ship is, 0 if not yet known
 	Running *Running `json:"running,omitempty"`
@@ -97,8 +103,14 @@ type Settings struct {
 	// dipping below it (0: no reserve). It is the default of every
 	// "Keep turns" question, and the last answer given to one.
 	Keep int `json:"keep"`
-	// Haggle is how pair trading haggles: "best" or "quick".
+	// Haggle is how the helper's trades haggle (pair trading, trade at
+	// this port): "best" or "quick". Auto-haggle always bids best.
 	Haggle string `json:"haggle"`
+	// StopAt is the "Stop at port %" setting: repeated trades stop once
+	// a port of the pair has less of the product than this percent of
+	// its most (or less than a full load). The default of Pair trade's
+	// "Stop at port %" question.
+	StopAt int `json:"stop_at"`
 }
 
 // Ship is the player's own state from status events; each field is
@@ -121,7 +133,7 @@ type Ship struct {
 // Section IDs, in the order a View lists them. The minimal layout
 // draws only SectionHere.
 const (
-	SectionHere     = "here"     // what follows from where the ship is; keys 1-9
+	SectionHere     = "here"     // what follows from where the ship is; keys 1-9 (mid-trade: Auto-haggle alone)
 	SectionPairs    = "pairs"    // the port pairs known, nearest first
 	SectionPlanets  = "planets"  // the player's own planets, to colonize
 	SectionCommands = "commands" // G go to, X explore
@@ -141,15 +153,33 @@ type Section struct {
 // are reserved first; list items take the other letters in order.
 //
 // ID names what it does and is what Input.Run sends back: "explore",
-// "goto", "path", "ports", "deadends", "hazards", "forget", "haggle", "again",
-// "pair:<a>:<b>" or "colonize:<sector>:<number>:<name>". An item's ID
+// "goto", "path", "ports", "deadends", "hazards", "forget", "haggle",
+// "stopat" (the "Stop at %" setting, key C), "again",
+// "pair:<a>:<b>" (asks Rounds, Stop at %, Keep turns; its detail is
+// the products, "Equipment / Fuel Ore", then " · 308 low (12%)" for a
+// drained port; the stop % is in its More), "colonize:<sector>:<number>:<name>", "trade" (trade at
+// the port here: asks Buy, a product it sells or "Nothing", then Keep
+// turns), "tradeto:<sector>" (trade here, sail to that pair partner next
+// door and trade there), "autohaggle" (finish the trade the port is
+// asking about, mid-trade by hand) or "buyscanner" (at the StarDock
+// with no long range scanner: buy a density scanner). With no scanner
+// known to be aboard (not merely gear unknown), "explore" asks one more question before Keep turns, "No
+// scanner: explore blind?" (Yes or No, default No). An item's ID
 // is the same in every View while what it names still exists, so a
 // front end may keep it across Views; keys may change.
 type Item struct {
-	ID     string `json:"id"`
-	Key    string `json:"key"`
+	ID  string `json:"id"`
+	Key string `json:"key"`
+	// Label and Detail are terse, a BBS helper's: Label fits a bar
+	// button ("Pair ⇄ 3"), Detail says what it does or what is wrong
+	// ("Equipment / Fuel Ore", "3 low (18%)"), never the section or a
+	// setting the player chose.
 	Label  string `json:"label"`
 	Detail string `json:"detail,omitempty"`
+	// More is the long form, for a hover or tooltip: the route and hops,
+	// the settings that apply ("stops when a port drops below 30%"), the
+	// nearest buyer, why it can't run. Optional.
+	More string `json:"more,omitempty"`
 	// Asks are the questions to put before it runs, in order; the
 	// answers go back in Input.Answers, one each.
 	Asks []Ask `json:"asks,omitempty"`
@@ -162,6 +192,12 @@ type Ask struct {
 	Prompt  string   `json:"prompt"`
 	Default string   `json:"default,omitempty"`
 	Choices []string `json:"choices,omitempty"`
+	// More explains the question, for a hover or tooltip. Optional.
+	More string `json:"more,omitempty"`
+	// Ends is answers that end the questions: a front end asks no more
+	// and runs the item with the answers so far (the helper refuses it,
+	// saying why). Optional.
+	Ends []string `json:"ends,omitempty"`
 }
 
 // Input is what the player chose in a front end.
@@ -172,6 +208,15 @@ type Input struct {
 	Answers []string `json:"answers,omitempty"`
 	// Stop ends the running errand once the action under way is done.
 	Stop bool `json:"stop,omitempty"`
+	// Typed says the player typed into the game; Keys is what (as sent:
+	// "\r" for Enter, "\b" or DEL to erase), "" if not known. The server
+	// sends it with the keys, so the helper learns of an answer begun or
+	// erased at once: the game's stream holds a turn of echo back until
+	// the answer is done (events.EchoTimeout). Errands are withdrawn
+	// while anything is typed and unsent, at the command prompt as at a
+	// port's question.
+	Typed bool   `json:"typed,omitempty"`
+	Keys  string `json:"keys,omitempty"`
 }
 
 // fixedKeys are reserved before any list key is handed out, so a list

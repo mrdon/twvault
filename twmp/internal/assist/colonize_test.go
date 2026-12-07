@@ -33,7 +33,7 @@ func TestColonize(t *testing.T) {
 	c := play(t, store)
 	atHome(t, c)
 	v := c.ready(t)
-	if p := section(t, v, assist.SectionPlanets); !slices.Equal(p, []string{"Colonize Home (sector 4)"}) {
+	if p := section(t, v, assist.SectionPlanets); !slices.Equal(p, []string{"Colonize Home (4)"}) {
 		t.Fatalf("planets %q", p) // another trader's planet is never listed
 	}
 	if h := section(t, v, assist.SectionHere); !slices.Contains(h, "Colonize Home") {

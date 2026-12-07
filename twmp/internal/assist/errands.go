@@ -24,6 +24,7 @@ type errand interface {
 	stopping() bool
 	reserve() int // the turns to keep, 0 for none
 	setReserve(n int)
+	earned(exp int) // experience a trade of the errand's earned
 }
 
 // end is how an errand ended: its note and the note's kind (View's
@@ -45,6 +46,7 @@ type running struct {
 	id      string
 	stopped bool
 	keep    int
+	exp     int // experience the ports awarded (assist.go counts it)
 }
 
 func (r *running) sent(id string)   { r.id = id }
@@ -54,6 +56,7 @@ func (r *running) stopping() bool   { return r.stopped }
 func (r *running) reserve() int     { return r.keep }
 func (r *running) setReserve(n int) { r.keep = n }
 func (*running) summary() string    { return "" }
+func (r *running) earned(exp int)   { r.exp += exp }
 
 // again is the last errand the player ran: its item and answers.
 type again struct {
@@ -88,9 +91,17 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 	switch kind {
 	case "again":
 		if h.again == nil {
-			return nil, errors.New("Nothing to run again yet.")
+			return nil, errors.New("Nothing to repeat.")
 		}
 		return h.choose(h.again.id, h.again.answers)
+	case "stopat":
+		n, err := h.stopAtAnswer(answer(answers, 0))
+		if err != nil {
+			return nil, err
+		}
+		h.nb.StopAt = &n
+		h.setNote(done(fmt.Sprintf("Stop at %d%%.", n)))
+		return nil, nil
 	case "haggle":
 		a := strings.ToLower(answer(answers, 0))
 		switch a {
@@ -106,7 +117,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		h.report = h.hazardsReport()
 		if len(h.report.Rows) == 0 {
 			h.report = nil
-			h.setNote(done("No hazards remembered."))
+			h.setNote(done("No hazards."))
 		}
 		return nil, nil
 	case "forget":
@@ -115,14 +126,14 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		h.report = h.portsReport()
 		if len(h.report.Rows) == 0 {
 			h.report = nil
-			h.setNote(done("No ports seen yet."))
+			h.setNote(done("No ports seen."))
 		}
 		return nil, nil
 	case "deadends":
 		h.report = h.deadEnds()
 		if len(h.report.Rows) == 0 {
 			h.report = nil
-			h.setNote(done("No dead ends among the sectors you've seen."))
+			h.setNote(done("No dead ends known."))
 		}
 		return nil, nil
 	case "path":
@@ -130,10 +141,35 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		if err != nil {
 			return nil, err
 		}
-		return h.path(to), nil
-	case "pair", "explore", "goto", "colonize":
+		e := h.path(to)
+		if e != nil && (h.prompt != events.PromptCommand || h.typing != "") {
+			// The computer can't plot from the middle of a trade.
+			return nil, fmt.Errorf("No route to %d; finish trading to plot.", to)
+		}
+		return e, nil
+	case "buyscanner":
+		if _, ok := h.scannerItem(); !ok || h.prompt != events.PromptCommand {
+			return nil, errors.New("Scanners are sold at the StarDock.")
+		}
+		return &buyScanner{}, nil
+	case "autohaggle":
+		if !h.atQuestion() {
+			return nil, errors.New("The port isn't asking.")
+		}
+		mode := "best"
+		if h.bestRefused {
+			mode = "auto"
+		}
+		return &autoHaggle{mode: mode}, nil
+	case "pair", "explore", "goto", "colonize", "trade", "tradeto":
 		if h.wrecked {
-			return nil, errors.New("Your ship was destroyed: the helper is off until your next call.")
+			return nil, errors.New("Ship destroyed: helper off till your next call.")
+		}
+		if h.prompt != events.PromptCommand {
+			return nil, errors.New("Finish trading first.")
+		}
+		if h.typing != "" {
+			return nil, errors.New("Finish your answer (Enter) or erase it first.")
 		}
 	}
 	switch kind {
@@ -155,18 +191,45 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		if err != nil {
 			return nil, err
 		}
+		stopAt, err := h.stopAtAnswer(answer(answers, 1))
+		if err != nil {
+			return nil, err
+		}
+		if err := h.pairLowStart(p, stopAt); err != nil {
+			return nil, err
+		}
 		mode := h.nb.haggleMode()
 		if mode == "best" && h.bestRefused {
 			mode = "auto"
 		}
-		e = &pairTrade{p: p, rounds: n, credits: w.Credits(), haggle: mode}
-		redo = fmt.Sprintf("Pair trade %d ⇄ %d, %s", p.Buy, p.Sell, plural(n, "round"))
-	case "explore":
-		n, err := count(answer(answers, 0), defaultExplore, "sectors")
+		e = &pairTrade{p: p, rounds: n, credits: w.Credits(), haggle: mode, stopAt: stopAt}
+		redo = fmt.Sprintf("Pair %d ⇄ %d, %s", p.Buy, p.Sell, plural(n, "round"))
+	case "trade", "tradeto":
+		t, label, err := h.tradeErrand(kind, rest, answers)
 		if err != nil {
 			return nil, err
 		}
-		e = &explore{want: n}
+		e, redo = t, label
+	case "explore":
+		// With no scanner the first answer says whether to go blind
+		// (an older order put it second: Again replays either); anything
+		// but yes, a missing answer too, is no. With the gear not known
+		// yet, the first density scan finds out (scanDone).
+		blind, at := false, 0
+		for i := range 2 {
+			if a := strings.ToLower(answer(answers, i)); a == "yes" || a == "no" {
+				blind, at = a == "yes", 1-i // the sectors' answer: the other one
+				break
+			}
+		}
+		if h.noScannerKnown() && !blind {
+			return nil, errors.New(noScannerNote)
+		}
+		n, err := count(answer(answers, at), defaultExplore, "sectors")
+		if err != nil {
+			return nil, err
+		}
+		e = &explore{want: n, blind: blind}
 		redo = "Explore " + plural(n, "sector")
 	case "goto":
 		n, err := h.sector(answer(answers, 0))
@@ -189,7 +252,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		return nil, errors.New("Unknown command.")
 	}
 	// Every errand spends turns, and asks what to keep last.
-	keep, err := h.keepAnswer(answer(answers, len(asksOf(kind))-1))
+	keep, err := h.keepAnswer(answer(answers, h.keepAt(kind, answers)))
 	if err != nil {
 		return nil, err
 	}
@@ -199,12 +262,34 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 	return e, nil
 }
 
+// keepAt is the index of an errand's "Keep turns" answer: its last
+// question. Explore asks one more with no scanner (Yes or No), so its
+// answers are read by what came (Again replays answers given either
+// way).
+func (h *helper) keepAt(kind string, answers []string) int {
+	for i := range 2 {
+		if a := strings.ToLower(answer(answers, i)); kind == "explore" && (a == "yes" || a == "no") {
+			return 2
+		}
+	}
+	if kind == "trade" && len(h.planTrade(h.w.Here).buys) == 0 {
+		return 0 // Buy wasn't asked
+	}
+	return len(asksOf(kind)) - 1
+}
+
 // asksOf is how many questions each errand item asks, the turns to
 // keep last (menu.go builds them).
 func asksOf(kind string) []string {
 	switch kind {
 	case "colonize":
 		return []string{"trips", "group", "keep"}
+	case "trade":
+		return []string{"buy", "keep"}
+	case "tradeto":
+		return []string{"keep"}
+	case "pair":
+		return []string{"count", "stopat", "keep"}
 	default:
 		return []string{"count", "keep"}
 	}
@@ -217,7 +302,7 @@ func (h *helper) keepAnswer(a string) (int, error) {
 	}
 	n, err := strconv.Atoi(a)
 	if err != nil || n < 0 || n > maxKeep {
-		return 0, errors.New("How many turns to keep? 0 for none.")
+		return 0, errors.New("Keep turns? 0 for none.")
 	}
 	return n, nil
 }
@@ -227,7 +312,7 @@ func (h *helper) keepAnswer(a string) (int, error) {
 func (h *helper) sector(a string) (int, error) {
 	n, err := strconv.Atoi(a)
 	if err != nil || n < 1 || h.nb.Sectors > 0 && n > h.nb.Sectors {
-		return 0, errors.New("Which sector? Give its number.")
+		return 0, errors.New("Sector number?")
 	}
 	return n, nil
 }
@@ -248,16 +333,16 @@ func count(answer string, def int, what string) (int, error) {
 // failed says why an action ended the errand, in the player's words.
 func failed(d *events.Done) string {
 	why := map[string]string{
-		events.ReasonNoTurns:     "you're out of turns",
-		events.ReasonBlocked:     "something stopped the ship",
-		events.ReasonNoPort:      "there's no port here",
-		events.ReasonNoRoute:     "no route around the sectors you avoid",
+		events.ReasonNoTurns:     "out of turns",
+		events.ReasonBlocked:     "blocked",
+		events.ReasonNoPort:      "no port here",
+		events.ReasonNoRoute:     "no route around hazards",
 		events.ReasonBusted:      "busted",
-		events.ReasonRefused:     "the port wouldn't trade",
+		events.ReasonRefused:     "port refused",
 		events.ReasonCredits:     "not enough credits",
-		events.ReasonStopped:     "the autopilot stopped short",
-		events.ReasonUnexpected:  "the game asked something unexpected",
-		events.ReasonWrongPrompt: "the game isn't at its command prompt",
+		events.ReasonStopped:     "autopilot stopped short",
+		events.ReasonUnexpected:  "unexpected prompt",
+		events.ReasonWrongPrompt: "not at the command prompt",
 		events.ReasonTimeout:     "it took too long",
 		events.ReasonExited:      "the game exited",
 		events.ReasonAvoided:     "a sector on the way is marked to be avoided",
@@ -269,7 +354,7 @@ func failed(d *events.Done) string {
 		why = d.Error // "sector 571 is marked to be avoided"
 	}
 	if d.Sector != nil && d.Reason == events.ReasonBlocked {
-		why += fmt.Sprintf(" in sector %d", *d.Sector)
+		why += fmt.Sprintf(" in %d", *d.Sector)
 	}
 	return "Stopped: " + why + "."
 }

@@ -1,8 +1,10 @@
 {{define "width"}}wide{{end}}
 {{define "head"}}<link rel="stylesheet" href="{{static "vendor/xterm/xterm.css"}}">
+<link rel="stylesheet" href="{{static "termscroll.css"}}">
 <script src="{{static "vendor/xterm/xterm.js"}}" defer></script>
 <script src="{{static "vendor/xterm/addon-canvas.js"}}" defer></script>
 <script src="{{static "dosterm.js"}}" defer></script>
+<script src="{{static "termscroll.js"}}" defer></script>
 <script src="{{static "replay.js"}}" defer></script>{{end}}
 {{define "content"}}
 {{$u := .Data.U}}{{$r := .Data.Rec}}

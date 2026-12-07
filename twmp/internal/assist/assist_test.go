@@ -18,17 +18,17 @@ func TestExploreThenPairTrade(t *testing.T) {
 	if it, ok := textui.Pick(c.ready(t), "1"); !ok || it.ID != "explore" {
 		t.Fatalf("with nothing known, 1 should explore:\n%s", textui.Menu(c.ready(t)))
 	}
-	done := c.run(t, "1", "3")
+	done := c.run(t, "1", "3", "Yes")
 	if done.Note != "Explored 3 sectors." || done.Sector != 4 {
 		t.Fatalf("explore ended %q in %d", done.Note, done.Sector)
 	}
 
 	// Back in 4, the pair 2-3 is known but not here: listed, not offered.
 	menu := textui.Menu(done)
-	if !strings.Contains(menu, "A  3 ⇄ 2  (Equipment, Fuel Ore back · 1 hop)") {
+	if !strings.Contains(menu, "A  3 ⇄ 2  (Equipment / Fuel Ore)") {
 		t.Fatalf("pair not listed:\n%s", menu)
 	}
-	if strings.Contains(menu, "from here: 3") {
+	if strings.Contains(menu, "Pair ⇄") {
 		t.Fatalf("pair offered away from its ports:\n%s", menu)
 	}
 	traded := c.run(t, "A", "2")
@@ -51,7 +51,7 @@ func TestExploreThenPairTrade(t *testing.T) {
 	// At port 2 now: the pair is offered from here.
 	here := textui.Menu(traded)
 	// Again would repeat the pair offered from here: not shown twice.
-	if !strings.Contains(here, "1  Pair trade from here: 3 ⇄ 2") || strings.Contains(here, "Again") {
+	if !strings.Contains(here, "1  Pair ⇄ 3") || strings.Contains(here, "Again") {
 		t.Fatalf("not offered from here:\n%s", here)
 	}
 	c.hangUp(t)
@@ -71,7 +71,7 @@ func TestNotReadyAwayFromTheCommandPrompt(t *testing.T) {
 	g.emit(map[string]any{"type": events.TypeTurn, "seq": seq, "prompt": map[string]any{"kind": events.PromptPortHaggle}})
 	g.emit(map[string]any{"type": events.TypeTurnEnd, "seq": seq})
 	c.v.until(t, "not ready", func(v assist.View) bool { return !v.Ready })
-	c.in <- assist.Input{Run: "explore"}
+	c.in <- assist.Input{Run: "explore", Answers: []string{"", "Yes"}}
 	time.Sleep(50 * time.Millisecond)
 	if n := len(g.commands()); n != 0 {
 		t.Fatalf("ran %d actions at a haggle prompt", n)
@@ -83,7 +83,7 @@ func TestNotReadyAwayFromTheCommandPrompt(t *testing.T) {
 func TestStopEndsAfterTheStepUnderWay(t *testing.T) {
 	gate := make(chan struct{})
 	c := play(t, &memStore{}, func(g *fakeGame) { g.gate = gate })
-	c.in <- assist.Input{Run: "explore", Answers: []string{"50"}}
+	c.in <- assist.Input{Run: "explore", Answers: []string{"50", "Yes"}}
 	c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
 	c.in <- assist.Input{Stop: true}
 	stopping := c.v.until(t, "stopping", func(v assist.View) bool { return v.Running != nil && v.Running.Stopping })
@@ -133,7 +133,7 @@ func TestKeysAreUnique(t *testing.T) {
 			keys[k] = it.Label
 		}
 	}
-	if keys["G"] != "Go to a sector" || keys["H"] != "Haggle: best" {
+	if keys["G"] != "Go to" || keys["H"] != "Haggle: best" {
 		t.Fatalf("a list took a fixed key:\n%s", textui.Menu(v))
 	}
 }
@@ -154,8 +154,8 @@ func TestViewShape(t *testing.T) {
 		t.Fatalf("ship %q", got)
 	}
 	b, _ := json.Marshal(v)
-	for _, want := range []string{`"settings":{"keep":0,"haggle":"best"}`, `"ship":{"sector":1,"turns":100,`,
-		`"asks":[{"prompt":"Sectors to explore","default":"5"},{"prompt":"Keep turns","default":"0"}]`,
+	for _, want := range []string{`"settings":{"keep":0,"haggle":"best","stop_at":30}`, `"ship":{"sector":1,"turns":100,`,
+		`"asks":[{"prompt":"No scanner. Go blind?","default":"No","choices":["Yes","No"],"more":"Warp into unseen sectors with no density scan first.","ends":["No"]},{"prompt":"Sectors","default":"5"},{"prompt":"Keep turns","default":"0","more":"Stop before the turns left drop below this."}]`,
 		`"choices":["best","quick"]`, `"id":"here"`} {
 		if !strings.Contains(string(b), want) {
 			t.Fatalf("view JSON lacks %s:\n%s", want, b)
@@ -168,7 +168,7 @@ func TestViewShape(t *testing.T) {
 func TestNotebookCarriesOver(t *testing.T) {
 	store := &memStore{}
 	c := play(t, store)
-	c.run(t, "X", "3", "4")
+	c.run(t, "X", "3", "Yes", "4")
 	c.run(t, "H", "quick")
 	c.hangUp(t)
 
@@ -177,7 +177,7 @@ func TestNotebookCarriesOver(t *testing.T) {
 	if p := section(t, v, assist.SectionPairs); len(p) != 1 || p[0] != "3 ⇄ 2" {
 		t.Fatalf("the next call forgot the pair: %q", p)
 	}
-	if v.Settings != (assist.Settings{Keep: 4, Haggle: "quick"}) {
+	if v.Settings != (assist.Settings{Keep: 4, Haggle: "quick", StopAt: 30}) {
 		t.Fatalf("settings %+v", v.Settings)
 	}
 }
@@ -185,7 +185,7 @@ func TestNotebookCarriesOver(t *testing.T) {
 // F1: a notebook it can't read gives a helper that starts afresh.
 func TestCorruptNotebook(t *testing.T) {
 	c := play(t, &memStore{b: []byte(`{"sectors":`)})
-	if v := c.run(t, "X", "2"); v.Note != "Explored 2 sectors." {
+	if v := c.run(t, "X", "2", "Yes"); v.Note != "Explored 2 sectors." {
 		t.Fatalf("note %q", v.Note)
 	}
 }
@@ -195,7 +195,7 @@ func TestSavedWhenCutOff(t *testing.T) {
 	store := &memStore{}
 	gate := make(chan struct{})
 	c := play(t, store, func(g *fakeGame) { g.gate = gate })
-	c.in <- assist.Input{Run: "explore", Answers: []string{"50"}}
+	c.in <- assist.Input{Run: "explore", Answers: []string{"50", "Yes"}}
 	c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
 	c.cancel()
 	<-c.ended

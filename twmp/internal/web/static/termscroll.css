@@ -1,0 +1,12 @@
+/* The terminal's scrollback (termscroll.js): no scrollbar, which would
+   cover or cost the 80th column, and a cue while reading back. Skins
+   restyle the cue (skin-*.css); this is the plain VGA one. */
+#term { position: relative; }
+#term .xterm-viewport { scrollbar-width: none; overscroll-behavior: contain; }
+#term .xterm-viewport::-webkit-scrollbar { display: none; }
+.term-more {
+	position: absolute; left: 50%; bottom: 8px; transform: translateX(-50%); z-index: 5;
+	font: 14px/1.2 var(--vga); color: #000; background: var(--vga-b);
+	border: 0; padding: 3px 10px; cursor: pointer; box-shadow: 3px 3px 0 #000a;
+}
+.term-more[hidden] { display: none; }

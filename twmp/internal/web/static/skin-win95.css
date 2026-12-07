@@ -1,0 +1,243 @@
+/* skin "win95": Windows 95-era helper chrome (docs/swath-reference.md):
+   grey #c0c0c0 face with white/grey/black bevels, a navy title bar, the
+   system font, sunken lime-on-black value boxes and sunken status panes.
+   Our own window: no other program's names, logos or icons.
+
+   A skin is the class skin-<name> on a layout's root plus these
+   variables; the layouts (assist-hud.css, assist-classic.css) only
+   read them, so a new skin is one file like this one.
+
+   Every layout
+     --hs-bg               window face
+     --hs-fg               text
+     --hs-font             font shorthand (size/line-height family)
+     --hs-border           a strip's border (classic's bar)
+     --hs-accent           focus ring, hover, Stop
+     --hs-dim              disabled text
+     --hs-btn-bg, --hs-btn-fg      button face and text
+     --hs-btn-border       button border shorthand ("0 none" when the relief is a shadow)
+     --hs-btn-shadow       button relief (a box-shadow; never "none", use 0 0 #0000)
+     --hs-btn-shadow-down  relief while pressed
+     --hs-field-bg, --hs-field-fg  input and select
+     --hs-field-border     input and select border
+   HUD (widths are the layout's, assist-hud.css, so a skin never resizes the terminal)
+     --hs-frame-border, --hs-frame-shadow, --hs-frame-pad  the window's edge
+     --hs-title-bg, --hs-title-fg, --hs-title-weight       title bars
+     --hs-head-bg, --hs-head-fg, --hs-head-shadow          sidebar group headers
+     --hs-label-weight     sidebar labels
+     --hs-value-bg, --hs-value-fg, --hs-value-neg, --hs-value-font, --hs-value-w  value boxes
+     --hs-sunken-border, --hs-sunken-shadow  sunken boxes (values, lists, fields)
+     --hs-group-border, --hs-group-shadow, --hs-legend-fg  section groups
+     --hs-key-fg           an item's key
+     --hs-acc-key          display of the key when the label holds it (none: underline instead)
+     --hs-acc-decoration, --hs-acc-fg  the accelerator letter in a label
+     --hs-detail-fg, --hs-detail-size  an item's detail
+     --hs-hover-fg         button text on hover
+     --hs-dim-shadow       disabled text's emboss
+     --hs-sel-bg, --hs-sel-fg  the chosen row or button
+     --hs-list-bg, --hs-list-fg, --hs-list-font  lists and the report
+     --hs-dialog-border, --hs-dialog-shadow  the question form and report pane
+     --hs-default-ring     the default button's outline
+     --hs-bar-bg, --hs-bar-fill  progress bar
+     --hs-stop-fg          the Stop button's text
+     --hs-th-bg, --hs-th-fg, --hs-th-shadow  report column heads
+     --hs-status-bg, --hs-status-fg, --hs-pane-border, --hs-pane-shadow, --hs-busy-fg  status bar
+*/
+.skin-win95 {
+	--hs-bg: #c0c0c0;
+	--hs-fg: #000;
+	--hs-font: 12px/1.35 "MS Sans Serif", "Microsoft Sans Serif", Tahoma, "Liberation Sans", Arial, sans-serif;
+	--hs-border: 1px solid #808080;
+	--hs-accent: #000;
+	--hs-dim: #808080;
+	--hs-dim-shadow: 1px 1px #fff;
+	--hs-btn-bg: #c0c0c0;
+	--hs-btn-fg: #000;
+	--hs-btn-border: 0 none;
+	--hs-btn-shadow: inset -1px -1px #000, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+	--hs-btn-shadow-down: inset 1px 1px #000, inset -1px -1px #fff, inset 2px 2px #808080, inset -2px -2px #dfdfdf;
+	--hs-field-bg: #fff;
+	--hs-field-fg: #000;
+	--hs-field-border: 0 none;
+
+	--hs-frame-border: 0 none;
+	--hs-frame-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
+	--hs-frame-pad: 4px;
+	--hs-title-bg: #000080;
+	--hs-title-fg: #fff;
+	--hs-title-weight: bold;
+	--hs-head-bg: #808080;
+	--hs-head-fg: #fff;
+	--hs-head-shadow: inset -1px -1px #404040, inset 1px 1px #dfdfdf;
+	--hs-label-weight: bold;
+	--hs-value-bg: #000;
+	--hs-value-fg: #00ff00;
+	--hs-value-neg: #ff0000;
+	--hs-value-font: 16px/1.05 var(--vga);
+	--hs-value-w: 68px;
+	--hs-sunken-border: 0 none;
+	--hs-sunken-shadow: inset 1px 1px #808080, inset -1px -1px #fff, inset 2px 2px #000, inset -2px -2px #dfdfdf;
+	--hs-group-border: 1px solid #808080;
+	--hs-group-shadow: 1px 1px #fff, inset 1px 1px #fff;
+	--hs-legend-fg: #000;
+	--hs-key-fg: #000;
+	--hs-acc-key: none;
+	--hs-acc-decoration: underline;
+	--hs-acc-fg: inherit;
+	--hs-detail-fg: #404040;
+	--hs-detail-size: 11px;
+	--hs-hover-fg: #000;
+	--hs-sel-bg: #000080;
+	--hs-sel-fg: #fff;
+	--hs-list-bg: #fff;
+	--hs-list-fg: #000;
+	--hs-list-font: 12px/1.4 "MS Sans Serif", "Microsoft Sans Serif", Tahoma, "Liberation Sans", Arial, sans-serif;
+	--hs-dialog-border: 0 none;
+	--hs-dialog-shadow: inset -1px -1px #000, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
+	--hs-default-ring: #000;
+	--hs-bar-bg: #fff;
+	--hs-bar-fill: #000080;
+	--hs-stop-fg: #000;
+	--hs-th-bg: #c0c0c0;
+	--hs-th-fg: #000;
+	--hs-th-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
+	--hs-status-bg: #c0c0c0;
+	--hs-status-fg: #000;
+	--hs-pane-border: 0 none;
+	--hs-pane-shadow: inset 1px 1px #808080, inset -1px -1px #fff;
+	--hs-busy-fg: #000;
+}
+
+/* A Windows key is a letter underlined in the label; a key with no
+   letter in the label (the numbered "here" items) shows before it. */
+.assist-hud.skin-win95 .hud-item:not(.has-acc) .hud-key { text-decoration: underline; }
+.assist-hud.skin-win95 .hud-lrow .hud-key { color: #808080; }
+.assist-hud.skin-win95 .hud-lrow:hover:not(:disabled) .hud-key,
+.assist-hud.skin-win95 .hud-lrow.sel .hud-key { color: inherit; }
+/* Hover is no colour in Windows; the dotted focus ring and the pressed
+   bevel carry it. A chosen button looks held down. */
+.assist-hud.skin-win95 .hud-item.sel { background: #c0c0c0; color: #000; box-shadow: var(--hs-btn-shadow-down); }
+.assist-hud.skin-win95 .hud-item.sel .hud-detail { color: #404040; }
+.assist-hud.skin-win95 .hud-bar > span.on { margin: 1px 0; }
+.assist-hud.skin-win95 .hud-ask { margin-left: 2px; margin-right: 2px; }
+.assist-hud.skin-win95 .hud-close { padding: 0 4px; font: bold 11px/14px Tahoma, sans-serif; }
+.assist-hud.skin-win95 .hud-status { margin-top: 2px; }
+
+/* ---- The game's window and the desktop (HUD only) ----
+   98.css (vendor/98css/98-win95.css, scoped to this skin) draws the
+   title bar, its buttons and the status fields: assist-hud.js gives the
+   terminal's frame its class names. Here: the window round it, a
+   sunken client edge, solid Win95 title bars (98's are a gradient), a
+   teal desktop, and the page's own bar, the feedback box and buttons
+   as Win95 controls. */
+body:has(.playarea.withhud.skin-win95) { background: #008080; }
+/* A desktop: windows 4px apart, the taskbar flush at the foot. */
+.page:has(> .playarea.withhud.skin-win95) { --hud-gap: 4px; --hud-pad: 4px 4px 0; }
+/* A tall console window: 48 rows of 80 (play.js fit; fewer where that
+   would take the font under 14px). The extra rows show what scrolled. */
+.playarea.withhud.skin-win95 { --term-rows: 48; }
+/* The window is as wide as its screen, centred on the desktop. */
+.playarea.withhud.skin-win95 > .crt { justify-self: center; }
+.playarea.withhud.skin-win95 > .crt {
+	background: #c0c0c0; border: 0; padding: 3px;
+	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff, 2px 2px 0 #0004;
+}
+.playarea.withhud.skin-win95 .title-bar { background: #000080; }
+.playarea.withhud.skin-win95 .hud-termbar { margin-bottom: 2px; }
+.playarea.withhud.skin-win95 .hud-termtitle { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.playarea.withhud.skin-win95 > .crt > #term {
+	padding: 2px;
+	box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+.playarea.withhud.skin-win95 .hud-termstatus { margin: 2px 0 0; background: transparent; color: #000; font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif; }
+.playarea.withhud.skin-win95 .hud-tpane { flex: none; padding: 2px 6px; }
+.playarea.withhud.skin-win95 .hud-thint { flex: 1; text-align: left; }
+/* The HUD's windows in 98.css's pixel font; values stay VGA. */
+.skin-win95 { --hs-font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif; --hs-list-font: 11px/1.5 "Pixelated MS Sans Serif", Tahoma, sans-serif; }
+.assist-hud.skin-win95 .hud-title { padding: 3px 3px 3px 4px; }
+/* 98.css's buttons are at least 75x23; the HUD's rows and small buttons
+   are not. */
+.assist-hud.skin-win95 button.hud-lrow,
+.assist-hud.skin-win95 button.hud-close { min-width: 0; min-height: 0; text-shadow: none; }
+.assist-hud.skin-win95 button.hud-lrow { box-shadow: none; }
+
+/* The page's bar as a Win95 toolbar, the feedback box as a dialog. */
+.page:has(> .playarea.withhud.skin-win95) > .playbar,
+.page:has(> .playarea.withhud.skin-win95) > .feedbackbox {
+	background: #c0c0c0; color: #000; padding: 3px 4px 3px 8px;
+	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
+	font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif;
+}
+.page:has(> .playarea.withhud.skin-win95) > .playbar h1 { font: bold 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif; color: #000; }
+.page:has(> .playarea.withhud.skin-win95) > .playbar :is(.playstatus, .playturns) {
+	font: inherit; color: #000; padding: 2px 6px; box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px #808080;
+}
+.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) :is(.helperpick, .fbstatus) { font: inherit; color: #000; }
+.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) :is(select, textarea) {
+	font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif; color: #000; background: #fff;
+	border: 0; border-radius: 0; padding: 3px 4px;
+	box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) .btn {
+	font: 11px/1 "Pixelated MS Sans Serif", Tahoma, sans-serif; color: #000; background: #c0c0c0;
+	border: 0; border-radius: 0; min-width: 75px; min-height: 23px; padding: 0 12px;
+	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) .btn:active:not(:disabled) {
+	box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+}
+.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) .btn:disabled { opacity: 1; color: #808080; text-shadow: 1px 1px #fff; }
+
+/* Classic's bar: a failed errand's note in dark red, as a dialog's warning. */
+.cl-bar.skin-win95 .cb-note.failed { color: #800000; }
+
+/* The scrollback cue (play.js) as a raised Windows button. */
+.playarea.withhud.skin-win95 .term-more {
+	background: #c0c0c0; color: #000; font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif; padding: 4px 12px;
+	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+
+/* The menu bar as Windows 95's: grey, words that light up navy, raised
+   drop-downs with etched separators. 98.css (0.1.21) draws no menus, so
+   they are here; its button rules are undone for the menu's buttons. */
+.hud-menubar.skin-win95 {
+	background: #c0c0c0; color: #000; padding: 2px; font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif;
+	box-shadow: inset -1px -1px #808080, inset 1px 1px #fff;
+}
+.skin-win95 :is(.hud-mbtn, .hud-mitem) {
+	min-width: 0; min-height: 0; box-shadow: none; background: none; color: #000; text-shadow: none;
+	font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif;
+}
+.hud-menubar.skin-win95 .hud-mbtn { padding: 2px 8px; }
+.hud-menubar.skin-win95 .hud-mbtn:is(.open, :focus) { background: #000080; color: #fff; outline: 0; }
+.hud-menubar.skin-win95 .hud-mlist {
+	background: #c0c0c0; color: #000; padding: 3px; min-width: 260px;
+	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
+}
+.hud-menubar.skin-win95 .hud-mitem { padding: 3px 6px 3px 2px; }
+.hud-menubar.skin-win95 .hud-mitem:is(:focus, :hover, [aria-expanded=true]):not(:disabled) { background: #000080; color: #fff; outline: 0; }
+.hud-menubar.skin-win95 .hud-mitem:disabled { opacity: 1; color: #808080; text-shadow: 1px 1px #fff; }
+.hud-menubar.skin-win95 .hud-msep { opacity: 1; border-top: 1px solid #808080; border-bottom: 1px solid #fff; }
+.hud-dialog.skin-win95 {
+	background: #c0c0c0; color: #000; padding: 3px; font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif;
+	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
+}
+.hud-dialog.skin-win95 .hud-dtitle { background: linear-gradient(90deg, #000080, #1084d0); color: #fff; padding: 3px 4px; }
+
+/* The page's bar under the terminal as the taskbar: a light top edge,
+   the game's name on a raised Start-like button, the status in a
+   sunken tray. */
+.page:has(> .playarea.withhud.skin-win95) > .playbar { box-shadow: inset 0 1px #dfdfdf, inset 0 2px #fff; padding: 4px 4px 2px; gap: 6px; }
+.page:has(> .playarea.withhud.skin-win95) > .playbar h1 {
+	padding: 2px 10px; box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+
+/* Tooltips (tip.js) as Windows': pale yellow, a thin black line. */
+.tw-tip.skin-win95 { background: #ffffe1; color: #000; border: 1px solid #000; box-shadow: none; font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif; }
+/* What's included (feedback box) as a Windows pop-up. */
+.page:has(> .playarea.withhud.skin-win95) .fbwhat { font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif; color: #000; }
+.page:has(> .playarea.withhud.skin-win95) .fbpop {
+	background: #ffffe1; color: #000; border: 1px solid #000; box-shadow: 2px 2px 0 #0006; font: 11px/1.45 "Pixelated MS Sans Serif", Tahoma, sans-serif;
+}
+.page:has(> .playarea.withhud.skin-win95) .fbshow { color: #000080; min-width: 0; min-height: 0; box-shadow: none; }
+.page:has(> .playarea.withhud.skin-win95) .fbjson { color: #000; }

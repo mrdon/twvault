@@ -28,13 +28,16 @@ type fakeSessions struct {
 	mu   sync.Mutex
 	busy bool
 	pc   bool // sessions are played through a helper's PC
+	// one: the turn is held while the last session is open, as the
+	// real lease is (play_takeover_test.go).
+	one  bool
 	last *fakeSession
 }
 
 func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()
-	if f.busy {
+	if f.busy || f.one && f.last != nil && !f.last.isClosed() {
 		return nil, play.ErrBusy
 	}
 	s := &fakeSession{out: make(chan []byte, 64), hungUp: make(chan struct{}), pc: f.pc, turns: make(chan int, 1)}
@@ -61,6 +64,12 @@ type fakeSession struct {
 }
 
 func (s *fakeSession) LocalScreen() bool { return s.pc }
+
+func (s *fakeSession) isClosed() bool {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return s.closed
+}
 
 func (s *fakeSession) Ending() play.Ending {
 	s.mu.Lock()

@@ -17,8 +17,8 @@ func TestNeverBackToWhereTheShipDied(t *testing.T) {
 	store := &memStore{}
 	setup := func(g *fakeGame) { g.warps[1], g.warps[5], g.warps[6] = []int{2, 5}, []int{1, 6}, []int{5} }
 	c := play(t, store, setup, func(g *fakeGame) { g.deadly = map[int]bool{2: true} })
-	v := c.run(t, "X", "1")
-	if v.Note != "Your ship was destroyed in sector 2. Explored 0." || v.NoteKind != assist.NoteFailed {
+	v := c.run(t, "X", "1", "Yes")
+	if v.Note != "Ship destroyed in 2. Explored 0." || v.NoteKind != assist.NoteFailed {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
 	if v.Ship == nil || *v.Ship.Sector != 1 {
@@ -27,7 +27,7 @@ func TestNeverBackToWhereTheShipDied(t *testing.T) {
 	c.g.forget()
 	for _, key := range []string{"X", "G"} {
 		v := c.run(t, key, "5")
-		if v.Note != "Your ship was destroyed: the helper is off until your next call." || v.NoteKind != assist.NoteFailed {
+		if v.Note != "Ship destroyed: helper off till your next call." || v.NoteKind != assist.NoteFailed {
 			t.Fatalf("%s: note %q", key, v.Note)
 		}
 	}
@@ -38,23 +38,23 @@ func TestNeverBackToWhereTheShipDied(t *testing.T) {
 	c.hangUp(t)
 
 	next := play(t, store, setup)
-	next.run(t, "X", "3")
+	next.run(t, "X", "3", "Yes")
 	if got := next.g.commands(); slices.Contains(got, `move {"sector":2}`) || len(got) == 0 {
 		t.Fatalf("the next call: %q", got)
 	}
-	if v := next.run(t, "G", "2"); v.Note != "Not going to 2: the ship was hurt there before." {
+	if v := next.run(t, "G", "2"); v.Note != "Not going to 2: hurt there before." {
 		t.Fatalf("note %q", v.Note)
 	}
 	if v := next.run(t, "U", "1"); v.NoteKind != assist.NoteFailed {
 		t.Fatalf("forgot a sector that's no hazard: %q", v.Note)
 	}
-	if v := next.run(t, "U", "2"); v.Note != "Forgot sector 2." {
+	if v := next.run(t, "U", "2"); v.Note != "Forgot 2." {
 		t.Fatalf("note %q", v.Note)
 	}
 	if v := next.run(t, "G", "2"); v.Note != "Arrived at 2." {
 		t.Fatalf("note %q", v.Note)
 	}
-	if v := next.run(t, "Z"); v.Note != "No hazards remembered." {
+	if v := next.run(t, "Z"); v.Note != "No hazards." {
 		t.Fatalf("note %q", v.Note)
 	}
 }
@@ -64,13 +64,13 @@ func TestHurtSectorAvoided(t *testing.T) {
 	c := play(t, &memStore{}, func(g *fakeGame) {
 		g.arrive = map[int][]map[string]any{2: {{"type": events.TypeNotice, "kind": "mine_hit", "count": 1234, "sector": 2}}}
 	})
-	if v := c.run(t, "X", "5"); v.Note != "Stopped: 1,234 mines went off against the ship in sector 2. Explored 1." {
+	if v := c.run(t, "X", "5", "Yes"); v.Note != "Stopped: hit 1,234 mines in 2. Explored 1." {
 		t.Fatalf("note %q", v.Note)
 	}
 	// Back at 1 the only way on is through 2.
 	c.run(t, "G", "1")
 	c.g.forget()
-	if v := c.run(t, "X", "5"); !strings.HasPrefix(v.Note, "Nothing unexplored") {
+	if v := c.run(t, "X", "5", "Yes"); !strings.HasPrefix(v.Note, "Nothing unexplored") {
 		t.Fatalf("note %q, sent %q", v.Note, c.g.commands())
 	}
 }
@@ -88,17 +88,15 @@ func TestPortInThreePairs(t *testing.T) {
 	var here []string
 	s, _ := sectionOfID(v, assist.SectionHere)
 	for _, it := range s.Items {
-		if strings.HasPrefix(it.Label, "Pair trade from here") {
+		if strings.HasPrefix(it.Label, "Pair ⇄") {
 			here = append(here, it.Label+" ("+it.Detail+")")
 		}
 	}
-	want := []string{"Pair trade from here: 3 ⇄ 2 (Equipment, Fuel Ore back · here)",
-		"Pair trade from here: 5 ⇄ 2 (Equipment, Fuel Ore back · here)",
-		"Pair trade from here: 6 ⇄ 2 (Equipment, Fuel Ore back · here)"}
+	want := []string{"Pair ⇄ 3 (Equipment / Fuel Ore)", "Pair ⇄ 5 (Equipment / Fuel Ore)", "Pair ⇄ 6 (Equipment / Fuel Ore)"}
 	if !slices.Equal(here, want) {
 		t.Fatalf("here %q", here)
 	}
-	if v := c.run(t, "1", "1", "9218"); v.Note != "Keeping 9,218 turns; 9,218 left." {
+	if v := c.run(t, "1", "1", "", "9218"); v.Note != "Keep 9,218 turns; 9,218 left." {
 		t.Fatalf("note %q", v.Note)
 	}
 }
@@ -141,18 +139,18 @@ func TestAvoidedSector(t *testing.T) {
 		t.Fatalf("pair %+v", p.Items[0])
 	}
 	for _, l := range section(t, v, assist.SectionHere) {
-		if strings.HasPrefix(l, "Pair trade") || strings.HasPrefix(l, "Again") {
+		if strings.HasPrefix(l, "Pair ⇄") || strings.HasPrefix(l, "Again") {
 			t.Fatalf("still offered here: %q", l)
 		}
 	}
 	c.g.forget()
-	if v := c.runID(t, "pair:3:2", "2"); v.Note != "Not going to 3: it is marked to be avoided." {
+	if v := c.runID(t, "pair:3:2", "2"); v.Note != "Not going to 3: avoided." {
 		t.Fatalf("note %q", v.Note)
 	}
-	if v := c.run(t, "G", "3"); v.Note != "Not going to 3: it is marked to be avoided." {
+	if v := c.run(t, "G", "3"); v.Note != "Not going to 3: avoided." {
 		t.Fatalf("note %q", v.Note)
 	}
-	c.run(t, "X", "5")
+	c.run(t, "X", "5", "Yes")
 	if got := c.g.commands(); slices.Contains(got, `move {"sector":3}`) {
 		t.Fatalf("moved to 3: %q", got)
 	}
@@ -180,7 +178,7 @@ func TestGoToDetoursHazards(t *testing.T) {
 	c.run(t, "G", "2")
 	c.run(t, "G", "1")
 	c.g.forget()
-	if v := c.run(t, "G", "4"); v.Note != "No route to 4 that avoids your hazards." || v.NoteKind != assist.NoteFailed {
+	if v := c.run(t, "G", "4"); v.Note != "No safe route to 4." || v.NoteKind != assist.NoteFailed {
 		t.Fatalf("note %q", v.Note)
 	}
 	wantCommands(t, c.g, `plot {"to":4}`)

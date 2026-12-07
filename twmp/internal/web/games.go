@@ -372,6 +372,8 @@ type gameData struct {
 	Day       dayInfo              // when the day ends once everyone's done (games_day.go)
 	Rolling   string               // a rolling game's turns, "" for classic (games_turns.go)
 	Rivals    []rivalLine          // its computer rivals (games_rivals.go)
+	Feedback  bool                 // the feedback box, for anyone signed in (feedback.go)
+	Wait      *waitData            // a member finds someone else on: the email offer (play_wait.go)
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -419,7 +421,7 @@ func (s *Server) gamePage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
-	d := gameData{U: u, Owner: u.OwnedBy(auth.From(r.Context()).User.ID), CanPlay: s.play != nil,
+	d := gameData{U: u, Owner: u.OwnedBy(auth.From(r.Context()).User.ID), CanPlay: s.play != nil, Feedback: signedIn(r),
 		Helpers: helpers.List()}
 	if d.Owner {
 		d.InviteURL = s.inviteURL(r, u.ID)
@@ -459,6 +461,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	}
 	d.ShipStats = changedStats(u.Ships)
 	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())
+	d.Wait = s.gameWait(r, u)
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
 }
 

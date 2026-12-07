@@ -66,6 +66,8 @@ type Turn struct {
 	// keptForRivals says the save kept the turn for them.
 	rivalsKey     string
 	keptForRivals bool
+	// assist names a helper the play page ran for the call (MarkHelper).
+	assist string
 
 	done chan struct{}
 	err  error
@@ -330,7 +332,7 @@ func (t *Turn) save() error {
 	}
 	// With rivals to play, the turn stays held until they have.
 	keep := t.rivalsDue(ctx)
-	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay(), t.granted, keep); err != nil {
+	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay(), t.granted, keep, t.callLog()); err != nil {
 		if errors.Is(err, errLostTurn) {
 			// Someone took over; this state must not shadow theirs.
 			svc.Blobs.Delete(ctx, key)

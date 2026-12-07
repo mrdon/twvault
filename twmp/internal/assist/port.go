@@ -207,9 +207,9 @@ func seenText(reportDate string, at int64, today, now time.Time) string {
 		case ago < justNow:
 			return "Seen just now"
 		case ago < time.Hour:
-			return "Seen today, " + plural(int(ago/time.Minute), "minute") + " ago"
+			return "Seen " + plural(int(ago/time.Minute), "minute") + " ago"
 		}
-		return "Seen today, " + plural(int(ago/time.Hour), "hour") + " ago"
+		return "Seen " + plural(int(ago/time.Hour), "hour") + " ago"
 	case days == 0:
 		return "Seen today"
 	case days == 1:

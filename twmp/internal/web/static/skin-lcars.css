@@ -1,0 +1,339 @@
+/* skin "lcars": the helper as a starship's console, after the look of
+   1980s-90s TV science fiction: a black ground, each window framed by an
+   elbow (a thick bar down its left side that bends into the title band
+   with a rounded outer corner), titles in a black notch in the band,
+   rounded pill buttons, and condensed capitals in Antonio.
+
+   Built on the LCARS CSS library (vendor/lcars/lcars-skin.css, MIT,
+   scoped to this skin): its palette (the names below), its bars
+   (lcars-bar: the title and status bands, with their decorated ends),
+   titles (lcars-title) and rounded elements (lcars-element: the Hang up
+   pill); assist-hud.js gives the HUD those class names. Its type is
+   Arial and small for our players; here it is Antonio (vendor/antonio,
+   SIL OFL 1.1, self-hosted), 15px and up.
+
+   The variables are the same as skin-win95.css, which lists them; the
+   layouts only read them. The HUD's windows each take their own elbow
+   colour: the ship golden tanoi, the helper lilac, the report melrose. */
+@font-face {
+	font-family: "Antonio";
+	src: url("vendor/antonio/Antonio-wght.ttf") format("truetype");
+	font-weight: 100 700;
+	font-style: normal;
+	/* Capitals centred on the line: the font's own ascent (1.155em) and
+	   descent (0.139em) sit its 0.86em caps 0.075em below the middle of
+	   every band and pill, a pixel or two low. The same total height, so
+	   no line box moves; ascent - descent = cap height centres them. */
+	ascent-override: 107.7%;
+	descent-override: 21.7%;
+}
+.skin-lcars {
+	/* The library's palette, by its names. */
+	--lc-orange: #f93; /* neon carrot */
+	--lc-peach: #fc6; /* golden tanoi, the library's default */
+	--lc-lavender: #c9c; /* lilac */
+	--lc-blue: #99f; /* melrose */
+	--lc-red: #c66; /* chestnut rose */
+	--lc-hopbush: #c69; /* the library's pressed colour */
+	--lc-elbow: var(--lc-orange);
+	--lc-font: "Antonio", "Liberation Sans Narrow", "Arial Narrow", sans-serif;
+
+	--hs-bg: #000;
+	--hs-fg: var(--lc-peach);
+	--hs-font: 17px/1.3 var(--lc-font);
+	--hs-border: 0 none;
+	--hs-accent: var(--lc-orange);
+	--hs-dim: #a3927a; /* disabled text: 6.5:1 on black (QA: the old #665a4c was 3:1) */
+	--hs-dim-shadow: none;
+	--hs-btn-bg: var(--lc-lavender);
+	--hs-btn-fg: #000;
+	--hs-btn-border: 0 none;
+	--hs-btn-shadow: 0 0 #0000;
+	--hs-btn-shadow-down: inset 0 0 0 2px #000;
+	--hs-field-bg: #000;
+	--hs-field-fg: var(--lc-orange);
+	--hs-field-border: 2px solid var(--lc-blue);
+
+	--hs-frame-border: 0 none;
+	--hs-frame-shadow: none;
+	--hs-frame-pad: 0;
+	--hs-title-bg: var(--lc-elbow);
+	--hs-title-fg: #000;
+	--hs-title-weight: bold;
+	--hs-head-bg: var(--lc-orange);
+	--hs-head-fg: #000;
+	--hs-head-shadow: none;
+	--hs-label-weight: normal;
+	--hs-value-bg: #000;
+	--hs-value-fg: var(--lc-orange);
+	--hs-value-neg: var(--lc-red);
+	--hs-value-font: 17px/1.3 var(--lc-font);
+	--hs-value-w: 0;
+	--hs-sunken-border: 0 none;
+	--hs-sunken-shadow: none;
+	--hs-group-border: 0 none;
+	--hs-group-shadow: none;
+	--hs-legend-fg: var(--lc-orange);
+	--hs-key-fg: #000;
+	--hs-acc-key: inline;
+	--hs-acc-decoration: none;
+	--hs-acc-fg: inherit;
+	--hs-detail-fg: #2a1a2a;
+	--hs-detail-size: 15px;
+	--hs-hover-fg: #000;
+	--hs-sel-bg: var(--lc-orange);
+	--hs-sel-fg: #000;
+	--hs-list-bg: #000;
+	--hs-list-fg: var(--lc-peach);
+	--hs-list-font: 16px/1.35 var(--lc-font);
+	--hs-dialog-border: 2px solid var(--lc-orange);
+	--hs-dialog-shadow: none;
+	--hs-default-ring: transparent;
+	--hs-bar-bg: #000;
+	--hs-bar-fill: var(--lc-orange);
+	--hs-stop-fg: #000;
+	--hs-th-bg: #000;
+	--hs-th-fg: var(--lc-blue);
+	--hs-th-shadow: inset 0 -2px var(--lc-blue);
+	--hs-status-bg: transparent;
+	--hs-status-fg: #000;
+	--hs-pane-border: 0 none;
+	--hs-pane-shadow: none;
+	--hs-busy-fg: #000;
+	--hs-note-fg: var(--lc-peach);
+}
+.assist-hud.skin-lcars.hud-stats { --lc-elbow: var(--lc-peach); }
+.assist-hud.skin-lcars.hud-menu { --lc-elbow: var(--lc-lavender); }
+.assist-hud.skin-lcars.hud-reportbox { --lc-elbow: var(--lc-blue); }
+
+/* The elbow: a bar down the left that bends into the title band at a
+   rounded corner, and into the status band at the foot. */
+.assist-hud.skin-lcars {
+	border-left: 22px solid var(--lc-elbow);
+	border-radius: 34px 0 0 34px;
+	text-transform: uppercase; letter-spacing: .02em;
+	gap: 4px;
+}
+/* The outer curve (34px) is wider than the bar (22px), so a band's square
+   corner stood up to 2.6px proud of it where the two meet. Clipped to the
+   window's inside, the bands follow the curve; the bar's colour painted
+   under the corners keeps the clipped edge from showing a dark seam. The
+   foot's patch is the status band's one-line height. */
+.assist-hud.skin-lcars:is(.hud-stats, .hud-menu, .hud-reportbox) {
+	overflow: clip;
+	background: linear-gradient(var(--lc-elbow) 0 0) 0 0 / 40px 26px no-repeat, var(--hs-bg);
+}
+.assist-hud.skin-lcars:is(.hud-stats, .hud-menu, .hud-reportbox):has(> .hud-status:last-child) {
+	background: linear-gradient(var(--lc-elbow) 0 0) 0 0 / 40px 26px no-repeat,
+		linear-gradient(var(--lc-elbow) 0 0) 0 100% / 40px 22px no-repeat, var(--hs-bg);
+}
+.assist-hud.skin-lcars .hud-title,
+.assist-hud.skin-lcars .hud-rtitle {
+	justify-content: flex-end; gap: 10px; min-height: 26px; align-items: center;
+	margin-left: -1px; padding: 0 16px 0 6px; border-radius: 0 13px 13px 0;
+	font-size: 18px; letter-spacing: .06em;
+	width: auto; /* not lcars-bar's 100%: with the -1px margin it ended 1px short */
+}
+.assist-hud.skin-lcars .hud-title-sector { order: -1; margin-right: auto; font-weight: bold; }
+/* The title in a black notch in the band (lcars-title), the band's end
+   decorated with a black stripe (lcars-bar's ::after). */
+.assist-hud.skin-lcars .hud-title { padding-right: 24px; }
+.assist-hud.skin-lcars .hud-title .lcars-title {
+	margin: 0; padding: 0 6px; height: auto; align-self: stretch; display: flex; align-items: center;
+	color: var(--lc-elbow); font-size: 20px;
+}
+.assist-hud.skin-lcars .hud-title::after { right: 12px; top: 0; width: 4px; height: 100%; }
+.assist-hud.skin-lcars .hud-status {
+	margin-left: -1px; padding: 0; min-height: 18px; gap: 4px;
+	background: var(--lc-elbow); border-radius: 0 9px 9px 0;
+}
+.assist-hud.skin-lcars .hud-pane { background: #000; color: var(--lc-elbow); padding: 0 8px; }
+.assist-hud.skin-lcars .hud-pane:last-child { border-radius: 0 9px 9px 0; }
+.assist-hud.skin-lcars .hud-msg { background: var(--lc-elbow); color: #000; }
+.assist-hud.skin-lcars .hud-msg.busy { color: #000; }
+
+/* The ship: orange pill heads, values lit orange, right-aligned. */
+.assist-hud.skin-lcars .hud-side { padding: 6px 6px 6px 8px; }
+.assist-hud.skin-lcars .hud-shead {
+	text-align: left; padding: 1px 12px; border-radius: 11px; font-weight: bold; letter-spacing: .06em;
+}
+.assist-hud.skin-lcars .hud-sgroup:nth-child(2) .hud-shead { background: var(--lc-blue); }
+.assist-hud.skin-lcars .hud-sgroup:nth-child(3) .hud-shead { background: var(--lc-lavender); }
+.assist-hud.skin-lcars .hud-slabel { color: var(--lc-peach); }
+.assist-hud.skin-lcars .hud-stype { color: var(--lc-blue); }
+
+/* Sections: a short orange cap and the title, no box. */
+.assist-hud.skin-lcars .hud-main { padding: 6px 8px; }
+.assist-hud.skin-lcars .hud-group { padding: 2px 0 4px; }
+.assist-hud.skin-lcars .hud-group legend {
+	padding: 0 8px 0 0; letter-spacing: .08em; font-weight: bold;
+}
+.assist-hud.skin-lcars .hud-group legend::before {
+	content: ""; display: inline-block; width: 28px; height: .8em; margin-right: 6px;
+	background: var(--lc-orange); border-radius: .4em 0 0 .4em; vertical-align: -.05em;
+}
+
+/* Pills: rounded ends, the label at the left, the key in its own dark
+   chip. Hover lights them orange. */
+.assist-hud.skin-lcars .hud-btn { border-radius: 999px; padding: 2px 14px 2px 8px; font-weight: bold; }
+.assist-hud.skin-lcars .hud-btn:hover:not(:disabled) { background: var(--lc-orange); }
+.assist-hud.skin-lcars .hud-btn:active:not(:disabled) { background: var(--lc-hopbush); }
+.assist-hud.skin-lcars .hud-btn:disabled { background: #2a222a; color: var(--hs-dim); }
+.assist-hud.skin-lcars .hud-key {
+	min-width: 1.4em; padding: 0 4px; margin-right: 8px; border-radius: 8px; text-align: center;
+	background: #000; color: var(--lc-orange);
+}
+.assist-hud.skin-lcars .hud-btn:disabled .hud-key { background: #000; color: var(--hs-dim); }
+.assist-hud.skin-lcars .hud-stack .hud-item { border-radius: 16px 999px 999px 16px; }
+.assist-hud.skin-lcars .hud-row .hud-item:nth-child(3n+2):not(:disabled) { background: var(--lc-peach); }
+.assist-hud.skin-lcars .hud-row .hud-item:nth-child(3n+3):not(:disabled) { background: var(--lc-blue); }
+.assist-hud.skin-lcars .hud-row .hud-item:hover:not(:disabled) { background: var(--lc-orange); }
+.assist-hud.skin-lcars .hud-item.sel,
+.assist-hud.skin-lcars .hud-row .hud-item.sel { background: var(--lc-orange); }
+.assist-hud.skin-lcars .hud-detail { text-transform: none; font-weight: normal; }
+.assist-hud.skin-lcars .hud-stop { text-align: left; background: var(--lc-red); }
+.assist-hud.skin-lcars .hud-close { background: var(--lc-red); padding: 0 8px; }
+
+/* Lists and the report: peach rows, the chosen one an orange pill. */
+.assist-hud.skin-lcars .hud-list { padding: 2px 0; }
+.assist-hud.skin-lcars .hud-lrow { border-radius: 999px; padding: 1px 10px; }
+.assist-hud.skin-lcars .hud-lrow .hud-key { background: transparent; padding: 0; min-width: 0; margin: 0; }
+.assist-hud.skin-lcars .hud-lrow:hover:not(:disabled) .hud-key,
+.assist-hud.skin-lcars .hud-lrow.sel .hud-key { color: inherit; }
+.assist-hud.skin-lcars .hud-lgoods,
+.assist-hud.skin-lcars .hud-lhops { color: var(--lc-blue); }
+.assist-hud.skin-lcars .hud-table td { text-transform: none; }
+.assist-hud.skin-lcars .hud-rline { text-transform: none; }
+
+/* The question form: an orange-edged box with a pill title. */
+.assist-hud.skin-lcars .hud-ask { border-radius: 14px; padding: 0 0 4px; }
+.assist-hud.skin-lcars .hud-asktitle { background: var(--lc-orange); color: #000; border-radius: 10px 10px 0 0; padding: 1px 12px; }
+.assist-hud.skin-lcars .hud-field > span { color: var(--lc-blue); }
+.assist-hud.skin-lcars .hud-field input,
+.assist-hud.skin-lcars .hud-field select { border-radius: 10px; padding: 1px 8px; }
+
+/* The progress bar: separate rounded blocks. */
+.assist-hud.skin-lcars .hud-bar { border: 0 none; padding: 0; gap: 3px; height: 14px; }
+.assist-hud.skin-lcars .hud-bar > span { background: #332818; border-radius: 3px; }
+.assist-hud.skin-lcars .hud-bar > span.on { background: var(--lc-orange); }
+.assist-hud.skin-lcars .hud-note { border-left: 8px solid var(--lc-peach); border-radius: 4px; }
+
+/* ---- The game's screen as the console's main viewer (HUD only) ----
+   An orange elbow round the terminal: a bar down its left that bends
+   into a header band (a segment label, the game's title, a red Hang up
+   pill) and a footer band of segments, with the inner corners rounded
+   (::before, ::after). The terminal's own colours are left alone. The
+   page's bar and the feedback box become bands and pills; they sit
+   outside .skin-lcars, so they spell the palette out. */
+body:has(.playarea.withhud.skin-lcars) { background: #000; }
+.playarea.withhud.skin-lcars > .crt {
+	border: 0 none; border-left: 26px solid var(--lc-orange);
+	border-radius: 36px 0 0 36px; padding: 0; box-shadow: none; gap: 0;
+	text-transform: uppercase; font-family: var(--lc-font);
+	/* As the windows' elbows: the bands clipped to the 36px curve, which
+	   is wider than the 26px bar (they stood 1.7px proud of it, top and
+	   foot), with the bar's colour under the clipped corners (the curve's
+	   full 36px; the screen and the inner corners cover the rest) against
+	   a seam. */
+	overflow: clip;
+	background: linear-gradient(var(--lc-orange) 0 0) 0 0 / 40px 36px no-repeat,
+		linear-gradient(var(--lc-orange) 0 0) 0 100% / 40px 36px no-repeat, #000;
+}
+.playarea.withhud.skin-lcars > .crt::before,
+.playarea.withhud.skin-lcars > .crt::after {
+	content: ""; position: absolute; left: 0; width: 14px; height: 14px; pointer-events: none;
+	z-index: 1; /* over #term, which is positioned too and hid the top one */
+}
+.playarea.withhud.skin-lcars > .crt::before { top: 30px; background: radial-gradient(circle at 100% 100%, #000 13.5px, var(--lc-orange) 14px); }
+.playarea.withhud.skin-lcars > .crt::after { bottom: 24px; background: radial-gradient(circle at 100% 0, #000 13.5px, var(--lc-orange) 14px); }
+.playarea.withhud.skin-lcars .hud-termbar {
+	display: flex; height: 30px; margin-left: -1px; width: auto; padding: 0 26px 0 10px; gap: 10px; justify-content: flex-end;
+	background: var(--lc-orange); color: #000; border-radius: 0 15px 15px 0;
+	font: bold 20px/1 var(--lc-font); letter-spacing: .06em;
+}
+.playarea.withhud.skin-lcars .hud-termbar::before { content: "Main viewer"; margin-right: auto; font-size: 16px; letter-spacing: .1em; }
+.playarea.withhud.skin-lcars .hud-termtitle {
+	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+	margin: 0; padding: 0 8px; height: 100%; line-height: 30px; font-size: 22px; color: var(--lc-peach);
+}
+.playarea.withhud.skin-lcars .hud-termbar::after,
+.playarea.withhud.skin-lcars .hud-termstatus::after { right: 14px; top: 0; width: 5px; height: 100%; }
+.playarea.withhud.skin-lcars .hud-termctl { display: flex; }
+.playarea.withhud.skin-lcars .hud-tminimize,
+.playarea.withhud.skin-lcars .hud-tmaximize { display: none; }
+.playarea.withhud.skin-lcars .hud-tclose {
+	width: auto; height: 22px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
+	background: var(--lc-red); color: #000; font: bold 15px/22px var(--lc-font); letter-spacing: .08em; text-transform: uppercase;
+}
+.playarea.withhud.skin-lcars .hud-tclose::before { content: "Hang up"; }
+.playarea.withhud.skin-lcars .hud-tclose:hover { background: var(--lc-orange); box-shadow: inset 0 0 0 2px #000; }
+.playarea.withhud.skin-lcars .hud-tclose:active { background: var(--lc-hopbush); }
+.playarea.withhud.skin-lcars > .crt > #term { padding: 6px 0 6px 12px; }
+.playarea.withhud.skin-lcars .hud-termstatus {
+	display: flex; height: 24px; margin-left: -1px; width: auto; gap: 4px; align-items: stretch; padding-right: 26px;
+	background: var(--lc-orange); border-radius: 0 12px 12px 0; font: 17px/24px var(--lc-font); letter-spacing: .06em;
+}
+.playarea.withhud.skin-lcars .hud-tpane { background: #000; color: var(--lc-orange); padding: 0 10px; }
+.playarea.withhud.skin-lcars .hud-tbrand { background: var(--lc-lavender); color: #000; font-weight: bold; }
+.playarea.withhud.skin-lcars .hud-thint { flex: 1; background: var(--lc-orange); color: #000; text-align: right; padding-right: 8px; }
+
+.page:has(> .playarea.withhud.skin-lcars) > .playbar { font-family: "Antonio", "Liberation Sans Narrow", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .05em; gap: 10px; }
+.page:has(> .playarea.withhud.skin-lcars) > .playbar h1 {
+	font-weight: bold; font-size: 22px; line-height: 26px; font-family: inherit; color: #000; background: #fc6; padding: 0 18px 0 24px; border-radius: 14px 0 0 14px;
+}
+.page:has(> .playarea.withhud.skin-lcars) > .playbar .spacer { align-self: stretch; height: 26px; background: #fc6; border-radius: 0 13px 13px 0; margin-left: -10px; }
+.page:has(> .playarea.withhud.skin-lcars) > .playbar :is(.playstatus, .playturns, .helperpick) { font-size: 17px; font-family: inherit; color: #99f; }
+.page:has(> .playarea.withhud.skin-lcars) > :is(.playbar, .feedbackbox) select { font-family: inherit; text-transform: uppercase; border: 2px solid #99f; border-radius: 10px; color: #f93; }
+.page:has(> .playarea.withhud.skin-lcars) > :is(.playbar, .feedbackbox) .btn {
+	font: bold 17px/1 "Antonio", "Liberation Sans Narrow", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .08em;
+	border: 0; border-radius: 999px; padding: 4px 16px; background: #c9c; color: #000;
+}
+.page:has(> .playarea.withhud.skin-lcars) > .playbar .btn.danger { background: #c66; }
+.page:has(> .playarea.withhud.skin-lcars) > :is(.playbar, .feedbackbox) .btn:hover:not(:disabled) { background: #f93; }
+.page:has(> .playarea.withhud.skin-lcars) > .feedbackbox textarea { border: 2px solid #c9c; border-radius: 14px 0 0 14px; color: #fc6; background: #000; font: 15px/1.25 "Antonio", "Liberation Sans Narrow", "Arial Narrow", sans-serif; }
+.page:has(> .playarea.withhud.skin-lcars) > .feedbackbox .fbstatus { color: #99f; text-transform: uppercase; font: 16px/1.3 "Antonio", "Liberation Sans Narrow", "Arial Narrow", sans-serif; }
+
+/* The scrollback cue (play.js) as a console pill. */
+.playarea.withhud.skin-lcars .term-more {
+	background: var(--lc-orange); color: #000; border-radius: 999px; box-shadow: none; padding: 3px 18px;
+	font: bold 16px/1.2 var(--lc-font); text-transform: uppercase; letter-spacing: .03em;
+}
+
+/* The menu bar as a console's top band: an elbow, then a pill a menu,
+   each opening a panel of rows edged in the band's colour. */
+.hud-menubar.skin-lcars { gap: 6px; font: bold 18px/1 var(--lc-font); text-transform: uppercase; letter-spacing: .06em; }
+.hud-menubar.skin-lcars::before { content: ""; width: 60px; background: var(--lc-lavender); border-radius: 18px 0 0 0; }
+.hud-menubar.skin-lcars .hud-mhint { flex: 1; margin: 0; opacity: 1; text-align: right; background: var(--lc-peach); color: #000; border-radius: 0 13px 13px 0; line-height: 26px; padding: 0 18px; }
+.hud-menubar.skin-lcars .hud-mbtn { height: 26px; padding: 0 18px; border-radius: 13px; background: var(--lc-blue); color: #000; text-transform: inherit; }
+.hud-menubar.skin-lcars .hud-mwrap:nth-child(2n) .hud-mbtn { background: var(--lc-lavender); }
+.hud-menubar.skin-lcars .hud-mbtn:is(.open, :focus, :hover) { background: var(--lc-orange); outline: 0; }
+.hud-menubar.skin-lcars .hud-mlist {
+	top: calc(100% + 6px); background: #000; color: var(--lc-peach); padding: 8px 8px 8px 0; min-width: 300px;
+	border-left: 16px solid var(--lc-lavender); border-top: 6px solid var(--lc-lavender); border-radius: 22px 0 0 0; box-shadow: none;
+	font: 17px/1.15 var(--lc-font); letter-spacing: .05em;
+}
+.hud-menubar.skin-lcars .hud-mlist.hud-msub { top: -14px; border-color: var(--lc-blue); min-width: 160px; }
+.hud-menubar.skin-lcars .hud-mitem { padding: 4px 12px; border-radius: 0 12px 12px 0; text-transform: uppercase; }
+.hud-menubar.skin-lcars .hud-mitem:is(:focus, :hover, [aria-expanded=true]):not(:disabled) { background: var(--lc-orange); color: #000; outline: 0; }
+.hud-menubar.skin-lcars .hud-mkeys { color: var(--lc-blue); }
+.hud-menubar.skin-lcars .hud-mitem:is(:focus, :hover) .hud-mkeys { color: #000; }
+.hud-menubar.skin-lcars .hud-msep { opacity: 1; border-top: 4px solid var(--lc-lavender); margin: 5px 0 5px 10px; }
+.hud-dialog.skin-lcars { background: #000; color: var(--lc-peach); border-left: 16px solid var(--lc-orange); border-radius: 22px 0 0 22px; font: 17px/1.25 var(--lc-font); box-shadow: none; }
+.hud-dialog.skin-lcars .hud-dtitle { background: var(--lc-orange); color: #000; text-transform: uppercase; border-radius: 0 14px 14px 0; margin: 8px 8px 0 0; }
+.hud-dialog.skin-lcars dt { color: var(--lc-blue); }
+
+/* The page's bar under the terminal as the console's foot band. */
+.page:has(> .playarea.withhud.skin-lcars) > .playbar h1 { border-radius: 0 0 0 18px; }
+
+/* Tooltips (tip.js) as a console readout: an orange edge, peach words. */
+.tw-tip.skin-lcars { background: #000; color: var(--lc-peach); border: 0; border-left: 10px solid var(--lc-orange); border-radius: 12px 0 0 12px; box-shadow: none; font: 17px/1.2 var(--lc-font); letter-spacing: .03em; }
+
+/* A console: bands and frames 6px apart, the foot band at the bottom. */
+.page:has(> .playarea.withhud.skin-lcars) { --hud-gap: 6px; --hud-pad: 6px 8px 0; }
+/* What's included (feedback box) as a readout. */
+.page:has(> .playarea.withhud.skin-lcars) .fbwhat { font: 16px/1.3 var(--lc-font); text-transform: uppercase; color: var(--lc-blue); }
+.page:has(> .playarea.withhud.skin-lcars) .fbpop {
+	background: #000; color: var(--lc-peach); border: 0; border-left: 12px solid var(--lc-orange); border-radius: 16px 0 0 16px; box-shadow: none;
+	font: 16px/1.3 var(--lc-font); text-transform: none;
+}
+.page:has(> .playarea.withhud.skin-lcars) .fbshow { color: var(--lc-orange); }

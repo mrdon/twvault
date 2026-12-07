@@ -1,0 +1,36 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Feedback</h1><p class="sub">What players typed into the box under the terminal, with a snapshot of the moment.</p></div></div>
+{{template "adminnav" .}}
+<nav class="adminnav" aria-label="Which feedback">
+	<a href="/admin/feedback?show=open"{{if eq .Data.Show "open"}} aria-current="page"{{end}}>Open</a>
+	<a href="/admin/feedback?show=handled"{{if eq .Data.Show "handled"}} aria-current="page"{{end}}>Handled</a>
+	<a href="/admin/feedback?show=all"{{if eq .Data.Show "all"}} aria-current="page"{{end}}>All</a>
+</nav>
+<section class="panel">
+	<span class="ptitle">Entries</span>
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>#</th><th>When</th><th>Player</th><th>Game</th><th>Layout / skin</th><th>Call</th><th>Words</th></tr></thead>
+		<tbody>
+		{{range .Data.Rows}}
+		<tr>
+			<td><a href="/admin/feedback/{{.ID}}">#{{.ID}}</a>{{if .HandledAt}} <span class="chip go">handled</span>{{end}}</td>
+			<td>{{when .CreatedAt}}</td>
+			<td><a href="/admin/users/{{.UserID}}">{{or .Player "(no handle)"}}</a></td>
+			<td>{{if .UniverseID}}<a href="/games/{{.UniverseID}}">{{or .Game "(gone)"}}</a>{{else}}<span class="dim">none</span>{{end}}</td>
+			<td class="mono">{{or .Layout "-"}} / {{or .Skin "-"}}</td>
+			<td>{{if .Connected}}<span class="chip go nodot">connected</span>{{else}}<span class="dim">no call</span>{{end}}</td>
+			<td><a href="/admin/feedback/{{.ID}}">{{.First}}</a></td>
+		</tr>
+		{{else}}
+		<tr><td colspan="7" class="dim">Nothing here.</td></tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+	<div class="pager">
+		<span>{{if gt .Data.Prev 0}}<a href="/admin/feedback?show={{.Data.Show}}&amp;page={{.Data.Prev}}">&#9668; Newer</a>{{end}}</span>
+		<span>{{if .Data.More}}<a href="/admin/feedback?show={{.Data.Show}}&amp;page={{.Data.Next}}">Older &#9658;</a>{{end}}</span>
+	</div>
+</section>
+{{end}}

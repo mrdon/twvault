@@ -45,16 +45,16 @@
 			const products = Array.isArray(port.products) ? port.products : [];
 			if (products.length) {
 				const dl = el("dl", "facts portgoods");
-				for (const p of products) {
-					dl.append(el("dt", "", p.product),
-						el("dd", "", p.status + " " + Number(p.amount).toLocaleString() + " · " + p.percent + "%"));
-				}
+				for (const p of products) dl.append(el("dt", "", p.product), el("dd", "", PortPanel.line(p)));
 				out.push(dl);
 			}
 			if (port.seen) out.push(el("p", "portseen", port.seen));
 			this.body.replaceChildren(...out);
 		}
 	}
+
+	// line is a product's state in words: "Buying 1,230 · 84%".
+	PortPanel.line = (p) => p.status + " " + Number(p.amount).toLocaleString() + " · " + p.percent + "%";
 
 	window.TwPortPanel = PortPanel;
 })();

@@ -2,6 +2,8 @@ package assist
 
 import (
 	"fmt"
+	"slices"
+	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
 )
@@ -16,6 +18,7 @@ type explore struct {
 	running
 	want, done int
 	fresh      bool // the move under way enters a sector not yet seen
+	blind      bool // the player said to go on with no scanner
 }
 
 func (e *explore) label() string    { return "Exploring" }
@@ -33,13 +36,13 @@ func (e *explore) next(h *helper, d *events.Done) (step, end) {
 	}
 	switch {
 	case e.stopped:
-		return step{}, stopped("Stopped after " + plural(e.done, "sector") + ".")
+		return step{}, stopped("Stopped after " + plural(e.done, "sector") + h.skips() + ".")
 	case e.done >= e.want:
-		return step{}, done("Explored " + plural(e.done, "sector") + ".")
+		return step{}, done("Explored " + plural(e.done, "sector") + h.skips() + ".")
 	}
 	path := h.unexplored()
 	if path == nil {
-		return step{}, fail("Nothing unexplored within reach of the warps you know. Explored " + num(e.done) + ".")
+		return step{}, fail("Nothing unexplored in reach. Explored " + num(e.done) + h.skips() + ".")
 	}
 	e.fresh = len(path) == 1
 	return step{"move", map[string]any{"sector": path[0]}}, end{}
@@ -75,11 +78,29 @@ func (h *helper) towards(to int, plotted *bool) (step, end) {
 	if r := h.route(h.w.Here, to); len(r) > 1 {
 		return step{"move", map[string]any{"sector": r[1]}}, end{}
 	}
+	if r := h.viaSuspect(h.w.Here, to); len(r) > 1 {
+		if h.suspected(r[1]) {
+			// Next door to the suspect the way needs: fail, and holoFirst
+			// turns that into a holo scan of it (F16).
+			h.wanted = r[1]
+			h.said(h.skipped(r[1]))
+			return step{}, fail(fmt.Sprintf("No safe route to %d.", to))
+		}
+		return step{"move", map[string]any{"sector": r[1]}}, end{}
+	}
 	if !*plotted {
 		*plotted = true
 		return step{"plot", map[string]any{"to": to}}, end{}
 	}
-	return step{}, fail(fmt.Sprintf("No route to %d that avoids your hazards.", to))
+	if h.suspected(to) && h.holoAt != h.w.Here { // a holo scan said it already
+		// Where it is going is what a scan made it doubt: say so, and
+		// let a holo scan settle it when it is next door (holoFirst).
+		if slices.Contains(h.w.Warps(h.w.Here), to) {
+			h.wanted = to
+		}
+		h.said(h.skipped(to))
+	}
+	return step{}, fail(fmt.Sprintf("No safe route to %d.", to))
 }
 
 // goTo flies to a sector a warp at a time (towards).
@@ -87,15 +108,24 @@ type goTo struct {
 	running
 	to      int
 	plotted bool
+	moved   bool // a warp was made
 }
 
 func (e *goTo) label() string  { return fmt.Sprintf("Going to %d", e.to) }
 func (*goTo) progress() string { return "" }
 
 func (e *goTo) next(h *helper, d *events.Done) (step, end) {
+	s, end := e.leg(h, d)
+	if s.action == "move" {
+		e.moved = true
+	}
+	return s, end
+}
+
+func (e *goTo) leg(h *helper, d *events.Done) (step, end) {
 	switch {
 	case d != nil && !d.OK && d.Action == "plot":
-		return step{}, fail(fmt.Sprintf("No route to %d known, and the computer found none.", e.to))
+		return step{}, fail(fmt.Sprintf("No route to %d.", e.to))
 	case d != nil && !d.OK:
 		return step{}, fail(failed(d))
 	case h.w.Here == e.to:
@@ -104,4 +134,60 @@ func (e *goTo) next(h *helper, d *events.Done) (step, end) {
 		return step{}, stopped(fmt.Sprintf("Stopped in %d.", h.w.Here))
 	}
 	return h.towards(e.to, &e.plotted)
+}
+
+// viaSuspect is a route to a sector through sectors only a density
+// scan doubts, for a ship with a holo scanner, which can settle each
+// from next door (F16: a suspected destination, or the only way
+// through, is holo-scanned, not refused from afar). The suspects it
+// can't settle (one already holo-scanned from here) stay closed; nil
+// without a holo scanner or a way.
+func (h *helper) viaSuspect(from, to int) []int {
+	if h.scanner() != "holo" {
+		return nil
+	}
+	w := h.w
+	ok := func(s int) bool {
+		if !h.unsafe(s) {
+			return true
+		}
+		z, sus := h.nb.Suspects[s]
+		return sus && !z.Holo && !h.hazard(s) && !w.Unsafe(s)
+	}
+	prev := map[int]int{from: 0}
+	queue := []int{from}
+	for len(queue) > 0 && prev[to] == 0 {
+		s := queue[0]
+		queue = queue[1:]
+		for _, n := range warpsOf(w, s) {
+			if _, seen := prev[n]; !seen && n != from && ok(n) {
+				prev[n] = s
+				queue = append(queue, n)
+			}
+		}
+	}
+	if _, found := prev[to]; !found || to == from {
+		return nil
+	}
+	path := []int{to}
+	for s := to; s != from; {
+		s = prev[s]
+		path = append([]int{s}, path...)
+	}
+	return path
+}
+
+// skips counts the suspects the errand skipped, for Explore's note:
+// ", skipped 2 suspect"; "" if none.
+func (h *helper) skips() string {
+	n := 0
+	for _, t := range h.told {
+		if strings.HasPrefix(t, "Skipped ") {
+			n++
+		}
+	}
+	if n == 0 {
+		return ""
+	}
+	return fmt.Sprintf(", skipped %d suspect", n)
 }

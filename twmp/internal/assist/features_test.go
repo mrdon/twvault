@@ -19,7 +19,7 @@ func wantCommands(t *testing.T, g *fakeGame, want ...string) {
 // F2: explore goes to the nearest unexplored sector, one after another.
 func TestExplore(t *testing.T) {
 	c := play(t, &memStore{})
-	if v := c.run(t, "1", "2"); v.Note != "Explored 2 sectors." {
+	if v := c.run(t, "1", "2", "Yes"); v.Note != "Explored 2 sectors." {
 		t.Fatalf("note %q", v.Note)
 	}
 	wantCommands(t, c.g, `move {"sector":2}`, `move {"sector":3}`)
@@ -34,7 +34,7 @@ func TestExplore(t *testing.T) {
 // F2: a blocked move ends it with where.
 func TestExploreBlocked(t *testing.T) {
 	c := play(t, &memStore{}, func(g *fakeGame) { g.blockAt = 2 })
-	if v := c.run(t, "X", "3"); v.Note != "Stopped: something stopped the ship in sector 2." {
+	if v := c.run(t, "X", "3", "Yes"); v.Note != "Stopped: blocked in 2." {
 		t.Fatalf("note %q", v.Note)
 	}
 }
@@ -43,7 +43,7 @@ func TestExploreBlocked(t *testing.T) {
 func TestGoTo(t *testing.T) {
 	c := play(t, &memStore{})
 	for _, bad := range []string{"four", "0", "1001", ""} {
-		if v := c.run(t, "G", bad); v.Note != "Which sector? Give its number." {
+		if v := c.run(t, "G", bad); v.Note != "Sector number?" {
 			t.Fatalf("goto %q: note %q", bad, v.Note)
 		}
 	}
@@ -63,14 +63,14 @@ func TestPairTrade(t *testing.T) {
 	c.g.reveal(2, 3)
 	v := c.v.until(t, "pair known", func(v assist.View) bool { return len(section(t, v, assist.SectionPairs)) == 1 })
 	for _, l := range section(t, v, assist.SectionHere) {
-		if strings.HasPrefix(l, "Pair trade") {
+		if strings.HasPrefix(l, "Pair ⇄") {
 			t.Fatalf("pair offered at 1: %q", l)
 		}
 	}
 	c.run(t, "G", "2")
 	c.g.forget()
 	v = c.ready(t)
-	if it, _ := textui.Pick(v, "1"); it.Label != "Pair trade from here: 3 ⇄ 2" {
+	if it, _ := textui.Pick(v, "1"); it.Label != "Pair ⇄ 3" {
 		t.Fatalf("not offered at 2:\n%s", textui.Menu(v))
 	}
 	if v := c.run(t, "1", "2"); !strings.HasPrefix(v.Note, "Done. 2 of 2 rounds") {
@@ -85,7 +85,7 @@ func TestPairTrade(t *testing.T) {
 	c.g.mu.Lock()
 	c.g.dead[2] = true
 	c.g.mu.Unlock()
-	if v := c.run(t, "1", "2"); !strings.HasPrefix(v.Note, "Stopped: the port in 2 traded nothing.") {
+	if v := c.run(t, "1", "2"); !strings.HasPrefix(v.Note, "Stopped: 2 traded nothing.") {
 		t.Fatalf("note %q", v.Note)
 	}
 }
@@ -94,13 +94,13 @@ func TestPairTrade(t *testing.T) {
 // what it names is gone.
 func TestAgain(t *testing.T) {
 	c := play(t, &memStore{})
-	c.run(t, "X", "2")
+	c.run(t, "X", "2", "Yes")
 	c.g.forget()
 	v := c.ready(t)
 	if l := section(t, v, assist.SectionHere); !slices.Contains(l, "Again: Explore 2 sectors") {
 		t.Fatalf("no Again:\n%s", textui.Menu(v))
 	}
-	if v := c.runID(t, "again"); v.Note != "Nothing unexplored within reach of the warps you know. Explored 1." {
+	if v := c.runID(t, "again"); v.Note != "Nothing unexplored in reach. Explored 1." {
 		t.Fatalf("note %q", v.Note)
 	}
 	if got := c.g.commands(); len(got) == 0 || got[0] != `move {"sector":4}` {
@@ -128,8 +128,8 @@ func TestTurnReserve(t *testing.T) {
 	c := play(t, store, func(g *fakeGame) { g.here, g.turns = 2, 14 })
 	c.g.reveal(3)
 	c.v.until(t, "pair known", func(v assist.View) bool { return len(section(t, v, assist.SectionPairs)) == 1 })
-	v := c.run(t, "1", "", "10")
-	if !strings.HasPrefix(v.Note, "Stopped: keeping 10 turns (11 left). 1 of 10 rounds") || v.NoteKind != assist.NoteDone {
+	v := c.run(t, "1", "", "", "10")
+	if !strings.HasPrefix(v.Note, "Stopped: keep 10 turns, 11 left. 1 of 10 rounds") || v.NoteKind != assist.NoteDone {
 		t.Fatalf("note %q", v.Note)
 	}
 	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"best"}`, `move {"sector":3}`,
@@ -140,11 +140,11 @@ func TestTurnReserve(t *testing.T) {
 	c.hangUp(t)
 
 	next := play(t, store, func(g *fakeGame) { g.turns = 2 })
-	if it, _ := textui.Pick(next.ready(t), "X"); it.Asks[1].Default != "10" {
+	if it, _ := textui.Pick(next.ready(t), "X"); it.Asks[len(it.Asks)-1].Default != "10" {
 		t.Fatalf("keep default %+v", it.Asks)
 	}
 	// Keep 0: no reserve, so the game says when the turns run out.
-	if v := next.run(t, "X", "5", "0"); !strings.HasPrefix(v.Note, "Stopped: you're out of turns.") {
+	if v := next.run(t, "X", "5", "Yes", "0"); !strings.HasPrefix(v.Note, "Stopped: out of turns.") {
 		t.Fatalf("note %q", v.Note)
 	}
 }
@@ -153,9 +153,9 @@ func TestTurnReserve(t *testing.T) {
 func TestReserveProgress(t *testing.T) {
 	gate := make(chan struct{})
 	c := play(t, &memStore{}, func(g *fakeGame) { g.gate = gate })
-	c.in <- assist.Input{Run: "explore", Answers: []string{"2", "5"}}
+	c.in <- assist.Input{Run: "explore", Answers: []string{"2", "Yes", "5"}}
 	v := c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
-	if s := textui.Status(v); s != "Exploring: 0 of 2 sectors, keeping 5 turns. Press Esc to stop." {
+	if s := textui.Status(v); s != "Exploring: 0 of 2 sectors. Press Esc to stop." {
 		t.Fatalf("status %q", s)
 	}
 	close(gate)

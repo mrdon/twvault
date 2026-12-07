@@ -83,8 +83,37 @@ type helper struct {
 	// wrecked: the ship was destroyed this call; no errand runs again
 	// until the next (an escape pod has no business on errands).
 	wrecked bool
-	lastID  string // the id of the last action sent
-	sent    sent   // the action under way, to learn its turn cost
+	// question is the port's quantity or offer question the game waits
+	// at, while the player trades by hand: Auto-haggle answers it.
+	question *events.Trade
+	lastID   string // the id of the last action sent
+	// asking is the port's question while the player types an answer
+	// to it: back when the answer is erased (errand_haggle.go).
+	asking *events.Trade
+	// typing is what the player has typed at the prompt and not yet
+	// sent: the last turn's part answer, edited by the keys in Inputs
+	// since (typing.go). Errands would type after it (QA: "5" then
+	// Explore sent "5M").
+	typing string
+	// asks is a unit's price as each port last asked it, by sector and
+	// product: what the credits must cover to buy one (trade_plan.go).
+	asks map[int]map[string]int
+	// cleared is the density each sector had when a holo scan cleared
+	// it, this call (scan.go).
+	cleared map[int]int
+	// lastAsked is the last port question, for its amount.
+	lastAsked *events.Trade
+	// Scanning ahead (scan.go): noScanner once a density scan was
+	// refused this call; scannedAt and holoAt the sector the errand last
+	// scanned from since arriving; wanted the warp the scan came before;
+	// scanning the kind of scan under way; told what the scans said.
+	noScanner         bool
+	hasScanner        bool // a density scan worked this call
+	scannedAt, holoAt int
+	wanted            int
+	scanning          string
+	told              []string
+	sent              sent // the action under way, to learn its turn cost
 }
 
 // Run plays the helper over link until the stream ends or ctx does,
@@ -154,6 +183,7 @@ type head struct {
 	ID     string        `json:"id"`
 	Error  string        `json:"error"`
 	Prompt events.Prompt `json:"prompt"`
+	Keys   string        `json:"keys"`
 }
 
 func (h *helper) event(line []byte) {
@@ -173,7 +203,7 @@ func (h *helper) event(line []byte) {
 	case events.TypeStart:
 		h.start = true
 	case events.TypeTurn:
-		h.prompt = hd.Prompt.Kind
+		h.turn(&hd)
 	case events.TypeTurnEnd:
 		h.publish() // once a wait's events are all in
 	case events.TypeExit:
@@ -184,7 +214,12 @@ func (h *helper) event(line []byte) {
 			if h.noBest(hd.Error) {
 				return
 			}
-			h.finish(fail("Stopped: the game refused it (" + hd.Error + ")."))
+			h.finish(fail("Stopped: refused (" + hd.Error + ")."))
+		}
+	case events.TypeScan:
+		var sc events.Scan
+		if json.Unmarshal(line, &sc) == nil {
+			h.scanned(&sc)
 		}
 	case events.TypeCourse:
 		var c events.Course
@@ -201,12 +236,17 @@ func (h *helper) event(line []byte) {
 		if json.Unmarshal(line, &g) == nil && g.Sectors != nil {
 			h.nb.Sectors = *g.Sectors
 		}
+		if g.MaxPlanetsSector != nil && *g.MaxPlanetsSector > 0 {
+			h.nb.MaxPlanets = *g.MaxPlanetsSector
+		}
 	case events.TypeTrade:
 		var t events.Trade
-		if json.Unmarshal(line, &t) == nil && t.Step == events.TradeDone && t.Experience != nil {
-			if e, ok := h.errand.(*pairTrade); ok {
-				e.exp += *t.Experience
-			}
+		if json.Unmarshal(line, &t) != nil {
+			return
+		}
+		h.asked(&t)
+		if t.Step == events.TradeDone && t.Experience != nil && h.errand != nil {
+			h.errand.earned(*t.Experience)
 		}
 	case events.TypeDone:
 		var d events.Done
@@ -236,7 +276,13 @@ func (h *helper) input(in Input) {
 			// half way through a haggle or an autopilot's questions.
 			h.errand.stop()
 		}
+	case in.Typed:
+		h.typed(in.Keys)
 	case in.Run != "":
+		if h.errand == nil && h.midAnswer() && sends(in.Run) {
+			h.setNote(fail("Finish your answer (Enter) or erase it first."))
+			break
+		}
 		if !h.ready() {
 			return
 		}
@@ -246,6 +292,7 @@ func (h *helper) input(in Input) {
 			h.setNote(fail(err.Error()))
 		} else if e != nil {
 			h.errand, h.steps, h.harm, h.destroyed = e, 0, "", ""
+			h.scannedAt, h.holoAt, h.wanted, h.scanning, h.told = 0, 0, 0, "", nil
 			h.step(nil)
 			return
 		}
@@ -284,27 +331,62 @@ func (h *helper) drain(inputs <-chan Input) {
 // trade's "best" (a build without it), and trades again. It says
 // whether it did.
 func (h *helper) noBest(why string) bool {
-	e, ok := h.errand.(*pairTrade)
-	if !ok || e.haggle != "best" || !strings.Contains(why, "haggle") {
+	if !strings.Contains(why, "haggle") {
 		return false
 	}
-	h.bestRefused, e.haggle = true, "auto"
+	switch e := h.errand.(type) {
+	case *pairTrade:
+		if e.haggle != "best" {
+			return false
+		}
+		e.haggle = "auto"
+	case *tradeHere:
+		if e.haggle != "best" {
+			return false
+		}
+		e.haggle = "auto"
+	case *autoHaggle:
+		if e.mode != "best" {
+			return false
+		}
+	default:
+		return false
+	}
+	h.bestRefused = true
 	h.step(nil)
 	return true
 }
 
-// ready says whether an errand can start: the game waits at its command
-// prompt, where every errand's first action starts, and none is running.
+// ready says whether items can run: no errand is running, and the game
+// waits at its command prompt, where every errand's first action
+// starts, or at a port's question the player is answering, where only
+// Auto-haggle (and reports and settings) run.
 func (h *helper) ready() bool {
-	return h.start && h.errand == nil && h.prompt == events.PromptCommand
+	return h.start && h.errand == nil && h.prompt == events.PromptCommand || h.atQuestion()
 }
 
 // step advances the errand with the done of its last action (nil to
 // start it), and sends its next action or ends it.
 func (h *helper) step(d *events.Done) {
+	if d != nil && d.Action == "scan" && h.scanning != "" {
+		if e, _ := h.scanDone(d); e.note != "" {
+			h.finish(e)
+			return
+		}
+		d = nil // the errand goes on as it was, with what the scan showed
+	}
+	if d != nil && d.Action == "move" {
+		h.scannedAt, h.holoAt, h.wanted = 0, 0, 0 // somewhere new
+	}
 	next, end := h.errand.next(h, d)
 	if end.note == "" && next.action != "" {
+		if s, ok := h.look(next); ok {
+			next, h.scanning = s, "density"
+		}
 		end = h.reserved(next)
+	}
+	if s, ok := h.holoFirst(end); ok {
+		next, end.note, end.kind, h.scanning = s, "", "", "holo"
 	}
 	if h.harm != "" && (end.note != "" && end.kind != NoteFailed || end.note == "" && atCommand(next.action)) {
 		end = fail(h.harm + h.errand.summary())
@@ -346,7 +428,13 @@ func (h *helper) finish(note end) {
 	if h.errand == nil {
 		return
 	}
-	h.errand = nil
+	if len(h.told) > 0 && note.note != "" {
+		note.note += " " + strings.Join(h.told, " ")
+	}
+	if g, ok := h.errand.(*goTo); ok && note.kind == NoteFailed && !g.moved {
+		h.again = nil // refused before a warp: Again would only refuse again (QA)
+	}
+	h.errand, h.scanning, h.told = nil, "", nil
 	h.setNote(note)
 	h.publish()
 }

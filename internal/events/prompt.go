@@ -54,3 +54,15 @@ func ClassifyPrompt(line string) string {
 	}
 	return PromptUnknown
 }
+
+// PartAnswer is what the player has typed so far after a question on
+// the prompt line ("How many holds of Fuel Ore do you want to buy
+// [20]? 4" gives "4"): the line past its last '?', trimmed. "" when
+// nothing is typed, or the line asks nothing.
+func PartAnswer(line string) string {
+	i := strings.LastIndexByte(line, '?')
+	if i < 0 {
+		return ""
+	}
+	return strings.TrimSpace(line[i+1:])
+}

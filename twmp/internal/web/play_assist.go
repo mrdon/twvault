@@ -29,16 +29,19 @@ const helperSaveGrace = 30 * time.Second
 // The notebook is the helper's own, a client's data kept by the web app
 // (Notebooks), not by the game session. It returns the handler for the
 // page's helper frames and a wait for the helper to finish (nil and a
-// no-op when the session has no stream).
-func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, notebook assist.Store, universe string) (func(string) bool, func()) {
+// no-op when the session has no stream). events, if not nil, keeps the
+// helper's recent events and Inputs for feedback (feedback.go). typed
+// tells the helper the player typed into the game (assist.Input.Typed).
+func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, notebook assist.Store, universe string, events *eventLog) (handle func(string) bool, typed func([]byte), wait func()) {
 	st, ok := sess.(play.Streamer)
 	if !ok || notebook == nil {
-		return nil, func() {}
+		return nil, nil, func() {}
 	}
 	stream, send, ok := st.Stream()
 	if !ok {
-		return nil, func() {}
+		return nil, nil, func() {}
 	}
+	stream = teeEvents(stream, events)
 	inputs := make(chan assist.Input, 8)
 	show := func(v assist.View) {
 		b, err := json.Marshal(v)
@@ -59,11 +62,22 @@ func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, n
 			log.Error("twmp: helper", "universe", universe, "err", err)
 		}
 	}()
-	handle := func(msg string) bool {
+	typed = func(keys []byte) {
+		// Not dropped when the helper is behind: it tracks what is typed
+		// and unsent at the prompt from these keys (assist/typing.go).
+		// Bounded, so a stuck helper can't hold the player's keys up.
+		select {
+		case inputs <- assist.Input{Typed: true, Keys: string(keys)}:
+		case <-done:
+		case <-time.After(time.Second):
+		}
+	}
+	handle = func(msg string) bool {
 		body, ok := strings.CutPrefix(msg, msgAssist)
 		if !ok {
 			return false
 		}
+		events.add("input", []byte(body))
 		var in assist.Input
 		if json.Unmarshal([]byte(body), &in) == nil {
 			select {
@@ -73,14 +87,14 @@ func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, n
 		}
 		return true
 	}
-	wait := func() {
+	wait = func() {
 		select {
 		case <-done:
 		case <-time.After(helperSaveGrace):
 			log.Warn("twmp: helper didn't finish after the call", "universe", universe)
 		}
 	}
-	return handle, wait
+	return handle, typed, wait
 }
 
 // Notebooks keeps each player's helper notebook per game.

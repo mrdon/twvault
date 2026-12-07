@@ -1,15 +1,13 @@
 /* the port panel beside the terminal (portpanel.js): a column of its
-   own, after the helper's panel when that layout is on; hidden with
-   the helper Off. It stays while the ship is somewhere without a port,
-   so moving never resizes the terminal. */
-.playarea.withport { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 0 14px; align-items: start; }
-.playarea.withport > .crt,
-.playarea.withport > .helperbar { grid-column: 1; }
-.playarea.withport > .portpanel { grid-column: 2; grid-row: 1 / span 2; margin-top: 12px; }
-.playarea.withport.withpanel { grid-template-columns: minmax(0, 1fr) auto 290px; }
-.playarea.withport.withpanel > .portpanel { grid-column: 3; }
+   own in Classic; hidden with the helper Off, and in the HUD, whose
+   stats column has it as a Port group (assist-hud.js). It stays while
+   the ship is somewhere without a port, so moving never resizes the
+   terminal. */
+.playarea.withport:not(.withhud) { display: grid; grid-template-columns: minmax(0, 1fr) 290px; gap: 0 14px; align-items: start; }
+.playarea.withport:not(.withhud) > :is(.crt, .helperbar, .cl-bar) { grid-column: 1; }
+.playarea.withport:not(.withhud) > .portpanel { grid-column: 2; grid-row: 1 / span 3; margin-top: 12px; }
 .playarea.withport.helper-off { grid-template-columns: minmax(0, 1fr); }
-.playarea.helper-off > .portpanel { display: none; }
+.playarea:is(.helper-off, .withhud) > .portpanel { display: none; }
 .portpanel { font-size: 15px; }
 .portpanel.empty { border-color: var(--line); }
 .portpanel.empty > .ptitle { color: var(--dim); }
@@ -21,6 +19,6 @@
 .portpanel .portgoods dt { color: var(--vga-e); font: 15px var(--vga); white-space: nowrap; }
 .portpanel .portseen { color: var(--dim); margin: 0; }
 @media (max-width: 1100px) {
-	.playarea.withport, .playarea.withport.withpanel { grid-template-columns: minmax(0, 1fr); }
-	.playarea.withport > .portpanel, .playarea.withport.withpanel > .portpanel { grid-column: 1; grid-row: auto; margin-top: 24px; }
+	.playarea.withport:not(.withhud) { grid-template-columns: minmax(0, 1fr); }
+	.playarea.withport:not(.withhud) > .portpanel { grid-column: 1; grid-row: auto; margin-top: 24px; }
 }

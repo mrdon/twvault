@@ -102,7 +102,7 @@ func (e *colonize) next(h *helper, d *events.Done) (step, end) {
 		switch e.stage {
 		case takeColonists:
 			if moved(d, "take") == 0 { // Terra lifts off by itself
-				return step{}, fail("Stopped: no empty holds for colonists." + e.summary())
+				return step{}, fail("Stopped: no empty holds." + e.summary())
 			}
 		case landPlanet:
 			if h.own(e.sector, e.number, e.name) == nil {

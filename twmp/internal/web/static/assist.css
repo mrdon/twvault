@@ -14,3 +14,35 @@
 .helperpick { font: 14px var(--vga); color: var(--dim); }
 .helperpick select { font: 14px var(--vga); background: #000; color: var(--vga-b); border: 1px solid var(--line); width: auto; padding: 2px 4px; }
 .helperpick select:disabled { color: var(--vga-8); }
+
+/* The feedback box under the terminal, for signed-in players
+   (feedback.js). Kept short so the HUD's terminal stays big. */
+.feedbackbox { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
+.feedbackbox textarea {
+	flex: 1; min-width: 0; resize: vertical; font: 14px/1.3 var(--vga);
+	background: #000; color: var(--vga-e); border: 1px solid var(--line); padding: 4px 6px;
+}
+.fbside { display: flex; flex-direction: column; gap: 4px; align-items: flex-start; min-width: 150px; }
+.fbstatus { font: 13px var(--vga); color: var(--dim); }
+/* What's included: a disclosure whose list opens over the page, upward
+   (the box sits at the foot), with Show me's JSON under it. */
+.fbwhat { position: relative; font: 13px var(--vga); color: var(--dim); }
+.fbwhat > summary { cursor: pointer; }
+.fbpop {
+	position: absolute; right: 0; bottom: calc(100% + 6px); z-index: 40; width: min(420px, 90vw); max-height: 60vh; overflow: auto;
+	padding: 8px 12px; background: #000; color: var(--vga-7); border: 3px double var(--vga-3); box-shadow: 6px 6px 0 #000a;
+	font: 14px/1.35 var(--vga);
+}
+.fbpop p { margin: 0 0 6px; }
+.fbpop ul { margin: 0 0 6px; padding-left: 18px; }
+.fbshow { font: inherit; color: var(--vga-b); background: none; border: 0; padding: 0; text-decoration: underline; cursor: pointer; }
+.fbjson { margin: 6px 0 0; max-height: 30vh; overflow: auto; white-space: pre-wrap; word-break: break-all; font: 12px/1.3 var(--vga); color: var(--vga-a); }
+.fbjson[hidden] { display: none; }
+
+/* Tooltips (tip.js): an item's longer explanation. Skins redraw it. */
+.tw-tip {
+	position: fixed; left: var(--tip-x, 0); top: var(--tip-y, 0); z-index: 60; max-width: 340px;
+	padding: 4px 8px; white-space: pre-line; pointer-events: none;
+	font: 14px/1.3 var(--vga); color: var(--vga-f); background: var(--vga-1); border: 1px solid var(--vga-b); box-shadow: 3px 3px 0 #000a;
+}
+.tw-tip[hidden] { display: none; }

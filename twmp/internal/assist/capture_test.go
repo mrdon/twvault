@@ -61,7 +61,7 @@ func TestCapturedDeathIn936(t *testing.T) {
 	})
 	c.g.reveal(332)
 	v := c.run(t, "G", "936")
-	if v.Note != "Your ship was destroyed in sector 936." || v.NoteKind != assist.NoteFailed {
+	if v.Note != "Ship destroyed in 936." || v.NoteKind != assist.NoteFailed {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
 	r := rows(t, c.run(t, "Z"))

@@ -91,10 +91,58 @@ from the plan above:
   after 2 hours in all (the time left the drop file gives the game), or
   when the game uses 5 minutes of CPU; programs run at `MaxBusy` 0.5.
   A holder whose lease was taken over saves nothing.
+* A player who calls again while their own call is live on this server
+  (a reload, or a second window) takes it over: the old socket closes
+  with 4012 "You opened this game in another window.", its game hangs
+  up and saves as for a browser leaving, and the new call opens as
+  soon as the lease is free (`web/play_takeover.go`, up to 90 s). The
+  play page shows the terminal, not "You're already on this game in
+  another window", which stays for a lease held by no live call here.
 * Each turn saves a new snapshot, `universes/<id>/snap-<seq>.zip`;
   `universes.latest_blob` names the newest (NULL: still the initial
   blob). No recording yet.
 * Turns run in the twmp process, not a worker process.
+* Each call's end writes one `universe_turn_log` row, in the same
+  transaction as the save (`turns.lease.finish`): `universe_id`,
+  `user_id`, `ended_at`, and since migration 00024 `started_at` (when
+  the call took the lease, `universe_turns.taken_at`), `turns_used`
+  (the game's turns left at the first status it showed minus at the
+  last; NULL if it showed none, or the count rose) and `helper`
+  (`none`, `kelvin` when the play page ran Kelvin Helper, or a period
+  helper's key such as `twhelp`). Older rows have NULLs there. Rivals'
+  turns are not calls and are not logged. Sysop → Activity
+  (`/admin/activity`, `internal/activity`) reads it, with sign-ups and
+  the live leases; nothing is collected on a timer.
+
+## Email me when it's free (December 2026)
+
+A member who finds someone else on a game (on the game page or the play
+page) can press "Email me when it's free", and cancel it again. Each ask
+is a row in `universe_waiters` (one per player and game) and gets one
+email. Only members can ask. A private game's page is a 404 to anyone
+else. Asking about a free game, or about your own call, does nothing.
+
+* **Free** means nobody holds the turn lease. Rivals play while the
+  lease is still held after a call, so the game counts as busy until
+  they finish. It means the same in classic and rolling games. The
+  email doesn't check whether the player has turns left: they asked.
+* **When:** the email goes out when a call ends (`turns.Service.Freed`,
+  then `waiting.Notifier`), with no delay, timer or sweep, so nothing
+  runs while nobody plays. The caller's own ask is dropped first: nobody
+  is emailed about their own call. Every other ask is then deleted and
+  emailed in one statement, and only if the game is still free, so two
+  servers can't both send the same email. Asks from people who are no
+  longer members or are disabled, and asks on a game that's over, are
+  deleted without an email.
+* **Fairness:** everyone who asked is emailed at once and the first to
+  call in gets on. The rest find it busy and can ask again. There's no
+  queue.
+* **Gaps:** a lease left to expire (the server died mid-call) emails
+  nobody until the next call on that game ends. A restart between the
+  hang-up and the send can drop that round of emails, though the asks
+  stay. A failed send isn't retried.
+* With no SMTP set (dev), the email is logged and printed to stderr like
+  the sign-in link.
 
 ## When the day ends (December 2026)
 

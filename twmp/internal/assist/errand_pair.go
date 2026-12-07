@@ -19,15 +19,20 @@ type pairTrade struct {
 	home    int    // the port it first traded at; 0 before
 	credits int64  // aboard at the start, for the profit so far
 	profit  int64
-	exp     int  // experience the ports awarded (assist.go counts it)
 	traded  bool // the last action was a trade here
 	plotted bool // a course was plotted to find a route (towards)
 	// noBuy: too few turns above the reserve to sail a load over and
 	// sell it, so this dock sells only and the errand ends after.
 	noBuy bool
+	// stopAt is the port percent to stop at; low, once set, why a port
+	// can't make another round: this dock sells only, then it stops
+	// (stock.go).
+	stopAt   int
+	low      string
+	awaySold bool // the last dock away from home sold something
 }
 
-func (e *pairTrade) label() string { return fmt.Sprintf("Pair trading %d ⇄ %d", e.p.Buy, e.p.Sell) }
+func (e *pairTrade) label() string { return fmt.Sprintf("Pair %d ⇄ %d", e.p.Buy, e.p.Sell) }
 
 func (e *pairTrade) progress() string {
 	return fmt.Sprintf("round %d of %d, %s cr", min(e.round+1, e.rounds), e.rounds, signed(e.profit))
@@ -47,12 +52,19 @@ func (e *pairTrade) next(h *helper, d *events.Done) (step, end) {
 	if d != nil {
 		e.traded = d.Action == "trade"
 		if e.traded && len(d.Trades) == 0 {
-			return step{}, fail(fmt.Sprintf("Stopped: the port in %d traded nothing.%s", w.Here, e.summary()))
+			return step{}, fail(fmt.Sprintf("Stopped: %d traded nothing.%s", w.Here, e.summary()))
 		}
 		if e.traded {
 			// A round is a sale away from the port it first traded at;
-			// a load carried from before sells for a round too.
-			if (e.home == 0 || w.Here != e.home) && sold(d) {
+			// a load carried from before sells for a round too. When
+			// that port sold nothing (no load back: its product ran
+			// low, stock.go), the sale at home ends the round instead.
+			if e.home == 0 || w.Here != e.home {
+				e.awaySold = sold(d)
+				if e.awaySold {
+					e.round++
+				}
+			} else if sold(d) && !e.awaySold {
 				e.round++
 			}
 			if e.home == 0 {
@@ -65,6 +77,8 @@ func (e *pairTrade) next(h *helper, d *events.Done) (step, end) {
 		return step{}, stopped("Stopped." + e.summary())
 	case e.round >= e.rounds:
 		return step{}, done("Done." + e.summary())
+	case e.low != "" && e.traded:
+		return step{}, done("Stopped: " + e.low + "." + e.summary())
 	}
 	here := w.Here
 	if e.noBuy {
@@ -75,8 +89,14 @@ func (e *pairTrade) next(h *helper, d *events.Done) (step, end) {
 		// A load is bought only with turns for this trade, the sail and
 		// the sale next door, all above the reserve.
 		e.noBuy = h.short(2*h.cost(step{action: "trade"}) + h.cost(step{"move", map[string]any{"sector": other}}))
+		// A port drained of the product: sell what is aboard, buy
+		// nothing, and stop.
+		e.low = h.pairLow(e.p, e.stopAt)
 		if s, ok := e.dock(h); ok {
 			return s, end{}
+		}
+		if e.low != "" {
+			return step{}, done("Stopped: " + e.low + "." + e.summary())
 		}
 		if e.noBuy {
 			return step{}, h.keeping()
@@ -89,7 +109,8 @@ func (e *pairTrade) next(h *helper, d *events.Done) (step, end) {
 	case here != e.p.Sell && hopsTo(h.hopsFrom(here), e.p.Sell) < hopsTo(h.hopsFrom(here), e.p.Buy):
 		to = e.p.Sell // away from the pair: the nearer port first
 	}
-	e.traded = false
+	// traded stays as it is until the move's done: a scan before the
+	// warp asks again (with no done), and must not dock twice.
 	return h.towards(to, &e.plotted)
 }
 
@@ -109,7 +130,12 @@ func (e *pairTrade) dock(h *helper) (step, bool) {
 	}
 	// The sale that ends the last round buys nothing: a load bought
 	// then would never be sold, and would block the next pair trade.
-	if e.noBuy || len(sell) > 0 && (e.home == 0 || w.Here != e.home) && e.round+1 >= e.rounds {
+	if e.noBuy || e.low != "" || len(sell) > 0 && (e.home == 0 || w.Here != e.home) && e.round+1 >= e.rounds {
+		carry = ""
+	}
+	// The load back only while both ports have it to trade.
+	if carry != "" && carry == e.p.Back && carry != e.p.Product &&
+		(h.low(e.p.Sell, carry, e.stopAt) != "" || h.low(e.p.Buy, carry, e.stopAt) != "") {
 		carry = ""
 	}
 	args := map[string]any{}

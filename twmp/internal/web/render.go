@@ -113,6 +113,8 @@ var notices = map[string]string{
 	"reset":      "Setting reset.",
 	"gamegone":   "Game deleted.",
 	"revoked":    "Link revoked.",
+	"fbhandled":  "Marked handled.",
+	"fbreopened": "Reopened.",
 }
 
 // errorPage shows a friendly problem page.
@@ -148,6 +150,7 @@ var funcs = template.FuncMap{
 		return ""
 	},
 	"device": device,
+	"span":   span,
 	"date":   func(t time.Time) string { return t.Format("Jan 2, 2006 3:04 PM") },
 	"has": func(list []string, s string) bool {
 		for _, x := range list {

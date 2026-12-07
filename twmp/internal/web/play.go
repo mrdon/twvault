@@ -62,6 +62,7 @@ func (s *Server) playRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /games/{id}/play", user(s.playPage))
 	mux.Handle("GET /games/{id}/play/ws", user(s.playSocket))
 	mux.Handle("POST /games/{id}/wait", user(s.askToWait))
+	mux.Handle("POST /games/{id}/feedback", user(s.postFeedback))
 }
 
 type playData struct {
@@ -69,6 +70,9 @@ type playData struct {
 	Helper  *helpers.Helper // the helper the call goes through, if any
 	Problem string          // why the caller can't play; shown instead of the terminal
 	Wait    *waitData       // someone else is on: shown instead of the terminal
+	// Feedback shows the feedback box under the terminal: to anyone
+	// signed in (feedback.go).
+	Feedback bool
 }
 
 func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
@@ -76,7 +80,7 @@ func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
 	if u == nil {
 		return
 	}
-	d := playData{U: u}
+	d := playData{U: u, Feedback: signedIn(r)}
 	if h, ok := helpers.Lookup(u.PlayHelper()); ok {
 		d.Helper = &h
 	}
@@ -138,7 +142,13 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 		conn.Close(closeNotMember, msgNotMember)
 		return
 	}
-	sess, err := s.play.Open(ctx, u.ID, auth.From(ctx).User.ID)
+	// A newer call of the same player takes this one over: its socket
+	// closes with the reason, and the game hangs up and saves.
+	takenOver := make(chan struct{})
+	var takeOnce sync.Once
+	thisCall, prev, removeCall := s.calls.add(u.ID, auth.From(ctx).User.ID, func() { takeOnce.Do(func() { close(takenOver) }) })
+	defer removeCall()
+	sess, err := s.openTakingOver(ctx, prev, u.ID, auth.From(ctx).User.ID)
 	switch {
 	case errors.Is(err, play.ErrBusy):
 		conn.Close(closeBusy, msgBusy)
@@ -173,8 +183,23 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 	if tr, ok := sess.(play.TurnsReporter); ok {
 		go sendTurns(ctx, conn, tr.TurnsLeft())
 	}
-	helperMsg, helperDone := startHelper(ctx, conn, sess, s.notebookFor(u, auth.From(ctx).User.ID), u.ID)
-	call(ctx, conn, sess, u.ID, helperMsg)
+	userID := auth.From(ctx).User.ID
+	notebook := s.notebookFor(u, userID)
+	var events *eventLog
+	if notebook != nil {
+		events = &eventLog{}
+	}
+	helperMsg, helperTyped, helperDone := startHelper(ctx, conn, sess, notebook, u.ID, events)
+	if helperMsg == nil {
+		events = nil // no helper on this call: nothing to keep
+	} else if hm, ok := sess.(play.HelperMarker); ok {
+		hm.MarkHelper("kelvin") // for the call's log row (/admin/activity)
+	}
+	// Feedback comes by HTTP (feedback.go), which finds the log here.
+	s.calls.setEvents(thisCall, events)
+	call(ctx, conn, sess, u.ID, takenOver, func(msg string) bool {
+		return helperMsg != nil && helperMsg(msg)
+	}, helperTyped)
 	helperDone()
 }
 
@@ -222,8 +247,12 @@ const msgTurnsLeft = "turns:"
 // call pumps bytes between the browser and the game until the game ends.
 // If the browser goes first, it hangs up for them and waits for the game
 // to save, so ctx (which Open was given) outlives the game. Text frames
-// other than "hangup" go to onText, if set.
-func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe string, onText func(string) bool) {
+// other than "hangup" go to onText, if set; onKeys, if set, hears of
+// each frame of keys typed.
+//
+// takenOver, closed, ends the call for a newer one of the same player:
+// the socket closes saying so, and the game hangs up and saves.
+func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe string, takenOver <-chan struct{}, onText func(string) bool, onKeys func([]byte)) {
 	var once sync.Once
 	var hungUp atomic.Bool
 	hangup := func() { once.Do(sess.Hangup) }
@@ -265,6 +294,9 @@ func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe
 			}
 			// A write after the game has ended fails; Read reports the end.
 			_, _ = sess.Write(data)
+			if onKeys != nil {
+				onKeys(data)
+			}
 		}
 	}()
 
@@ -272,12 +304,21 @@ func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe
 	defer tick.Stop()
 	for {
 		select {
+		case <-takenOver:
+			takenOver = nil
+			hungUp.Store(true)
+			conn.Close(closeTakenOver, msgTakenOver)
+			hangup()
 		case err := <-ended:
 			code, reason := websocket.StatusNormalClosure, endedMsg(sess)
 			switch {
 			case !errors.Is(err, io.EOF):
 				log.Error("twmp: game session", "universe", universe, "err", err)
 				code, reason = websocket.StatusInternalError, msgBroken
+			case takenOver == nil:
+				// Closed already, for the newer call.
+				<-gone
+				return
 			case hungUp.Load():
 				reason = msgHungUp
 			}

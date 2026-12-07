@@ -63,7 +63,9 @@ func TestHelperPlaysThroughTheStream(t *testing.T) {
 	if !ok {
 		t.Fatalf("no explore command:\n%s", textui.Menu(ready))
 	}
-	inputs <- assist.Input{Run: it.ID, Answers: []string{"3"}}
+	// A new 1.03d ship has no scanner: Explore goes only when told to
+	// go blind (F16).
+	inputs <- assist.Input{Run: it.ID, Answers: []string{"3", "Yes"}}
 	done := until("explored", func(v assist.View) bool { return v.Ready && v.Note != "" })
 	if done.Note != "Explored 3 sectors." {
 		t.Fatalf("explore ended: %s\n%s", done.Note, tail(scr.plain()))
@@ -71,12 +73,12 @@ func TestHelperPlaysThroughTheStream(t *testing.T) {
 	// The way back to where it started is known: a report, no action.
 	inputs <- assist.Input{Run: "path", Answers: []string{fmt.Sprint(ready.Sector)}}
 	path := until("a path", func(v assist.View) bool { return v.Report != nil })
-	if r := path.Report.Rows; len(r) != 1 || !strings.HasPrefix(r[0], fmt.Sprintf("Path to %d: %d > ", ready.Sector, done.Sector)) {
+	if r := path.Report.Rows; len(r) != 1 || !strings.HasPrefix(r[0], fmt.Sprintf("%d > ", done.Sector)) || path.Report.Title != fmt.Sprintf("Path to %d", ready.Sector) {
 		t.Fatalf("path report %q", r)
 	}
 	inputs <- assist.Input{Run: "ports"}
 	until("the ports", func(v assist.View) bool {
-		return v.Report != nil && v.Report.Title == "Ports you know" || v.Note == "No ports seen yet."
+		return v.Report != nil && v.Report.Title == "Ports" || v.Note == "No ports seen."
 	})
 	endTurn(t, scr, turn)
 	if err := <-ran; err != nil {

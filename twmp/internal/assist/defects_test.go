@@ -41,12 +41,12 @@ func TestPairTradeStartsLoaded(t *testing.T) {
 // the errand done as asked.
 func TestReserveBeforeAnything(t *testing.T) {
 	c := play(t, &memStore{}, func(g *fakeGame) { g.turns = 40 })
-	v := c.run(t, "X", "5", "50")
-	if v.Note != "Keeping 50 turns; 40 left." || v.NoteKind != assist.NoteFailed {
+	v := c.run(t, "X", "5", "Yes", "50")
+	if v.Note != "Keep 50 turns; 40 left." || v.NoteKind != assist.NoteFailed {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
 	wantCommands(t, c.g)
-	if v := c.run(t, "X", "5", "38"); !strings.HasPrefix(v.Note, "Stopped: keeping 38 turns (38 left).") || v.NoteKind != assist.NoteDone {
+	if v := c.run(t, "X", "5", "Yes", "38"); !strings.HasPrefix(v.Note, "Stopped: keep 38 turns, 38 left.") || v.NoteKind != assist.NoteDone {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
 }
@@ -61,8 +61,8 @@ func TestPortInTwoPairs(t *testing.T) {
 	c.g.reveal(3, 5)
 	v := c.v.until(t, "two pairs", func(v assist.View) bool { return len(section(t, v, assist.SectionPairs)) == 2 })
 	here := section(t, v, assist.SectionHere)
-	if !slices.Contains(here, "Pair trade from here: 3 ⇄ 2") || !slices.Contains(here, "Pair trade from here: 5 ⇄ 2") ||
-		slices.Index(here, "Pair trade from here: 3 ⇄ 2") > slices.Index(here, "Pair trade from here: 5 ⇄ 2") {
+	if !slices.Contains(here, "Pair ⇄ 3") || !slices.Contains(here, "Pair ⇄ 5") ||
+		slices.Index(here, "Pair ⇄ 3") > slices.Index(here, "Pair ⇄ 5") {
 		t.Fatalf("here %q", here)
 	}
 }
@@ -74,8 +74,8 @@ func TestStopsWhenHurt(t *testing.T) {
 	attacked := map[string]any{"type": events.TypeNotice, "kind": "attacked", "count": 328, "sector": 2, "who": "Alice",
 		"text": "Fighter Attack!\nCombat computer reports damages of 328 battle points!\n328 K3-A Fighters destroyed by the attack!"}
 	c := play(t, &memStore{}, func(g *fakeGame) { g.arrive = map[int][]map[string]any{2: {attacked}} })
-	v := c.run(t, "X", "5")
-	if v.Note != "Stopped: fighters attacked the ship in sector 2 (328 fighters lost). Explored 1." || v.NoteKind != assist.NoteFailed {
+	v := c.run(t, "X", "5", "Yes")
+	if v.Note != "Stopped: fighters in 2, lost 328 fighters. Explored 1." || v.NoteKind != assist.NoteFailed {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
 	wantCommands(t, c.g, `move {"sector":2}`)
@@ -85,7 +85,7 @@ func TestStopsWhenHurt(t *testing.T) {
 	c.g.mu.Lock()
 	c.g.arrive[3] = []map[string]any{mines}
 	c.g.mu.Unlock()
-	if v := c.run(t, "G", "3"); v.Note != "Stopped: 5 mines went off against the ship in sector 3." || v.NoteKind != assist.NoteFailed {
+	if v := c.run(t, "G", "3"); v.Note != "Stopped: hit 5 mines in 3." || v.NoteKind != assist.NoteFailed {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
 }

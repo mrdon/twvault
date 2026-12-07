@@ -154,3 +154,17 @@ func TestNotices(t *testing.T) {
 	}
 	golden(t, "103d_notices.want", got)
 }
+
+// QA D4, from a session captured for it (December 2026): selling 50
+// Organics, the player typed "37", paused past the echo hold (the stream
+// cut "37" as a turn of its own), then "35" and Enter. Nothing settles
+// on the part answer; the counter is 3,735, and the port's next offer
+// keeps the quantity (103d_haggle_slow.want: offer seq 10, counter
+// 3,735, quantity 50; the sale at seq 12 for 3,498).
+func TestTradePartAnswer(t *testing.T) {
+	got := decodeSession(t, "103d_haggle_slow.jsonl", events.TypeTrade)
+	golden(t, "103d_haggle_slow.want", got)
+	if strings.Contains(got, `"seq":9`) {
+		t.Errorf("the part answer settled something:\n%s", got)
+	}
+}

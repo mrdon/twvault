@@ -3,7 +3,7 @@
    twmp.css), the IBM VGA font, double-line box borders, keys in
    highlighted <K> brackets and a blue lightbar for the chosen row.
 
-   The variables are the same as skin-windows.css, which lists them;
+   The variables are the same as skin-win95.css, which lists them;
    the layouts only read them. */
 .skin-bbs {
 	--hs-bg: #000;
@@ -22,8 +22,6 @@
 	--hs-field-fg: var(--vga-e);
 	--hs-field-border: 0 none;
 
-	--hs-panel-w: 440px; /* as windows: changing skin never resizes the terminal */
-	--hs-side-w: 160px; /* "Colonists 12,345" in the VGA font */
 	--hs-frame-border: 4px double var(--vga-9);
 	--hs-frame-shadow: 6px 6px 0 #000;
 	--hs-frame-pad: 0;
@@ -73,52 +71,121 @@
 }
 
 /* Keys as a door showed them: <K> with the letter lit. */
-.assist-panel.skin-bbs .ap-key::before { content: "<"; color: var(--vga-5); }
-.assist-panel.skin-bbs .ap-key::after { content: ">"; color: var(--vga-5); }
-.assist-panel.skin-bbs .ap-lrow:hover:not(:disabled) .ap-key::before,
-.assist-panel.skin-bbs .ap-lrow:hover:not(:disabled) .ap-key::after,
-.assist-panel.skin-bbs .ap-lrow.sel .ap-key::before,
-.assist-panel.skin-bbs .ap-lrow.sel .ap-key::after,
-.assist-panel.skin-bbs .ap-btn:disabled .ap-key::before,
-.assist-panel.skin-bbs .ap-btn:disabled .ap-key::after { color: inherit; }
-.assist-panel.skin-bbs .ap-lrow .ap-key { color: var(--vga-e); }
+.assist-hud.skin-bbs .hud-key::before { content: "<"; color: var(--vga-5); }
+.assist-hud.skin-bbs .hud-key::after { content: ">"; color: var(--vga-5); }
+.assist-hud.skin-bbs .hud-lrow:hover:not(:disabled) .hud-key::before,
+.assist-hud.skin-bbs .hud-lrow:hover:not(:disabled) .hud-key::after,
+.assist-hud.skin-bbs .hud-lrow.sel .hud-key::before,
+.assist-hud.skin-bbs .hud-lrow.sel .hud-key::after,
+.assist-hud.skin-bbs .hud-btn:disabled .hud-key::before,
+.assist-hud.skin-bbs .hud-btn:disabled .hud-key::after { color: inherit; }
+.assist-hud.skin-bbs .hud-lrow .hud-key { color: var(--vga-e); }
 
 /* Title bars sit in the top border, ╡ like this ╞. */
-.assist-panel.skin-bbs .ap-title { justify-content: center; gap: 0; color: var(--vga-e); }
-.assist-panel.skin-bbs .ap-title-text::before { content: "\2561  "; color: var(--vga-b); }
-.assist-panel.skin-bbs .ap-title-text::after { content: "  \255E"; color: var(--vga-b); }
-.assist-panel.skin-bbs .ap-title-sector { color: var(--vga-f); margin-left: 1ch; }
-.assist-panel.skin-bbs .ap-asktitle::before,
-.assist-panel.skin-bbs .ap-rtitle > span::before { content: "\2561 "; color: var(--vga-b); }
-.assist-panel.skin-bbs .ap-asktitle::after,
-.assist-panel.skin-bbs .ap-rtitle > span::after { content: " \255E"; color: var(--vga-b); }
+.assist-hud.skin-bbs .hud-title { justify-content: center; gap: 0; color: var(--vga-e); }
+.assist-hud.skin-bbs .hud-title-text::before { content: "\2561  "; color: var(--vga-b); }
+.assist-hud.skin-bbs .hud-title-text::after { content: "  \255E"; color: var(--vga-b); }
+.assist-hud.skin-bbs .hud-title-sector { color: var(--vga-f); margin-left: 1ch; }
+.assist-hud.skin-bbs .hud-asktitle::before,
+.assist-hud.skin-bbs .hud-rtitle > span::before { content: "\2561 "; color: var(--vga-b); }
+.assist-hud.skin-bbs .hud-asktitle::after,
+.assist-hud.skin-bbs .hud-rtitle > span::after { content: " \255E"; color: var(--vga-b); }
 
 /* Sidebar: magenta heading bars, cyan labels, values lit green. */
-.assist-panel.skin-bbs .ap-side { border-right: 3px double var(--vga-1); padding: 4px 6px 4px 4px; }
-.assist-panel.skin-bbs .ap-slabel { color: var(--vga-b); }
-.assist-panel.skin-bbs .ap-srow { margin: 0 2px; }
-.assist-panel.skin-bbs .ap-stype { color: var(--vga-d); }
+.assist-hud.skin-bbs .hud-side { padding: 4px 6px 4px 4px; }
+.assist-hud.skin-bbs .hud-slabel { color: var(--vga-b); }
+.assist-hud.skin-bbs .hud-srow { margin: 0 2px; }
+.assist-hud.skin-bbs .hud-stype { color: var(--vga-d); }
 
 /* Buttons: blue blocks, lit by hover like a lightbar. */
-.assist-panel.skin-bbs .ap-btn:hover:not(:disabled) { background: var(--vga-9); }
-.assist-panel.skin-bbs .ap-item.sel { background: var(--vga-3); color: #000; }
-.assist-panel.skin-bbs .ap-btn:disabled { background: #000; box-shadow: inset 0 0 0 1px var(--vga-8); }
-.assist-panel.skin-bbs .ap-lrow:hover:not(:disabled) { background: var(--vga-1); color: var(--vga-f); }
-.assist-panel.skin-bbs .ap-lrow.sel { background: var(--vga-3); color: #000; }
-.assist-panel.skin-bbs .ap-lname { color: var(--vga-f); }
-.assist-panel.skin-bbs .ap-lrow:disabled .ap-lname { color: inherit; }
-.assist-panel.skin-bbs .ap-askbtns .ap-btn::before { content: "[ "; }
-.assist-panel.skin-bbs .ap-askbtns .ap-btn::after { content: " ]"; }
-.assist-panel.skin-bbs .ap-field > span { color: var(--vga-b); }
+.assist-hud.skin-bbs .hud-btn:hover:not(:disabled) { background: var(--vga-9); }
+.assist-hud.skin-bbs .hud-item.sel { background: var(--vga-3); color: #000; }
+.assist-hud.skin-bbs .hud-btn:disabled { background: #000; box-shadow: inset 0 0 0 1px var(--vga-8); }
+.assist-hud.skin-bbs .hud-lrow:hover:not(:disabled) { background: var(--vga-1); color: var(--vga-f); }
+.assist-hud.skin-bbs .hud-lrow.sel { background: var(--vga-3); color: #000; }
+.assist-hud.skin-bbs .hud-lname { color: var(--vga-f); }
+.assist-hud.skin-bbs .hud-lrow:disabled .hud-lname { color: inherit; }
+.assist-hud.skin-bbs .hud-askbtns .hud-btn::before { content: "[ "; }
+.assist-hud.skin-bbs .hud-askbtns .hud-btn::after { content: " ]"; }
+.assist-hud.skin-bbs .hud-field > span { color: var(--vga-b); }
 
 /* The progress bar as shade blocks: ░ empty, █ done. */
-.assist-panel.skin-bbs .ap-bar { gap: 0; padding: 0; height: 16px; }
-.assist-panel.skin-bbs .ap-bar > span { background: var(--vga-8); margin-right: 1px; }
-.assist-panel.skin-bbs .ap-bar > span.on { background: var(--vga-b); }
+.assist-hud.skin-bbs .hud-bar { gap: 0; padding: 0; height: 16px; }
+.assist-hud.skin-bbs .hud-bar > span { background: var(--vga-8); margin-right: 1px; }
+.assist-hud.skin-bbs .hud-bar > span.on { background: var(--vga-b); }
 
 /* Status line: a blue bar of panes split by single lines, as a door's
    bottom line. */
-.assist-panel.skin-bbs .ap-status { gap: 0; padding: 0; border-top: 3px double var(--vga-9); }
-.assist-panel.skin-bbs .ap-pane + .ap-pane { box-shadow: inset 1px 0 var(--vga-b); }
-.assist-panel.skin-bbs .ap-msg { color: var(--vga-e); }
-.assist-panel.skin-bbs .ap-main { padding: 4px 6px; }
+.assist-hud.skin-bbs .hud-status { gap: 0; padding: 0; border-top: 3px double var(--vga-9); }
+.assist-hud.skin-bbs .hud-pane + .hud-pane { box-shadow: inset 1px 0 var(--vga-b); }
+.assist-hud.skin-bbs .hud-msg { color: var(--vga-e); }
+.assist-hud.skin-bbs .hud-main { padding: 4px 6px; }
+
+/* ---- The game's screen as a door's (HUD only) ----
+   The terminal sits in the same double-line box as the panels, its
+   title in the top border ╡ like this ╞, and a door's bottom line under
+   it: blue, panes split by single lines, the product lit in cyan. The
+   page's bar and the feedback box take the same box and blue. */
+body:has(.playarea.withhud.skin-bbs) { background: #000; }
+/* A door's screen has no gaps: the bar, the panels side by side with
+   their own double rules, the bottom line at the foot. */
+.page:has(> .playarea.withhud.skin-bbs) { --hud-gap: 0px; --hud-pad: 0; }
+.playarea.withhud.skin-bbs > .crt { background: #000; border: 4px double var(--vga-9); padding: 0; box-shadow: 6px 6px 0 #000; }
+.playarea.withhud.skin-bbs .hud-termbar { justify-content: center; background: var(--vga-1); color: var(--vga-e); padding: 0 6px; }
+.playarea.withhud.skin-bbs .hud-termtitle::before { content: "\2561  "; color: var(--vga-b); }
+.playarea.withhud.skin-bbs .hud-termtitle::after { content: "  \255E"; color: var(--vga-b); }
+.playarea.withhud.skin-bbs > .crt > #term { padding: 4px 0; }
+.playarea.withhud.skin-bbs .hud-termstatus { gap: 0; background: var(--vga-1); color: var(--vga-f); border-top: 3px double var(--vga-9); }
+.playarea.withhud.skin-bbs .hud-tpane + .hud-tpane { box-shadow: inset 1px 0 var(--vga-b); }
+.playarea.withhud.skin-bbs .hud-tbrand { background: var(--vga-3); color: #000; }
+.playarea.withhud.skin-bbs .hud-thint { color: var(--vga-b); }
+
+.page:has(> .playarea.withhud.skin-bbs) > .playbar {
+	background: var(--vga-1); border: 4px double var(--vga-9); padding: 2px 10px; box-shadow: 6px 6px 0 #000;
+}
+.page:has(> .playarea.withhud.skin-bbs) > .playbar h1 { font-size: 20px; }
+.page:has(> .playarea.withhud.skin-bbs) > .playbar :is(.playstatus, .playturns, .helperpick) { color: var(--vga-b); }
+.page:has(> .playarea.withhud.skin-bbs) > .playbar .btn,
+.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox .btn { border: 0; border-radius: 0; background: #000; }
+.page:has(> .playarea.withhud.skin-bbs) > .playbar .btn::before,
+.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox .btn::before { content: "[ "; color: var(--vga-9); }
+.page:has(> .playarea.withhud.skin-bbs) > .playbar .btn::after,
+.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox .btn::after { content: " ]"; color: var(--vga-9); }
+.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox { padding: 4px; background: var(--vga-1); border: 4px double var(--vga-9); }
+.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox textarea { border: 0; background: #000; color: var(--vga-e); }
+.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox .fbstatus { color: var(--vga-b); }
+
+/* Classic's progress meter as shade blocks, as the HUD's. */
+.cl-bar.skin-bbs .cb-meter { gap: 0; padding: 0; height: 16px; }
+.cl-bar.skin-bbs .cb-meter > span { background: var(--vga-8); margin-right: 1px; }
+.cl-bar.skin-bbs .cb-meter > span.on { background: var(--vga-b); }
+
+/* The scrollback cue (play.js) as a lightbar: yellow on blue. */
+.playarea.withhud.skin-bbs .term-more { background: var(--vga-1); color: var(--vga-e); border: 1px solid var(--vga-b); box-shadow: none; }
+
+/* The menu bar as a DOS pull-down bar (Norton Commander, Telix): a cyan
+   bar, the open title black, a double-ruled drop-down with a shadow. */
+.hud-menubar.skin-bbs { background: var(--vga-3); color: #000; font: 16px/1.2 var(--vga); gap: 0; padding: 0 8px; }
+.hud-menubar.skin-bbs .hud-mbtn { padding: 1px 12px; }
+.hud-menubar.skin-bbs u { text-decoration: none; color: var(--vga-e); }
+.hud-menubar.skin-bbs .hud-mbtn:is(.open, :focus) { background: #000; color: var(--vga-f); outline: 0; }
+.hud-menubar.skin-bbs .hud-mlist {
+	background: var(--vga-3); color: #000; border: 4px double var(--vga-f); padding: 2px 0; min-width: 300px; box-shadow: 10px 10px 0 #000b;
+}
+.hud-menubar.skin-bbs .hud-mlist.hud-msub { min-width: 150px; }
+.hud-menubar.skin-bbs .hud-mitem:is(:focus, :hover, [aria-expanded=true]):not(:disabled) { background: #000; color: var(--vga-e); outline: 0; }
+.hud-menubar.skin-bbs .hud-mitem:disabled { opacity: 1; color: var(--vga-8); }
+.hud-menubar.skin-bbs .hud-msep { opacity: 1; border-top: 1px solid var(--vga-f); margin: 3px 0; }
+.hud-dialog.skin-bbs { background: var(--vga-1); color: var(--vga-f); border: 4px double var(--vga-f); font: 16px/1.25 var(--vga); box-shadow: 10px 10px 0 #000b; }
+.hud-dialog.skin-bbs .hud-dtitle { text-align: center; background: var(--vga-3); color: #000; }
+.hud-dialog.skin-bbs dt { color: var(--vga-e); }
+
+/* The page's bar under the terminal as a door's bottom line. */
+.page:has(> .playarea.withhud.skin-bbs) > .playbar { border: 0; box-shadow: none; padding: 0 10px 0 0; border-top: 3px double var(--vga-9); }
+.page:has(> .playarea.withhud.skin-bbs) > .playbar h1 { font-size: 16px; line-height: 24px; background: var(--vga-3); color: #000; padding: 0 12px; }
+
+/* Tooltips (tip.js) as a door's pop-up: yellow on blue, double ruled. */
+.tw-tip.skin-bbs { background: var(--vga-1); color: var(--vga-e); border: 3px double var(--vga-f); box-shadow: 6px 6px 0 #000b; font: 16px/1.25 var(--vga); }
+/* What's included (feedback box) as a door's pop-up. */
+.page:has(> .playarea.withhud.skin-bbs) .fbpop { background: var(--vga-1); color: var(--vga-f); border-color: var(--vga-f); }
+.page:has(> .playarea.withhud.skin-bbs) .fbwhat > summary { color: var(--vga-b); }

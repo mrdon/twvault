@@ -1,0 +1,45 @@
+/* The hud layout's menu bar (assist-hud-menu.js) over the columns, its
+   drop-downs and its Keys/About box. The shape is here; each skin draws
+   it (skin-*.css: a Windows menu bar, a DOS pull-down bar, an LCARS
+   band of pills). The page's bar goes under the play area in the hud
+   (assist-hud.js mount), where it reads as the window's foot. */
+.hud-menubar {
+	display: flex; align-items: stretch; gap: 2px; position: relative; z-index: 20;
+	background: var(--vga-1); color: var(--vga-f); font: 16px/1.25 var(--vga);
+}
+.hud-menubar[hidden] { display: none; }
+.hud-mwrap, .hud-msubwrap { position: relative; }
+.hud-mbtn { font: inherit; color: inherit; background: none; border: 0; padding: 2px 10px; cursor: pointer; }
+.hud-mbtn u, .hud-mlabel u { text-decoration: underline; }
+.hud-mlist {
+	position: absolute; top: 100%; left: 0; z-index: 30; min-width: 250px;
+	display: flex; flex-direction: column; padding: 2px; background: #111; color: #ddd; box-shadow: 4px 4px 0 #000a;
+}
+.hud-mlist.hud-msub { top: -3px; left: 100%; min-width: 140px; }
+.hud-mitem {
+	display: grid; grid-template-columns: 14px minmax(0, 1fr) auto 12px; gap: 8px; align-items: center;
+	width: 100%; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 3px 6px; cursor: pointer;
+}
+.hud-mitem:disabled { cursor: default; opacity: .55; }
+.hud-mkeys { opacity: .85; }
+.hud-marrow { font-size: 9px; }
+.hud-msep { height: 0; margin: 3px 2px; border-top: 1px solid currentColor; opacity: .4; }
+
+.hud-dialog {
+	position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 50;
+	min-width: 340px; max-width: min(560px, 92vw); max-height: 80vh;
+}
+.hud-dialog[hidden] { display: none; }
+.hud-dtitle { padding: 3px 8px; font-weight: bold; }
+.hud-dbody { overflow: auto; padding: 10px 12px; }
+.hud-dkeys { display: grid; grid-template-columns: auto 1fr; gap: 2px 14px; margin: 0; }
+.hud-dkeys dt { white-space: nowrap; }
+.hud-dkeys dd { margin: 0; }
+.hud-dabout p { margin: 0 0 8px; max-width: 46ch; }
+.hud-dbig { font-size: 1.3em; font-weight: bold; }
+.hud-dfoot { display: flex; justify-content: flex-end; padding: 0 12px 10px; }
+
+/* The pickers are the menu bar's Settings in the hud. */
+.page:has(> .playarea.withhud) > .playbar .helperpicks { display: none; }
+/* The bar's key, at its right end (every letter is an item's). */
+.hud-mhint { margin-left: auto; align-self: center; padding: 0 10px; opacity: .8; white-space: nowrap; }

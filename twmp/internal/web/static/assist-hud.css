@@ -1,0 +1,281 @@
+/* hud: three columns (assist-hud.js). Left, the ship's stats; middle,
+   the game's terminal, as large as the column and the window allow,
+   with the report under it; right, the helper's menu. The side columns
+   are narrow and fixed so the terminal gets the rest: play.js fits it,
+   told how by --term-fill and --term-reserve here. Below 1100px the
+   columns fold: the terminal on top, full width, the rest under it.
+
+   This file is the shape; the look is the skin's (skin-win95.css,
+   skin-bbs.css): a class on each .assist-hud root that sets the --hs-*
+   variables listed in those files. Each var() here carries a fallback
+   so the HUD still reads with no skin. The widths are here, not in the
+   skins, so changing skin never resizes the terminal. */
+
+/* The HUD is one screen: its parts sit --hud-gap apart (the menu bar,
+   the columns, the bar, the feedback box) inside --hud-pad, and the
+   page's bar comes last, flush with the window's foot. Each skin sets
+   both as its kind of screen has it: a door none, Windows a few px. */
+.page.wide:has(> .playarea.withhud) { max-width: none; padding: var(--hud-pad, 8px 12px 0); }
+.page.wide:has(> .playarea.withhud) > :is(.playbar, .feedbackbox) { margin: var(--hud-gap, 8px) 0 0; }
+.page.wide:has(> .playarea.withhud) > .hud-menubar { margin-bottom: var(--hud-gap, 8px); }
+/* Unfolded the HUD is the window: a frame's corner piece a pixel past
+   the foot (lcars) mustn't make the page scroll. */
+@media (min-width: 1101px) { .page.wide:has(> .playarea.withhud) { overflow-y: clip; } }
+/* The HUD fills the window; the site's footer would only make it scroll. */
+body:has(.playarea.withhud) > .foot { display: none; }
+.playarea.withhud {
+	--term-fill: 1;
+	--term-reserve: 0px;
+	/* The width sets the font; the rows fill the height under it (play.js
+	   fit). A skin may ask for a number instead (win95: 48). */
+	--term-rows: auto;
+	--hud-side-w: 168px;
+	--hud-menu-w: clamp(280px, 20vw, 380px);
+	display: grid; gap: var(--hud-gap, 8px);
+	grid-template-columns: var(--hud-side-w) minmax(0, 1fr) var(--hud-menu-w);
+	grid-template-rows: auto minmax(0, 1fr);
+	height: var(--area-h, auto);
+}
+/* A report opening keeps this much room under the terminal, so the
+   terminal shrinks only when the space under it is less. */
+.playarea.withhud.hud-reporting { --term-reserve: 220px; }
+.playarea.withhud > .hud-stats { grid-column: 1; grid-row: 1 / -1; }
+/* The terminal's box is its window (assist-hud.js frame): a column of
+   title bar, screen and status line, as tall as they are, so the page
+   shows round it. The screen's element (#term) spans the window, black,
+   the terminal centred in it. play.js counts the frame when it fits the
+   font, so a skin may draw it as thick as it likes. */
+.playarea.withhud > .crt {
+	grid-column: 2; grid-row: 1 / -1; min-width: 0; min-height: 0; align-self: start;
+	flex-direction: column; align-items: stretch; padding: 4px; box-shadow: 0 0 40px #00aaaa22;
+}
+.playarea.withhud > .crt > #term { display: flex; justify-content: center; background: #000; }
+.playarea.withhud.hud-reporting > .crt { grid-row: 1; }
+/* The report box is as tall as its report, up to the row: assist-hud.js
+   then sets --term-reserve to that, so a one-line path keeps one line's
+   room under the terminal, not 220px. */
+.playarea.withhud > .hud-reportbox { grid-column: 2; grid-row: 2; min-height: 0; align-self: start; max-height: 100%; }
+.playarea.withhud > .hud-menu { grid-column: 3; grid-row: 1 / -1; }
+.playarea.withhud > .hud-stats,
+.playarea.withhud > .hud-menu { min-height: 0; }
+
+@media (max-width: 1100px) {
+	.page.wide:has(> .playarea.withhud) { padding: var(--hud-pad, 8px 10px 0); }
+	.playarea.withhud {
+		--term-fill: width;
+		grid-template-columns: var(--hud-side-w) minmax(0, 1fr);
+		grid-template-rows: none; height: auto;
+	}
+	.playarea.withhud > .crt,
+	.playarea.withhud.hud-reporting > .crt { grid-column: 1 / -1; grid-row: 1; }
+	.playarea.withhud > .hud-reportbox { grid-column: 1 / -1; grid-row: 2; }
+	.playarea.withhud > .hud-stats { grid-column: 1; grid-row: 3; }
+	.playarea.withhud > .hud-menu { grid-column: 2; grid-row: 3; }
+	.assist-hud .hud-rbody { max-height: 18em; }
+}
+
+/* The terminal window's title bar and status line, plain; a skin draws
+   them its way. :where keeps these below any skin's rules, and below
+   98.css's for win95. */
+:where(.hud-termbar) {
+	display: flex; justify-content: space-between; align-items: center; gap: 8px;
+	background: var(--vga-1); color: var(--vga-f); font: 16px/1.25 var(--vga); padding: 1px 6px;
+}
+:where(.hud-termctl) { display: none; }
+:where(.hud-termstatus) { display: flex; gap: 2px; background: var(--vga-1); color: var(--vga-f); font: 16px/1.25 var(--vga); }
+:where(.hud-tpane) { padding: 0 6px; white-space: nowrap; }
+:where(.hud-thint) { flex: 1; text-align: right; overflow: hidden; text-overflow: ellipsis; }
+
+.assist-hud {
+	display: flex; flex-direction: column; box-sizing: border-box; min-width: 0;
+	background: var(--hs-bg, #000);
+	color: var(--hs-fg, var(--vga-7));
+	font: var(--hs-font, 16px/1.25 var(--vga));
+	border: var(--hs-frame-border, 3px double var(--line-hi));
+	box-shadow: var(--hs-frame-shadow, none);
+	padding: var(--hs-frame-pad, 2px);
+}
+.assist-hud[hidden] { display: none; }
+.assist-hud button { font: inherit; }
+
+/* title bar */
+.assist-hud .hud-title {
+	display: flex; justify-content: space-between; align-items: baseline; gap: 8px;
+	background: var(--hs-title-bg, var(--vga-1)); color: var(--hs-title-fg, var(--vga-f));
+	font-weight: var(--hs-title-weight, bold); padding: 2px 5px; white-space: nowrap;
+}
+.assist-hud .hud-title-sector { font-weight: normal; }
+
+/* left: the player's ship */
+.assist-hud .hud-side { flex: 1; min-height: 0; box-sizing: border-box; padding: 4px 3px; overflow-y: auto; }
+.assist-hud .hud-sgroup { margin-bottom: 8px; }
+.assist-hud .hud-shead {
+	background: var(--hs-head-bg, var(--vga-5)); color: var(--hs-head-fg, var(--vga-f));
+	box-shadow: var(--hs-head-shadow, none);
+	text-align: center; font-weight: var(--hs-label-weight, normal); padding: 1px 0; margin-bottom: 3px;
+}
+.assist-hud .hud-srow { display: flex; justify-content: space-between; align-items: center; gap: 4px; margin: 3px 2px; }
+.assist-hud .hud-slabel { font-weight: var(--hs-label-weight, normal); white-space: nowrap; }
+.assist-hud .hud-value {
+	min-width: var(--hs-value-w, 64px); box-sizing: border-box; padding: 0 3px; text-align: right;
+	background: var(--hs-value-bg, #000); color: var(--hs-value-fg, var(--vga-a));
+	font: var(--hs-value-font, 16px/1.1 var(--vga));
+	border: var(--hs-sunken-border, 0 none); box-shadow: var(--hs-sunken-shadow, none);
+	white-space: nowrap;
+}
+.assist-hud .hud-value.neg { color: var(--hs-value-neg, var(--vga-c)); }
+.assist-hud .hud-stype { text-align: center; margin-top: 4px; color: var(--hs-detail-fg, var(--vga-3)); }
+.assist-hud .hud-snote { color: var(--hs-dim, var(--vga-8)); font-size: .9em; padding: 0 2px; }
+
+/* main: the View's sections */
+.assist-hud .hud-main { flex: 1; min-width: 0; overflow-y: auto; padding: 2px 4px 4px; }
+.assist-hud .hud-group {
+	margin: 0 0 6px; padding: 2px 6px 4px; min-width: 0;
+	border: var(--hs-group-border, 3px double var(--vga-3)); box-shadow: var(--hs-group-shadow, none);
+}
+.assist-hud .hud-group legend { padding: 0 3px; color: var(--hs-legend-fg, var(--vga-e)); }
+.assist-hud .hud-stack { display: flex; flex-direction: column; gap: 2px; }
+.assist-hud .hud-row { display: flex; flex-wrap: wrap; gap: 3px; }
+.assist-hud .hud-wait { color: var(--hs-dim, var(--vga-8)); }
+
+/* push buttons */
+.assist-hud .hud-btn {
+	cursor: pointer; text-align: left; padding: 2px 8px; margin: 0;
+	background: var(--hs-btn-bg, var(--vga-1)); color: var(--hs-btn-fg, var(--vga-f));
+	border: var(--hs-btn-border, 0 none); box-shadow: var(--hs-btn-shadow, 0 0 #0000);
+}
+.assist-hud .hud-btn:active:not(:disabled) { box-shadow: var(--hs-btn-shadow-down, var(--hs-btn-shadow, 0 0 #0000)); }
+.assist-hud .hud-btn:disabled { color: var(--hs-dim, var(--vga-8)); cursor: default; text-shadow: var(--hs-dim-shadow, none); }
+.assist-hud .hud-btn:focus-visible,
+.assist-hud .hud-lrow:focus-visible { outline: 1px dotted var(--hs-accent, var(--vga-e)); outline-offset: -4px; }
+.assist-hud .hud-btn:hover:not(:disabled) { color: var(--hs-hover-fg, var(--hs-btn-fg, var(--vga-f))); }
+.assist-hud .hud-stack .hud-item { display: flex; flex-direction: column; width: 100%; }
+.assist-hud .hud-item.sel { background: var(--hs-sel-bg, var(--vga-3)); color: var(--hs-sel-fg, #000); }
+.assist-hud .hud-head { display: flex; align-items: baseline; }
+.assist-hud .hud-key { color: var(--hs-key-fg, var(--vga-e)); margin-right: .45em; white-space: nowrap; }
+.assist-hud .has-acc .hud-key { display: var(--hs-acc-key, inline); }
+.assist-hud .hud-acc { text-decoration: var(--hs-acc-decoration, none); color: var(--hs-acc-fg, inherit); }
+.assist-hud .hud-detail { color: var(--hs-detail-fg, var(--vga-3)); font-size: var(--hs-detail-size, 1em); }
+.assist-hud .hud-btn:disabled .hud-key,
+.assist-hud .hud-btn:disabled .hud-detail,
+.assist-hud .hud-btn:disabled .hud-acc { color: inherit; }
+.assist-hud .hud-item.sel .hud-detail,
+.assist-hud .hud-item.sel .hud-key { color: inherit; }
+
+/* lists: pairs and planets, a row per item with columns */
+.assist-hud .hud-list {
+	display: grid; grid-template-columns: auto auto 1fr auto; column-gap: 10px;
+	background: var(--hs-list-bg, #000); color: var(--hs-list-fg, var(--vga-7));
+	font: var(--hs-list-font, inherit);
+	border: var(--hs-sunken-border, 0 none); box-shadow: var(--hs-sunken-shadow, none);
+	padding: 2px; overflow-y: auto;
+}
+.assist-hud .hud-lrow {
+	display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline;
+	background: transparent; color: inherit; border: 0; padding: 1px 4px; margin: 0;
+	text-align: left; cursor: pointer;
+}
+.assist-hud .hud-lrow > span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* Beside the terminal the list is narrow: the goods ("Equipment,
+   Organics back") get their own line under the pair rather than being
+   cut. Stacked under the terminal there is room for one line. */
+.assist-hud .hud-lrow > .hud-lgoods { color: var(--hs-detail-fg, var(--vga-3)); }
+@media (min-width: 1101px) {
+	.assist-hud .hud-lrow > .hud-lgoods { grid-column: 2 / -1; grid-row: 2; white-space: normal; }
+}
+.assist-hud .hud-lrow .hud-key { margin: 0; }
+.assist-hud .hud-lhops { text-align: right; color: var(--hs-detail-fg, var(--vga-3)); }
+.assist-hud .hud-lrow:hover:not(:disabled),
+.assist-hud .hud-lrow.sel { background: var(--hs-sel-bg, var(--vga-3)); color: var(--hs-sel-fg, #000); }
+.assist-hud .hud-lrow:hover:not(:disabled) > span,
+.assist-hud .hud-lrow.sel > span { color: inherit; }
+.assist-hud .hud-lrow:disabled { cursor: default; color: var(--hs-dim, var(--vga-8)); }
+.assist-hud .hud-lrow:disabled > span { color: inherit; }
+.assist-hud .hud-list > .hud-ask { grid-column: 1 / -1; margin: 3px 2px 5px; font: var(--hs-font, 16px/1.25 var(--vga)); color: var(--hs-fg, var(--vga-7)); }
+
+/* the question form, drawn as a small dialog */
+.assist-hud .hud-ask {
+	margin: 5px 0 3px; background: var(--hs-bg, #000);
+	border: var(--hs-dialog-border, 3px double var(--vga-e)); box-shadow: var(--hs-dialog-shadow, none);
+	padding: var(--hs-frame-pad, 2px);
+}
+.assist-hud .hud-asktitle {
+	background: var(--hs-title-bg, var(--vga-1)); color: var(--hs-title-fg, var(--vga-f));
+	font-weight: var(--hs-title-weight, bold); padding: 1px 5px;
+}
+.assist-hud .hud-fields { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 7px 6px 4px; }
+.assist-hud .hud-field { display: flex; align-items: center; gap: 6px; }
+.assist-hud .hud-field input,
+.assist-hud .hud-field select {
+	font: inherit; padding: 2px 4px; min-width: 0;
+	background: var(--hs-field-bg, #000); color: var(--hs-field-fg, var(--vga-f));
+	border: var(--hs-field-border, 1px solid var(--vga-9)); box-shadow: var(--hs-sunken-shadow, none);
+}
+.assist-hud .hud-askbtns { display: flex; justify-content: flex-end; gap: 6px; padding: 2px 6px 6px; }
+.assist-hud .hud-askbtns .hud-btn { min-width: 72px; text-align: center; }
+.assist-hud .hud-default { box-shadow: 0 0 0 1px var(--hs-default-ring, transparent), var(--hs-btn-shadow, 0 0 #0000); }
+
+/* the running errand: label, progress, a segmented bar, Stop */
+.assist-hud .hud-rlabel { font-weight: bold; }
+.assist-hud .hud-rprogress { margin: 2px 0 4px; }
+.assist-hud .hud-bar {
+	position: relative; overflow: hidden; display: flex; gap: 2px; height: 14px; padding: 2px; margin-bottom: 6px;
+	background: var(--hs-bar-bg, #000);
+	border: var(--hs-sunken-border, 1px solid var(--vga-8)); box-shadow: var(--hs-pane-shadow, none);
+}
+.assist-hud .hud-bar > span { flex: 1; }
+.assist-hud .hud-bar > span.on { background: var(--hs-bar-fill, var(--vga-b)); }
+.assist-hud .hud-bar.busy::after {
+	content: ""; position: absolute; top: 2px; bottom: 2px; width: 25%;
+	background: var(--hs-bar-fill, var(--vga-b)); animation: hud-busy 1.6s linear infinite;
+}
+@keyframes hud-busy { from { left: -25%; } to { left: 100%; } }
+.assist-hud .hud-stop { font-weight: bold; text-align: center; }
+.assist-hud .hud-running .hud-stop:not(:disabled) { color: var(--hs-stop-fg, var(--hs-accent, var(--vga-e))); }
+
+/* how the last errand ended, whole (the status bar may cut it) */
+.assist-hud .hud-note {
+	margin: 2px 0 8px; padding: 3px 6px;
+	background: var(--hs-list-bg, #000); color: var(--hs-note-fg, var(--hs-list-fg, var(--vga-e)));
+	border: var(--hs-sunken-border, 0 none); box-shadow: var(--hs-sunken-shadow, none);
+}
+
+/* the report pane, under the terminal: as wide as it, since reports
+   have columns (ports has nine); it scrolls in the room left. */
+.assist-hud .hud-report { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+.assist-hud .hud-rtitle {
+	display: flex; justify-content: space-between; align-items: center; gap: 6px;
+	background: var(--hs-title-bg, var(--vga-1)); color: var(--hs-title-fg, var(--vga-f));
+	font-weight: var(--hs-title-weight, bold); padding: 1px 2px 1px 5px;
+}
+.assist-hud .hud-close { padding: 0 5px; line-height: 1.1; text-align: center; font-weight: bold; }
+.assist-hud .hud-rbody {
+	margin: 4px; flex: 1; min-height: 0; overflow: auto;
+	background: var(--hs-list-bg, #000); color: var(--hs-list-fg, var(--vga-7)); font: var(--hs-list-font, inherit);
+	border: var(--hs-sunken-border, 0 none); box-shadow: var(--hs-sunken-shadow, none); padding: 3px;
+}
+.assist-hud .hud-rline { margin: 0; white-space: pre-wrap; }
+.assist-hud .hud-table { border-collapse: collapse; width: 100%; }
+.assist-hud .hud-table th {
+	position: sticky; top: 0; text-align: left; font-weight: normal; padding: 1px 6px;
+	background: var(--hs-th-bg, var(--vga-1)); color: var(--hs-th-fg, var(--vga-f)); box-shadow: var(--hs-th-shadow, none);
+}
+.assist-hud .hud-table td { padding: 0 6px; white-space: nowrap; }
+
+/* status bar of panes; a long message wraps rather than being cut (QA:
+   "Arri…"), and the panes beside it stay one line */
+.assist-hud .hud-status { display: flex; gap: 2px; padding-top: 3px; background: var(--hs-status-bg, transparent); color: var(--hs-status-fg, inherit); }
+.assist-hud .hud-pane {
+	padding: 1px 5px; white-space: nowrap;
+	border: var(--hs-pane-border, 0 none); box-shadow: var(--hs-pane-shadow, none);
+}
+.assist-hud .hud-pane { flex: none; }
+.assist-hud .hud-status { flex-wrap: wrap; }
+.assist-hud .hud-msg { flex: 1 1 9em; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
+.assist-hud .hud-msg.busy { color: var(--hs-busy-fg, inherit); }
+
+/* The Port group (assist-hud.js port): the port's name and class over
+   its products. */
+.assist-hud .hud-port .hud-pname { margin: 2px 0 0; }
+.assist-hud .hud-port .hud-pclass { text-align: center; font-size: .9em; color: var(--hs-dim, var(--vga-8)); margin-bottom: 2px; }
+.assist-hud .hud-field[hidden] { display: none; }

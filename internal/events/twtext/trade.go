@@ -55,11 +55,21 @@ type Trades struct {
 	price         int64  // the port's last price
 	final         bool   // and it was its final offer
 	await         string // the step whose answer the next turn holds
+	// typed is an answer begun in turns before: a player who pauses
+	// mid-answer has the echo so far cut as a turn of its own
+	// (events.EchoTimeout).
+	typed string
 }
 
 // Turn returns the trade steps in a turn: keys is what the player typed
 // (the answer to the last step), text what the game printed.
 func (h *Trades) Turn(keys, text string) []*events.Trade {
+	if h.await != "" && !strings.ContainsAny(keys, "\r\n") {
+		// Only part of the answer: nothing is settled until Enter.
+		h.typed = edit(h.typed, keys)
+		return nil
+	}
+	keys, h.typed = edit(h.typed, keys), ""
 	var out []*events.Trade
 	ls := lines(text)
 	var answer *int64
@@ -185,4 +195,21 @@ func productName(s string) string {
 		return p
 	}
 	return strings.ReplaceAll(strings.ToLower(s), " ", "_")
+}
+
+// edit is an answer line after keys are typed at its end, backspaces
+// rubbing out.
+func edit(line, keys string) string {
+	b := []byte(line)
+	for i := 0; i < len(keys); i++ {
+		switch c := keys[i]; c {
+		case '\b', 0x7f:
+			if len(b) > 0 {
+				b = b[:len(b)-1]
+			}
+		default:
+			b = append(b, c)
+		}
+	}
+	return string(b)
 }

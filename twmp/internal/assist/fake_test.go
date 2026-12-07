@@ -45,8 +45,29 @@ type fakeGame struct {
 	deadly  map[int]bool             // mines there destroy the ship
 	death   []map[string]any         // the notices a deadly sector gives, if not the default
 	avoid   map[int]bool             // the game marks these to be avoided
-	writing sync.WaitGroup
-	sent    []string // "action {args}" for each do
+	// question is the port's quantity or offer question the player
+	// left the game at, trading by hand (haggle answers it).
+	question map[string]any
+	// Scanning (scan_test.go): gear (on unless a test says) puts the
+	// ship's gear in its status, with scanner ("density", "holo" or
+	// none); refuseScan makes every
+	// scan fail as if there were none; mass is density on top of a
+	// sector's port; holo is what a holo scan shows of a sector beyond
+	// its port; dock is the StarDock's sector.
+	// stock is ports' amounts of each product (of portCap at most): a
+	// port with one reports on docking and trades no more than it has
+	// (stock_test.go).
+	stock map[int]map[string]int
+	gear  bool
+	// keys and line are the next turn's keys and prompt line (typed).
+	keys, line string
+	scanner    string
+	refuseScan bool
+	mass       map[int]int
+	holo       map[int]map[string]any
+	dock       int
+	writing    sync.WaitGroup
+	sent       []string // "action {args}" for each do
 }
 
 var lineWarps = map[int][]int{1: {2}, 2: {1, 3}, 3: {2, 4}, 4: {3}}
@@ -57,7 +78,7 @@ func newFakeGame(t *testing.T) (*fakeGame, assist.Link) {
 	pr, pw := io.Pipe()
 	g := &fakeGame{t: t, pw: pw, here: 1, prompt: events.PromptCommand, turns: 100, credits: 10000,
 		cargo: map[string]int{}, warps: maps.Clone(lineWarps), trade: map[int]string{2: "SBB", 3: "BSS"},
-		dead: map[int]bool{}, owner: "Ann", onHome: map[string]int{}}
+		dead: map[int]bool{}, owner: "Ann", onHome: map[string]int{}, gear: true}
 	t.Cleanup(func() { pw.Close() })
 	return g, assist.Link{Events: pr, Send: g.command}
 }
@@ -72,6 +93,9 @@ func (g *fakeGame) sector(s int) map[string]any {
 	sec := map[string]any{"type": events.TypeSector, "sector": s, "warps": g.warps[s]}
 	if tr := g.trade[s]; tr != "" {
 		sec["port"] = map[string]any{"name": "Port", "class": 1, "trade": tr}
+	}
+	if s == g.dock && s != 0 {
+		sec["port"] = map[string]any{"name": "Stargate Alpha I", "class": 9}
 	}
 	return sec
 }
@@ -88,11 +112,20 @@ func (g *fakeGame) waitAfter(before []map[string]any, l2 []map[string]any, done 
 	g.mu.Lock()
 	g.seq++
 	seq := g.seq
-	evs := append(before, map[string]any{"type": events.TypeTurn, "seq": seq, "prompt": map[string]any{"kind": g.prompt}})
+	evs := append(before, map[string]any{"type": events.TypeTurn, "seq": seq, "keys": g.keys,
+		"prompt": map[string]any{"kind": g.prompt, "line": g.line}})
+	g.keys, g.line = "", ""
 	evs = append(evs, g.sector(g.here), map[string]any{"type": events.TypeStatus, "trader": "Ann", "sector": g.here,
 		"turns": g.turns, "credits": g.credits, "holds": holds, "colonists": g.aboard, "fighters": 30,
 		"ship": "Lucky", "ship_type": "Merchant Cruiser", "cargo": map[string]any{
 			"fuel_ore": g.cargo["fuel_ore"], "organics": g.cargo["organics"], "equipment": g.cargo["equipment"]}})
+	if g.gear {
+		gear := map[string]any{"mines": 0}
+		if g.scanner != "" {
+			gear["scanner"] = g.scanner
+		}
+		evs[len(evs)-1]["gear"] = gear
+	}
 	evs = append(evs, l2...)
 	if done != nil {
 		done["type"], done["seq"] = events.TypeDone, seq
@@ -139,10 +172,10 @@ var prices = map[string]int64{"fuel_ore": 20, "organics": 30, "equipment": 40}
 
 func (g *fakeGame) command(line []byte) {
 	var c struct {
-		Type, ID, Action, Elsewhere, Haggle string
-		Sector, To, Planet                  int
-		Buy, Sell                           map[string]string
-		Leave                               struct{ Colonists map[string]string }
+		Type, ID, Action, Elsewhere, Haggle, Kind string
+		Sector, To, Planet                        int
+		Buy, Sell                                 map[string]string
+		Leave                                     struct{ Colonists map[string]string }
 	}
 	if err := json.Unmarshal(line, &c); err != nil {
 		g.t.Errorf("bad command %s", line)
@@ -161,7 +194,7 @@ func (g *fakeGame) command(line []byte) {
 	g.sent = append(g.sent, c.Action+" "+string(a))
 	gate, noBest := g.gate, g.noBest
 	g.mu.Unlock()
-	if noBest && c.Action == "trade" && c.Haggle == "best" {
+	if noBest && (c.Action == "trade" || c.Action == "haggle") && c.Haggle == "best" {
 		// As events.Log rejects an action's bad argument: an error, no done.
 		g.emit(map[string]any{"type": events.TypeError, "id": c.ID, "error": `haggle "best" is not auto, hard or none`})
 		return
@@ -173,11 +206,11 @@ func (g *fakeGame) command(line []byte) {
 		if gate != nil {
 			<-gate
 		}
-		g.act(c.ID, c.Action, c.Sector, c.To, c.Buy, c.Sell, c.Leave.Colonists)
+		g.act(c.ID, c.Action, c.Kind, c.Sector, c.To, c.Buy, c.Sell, c.Leave.Colonists)
 	}()
 }
 
-func (g *fakeGame) act(id, action string, sector, to int, buy, sell, leave map[string]string) {
+func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave map[string]string) {
 	g.mu.Lock()
 	done := map[string]any{"id": id, "action": action, "ok": true}
 	fail := func(reason string) { done["ok"], done["reason"] = false, reason }
@@ -232,6 +265,9 @@ func (g *fakeGame) act(id, action string, sector, to int, buy, sell, leave map[s
 		}
 		g.turns--
 		trades := []map[string]any{}
+		if st := g.stock[g.here]; st != nil {
+			l2 = append(l2, g.report(st)) // the docking report, before the trades
+		}
 		if !g.dead[g.here] {
 			trades = g.deal(buy, sell)
 		}
@@ -246,6 +282,42 @@ func (g *fakeGame) act(id, action string, sector, to int, buy, sell, leave map[s
 			l2 = append(l2, ev)
 		}
 		done["trades"] = trades
+	case "scan":
+		if g.scanner == "" || g.refuseScan || kind == "holo" && g.scanner != "holo" {
+			fail(events.ReasonRefused)
+			done["error"] = "no " + kind + " scan: You don't have a long range scanner."
+			break
+		}
+		l2 = append(l2, g.scan(kind))
+	case "buy":
+		g.scanner, g.credits = "density", g.credits-2000
+		done["bought"] = []map[string]any{{"item": "density_scanner", "count": 1}}
+	case "haggle":
+		q := g.question
+		if g.prompt != events.PromptPortHaggle || q == nil {
+			fail(events.ReasonWrongPrompt)
+			break
+		}
+		g.question, g.prompt = nil, events.PromptCommand
+		prod, side := q["product"].(string), q["side"].(string)
+		n := holds - g.aboard - g.cargo["fuel_ore"] - g.cargo["organics"] - g.cargo["equipment"]
+		price := int64(n) * prices[prod]
+		if side == "sell" {
+			n = g.cargo[prod]
+			price = int64(n) * prices[prod] * 2
+			g.credits += price
+			g.cargo[prod] = 0
+		} else {
+			g.credits -= price
+			g.cargo[prod] += n
+		}
+		ev := map[string]any{"type": events.TypeTrade, "step": events.TradeDone, "product": prod, "side": side,
+			"quantity": n, "price": price}
+		if g.exp > 0 {
+			ev["experience"] = g.exp
+		}
+		l2 = append(l2, ev)
+		done["trades"] = []map[string]any{{"product": prod, "side": side, "quantity": n, "price": price}}
 	case "land":
 		switch g.here {
 		case 1:
@@ -288,26 +360,105 @@ func (g *fakeGame) act(id, action string, sector, to int, buy, sell, leave map[s
 }
 
 // deal trades at the port here. Call with g.mu held.
+const portCap = 1000
+
+// report is a docking report of the port here. Call with g.mu held.
+func (g *fakeGame) report(st map[string]int) map[string]any {
+	var ps []map[string]any
+	for i, prod := range []string{"fuel_ore", "organics", "equipment"} {
+		status := "selling"
+		if g.trade[g.here][i] == 'B' {
+			status = "buying"
+		}
+		ps = append(ps, map[string]any{"product": prod, "status": status, "amount": st[prod],
+			"percent": st[prod] * 100 / portCap, "on_board": g.cargo[prod]})
+	}
+	return map[string]any{"type": events.TypePort, "sector": g.here, "name": "Port", "class": 1, "products": ps}
+}
+
+// most is what the port here will trade of a product, up to n, taking
+// it from its stock.
+func (g *fakeGame) most(prod string, n int) int {
+	if st := g.stock[g.here]; st != nil {
+		n = min(n, st[prod])
+		st[prod] -= n
+	}
+	return n
+}
+
 func (g *fakeGame) deal(buy, sell map[string]string) []map[string]any {
 	trades := []map[string]any{}
 	tr := g.trade[g.here]
 	for i, prod := range []string{"fuel_ore", "organics", "equipment"} {
 		if sell[prod] == "all" && tr != "" && tr[i] == 'B' && g.cargo[prod] > 0 {
-			n := g.cargo[prod]
+			n := g.most(prod, g.cargo[prod])
+			if n == 0 {
+				continue
+			}
 			g.credits += int64(n) * prices[prod] * 2
-			g.cargo[prod] = 0
+			g.cargo[prod] -= n
 			trades = append(trades, map[string]any{"product": prod, "side": "sell", "quantity": n, "price": int64(n) * prices[prod] * 2})
 		}
 	}
 	for i, prod := range []string{"fuel_ore", "organics", "equipment"} {
 		if buy[prod] == "max" && tr != "" && tr[i] == 'S' {
-			n := holds - g.aboard - g.cargo["fuel_ore"] - g.cargo["organics"] - g.cargo["equipment"]
+			n := g.most(prod, holds-g.aboard-g.cargo["fuel_ore"]-g.cargo["organics"]-g.cargo["equipment"])
+			if n == 0 {
+				continue
+			}
 			g.credits -= int64(n) * prices[prod]
 			g.cargo[prod] += n
 			trades = append(trades, map[string]any{"product": prod, "side": "buy", "quantity": n, "price": int64(n) * prices[prod]})
 		}
 	}
 	return trades
+}
+
+// scan is a long range scan's event from here. Call with g.mu held. A
+// holo scan costs a turn, as 1.03d's does.
+func (g *fakeGame) scan(kind string) map[string]any {
+	var ss []map[string]any
+	for _, s := range g.warps[g.here] {
+		if kind == "holo" {
+			v := g.sector(s)
+			delete(v, "type")
+			delete(v, "warps")
+			for k, x := range g.holo[s] {
+				v[k] = x
+			}
+			ss = append(ss, v)
+			continue
+		}
+		d := g.mass[s]
+		if g.trade[s] != "" || s == g.dock {
+			d += 100
+		}
+		ss = append(ss, map[string]any{"sector": s, "density": d, "warp_count": len(g.warps[s])})
+	}
+	if kind == "holo" {
+		g.turns--
+	}
+	return map[string]any{"type": events.TypeScan, "kind": kind, "sectors": ss}
+}
+
+// typed is the turn of the player typing keys at the prompt, the
+// prompt line then showing line.
+func (g *fakeGame) typed(keys, line string) {
+	g.mu.Lock()
+	g.keys, g.line = keys, line
+	g.mu.Unlock()
+	g.wait(nil, nil)
+}
+
+// ask leaves the game at a port's question, as a player trading by hand
+// does after docking (P, T): q is its trade event (step quantity or
+// offer, product, side, ...).
+func (g *fakeGame) ask(q map[string]any) {
+	g.mu.Lock()
+	q["type"] = events.TypeTrade
+	g.question, g.prompt = q, events.PromptPortHaggle
+	g.mu.Unlock()
+	g.wait([]map[string]any{q}, nil)
 }
 
 // route is the game's own shortest route, from the whole map.

@@ -16,9 +16,9 @@ func TestNoteKinds(t *testing.T) {
 		answers []string
 		kind    string
 	}{
-		{"X", []string{"1"}, assist.NoteDone},
+		{"X", []string{"1", "Yes"}, assist.NoteDone},
 		{"G", []string{"zero"}, assist.NoteFailed},
-		{"X", []string{"3"}, assist.NoteFailed}, // blocked at 3
+		{"X", []string{"3", "Yes"}, assist.NoteFailed}, // blocked at 3
 		{"H", []string{"quick"}, assist.NoteDone},
 	} {
 		if v := c.run(t, tc.key, tc.answers...); v.NoteKind != tc.kind {
@@ -29,7 +29,7 @@ func TestNoteKinds(t *testing.T) {
 	c.g.mu.Lock()
 	c.g.gate = gate
 	c.g.mu.Unlock()
-	c.in <- assist.Input{Run: "explore", Answers: []string{"5"}}
+	c.in <- assist.Input{Run: "explore", Answers: []string{"5", "Yes"}}
 	c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
 	c.in <- assist.Input{Stop: true}
 	c.v.until(t, "stopping", func(v assist.View) bool { return v.Running != nil && v.Running.Stopping })
@@ -51,7 +51,7 @@ func TestStuckFrontEnd(t *testing.T) {
 	c.v.mu.Lock()
 	c.v.block = block
 	c.v.mu.Unlock()
-	c.in <- assist.Input{Run: "explore", Answers: []string{"3"}}
+	c.in <- assist.Input{Run: "explore", Answers: []string{"3", "Yes"}}
 	deadline := time.Now().Add(5 * time.Second)
 	for len(c.g.commands()) < 3 {
 		if time.Now().After(deadline) {

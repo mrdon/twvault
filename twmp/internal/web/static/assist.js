@@ -5,14 +5,16 @@
 // keys and clicks into inputs. How it looks is two choices, both the
 // browser's (localStorage), never the server's:
 //
-//   layout  command  TWX Proxy's way: a status line until "$" opens a
-//                    menu over the terminal, in the game's colours.
-//           panel    a helper window beside the terminal, every item a
-//                    button.
-//           minimal  buttons for the "here" section only, and Stop.
+//   layout  classic  the terminal as it is, a thin bar under it (the
+//                    "here" items, the Note, the errand and Stop), and
+//                    "$" for the whole menu over the terminal, TWX
+//                    Proxy's way, in the game's colours.
+//           hud      three columns: the ship's stats, the terminal as
+//                    large as it fits, the helper's menu (every item a
+//                    button); reports open under the terminal.
 //           off      the status line alone; keys all go to the game.
-//   skin    windows, bbs: a class (skin-<name>) on the layout's root
-//           elements, so skins are pure CSS (skin-<name>.css).
+//   skin    win95, bbs, lcars: a class (skin-<name>) on the layout's
+//           root elements, so skins are pure CSS (skin-<name>.css).
 //
 // Layout interface. A layout file registers a class in
 // window.TwHelperLayouts[name]:
@@ -32,14 +34,20 @@
 //   static skins        optional: the skins it can wear, its default
 //                       first; none (or empty) hides the skin picker.
 //   static statusLine   optional: false hides the status line under the
-//                       terminal (minimal; a panel with its own bar).
+//                       terminal (classic and hud have their own).
+//
+// The terminal's size is play.js's: it fits the font to the terminal's
+// box. A layout's CSS may set --term-fill: 1 on the play area to have
+// the terminal fill the window's height as well (hud), and
+// --term-reserve to keep room under it; a layout that changes either
+// dispatches a resize so play.js fits again.
 //
 // State a layout reads: h.view (the View, or null); h.asking ({item,
 // asks, i, answers, answer} while an item's questions are put: i is the
 // current one, answer what is typed so far); h.busy() (an errand runs,
 // or a Run is sent and no View shows it yet: offer Stop, not items);
-// h.reportOpen (a new Report waits to be read: command shows it until a
-// key). When the call ends h.view is {ready: false, offline: true}. Calls: h.choose(item)
+// h.reportOpen (a new Report waits to be read: classic shows it until
+// a key). When the call ends h.view is {ready: false, offline: true}. Calls: h.choose(item)
 // (asks its questions, or runs it), h.run(item, answers),
 // h.runDefaults(item), h.cancel(), h.stop(), h.askKey(data) (the shared
 // one-question-at-a-time typing), h.closeReport(). Shared helpers are in
@@ -51,10 +59,10 @@
 (function () {
 	"use strict";
 
-	const LAYOUTS = ["command", "panel", "minimal", "off"];
-	const LABELS = { command: "$ command", panel: "Panel", minimal: "Minimal", off: "Off" };
-	const SKINS = ["windows", "bbs"];
-	const SKIN_LABELS = { windows: "Windows", bbs: "BBS" };
+	const LAYOUTS = ["classic", "hud", "off"];
+	const LABELS = { classic: "Classic", hud: "HUD", off: "Off" };
+	const SKINS = ["win95", "bbs", "lcars"];
+	const SKIN_LABELS = { win95: "Win95", bbs: "BBS", lcars: "LCARS" };
 	const KEY_LAYOUT = "twmp.helperLayout";
 	const KEY_SKIN = "twmp.helperSkin."; // + layout: each keeps its own
 	const KEY_OLD = "twmp.helperTheme"; // before layouts and skins
@@ -134,15 +142,53 @@
 		try { localStorage.setItem(key, value); } catch { /* private mode */ }
 	}
 
-	// migrate renames the single theme choice older pages kept: menu
-	// became command, window panel (in the windows skin), buttons minimal.
+	function drop(key) {
+		try { localStorage.removeItem(key); } catch { /* private mode */ }
+	}
+
+	// migrate renames choices older pages kept. First there was one
+	// theme: menu became command, window the hud (in the win95 skin),
+	// buttons minimal. Then the hud was "panel" (and its skin "windows"
+	// is now "win95"). Then command and minimal became classic, which
+	// keeps minimal's skin. A saved skin carries over each time.
 	function migrate() {
 		const old = load(KEY_OLD);
-		if (old === null) return;
-		const to = { menu: "command", window: "panel", buttons: "minimal", off: "off" }[old];
-		if (to && load(KEY_LAYOUT) === null) save(KEY_LAYOUT, to);
-		if (old === "window" && load(KEY_SKIN + "panel") === null) save(KEY_SKIN + "panel", "windows");
-		try { localStorage.removeItem(KEY_OLD); } catch { /* private mode */ }
+		if (old !== null) {
+			const to = { menu: "classic", window: "hud", buttons: "classic", off: "off" }[old];
+			if (to && load(KEY_LAYOUT) === null) save(KEY_LAYOUT, to);
+			if (old === "window" && load(KEY_SKIN + "hud") === null) save(KEY_SKIN + "hud", "win95");
+			drop(KEY_OLD);
+		}
+		const layout = load(KEY_LAYOUT);
+		if (layout === "panel" || layout === "window") save(KEY_LAYOUT, "hud");
+		const panelSkin = load(KEY_SKIN + "panel");
+		if (panelSkin !== null) {
+			if (load(KEY_SKIN + "hud") === null) save(KEY_SKIN + "hud", panelSkin);
+			drop(KEY_SKIN + "panel");
+		}
+		if (layout === "window" && load(KEY_SKIN + "hud") === null) save(KEY_SKIN + "hud", "win95");
+		if (["command", "minimal", "menu", "buttons"].includes(layout)) save(KEY_LAYOUT, "classic");
+		const minSkin = load(KEY_SKIN + "minimal");
+		if (minSkin !== null && load(KEY_SKIN + "classic") === null) save(KEY_SKIN + "classic", minSkin);
+		drop(KEY_SKIN + "minimal");
+		drop(KEY_SKIN + "command");
+		for (const name of LAYOUTS) {
+			if (load(KEY_SKIN + name) === "windows") save(KEY_SKIN + name, "win95");
+		}
+	}
+
+	// guard runs a layout's step, logging what throws instead of letting
+	// it stop the rest (switching layout or skin).
+	function guard(f, what) {
+		try { f(); } catch (err) { console.error("helper: " + what + " failed", err); }
+	}
+
+	// endsOn says whether answer ends the questions (Ask.ends: "No" to
+	// "Go blind?" asks no more; the item runs with the answers so far).
+	// "" is the question's default.
+	function endsOn(q, answer) {
+		const a = answer === "" ? ((q && q.default) || "") : answer;
+		return !!(q && Array.isArray(q.ends) && q.ends.includes(a));
 	}
 
 	class Helper {
@@ -156,7 +202,7 @@
 			this.reportOpen = false;
 			this.lastReport = "";
 			this.pending = null; // {note, report, timer} from run() until a View shows the Run
-			// Esc stops an errand wherever focus is (a picker, a panel
+			// Esc stops an errand wherever focus is (a picker, a HUD
 			// button); the terminal's own Esc comes through key().
 			document.addEventListener("keydown", (e) => {
 				if (e.key !== "Escape" || !this.busy() || crt.contains(e.target)) return;
@@ -181,7 +227,7 @@
 			skinPicker.addEventListener("change", () => { skinPicker.blur(); this.setSkin(skinPicker.value); });
 			migrate();
 			const saved = load(KEY_LAYOUT);
-			this.setLayout(saved in this.layouts ? saved : ("command" in this.layouts ? "command" : "off"));
+			this.setLayout(saved in this.layouts ? saved : ("classic" in this.layouts ? "classic" : "off"));
 		}
 
 		// skins is what the current layout can wear, its default first.
@@ -192,7 +238,9 @@
 		}
 
 		setLayout(name) {
-			if (this.layout) this.layout.unmount();
+			// One layout failing to come down or up mustn't stop the
+			// switch, or the player is stuck in it (guard).
+			if (this.layout) guard(() => this.layout.unmount(), "unmount " + this.layoutName);
 			if (this.layoutName) this.area.classList.remove("helper-" + this.layoutName);
 			this.layoutName = name;
 			this.layoutPicker.value = name;
@@ -210,14 +258,14 @@
 			this.skinPicker.disabled = skins.length === 0;
 			this.skinLabel.hidden = skins.length === 0;
 			this.skin = null;
-			if (this.layout) this.layout.mount();
+			if (this.layout) guard(() => this.layout.mount(), "mount " + name);
 			if (skins.length) {
 				const saved = load(KEY_SKIN + name);
 				this.setSkin(skins.includes(saved) ? saved : skins[0]);
 			}
 			const L = this.layout && this.layout.constructor;
 			this.bar.hidden = !!(L && L.statusLine === false);
-			this.render();
+			guard(() => this.render(), "render " + name);
 			this.focusTerm();
 		}
 
@@ -229,7 +277,25 @@
 			for (const r of roots) {
 				for (const s of SKINS) r.classList.toggle("skin-" + s, s === name);
 			}
+			// A skin may frame the terminal (hud), thicker or thinner than
+			// the last: play.js fits it again on resize.
+			requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));
+			// The layout shows which skin is on (the HUD's Settings menu).
+			if (this.view !== undefined) guard(() => this.render(), "render " + name);
 			this.focusTerm();
+		}
+
+		// snapshot is the helper's state as the page has it, for the
+		// feedback box (feedback.js).
+		snapshot() {
+			const a = this.asking;
+			return {
+				layout: this.layoutName, skin: this.skin, busy: this.busy(), pending: !!this.pending,
+				report_open: this.reportOpen, report: this.view && this.view.report || null,
+				asking: a ? { id: a.item.id, key: a.item.key, label: a.item.label, asks: a.asks,
+					question: a.i, answers: a.answers, typed: a.answer } : null,
+				view: this.view,
+			};
 		}
 
 		// busy: an errand runs, or a Run is on its way to the core.
@@ -273,7 +339,7 @@
 
 		render() {
 			this.bar.textContent = this.pending && !(this.view && this.view.running) ? "Helper: starting…" :
-				statusText(this.view, this.layoutName === "command" ? "Helper ready: $ for the menu." : "");
+				statusText(this.view, this.layoutName === "classic" ? "Helper ready: $ for the menu." : "");
 			this.bar.classList.toggle("busy", this.busy());
 			if (this.layout) this.layout.render();
 		}
@@ -337,8 +403,9 @@
 			const next = (answer) => {
 				a.answers[a.i] = answer;
 				a.answer = "";
+				const stop = endsOn(a.asks[a.i], answer);
 				a.i++;
-				if (a.i >= a.asks.length) this.run(a.item, a.answers);
+				if (stop || a.i >= a.asks.length) this.run(a.item, a.answers.slice(0, a.i));
 				else this.render();
 			};
 			if (data === ESC) { this.cancel(); return true; }
@@ -376,5 +443,5 @@
 
 	window.TwHelper = Helper;
 	// What layout files share.
-	window.TwHelperKit = { el, statusText, settingsText, items, asksOf, sectionsOf, section, reportCells };
+	window.TwHelperKit = { el, statusText, settingsText, items, asksOf, sectionsOf, section, reportCells, endsOn };
 })();

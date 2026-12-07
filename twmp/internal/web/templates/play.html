@@ -1,22 +1,32 @@
 {{define "width"}}wide{{end}}
 {{define "head"}}{{if not (or .Data.Problem .Data.Wait)}}<link rel="stylesheet" href="{{static "vendor/xterm/xterm.css"}}">
+<link rel="stylesheet" href="{{static "termscroll.css"}}">
 <!-- Vendored @xterm/xterm 5.5.0 (as twvault's web build uses) and @xterm/addon-canvas 0.7.0, both MIT: see vendor/xterm/LICENSE*. -->
 <script src="{{static "vendor/xterm/xterm.js"}}" defer></script>
 <script src="{{static "vendor/xterm/addon-canvas.js"}}" defer></script>
+<!-- Vendored 98.css 0.1.21 (MIT), scoped to the win95 skin: see vendor/98css/98-win95.css. Before the layouts so they override it. -->
+<link rel="stylesheet" href="{{static "vendor/98css/98-win95.css"}}">
+<!-- Vendored LCARS (joernweissenborn/lcars, MIT), scoped to the lcars skin: see vendor/lcars/lcars-skin.css. -->
+<link rel="stylesheet" href="{{static "vendor/lcars/lcars-skin.css"}}">
 <link rel="stylesheet" href="{{static "assist.css"}}">
-<link rel="stylesheet" href="{{static "assist-command.css"}}">
-<link rel="stylesheet" href="{{static "assist-panel.css"}}">
-<link rel="stylesheet" href="{{static "assist-minimal.css"}}">
-<link rel="stylesheet" href="{{static "skin-windows.css"}}">
+<link rel="stylesheet" href="{{static "assist-hud.css"}}">
+<link rel="stylesheet" href="{{static "assist-hud-menu.css"}}">
+<link rel="stylesheet" href="{{static "assist-classic.css"}}">
+<link rel="stylesheet" href="{{static "skin-win95.css"}}">
 <link rel="stylesheet" href="{{static "skin-bbs.css"}}">
 <link rel="stylesheet" href="{{static "portpanel.css"}}">
+<link rel="stylesheet" href="{{static "skin-lcars.css"}}">
 <script src="{{static "dosterm.js"}}" defer></script>
+<script src="{{static "termscroll.js"}}" defer></script>
+<script src="{{static "tip.js"}}" defer></script>
 <script src="{{static "assist.js"}}" defer></script>
-<script src="{{static "assist-command.js"}}" defer></script>
-<script src="{{static "assist-panel.js"}}" defer></script>
-<script src="{{static "assist-minimal.js"}}" defer></script>
+<script src="{{static "assist-hud-data.js"}}" defer></script>
+<script src="{{static "assist-hud-menu.js"}}" defer></script>
+<script src="{{static "assist-hud.js"}}" defer></script>
+<script src="{{static "assist-classic.js"}}" defer></script>
 <script src="{{static "portpanel.js"}}" defer></script>
-<script src="{{static "play.js"}}" defer></script>{{end}}{{end}}
+{{if .Data.Feedback}}<script src="{{static "feedback.js"}}" defer></script>
+{{end}}<script src="{{static "play.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
 <div class="playbar">
@@ -31,7 +41,7 @@
 {{if .Data.Wait}}{{with .Data.Wait}}
 <section class="panel playmsg">
 	<p class="lede">{{.Handle}} is on. They've been on for {{.For}}.</p>
-	<div class="row">{{if .Asked}}<span class="waitnote">We'll email you when it's free.</span>{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<button class="btn primary" type="submit">Email me when it's free</button></form>{{end}}
+	<div class="row">{{if .Asked}}<span class="waitnote">We'll email you when it's free.</span> <form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="cancel" value="1"><button class="btn" type="submit">Cancel</button></form>{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<button class="btn primary" type="submit">Email me when it's free</button></form>{{end}}
 	<a class="btn" href="/games/{{$u.ID}}">Back to the game</a></div>
 </section>
 {{end}}{{else if .Data.Problem}}
@@ -41,7 +51,7 @@
 </section>
 {{else}}
 <div class="playarea{{if .Data.Helper}} withkeys{{end}}" id="play-area">
-<div class="crt" id="play" data-ws="/games/{{$u.ID}}/play/ws"><div id="term"></div></div>
+<div class="crt" id="play" data-ws="/games/{{$u.ID}}/play/ws" data-game="{{$u.Name}}"><div id="term"></div></div>
 <div class="helperbar" id="helper-bar" role="status" hidden></div>
 <aside class="panel portpanel" id="port-panel" aria-label="Port" aria-live="polite" hidden><span class="ptitle">Port</span><div class="portbody"></div></aside>
 {{with .Data.Helper}}<aside class="panel helperkeys">
@@ -49,7 +59,8 @@
 	<dl class="facts">{{range .Keys}}<dt>{{.Keys}}</dt><dd>{{.Does}}</dd>{{end}}</dl>
 </aside>{{end}}
 </div>
-<section class="panel playmsg mt" id="play-end" hidden>
+{{if .Data.Feedback}}{{template "feedbackbox" .}}
+{{end}}<section class="panel playmsg mt" id="play-end" hidden>
 	<p class="lede" id="play-end-msg"></p>
 	<div class="row"><a class="btn primary" href="/games/{{$u.ID}}">Back to the game</a>
 	<a class="btn" href="/games/{{$u.ID}}/play">Call again</a></div>

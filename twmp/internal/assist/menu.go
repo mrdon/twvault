@@ -25,14 +25,28 @@ func (h *helper) publish() {
 func (h *helper) view() View {
 	w := h.w
 	v := View{Ready: h.ready(), Sector: w.Here, Note: h.note.note, NoteKind: h.note.kind, Report: h.report,
-		Settings: Settings{Keep: h.nb.Keep, Haggle: h.nb.haggle()}, Ship: ship(h.self),
+		Settings: Settings{Keep: h.nb.Keep, Haggle: h.nb.haggle(), StopAt: h.nb.stopAt()}, Ship: ship(h.self),
 		Port: h.port()}
 	if e := h.errand; e != nil {
 		r := &Running{Label: e.label(), Progress: e.progress(), Stopping: e.stopping()}
-		if k := e.reserve(); k > 0 {
-			r.Progress = strings.TrimPrefix(r.Progress+", keeping "+num(k)+" turns", ", ")
+		// Keep turns is the player's own answer: not echoed here.
+		if n := len(h.told); n > 0 {
+			r.Progress = strings.TrimPrefix(r.Progress+", "+strings.TrimSuffix(h.told[n-1], "."), ", ")
 		}
 		v.Running = r
+	}
+	if h.atQuestion() {
+		// Trading by hand at a port: only what runs there.
+		v.add(SectionHere, "From here", []Item{h.haggleItem()})
+		h.reportsAndSettings(&v)
+		return v
+	}
+	if h.errand == nil && (h.prompt == events.PromptPortHaggle || h.midAnswer()) {
+		// Mid-answer at a port's question or the command prompt: nothing
+		// runs from here until the answer is in or erased (QA D2; QA:
+		// "5" then Explore sent "5M"); reports and settings send nothing.
+		h.reportsAndSettings(&v)
+		return v
 	}
 	hops := h.hopsFrom(w.Here)
 	pairs := h.knownPairs(hops)
@@ -53,12 +67,16 @@ func (h *helper) view() View {
 		return cmp.Or(cmp.Compare(hopsTo(hops, other(a)), hopsTo(hops, other(b))), cmp.Compare(other(a), other(b)))
 	})
 	for _, p := range mine {
-		here = append(here, h.pairItem(p, hops, "Pair trade from here"))
+		here = append(here, h.pairItem(p, hops, true))
+	}
+	here = append(here, h.tradeItems()...)
+	if it, ok := h.scannerItem(); ok {
+		here = append(here, it)
 	}
 	for _, p := range planets {
 		if w.Here == terra || w.Here == p.Sector {
 			it := h.colonizeItem(p, hops)
-			it.Label = "Colonize " + p.Name
+			it.Label = "Colonize " + p.Name // here: the sector is in the More
 			here = append(here, it)
 		}
 	}
@@ -69,8 +87,9 @@ func (h *helper) view() View {
 	}
 	if path := h.unexplored(); path != nil {
 		to := path[len(path)-1]
-		here = append(here, Item{ID: "explore", Label: "Explore from here",
-			Detail: fmt.Sprintf("nearest unexplored: %d, %s", to, plural(len(path), "hop")),
+		here = append(here, Item{ID: "explore", Label: "Explore",
+			Detail: fmt.Sprintf("→ %d (%s)", to, plural(len(path), "hop")) + h.blind(),
+			More:   fmt.Sprintf("The nearest unexplored sector is %d, %s away; then the next nearest, and so on. ", to, plural(len(path), "hop")) + h.scanMore(),
 			Asks:   h.exploreAsks()})
 	}
 	here = here[:min(len(here), 9)]
@@ -82,11 +101,11 @@ func (h *helper) view() View {
 	keys := listKeys()
 	var items []Item
 	for _, p := range pairs[:min(len(pairs), maxPairs)] {
-		it := h.pairItem(p, hops, "")
+		it := h.pairItem(p, hops, false)
 		it.Key, keys = keys[0], keys[1:]
 		items = append(items, it)
 	}
-	v.add(SectionPairs, "Port pairs you know", items)
+	v.add(SectionPairs, "Pairs", items)
 	items = nil
 	for _, p := range planets {
 		if len(keys) == 0 {
@@ -96,25 +115,39 @@ func (h *helper) view() View {
 		it.Key, keys = keys[0], keys[1:]
 		items = append(items, it)
 	}
-	v.add(SectionPlanets, "Your planets", items)
+	v.add(SectionPlanets, "Planets", items)
 
 	v.add(SectionCommands, "Commands", []Item{
-		{ID: "goto", Key: "G", Label: "Go to a sector", Asks: []Ask{{Prompt: "Sector"}, h.keepAsk()}},
-		{ID: "explore", Key: "X", Label: "Explore", Detail: "the nearest unexplored sectors, one after another",
+		{ID: "goto", Key: "G", Label: "Go to", More: "Fly to a sector a warp at a time, around hazards. " + h.scanMore(),
+			Asks: []Ask{{Prompt: "Sector"}, h.keepAsk()}},
+		{ID: "explore", Key: "X", Label: "Explore", Detail: strings.TrimPrefix(h.blind(), " · "),
+			More: "The nearest unexplored sectors, one after another. " + h.scanMore(),
 			Asks: h.exploreAsks()},
 	})
+	h.reportsAndSettings(&v)
+	return v
+}
+
+// reportsAndSettings adds the sections that run anywhere: they send
+// the game nothing (Path may plot, from the command prompt only).
+func (h *helper) reportsAndSettings(v *View) {
 	v.add(SectionReports, "Reports", []Item{
-		{ID: "path", Key: "P", Label: "Path to a sector", Asks: []Ask{{Prompt: "Sector"}}},
-		{ID: "ports", Key: "R", Label: "Ports you know"},
-		{ID: "deadends", Key: "D", Label: "Dead ends and tunnels"},
-		{ID: "hazards", Key: "Z", Label: "Hazards", Detail: "sectors the helper keeps out of"},
+		{ID: "path", Key: "P", Label: "Path to", More: "The known route to a sector, avoiding hazards.",
+			Asks: []Ask{{Prompt: "Sector"}}},
+		{ID: "ports", Key: "R", Label: "Ports", More: "Ports you know: what they trade, how full, how far."},
+		{ID: "deadends", Key: "D", Label: "Dead ends", More: "Dead ends and tunnels you know: good places to hide or guard."},
+		{ID: "hazards", Key: "Z", Label: "Hazards", More: "Sectors the helper keeps out of, and why."},
 	})
 	v.add(SectionSettings, "Settings", []Item{
-		{ID: "haggle", Key: "H", Label: "Haggle: " + h.nb.haggle(), Detail: "best or quick",
+		{ID: "haggle", Key: "H", Label: "Haggle: " + h.nb.haggle(),
+			More: "How the helper's trades haggle: best bids every offer for the best price; quick takes the first.",
 			Asks: []Ask{{Prompt: "Haggle", Default: h.nb.haggle(), Choices: []string{haggleBest, haggleQuick}}}},
-		{ID: "forget", Key: "U", Label: "Forget a hazard", Asks: []Ask{{Prompt: "Sector to forget"}}},
+		{ID: "stopat", Key: "C", Label: fmt.Sprintf("Stop at: %d%%", h.nb.stopAt()),
+			More: "Pair trades stop when a port drops below this % of its most, or can't fill a load. Ports regrow about 5% a day.",
+			Asks: []Ask{{Prompt: "Stop at %", Default: fmt.Sprint(h.nb.stopAt())}}},
+		{ID: "forget", Key: "U", Label: "Forget hazard", More: "Let errands into a sector the Hazards report lists again.",
+			Asks: []Ask{{Prompt: "Sector"}}},
 	})
-	return v
 }
 
 func (v *View) add(id, title string, items []Item) {
@@ -141,36 +174,76 @@ func ship(w *world.World) *Ship {
 }
 
 func (h *helper) keepAsk() Ask {
-	return Ask{Prompt: "Keep turns", Default: fmt.Sprint(h.nb.Keep)}
+	return Ask{Prompt: "Keep turns", Default: fmt.Sprint(h.nb.Keep), More: "Stop before the turns left drop below this."}
 }
 
 func (h *helper) exploreAsks() []Ask {
-	return []Ask{{Prompt: "Sectors to explore", Default: fmt.Sprint(defaultExplore)}, h.keepAsk()}
+	// Go blind? first: No ends the questions there (Ends), rather than
+	// asking the rest of an errand that won't run (QA).
+	var asks []Ask
+	if h.noScannerKnown() {
+		asks = append(asks, Ask{Prompt: "No scanner. Go blind?", Default: "No", Choices: []string{"Yes", "No"},
+			Ends: []string{"No"}, More: "Warp into unseen sectors with no density scan first."})
+	}
+	return append(asks, Ask{Prompt: "Sectors", Default: fmt.Sprint(defaultExplore)}, h.keepAsk())
 }
 
-// pairItem offers to trade a pair.
-func (h *helper) pairItem(p world.Pair, hops map[int]int, label string) Item {
-	if label == "" {
-		label = fmt.Sprintf("%d ⇄ %d", p.Buy, p.Sell)
-	} else {
-		label = fmt.Sprintf("%s: %d ⇄ %d", label, p.Buy, p.Sell)
+// scanMore says how errands look ahead, for a More.
+func (h *helper) scanMore() string {
+	switch {
+	case h.scanner() != "":
+		return "Density-scans before each warp (no turn) and keeps out of suspect sectors."
+	case h.noScannerKnown():
+		return "No long range scanner: it warps in blind. A density scanner is 2,000 cr at the StarDock."
+	}
+	return "Scans ahead if the ship has a long range scanner."
+}
+
+// blind is the warning an Explore item carries with no scanner aboard.
+func (h *helper) blind() string {
+	if h.noScannerKnown() {
+		return " · no scanner"
+	}
+	return ""
+}
+
+// pairItem offers to trade a pair: from here (in the "here" section)
+// "Pair ⇄ 3", the other end; in the list "3 ⇄ 2". The detail is what
+// it trades and, tersely, anything wrong with it; not the settings the
+// player already chose.
+func (h *helper) pairItem(p world.Pair, hops map[int]int, here bool) Item {
+	label := fmt.Sprintf("%d ⇄ %d", p.Buy, p.Sell)
+	if here {
+		label = fmt.Sprintf("Pair ⇄ %d", p.Buy+p.Sell-h.w.Here)
 	}
 	detail := product(p.Product)
 	if p.Back != "" {
-		detail += ", " + product(p.Back) + " back"
+		detail += " / " + product(p.Back)
 	}
-	switch n := min(hopsTo(hops, p.Buy), hopsTo(hops, p.Sell)); {
+	more := fmt.Sprintf("Buy %s at %d, sell it at %d", product(p.Product), p.Buy, p.Sell)
+	if p.Back != "" {
+		more += fmt.Sprintf("; %s back", product(p.Back))
+	}
+	more += "."
+	n := min(hopsTo(hops, p.Buy), hopsTo(hops, p.Sell))
+	switch {
 	case h.hazard(p.Buy) || h.hazard(p.Sell):
 		detail += " · avoided" // listed, as a fact; it won't run
+		more += " A port of it is a hazard: the helper won't go there."
 	case n == unreachable:
-		detail += " · no known route" // the game's autopilot may still find one
-	case n == 0:
-		detail += " · here"
+		detail += " · no route" // the game's autopilot may still find one
+		more += " No known route there; the game's autopilot may find one."
 	default:
-		detail += " · " + plural(n, "hop")
+		detail += h.lowTag(p)
+		if n > 0 {
+			more += " " + plural(n, "hop") + " away."
+		}
+		more += fmt.Sprintf(" Stops when a port drops below %d%% or can't fill a load.", h.nb.stopAt())
 	}
-	return Item{ID: fmt.Sprintf("pair:%d:%d", p.Buy, p.Sell), Label: label, Detail: detail,
-		Asks: []Ask{{Prompt: "Rounds", Default: fmt.Sprint(defaultRounds)}, h.keepAsk()}}
+	return Item{ID: fmt.Sprintf("pair:%d:%d", p.Buy, p.Sell), Label: label, Detail: detail, More: more,
+		Asks: []Ask{{Prompt: "Rounds", Default: fmt.Sprint(defaultRounds), More: "Round trips: a round is a sale at the far port."},
+			{Prompt: "Stop at %", Default: fmt.Sprint(h.nb.stopAt()), More: "Stop when a port drops below this % of its most."},
+			h.keepAsk()}}
 }
 
 // planets is the player's own planets the notebook knows, nearest
@@ -188,21 +261,26 @@ func (h *helper) planets(hops map[int]int) []world.Planet {
 }
 
 func (h *helper) colonizeItem(p world.Planet, hops map[int]int) Item {
-	var where []string
+	var where, more []string
 	for _, s := range []struct {
 		name string
 		n    int
 	}{{"Terra", hopsTo(hops, terra)}, {p.Name, hopsTo(hops, p.Sector)}} {
 		if s.n == unreachable {
-			where = append(where, s.name+": no known route")
+			where = append(where, s.name+" no route")
+			more = append(more, s.name+": no known route")
 		} else {
-			where = append(where, s.name+": "+plural(s.n, "hop"))
+			where = append(where, fmt.Sprintf("%s %d", s.name, s.n))
+			more = append(more, s.name+": "+plural(s.n, "hop"))
 		}
 	}
 	return Item{ID: fmt.Sprintf("colonize:%d:%d:%s", p.Sector, p.Number, p.Name),
-		Label: fmt.Sprintf("Colonize %s (sector %d)", p.Name, p.Sector), Detail: strings.Join(where, ", "),
+		Label: fmt.Sprintf("Colonize %s (%d)", p.Name, p.Sector), Detail: strings.Join(where, ", ") + " hops",
+		More: fmt.Sprintf("Ferry colonists from Terra to %s in sector %d, trip after trip. %s.", p.Name, p.Sector,
+			strings.Join(more, ", ")),
 		Asks: []Ask{{Prompt: "Trips", Default: fmt.Sprint(h.nb.trips())},
-			{Prompt: "Work on", Default: product(h.nb.group()), Choices: groupChoices()}, h.keepAsk()}}
+			{Prompt: "Work on", Default: product(h.nb.group()), Choices: groupChoices(),
+				More: "The planet's production the colonists work on."}, h.keepAsk()}}
 }
 
 // knownPairs is the pairs the player knows, each once (a pair that
@@ -324,12 +402,16 @@ func plural(n int, what string) string {
 // num writes a count with thousands separators, as the game does.
 func num(n int) string { return strings.TrimPrefix(signed(int64(n)), "+") }
 
-// againUseless says whether Again would head for a hazard, or go to
-// where the ship already is.
+// againUseless says whether Again would head for a hazard, go to
+// where the ship already is, or repeat a trade at a port.
 func (h *helper) againUseless() bool {
 	a := h.again
 	var x, y int
 	switch {
+	case a.id == "trade" || strings.HasPrefix(a.id, "tradeto:"):
+		// Its own items say what trading here does; Again would only
+		// repeat one, or trade at a port it doesn't fit.
+		return true
 	case strings.HasPrefix(a.id, "pair:"):
 		if _, err := fmt.Sscanf(a.id, "pair:%d:%d", &x, &y); err == nil {
 			return h.hazard(x) || h.hazard(y)

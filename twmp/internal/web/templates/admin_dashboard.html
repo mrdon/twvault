@@ -9,8 +9,10 @@
 	<div class="panel single count"><b>{{.Logins24h}}</b><span>sign-ins today</span></div>
 	<div class="panel single count"><b>{{.Admins}}</b><span>admins</span></div>
 	<div class="panel single count"><b>{{.Disabled}}</b><span>disabled</span></div>
+	<a class="panel single count" href="/admin/feedback"><b>{{$.Data.OpenFeedback}}</b><span>feedback open</span></a>
 </div>
 {{end}}
+<p class="mt"><a href="/admin/activity">Who played when: calls, players, games and helpers &#9658;</a></p>
 <section class="panel mt">
 	<span class="ptitle">Recent admin actions</span>
 	{{template "auditrows" .Data.Recent}}

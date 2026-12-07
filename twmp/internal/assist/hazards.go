@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -34,7 +35,7 @@ func (h *helper) hazard(s int) bool { _, ok := h.nb.Hazards[s]; return ok || h.w
 
 // unsafe says whether routes keep out of a sector: a hazard, or seen
 // holding someone else's mines or fighters.
-func (h *helper) unsafe(s int) bool { return h.hazard(s) || h.w.Unsafe(s) }
+func (h *helper) unsafe(s int) bool { return h.hazard(s) || h.w.Unsafe(s) || h.suspected(s) }
 
 // hurt notes a notice that hurt the ship: the sector becomes a hazard
 // and the errand under way stops; a destroyed ship ends it, and the
@@ -49,9 +50,9 @@ func (h *helper) hurt(n *events.Notice) {
 		if n.Sector == nil && h.lastHurt != 0 {
 			s = h.lastHurt // the mines that did it named (or moved into) it
 		}
-		note := "Your ship was destroyed."
+		note := "Ship destroyed."
 		if s != 0 {
-			note = fmt.Sprintf("Your ship was destroyed in sector %d.", s)
+			note = fmt.Sprintf("Ship destroyed in %d.", s)
 		}
 		h.destroyed, h.wrecked = note, true
 		h.mark(s, destroyed)
@@ -91,15 +92,22 @@ func (h *helper) mark(s int, why string) {
 	if h.nb.Hazards == nil {
 		h.nb.Hazards = map[int]hazard{}
 	}
-	h.nb.Hazards[s] = hazard{Why: why, Date: h.w.Date.Format(time.DateOnly)}
+	// Mines then fighters in one move are both kept, the first first:
+	// the note names the first, and the report should agree (QA).
+	day := h.w.Date.Format(time.DateOnly)
+	if old, ok := h.nb.Hazards[s]; ok && old.Date == day && why != destroyed && old.Why != destroyed &&
+		old.Why != avoided && !slices.Contains(strings.Split(old.Why, ","), why) {
+		why = old.Why + "," + why
+	}
+	h.nb.Hazards[s] = hazard{Why: why, Date: day}
 }
 
 // keepOut says why the helper won't go to a hazard.
 func (h *helper) keepOut(s int) string {
 	if h.nb.Hazards[s].Why == avoided || h.w.Avoids[s] {
-		return fmt.Sprintf("Not going to %d: it is marked to be avoided.", s)
+		return fmt.Sprintf("Not going to %d: avoided.", s)
 	}
-	return fmt.Sprintf("Not going to %d: the ship was hurt there before.", s)
+	return fmt.Sprintf("Not going to %d: hurt there before.", s)
 }
 
 // hazardsReport lists the hazards remembered, by sector.
@@ -112,6 +120,7 @@ func (h *helper) hazardsReport() *Report {
 		}
 		r.Rows = append(r.Rows, fmt.Sprintf("%d\t%s\t%s", s, hazardWhy(z.Why), z.Date))
 	}
+	r.Rows = append(r.Rows, h.suspectRows()...)
 	return r
 }
 
@@ -130,11 +139,18 @@ func (h *helper) hazardSectors() []int {
 }
 
 func hazardWhy(why string) string {
+	if strings.Contains(why, ",") {
+		var out []string
+		for _, w := range strings.Split(why, ",") {
+			out = append(out, hazardWhy(w))
+		}
+		return strings.Join(out, ", ")
+	}
 	switch why {
 	case "mine_hit":
 		return "mines"
 	case "attacked":
-		return "fighters attacked"
+		return "fighters"
 	case "quasar_blast":
 		return "quasar cannon"
 	}
@@ -144,13 +160,15 @@ func hazardWhy(why string) string {
 // forget drops a hazard, at the player's word.
 func (h *helper) forget(a string) error {
 	s, err := strconv.Atoi(a)
-	if err != nil || !h.hazard(s) {
-		return errors.New("Which sector? Give one the Hazards report lists.")
+	_, suspected := h.nb.Suspects[s]
+	if err != nil || !h.hazard(s) && !suspected {
+		return errors.New("Sector? One the Hazards report lists.")
 	}
 	delete(h.nb.Hazards, s)
+	delete(h.nb.Suspects, s)
 	// The game may still avoid it: a move there is then declined, and
 	// marked again.
 	delete(h.w.Avoids, s)
-	h.setNote(done(fmt.Sprintf("Forgot sector %d.", s)))
+	h.setNote(done(fmt.Sprintf("Forgot %d.", s)))
 	return nil
 }

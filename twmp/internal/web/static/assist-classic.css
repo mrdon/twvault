@@ -1,0 +1,99 @@
+/* classic (assist-classic.js): the terminal as it is, a thin bar under
+   it, and the $ menu drawn over it.
+
+   The bar's look is the skin's: the class skin-<name> on it sets the
+   --hs-* variables (listed in skin-win95.css); each var() here has a
+   fallback so it still reads without a skin. It sits in the page's
+   flow below the terminal, never over it, and the feedback box below
+   it. The menu has no skin: it is the game's VGA font and palette. */
+
+/* ---- the bar ---- */
+.cl-bar {
+	display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
+	min-height: 40px; box-sizing: border-box; padding: 5px 8px;
+	background: var(--hs-bg, #000);
+	color: var(--hs-fg, var(--vga-7));
+	font: var(--hs-font, 16px/1.2 var(--vga));
+	border: var(--hs-border, 1px solid var(--line));
+	border-top: 0;
+}
+.cl-bar[hidden] { display: none; }
+.cl-bar .cb-btn {
+	font: inherit; cursor: pointer; padding: 3px 10px; margin: 0;
+	background: var(--hs-btn-bg, var(--vga-1));
+	color: var(--hs-btn-fg, var(--vga-f));
+	border: var(--hs-btn-border, 1px solid var(--vga-9));
+	box-shadow: var(--hs-btn-shadow, 0 0 #0000);
+	max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.cl-bar .cb-btn:hover:not(:disabled) { color: var(--hs-hover-fg, var(--hs-btn-fg, var(--vga-f))); }
+.cl-bar .cb-btn:focus-visible { outline: 1px dotted var(--hs-accent, var(--vga-e)); outline-offset: -4px; }
+.cl-bar .cb-btn:active:not(:disabled) { box-shadow: var(--hs-btn-shadow-down, var(--hs-btn-shadow, 0 0 #0000)); }
+.cl-bar .cb-btn:disabled { color: var(--hs-dim, var(--vga-8)); text-shadow: var(--hs-dim-shadow, none); cursor: default; }
+/* The item's key, as the menu shows it: the same key works at the prompt. */
+.cl-bar .cb-key { color: var(--hs-key-fg, var(--vga-e)); margin-right: .45em; }
+.cl-bar .cb-btn:disabled .cb-key { color: inherit; }
+.cl-bar .cb-menu { margin-left: auto; }
+.cl-bar .cb-stop:not(:disabled) { color: var(--hs-stop-fg, var(--hs-accent, var(--vga-e))); font-weight: bold; }
+.cl-bar .cb-msg { padding: 1px 4px; }
+
+/* How the last errand ended, until the next runs; it wraps, not cut. */
+.cl-bar .cb-note {
+	flex: 1 0 100%; order: 9; min-width: 0; padding: 1px 4px; white-space: normal;
+	color: var(--hs-note-fg, var(--hs-fg, var(--vga-7)));
+}
+.cl-bar .cb-note.failed { color: var(--hs-stop-fg, var(--hs-accent, var(--vga-c))); }
+
+/* the running errand: label, a meter of blocks, Stop */
+.cl-bar .cb-running { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; flex: 1; min-width: 0; }
+.cl-bar .cb-rlabel { font-weight: bold; }
+.cl-bar .cb-meter {
+	position: relative; overflow: hidden; display: flex; gap: 2px; width: 160px; height: 14px; padding: 2px;
+	background: var(--hs-bar-bg, #000);
+	border: var(--hs-sunken-border, 1px solid var(--vga-8)); box-shadow: var(--hs-pane-shadow, none);
+}
+.cl-bar .cb-meter > span { flex: 1; }
+.cl-bar .cb-meter > span.on { background: var(--hs-bar-fill, var(--vga-b)); }
+.cl-bar .cb-meter.busy::after {
+	content: ""; position: absolute; top: 2px; bottom: 2px; width: 25%;
+	background: var(--hs-bar-fill, var(--vga-b)); animation: cb-busy 1.6s linear infinite;
+}
+@keyframes cb-busy { from { left: -25%; } to { left: 100%; } }
+
+/* ---- the $ menu, over the terminal, as TWX drew in it ---- */
+.crt { position: relative; }
+.cl-menu {
+	position: absolute; z-index: 10; top: 12px; left: 50%; transform: translateX(-50%);
+	min-width: 35em; max-width: 92%; max-height: calc(100% - 24px); overflow: auto;
+	background: #000; color: var(--vga-7);
+	border: 4px double var(--vga-d); padding: 8px 14px 10px;
+	font: 16px/1.25 var(--vga); box-shadow: 8px 8px 0 #000a;
+}
+.cl-menu.cm-s8 { font-size: 8px; }
+.cl-menu.cm-s24 { font-size: 24px; }
+.cl-menu .cm-title { color: var(--vga-f); background: var(--vga-5); padding: 0 6px; margin-bottom: 6px; }
+.cl-menu .cm-head { color: var(--vga-b); margin-top: 6px; }
+.cl-menu .cm-item { cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cl-menu .cm-item:hover,
+.cl-menu .cm-pick:hover { background: var(--vga-1); }
+.cl-menu .cm-pick { cursor: pointer; }
+.cl-menu .cm-key { color: var(--vga-d); }
+.cl-menu .cm-label { color: var(--vga-e); }
+.cl-menu .cm-detail { color: var(--vga-3); }
+/* questions, as the game puts its own: magenta prompt, yellow default */
+.cl-menu .cm-ask { margin-top: 4px; white-space: pre-wrap; }
+.cl-menu .cm-prompt { color: var(--vga-d); }
+.cl-menu .cm-choice { color: var(--vga-b); }
+.cl-menu .cm-def { color: var(--vga-e); }
+.cl-menu .cm-answer { color: var(--vga-f); }
+.cl-menu .cm-cursor { color: var(--vga-f); animation: cm-blink 1s steps(1) infinite; }
+/* reports: padded to columns in the terminal's font */
+.cl-menu .cm-cols { color: var(--vga-a); white-space: pre; border-bottom: 1px solid var(--vga-8); }
+.cl-menu .cm-row { color: var(--vga-7); white-space: pre; }
+.cl-menu .cm-line { color: var(--vga-7); white-space: pre-wrap; }
+.cl-menu .cm-foot { color: var(--vga-8); margin-top: 8px; }
+@keyframes cm-blink { 50% { opacity: 0; } }
+/* The highlighted entry's longer explanation in the foot line. */
+.cl-menu .cm-foot.cm-more { color: var(--vga-e); white-space: normal; }
+/* The foot stays in sight while a long menu scrolls, so the explanation does. */
+.cl-menu .cm-foot { position: sticky; bottom: -10px; background: inherit; padding-bottom: 2px; }

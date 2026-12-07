@@ -70,6 +70,12 @@ func (h *helper) cost(s step) int {
 		return n * cmpOr(h.nb.PerWarp, 1)
 	case "trade", "land":
 		return cmpOr(h.nb.Cost[s.action], 1)
+	case "scan":
+		// 1.03d deducts a turn for a holo scan ("One turn deducted"),
+		// none for a density scan (TW2002.OVR's strings; F16).
+		if s.args["kind"] == "holo" {
+			return 1
+		}
 	}
 	return 0
 }
@@ -93,11 +99,11 @@ func (h *helper) keeping() end {
 	keep, left := h.errand.reserve(), h.w.Turns()
 	if h.steps == 0 {
 		// Nothing done at all: the player needs to see why.
-		return fail(fmt.Sprintf("Keeping %s turns; %s left.", num(keep), num(left)))
+		return fail(fmt.Sprintf("Keep %s turns; %s left.", num(keep), num(left)))
 	}
 	// The player's own limit, after some of the errand: it did what
 	// was asked of it.
-	return done(fmt.Sprintf("Stopped: keeping %s turns (%s left).", num(keep), num(left)) + h.errand.summary())
+	return done(fmt.Sprintf("Stopped: keep %s turns, %s left.", num(keep), num(left)) + h.errand.summary())
 }
 
 // short says whether the turns left, less need, dip below the reserve.
@@ -110,7 +116,7 @@ func (h *helper) short(need int) bool {
 // errand may end before one and leave the player there.
 func atCommand(action string) bool {
 	switch action {
-	case "move", "trade", "land", "plot":
+	case "move", "trade", "land", "plot", "scan", "buy":
 		return true
 	}
 	return false

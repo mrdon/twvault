@@ -105,20 +105,22 @@ func SnapshotKey(universeID string, seq int) string {
 // is the game day they finished (universes.MarkDone); grantedAt, if
 // set, is their new rolling-turns grant time (rolling.go), saved with
 // the turns it granted. keep holds on to the turn instead, for the
-// rivals to play after (rivals.go); release gives it up later.
+// rivals to play after (rivals.go); release gives it up later. c is
+// what the call's log row records beyond who and when.
 func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int, doneDay, grantedAt *time.Time,
-	keep bool) error {
+	keep bool, c callLog) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return err
 	}
 	defer tx.Rollback(ctx)
 	var userID string
-	q := `DELETE FROM universe_turns WHERE universe_id = $1 AND token = $2 RETURNING user_id`
+	var started time.Time
+	q := `DELETE FROM universe_turns WHERE universe_id = $1 AND token = $2 RETURNING user_id, taken_at`
 	if keep {
-		q = `SELECT user_id FROM universe_turns WHERE universe_id = $1 AND token = $2 FOR UPDATE`
+		q = `SELECT user_id, taken_at FROM universe_turns WHERE universe_id = $1 AND token = $2 FOR UPDATE`
 	}
-	err = tx.QueryRow(ctx, q, l.universeID, l.token).Scan(&userID)
+	err = tx.QueryRow(ctx, q, l.universeID, l.token).Scan(&userID, &started)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return errLostTurn
 	}
@@ -135,8 +137,12 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 		l.universeID, userID, turnsLeft, grantedAt); err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `INSERT INTO universe_turn_log (universe_id, user_id) VALUES ($1, $2)`,
-		l.universeID, userID); err != nil {
+	helper := c.helper
+	if helper == "" {
+		helper = "none"
+	}
+	if _, err := tx.Exec(ctx, `INSERT INTO universe_turn_log (universe_id, user_id, started_at, turns_used, helper)
+		VALUES ($1, $2, $3, $4, $5)`, l.universeID, userID, started, c.turnsUsed, helper); err != nil {
 		return err
 	}
 	if doneDay != nil {
@@ -145,6 +151,13 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 		}
 	}
 	return tx.Commit(ctx)
+}
+
+// callLog is what a call's universe_turn_log row records beyond who
+// and when (migration 00024).
+type callLog struct {
+	turnsUsed *int   // nil when the game didn't show turns at both ends
+	helper    string // "" for none, "kelvin", or a period helper's key
 }
 
 // universe is what Open needs to know about a universe and the player.

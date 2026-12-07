@@ -9,6 +9,9 @@ the BBS around them: drop files, the serial port and nightly maintenance.
 **Play in your browser at <https://twvault.twdata.org>**, or download the
 binary below for the full experience, sysop tools included.
 
+For multiplayer, [TW Kelvin](twmp/README.md) hosts TradeWars 2002 v1.03d
+games that players take turns in, one caller at a time, as on a BBS.
+
 ## Gallery
 
 ![The version picker](docs/screenshots/picker.png)

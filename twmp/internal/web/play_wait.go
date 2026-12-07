@@ -42,6 +42,9 @@ func (s *Server) checkLine(r *http.Request, u *universes.Universe, d *playData, 
 		if busy {
 			d.Problem = msgBusyGone
 		}
+	case on.UserID == me && s.calls.live(u.ID, me):
+		// A reload, or the page opened again: the new call takes the
+		// old one over (play_takeover.go).
 	case on.UserID == me:
 		d.Problem = msgSelfOn
 	default:
@@ -53,7 +56,33 @@ func (s *Server) checkLine(r *http.Request, u *universes.Universe, d *playData, 
 	}
 }
 
-// askToWait has the caller emailed when the game is free.
+// gameWait is the game page's email offer: for a member of a game that
+// is ready and not over, while someone else is on. nil otherwise.
+func (s *Server) gameWait(r *http.Request, u *universes.Universe) *waitData {
+	if u.OnNow == "" || u.Role == "" || u.Over() || u.Status != universes.StatusReady {
+		return nil
+	}
+	ctx := r.Context()
+	me := auth.From(ctx).User.ID
+	on, err := waiting.Current(ctx, s.auth.Pool, u.ID)
+	if err != nil || on == nil || on.UserID == me {
+		if err != nil {
+			log.Error("twmp: who's on", "universe", u.ID, "err", err)
+		}
+		return nil
+	}
+	asked, err := waiting.Asked(ctx, s.auth.Pool, u.ID, me)
+	if err != nil {
+		log.Error("twmp: asked to wait", "universe", u.ID, "err", err)
+	}
+	return &waitData{Handle: on.Handle, For: lasted(time.Since(on.Since)), Asked: asked}
+}
+
+// askToWait has the caller emailed when the game is free, or with
+// cancel set, not. Only members may ask (a private game's page is a 404
+// to anyone else), and only while someone else is on: asking about a
+// free game, or about one's own call, does nothing. back=game returns
+// to the game's page rather than the play page.
 func (s *Server) askToWait(w http.ResponseWriter, r *http.Request) {
 	u := s.loadGame(w, r)
 	if u == nil {
@@ -63,12 +92,27 @@ func (s *Server) askToWait(w http.ResponseWriter, r *http.Request) {
 		s.errorPage(w, r, http.StatusForbidden, msgNotMember)
 		return
 	}
-	if err := waiting.Ask(r.Context(), s.auth.Pool, u.ID, auth.From(r.Context()).User.ID); err != nil {
+	ctx := r.Context()
+	me := auth.From(ctx).User.ID
+	var err error
+	if r.PostFormValue("cancel") != "" {
+		err = waiting.Cancel(ctx, s.auth.Pool, u.ID, me)
+	} else {
+		var on *waiting.OnNow
+		if on, err = waiting.Current(ctx, s.auth.Pool, u.ID); err == nil && on != nil && on.UserID != me {
+			err = waiting.Ask(ctx, s.auth.Pool, u.ID, me)
+		}
+	}
+	if err != nil {
 		log.Error("twmp: ask to wait", "universe", u.ID, "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't save that. Please try again.")
 		return
 	}
-	http.Redirect(w, r, "/games/"+u.ID+"/play", http.StatusSeeOther)
+	to := "/games/" + u.ID + "/play"
+	if r.PostFormValue("back") == "game" {
+		to = "/games/" + u.ID
+	}
+	http.Redirect(w, r, to, http.StatusSeeOther)
 }
 
 // lasted says how long something has gone on: "a minute", "12 minutes",
