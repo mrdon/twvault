@@ -173,7 +173,7 @@ func TestFeedEndToEnd(t *testing.T) {
 		t.Errorf("signed-out highlights page: %d\n%s", code, body)
 	}
 	if code, _, _ := anon.get(loc + "/happened"); code == 200 {
-		t.Error("signed out, What happened shows")
+		t.Error("signed out, the game log shows")
 	}
 	c := st.browser(t)
 	st.signInByEmail(t, c, uniqueEmail(), uniqueHandle())

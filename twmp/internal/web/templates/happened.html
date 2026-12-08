@@ -1,6 +1,6 @@
 {{define "content"}}
 {{$u := .Data.U}}
-<div class="pagehead"><div><h1>What happened</h1><p class="sub"><a href="/games/{{$u.ID}}">{{$u.Name}}</a></p></div></div>
+<div class="pagehead"><div><h1>Game log</h1><p class="sub"><a href="/games/{{$u.ID}}">{{$u.Name}}</a></p></div></div>
 
 {{with .Data.Standings}}
 <section class="panel mt">
@@ -43,6 +43,7 @@
 	{{end}}
 </section>
 
+{{if $u.Role}}
 <section class="panel mt" id="moments">
 	<span class="ptitle">Your key moments</span>
 	{{if .Data.Highlights}}
@@ -87,4 +88,5 @@
 	<p class="dim">No calls yet.</p>
 	{{end}}
 </section>
+{{end}}
 {{end}}

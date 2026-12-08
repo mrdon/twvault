@@ -29,6 +29,7 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /browse", s.browseGames)
 	mux.Handle("GET /addons", user(s.addons))
 	mux.Handle("GET /games/{id}", user(s.gamePage))
+	mux.Handle("GET /games/{id}/status", user(s.gameStatus))
 	mux.Handle("POST /games/{id}/join", user(s.joinPublic))
 	mux.Handle("POST /games/{id}/invite", user(s.ownerOnly(s.newInvite)))
 	mux.Handle("POST /games/{id}/invite/revoke", user(s.ownerOnly(s.revokeInvite)))
@@ -81,14 +82,23 @@ func (s *Server) browseGames(w http.ResponseWriter, r *http.Request) {
 	if err != nil {
 		log.Error("twmp: highlight counts", "err", err)
 	}
+	rivals, err := universes.RivalCounts(r.Context(), s.auth.Pool, ids)
+	if err != nil {
+		log.Error("twmp: rival counts", "err", err)
+	}
+	edits := map[string]string{}
+	for _, u := range list {
+		edits[u.ID] = gameEdits(u, rivals[u.ID])
+	}
 	s.render(w, r, http.StatusOK, "browse", page{Title: "Browse games", Nav: "browse",
-		Data: browseData{Games: list, Highlights: counts, Rules: rules, Wins: wins}})
+		Data: browseData{Games: list, Highlights: counts, Rules: rules, Edits: edits, Wins: wins}})
 }
 
 type browseData struct {
 	Games      []*universes.Universe
 	Highlights map[string]int    // published highlights per game
 	Rules      map[string]string // per game: turns a day, preset, add-ons, helpers
+	Edits      map[string]string // per game: what the creator changed (gameEdits)
 	Wins       map[string]string // per game: how it is won, empty for none
 }
 
@@ -120,7 +130,8 @@ type newGameData struct {
 	Mods        []modRow
 	Fixes       []fixRow
 	Presets     []presets.Preset
-	Preset      *presets.Preset // the edit the settings started from, if any
+	House       []presets.Preset // TW Kelvin's own presets, beside Classic
+	Preset      *presets.Preset  // the edit the settings started from, if any
 	// Advanced opens the settings, e.g. to show a problem with one.
 	Advanced bool
 	ModsOpen bool // add-ons are chosen: show them
@@ -157,7 +168,7 @@ type shipRow struct {
 // came from (Browse games names it; the settings are the form's). names are the
 // ship names to show; nil shows the spec's renames over the stock names.
 func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.Renames) newGameData {
-	d := newGameData{Name: spec.Name, Description: spec.Description, Visibility: spec.Visibility, Presets: presets.List(),
+	d := newGameData{Name: spec.Name, Description: spec.Description, Visibility: spec.Visibility, Presets: presets.List(), House: presets.HouseList(),
 		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName,
 		StatHeads: shipStatHeads(), AllowHelpers: spec.AllowHelpers, AllowAssist: spec.AllowAssist, Helpers: helpers.List(),
 		PortTrades: spec.PortTrades}
@@ -193,6 +204,9 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	}
 	d.Victory = victory.FormFor(spec.Victory, turnsPerDay(spec.Settings))
 	d.Turns = newTurnsForm(spec.Turns)
+	if spec.DayEnds != "" {
+		d.Turns.DayEnds = spec.DayEnds
+	}
 	d.Rivals = newRivalsForm(nil)
 	return d
 }
@@ -233,6 +247,7 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 		spec.Visibility = universes.Public
 	}
 	spec.Turns, _ = turnsFromForm(q) // app.js carries it across presets
+	spec.DayEnds = dayEndsFromForm(q, spec.Turns)
 	// Every bug fix starts on; app.js carries the creator's choice
 	// (fixes=1 and a fix= per one left on) across presets.
 	spec.Fixes = fixes.IDs()
@@ -253,7 +268,11 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	}
 	def := victory.Defaults(victory.DefaultLength, turnsPerDay(spec.Settings))
 	spec.Victory = &def
-	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: s.newGameData(spec, key, nil)})
+	d := s.newGameData(spec, key, nil)
+	if p, ok := presets.Lookup(key); ok && p.Rivals > 0 {
+		d.Rivals = newRivalsForm(presetRivals(p.Rivals))
+	}
+	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: d})
 }
 
 func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
@@ -316,6 +335,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	if problem == "" {
 		problem = bad
 	}
+	spec.DayEnds = dayEndsFromForm(r.PostForm, spec.Turns)
 	rivalRows, edited := rivalRowsFromForm(r.PostForm)
 	spec.Rivals, bad = rivalsFromRows(rivalRows)
 	if problem == "" {
@@ -357,6 +377,7 @@ func sentence(msg string) string {
 // gameData is the game page.
 type gameData struct {
 	U         *universes.Universe
+	Bang      bangProgress // the Big Bang's progress, while it runs
 	Owner     bool
 	Settings  []settingRow
 	Mods      []mods.Mod
@@ -462,6 +483,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	d.ShipStats = changedStats(u.Ships)
 	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())
 	d.Wait = s.gameWait(r, u)
+	d.Bang = progressOf(u)
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
 }
 

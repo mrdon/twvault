@@ -1,10 +1,13 @@
 package web
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"strings"
 	"testing"
+
+	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
 // The creator adds rivals one at a time on the new-game form; joiners
@@ -21,12 +24,12 @@ func TestCreateGameWithRivals(t *testing.T) {
 	f := newGameForm(name)
 	f.Set("add_rival", "1")
 	code, _, body := owner.post("/games", f)
-	if code != 200 || strings.Count(body, `name="rival_name"`) != 1 || !strings.Contains(body, `value="merchant" selected`) {
+	if code != 200 || rivalRows(body) != 1 || !strings.Contains(body, `value="merchant" selected`) {
 		t.Fatalf("add a rival: %d", code)
 	}
 	f = withRivals(newGameForm(name), krell, "pirate", "Madame Oro", "baron")
 	f.Set("add_rival", "1")
-	if _, _, body := owner.post("/games", f); strings.Count(body, `name="rival_name"`) != 3 ||
+	if _, _, body := owner.post("/games", f); rivalRows(body) != 3 ||
 		!strings.Contains(body, krell) {
 		t.Fatal("a second add lost the rivals")
 	}
@@ -97,4 +100,44 @@ func withRivals(f url.Values, pairs ...string) url.Values {
 		f[k] = v
 	}
 	return f
+}
+
+// rivalRows counts the form's rival rows, leaving out the empty one in
+// the <template> that app.js copies.
+func rivalRows(body string) int {
+	rows, _, _ := strings.Cut(body, `<template id="rivaltemplate">`)
+	return strings.Count(rows, `name="rival_name"`)
+}
+
+// Fast Start fills the form with its settings and five named rivals,
+// and "Add a rival" names the new one; the day ends when every player
+// is done unless the creator picks midnight.
+func TestFastStartPreset(t *testing.T) {
+	st := newSite(t)
+	owner := st.browser(t)
+	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
+	code, _, body := owner.get("/games/new?preset=fast")
+	rows, _, _ := strings.Cut(body, `<template id="rivaltemplate">`)
+	if code != 200 || rivalRows(body) != 5 || strings.Contains(rows, `name="rival_name" value=""`) ||
+		!strings.Contains(body, `name="turns_per_day" value="1000"`) || !strings.Contains(body, `value="all_done" selected`) {
+		t.Fatalf("fast start form: %d\n%s", code, body)
+	}
+	f := newGameForm("Named " + uniqueHandle())
+	f.Set("add_rival", "1")
+	_, _, body = owner.post("/games", f)
+	if rows, _, _ := strings.Cut(body, `<template id="rivaltemplate">`); rivalRows(body) != 1 || strings.Contains(rows, `name="rival_name" value=""`) {
+		t.Error("an added rival has no name")
+	}
+
+	for _, c := range []struct{ ends, want string }{{"", universes.DayAllDone}, {"midnight", universes.DayAtMidnight}} {
+		f := newGameForm("Day " + uniqueHandle())
+		if c.ends != "" {
+			f.Set("day_ends", c.ends)
+		}
+		_, loc, _ := owner.post("/games", f)
+		u, err := universes.Get(context.Background(), st.svc.Pool, strings.TrimPrefix(loc, "/games/"), "")
+		if err != nil || u.DayEnds != c.want {
+			t.Errorf("day_ends %q: got %v %v, want %s", c.ends, u, err, c.want)
+		}
+	}
 }

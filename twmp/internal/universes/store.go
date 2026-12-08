@@ -170,6 +170,9 @@ type Spec struct {
 	PortTrades bool
 	// Rivals are the game's computer rivals, fixed at creation.
 	Rivals []Rival
+	// DayEnds is when the game's day ends (DayAtMidnight, DayAllDone; ""
+	// is midnight). A rolling game's day ends at midnight.
+	DayEnds string
 }
 
 // Check validates the spec, trimming the name.
@@ -183,6 +186,15 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 	}
 	if s.Visibility != Public && s.Visibility != Invite {
 		return errors.New("choose who can find the game")
+	}
+	switch s.DayEnds {
+	case "", DayAtMidnight:
+	case DayAllDone:
+		if s.Turns.Rolling() {
+			return ErrRollingDay
+		}
+	default:
+		return ErrBadDay
 	}
 	if err := s.Settings.Validate(); err != nil {
 		return err
@@ -243,18 +255,22 @@ func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, e
 	if s.Victory != nil {
 		days = s.Victory.Days
 	}
+	dayEnds := s.DayEnds
+	if dayEnds == "" {
+		dayEnds = DayAtMidnight
+	}
 	err := db.QueryRow(ctx, `WITH u AS (
 			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset, fixes,
-				victory, ends_at, allow_assist, turn_mode, bank_days, grant_hours)
+				victory, ends_at, allow_assist, turn_mode, bank_days, grant_hours, day_ends, day_started_at)
 			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10, $11,
 				$12, CASE WHEN $13::int > 0 THEN now() + make_interval(days => $13::int) END, $14,
-				$15, $16, $17) RETURNING id)
+				$15, $16, $17, $18, CASE WHEN $18 = 'all_done' THEN now() END) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
 		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset,
 		// The modes' patches go in with the fixes: Bang applies them all.
 		s.patches(),
-		s.Victory, days, s.AllowAssist, s.Turns.Mode, s.Turns.BankDays, s.Turns.GrantHours).Scan(&id)
+		s.Victory, days, s.AllowAssist, s.Turns.Mode, s.Turns.BankDays, s.Turns.GrantHours, dayEnds).Scan(&id)
 	return id, err
 }
 

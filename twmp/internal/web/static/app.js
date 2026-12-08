@@ -1,6 +1,6 @@
 // twmp's only script. Pages work without it; it asks before destructive
-// admin actions, keeps the new-game form filled in across presets and
-// copies share links. Kept as a file (not inline) so the CSP can
+// admin actions, keeps the new-game form filled in across presets, adds
+// and removes computer rivals without reloading, and copies share links. Kept as a file (not inline) so the CSP can
 // forbid inline scripts entirely.
 document.addEventListener("submit", function (e) {
 	var msg = e.target.getAttribute("data-confirm");
@@ -27,7 +27,7 @@ document.addEventListener("click", function (e) {
 		u.searchParams.set("description", desc);
 	}
 	u.searchParams.set("visibility", f.elements.visibility.value);
-	["turn_mode", "bank_days", "grant_hours"].forEach(function (k) {
+	["turn_mode", "bank_days", "grant_hours", "day_ends"].forEach(function (k) {
 		if (f.elements[k]) {
 			u.searchParams.set(k, f.elements[k].value);
 		}
@@ -67,3 +67,79 @@ document.addEventListener("click", function (e) {
 		}, function () {});
 	}
 });
+
+// A made-up name for a new rival (the server's, in data-names) that no
+// row has yet; the creator can type over it.
+function freshRivalName(rows) {
+	var used = {};
+	rows.querySelectorAll("input[name=rival_name]").forEach(function (i) {
+		used[i.value.trim().toLowerCase()] = true;
+	});
+	var names = (rows.getAttribute("data-names") || "").split("|");
+	for (var i = 0; i < names.length; i++) {
+		if (names[i] && !used[names[i].toLowerCase()]) {
+			return names[i];
+		}
+	}
+	return "";
+}
+
+// Computer rivals on the new-game form: "Add a rival" copies an empty
+// row from #rivaltemplate, named, and "Remove" drops its row, in the page.
+// Without script both post the form back (games_rivals.go). The rows
+// are read in order, so a Remove needs no index here.
+document.addEventListener("click", function (e) {
+	var b = e.target.closest && e.target.closest("button[name=add_rival], button[name=remove_rival]");
+	var rows = document.getElementById("rivalrows");
+	var tpl = document.getElementById("rivaltemplate");
+	if (!b || !rows || !tpl) {
+		return;
+	}
+	e.preventDefault();
+	var add = document.querySelector("button[name=add_rival]");
+	var max = parseInt(rows.getAttribute("data-max"), 10);
+	if (b.name === "remove_rival") {
+		b.closest(".rivalrow").remove();
+	} else if (rows.children.length < max) {
+		rows.appendChild(tpl.content.cloneNode(true));
+		var input = rows.lastElementChild.querySelector("input[name=rival_name]");
+		input.value = freshRivalName(rows);
+		input.select();
+	}
+	if (add) {
+		add.hidden = rows.children.length >= max;
+	}
+});
+
+// While a game's Big Bang runs, poll its progress to move the bar and
+// say what it's doing, and reload once it's done, rather than
+// refreshing the whole page every few seconds (the <noscript> refresh
+// does that without script).
+(function () {
+	var el = document.querySelector("[data-bang]");
+	if (!el) {
+		return;
+	}
+	var url = el.getAttribute("data-bang");
+	var bar = el.querySelector("progress");
+	var detail = el.querySelector("[data-bang-detail]");
+	var poll = function () {
+		fetch(url, {credentials: "same-origin", cache: "no-store"}).then(function (r) {
+			return r.ok ? r.json() : null;
+		}).then(function (j) {
+			if (j && j.status !== "new" && j.status !== "banging") {
+				window.location.reload();
+				return;
+			}
+			if (j) {
+				bar.max = j.steps;
+				bar.value = j.step;
+				detail.textContent = j.detail;
+			}
+			setTimeout(poll, 1500);
+		}, function () {
+			setTimeout(poll, 5000);
+		});
+	};
+	setTimeout(poll, 1500);
+})();

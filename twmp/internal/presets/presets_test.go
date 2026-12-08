@@ -245,3 +245,33 @@ func TestFitName(t *testing.T) {
 		}
 	}
 }
+
+// The house presets are complete, valid settings, and don't clash with
+// the edits.
+func TestHousePresets(t *testing.T) {
+	for _, p := range HouseList() {
+		if !p.House() || p.Name == "" || p.Blurb == "" {
+			t.Errorf("%s: incomplete", p.Key)
+		}
+		for _, f := range settings.Fields {
+			if _, ok := p.Settings[f.Key]; !ok {
+				t.Errorf("%s: no %s", p.Key, f.Key)
+			}
+		}
+		if err := p.Settings.Validate(); err != nil {
+			t.Errorf("%s: %v", p.Key, err)
+		}
+		for _, e := range List() {
+			if e.Key == p.Key {
+				t.Errorf("%s: also an edit's key", p.Key)
+			}
+		}
+		if got, ok := Lookup(p.Key); !ok || got.Name != p.Name {
+			t.Errorf("lookup %s", p.Key)
+		}
+	}
+	fast, _ := Lookup("fast")
+	if fast.Settings["turns_per_day"] != 1000 || fast.Settings["photon_duration"] != 20 || fast.Rivals != 5 {
+		t.Errorf("fast = %+v", fast)
+	}
+}

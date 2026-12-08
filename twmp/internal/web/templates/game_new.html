@@ -6,6 +6,10 @@
 	<div class="presets">
 		<a class="preset{{if not .Data.Preset}} on{{end}}" href="/games/new"{{if not .Data.Preset}} aria-current="true"{{end}}>
 			<b>Classic</b><small>250 turns a day, 300 credits.</small></a>
+		{{range .Data.House}}
+		<a class="preset{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} on{{end}}" href="/games/new?preset={{.Key}}"{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} aria-current="true"{{end}}>
+			<b>{{.Name}}</b><small>{{.Blurb}}</small></a>
+		{{end}}
 		{{range .Data.Presets}}
 		<a class="preset{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} on{{end}}" href="/games/new?preset={{.Key}}"{{if and $.Data.Preset (eq $.Data.Preset.Key .Key)}} aria-current="true"{{end}}>
 			<b>{{.Name}}</b><span class="by">Adapted from {{.Author}}&rsquo;s {{.Year}} edit</span><small>{{.Blurb}}</small></a>
@@ -30,10 +34,9 @@
 	{{template "victoryform" .Data.Victory}}
 
 	{{with .Data.Turns}}
-	<details class="advanced mt"{{if .Rolling}} open{{end}}>
-		<summary>Turns</summary>
-		<section class="panel">
-		<label class="field"><span>Turns</span><select name="turn_mode">
+	<section class="panel mt">
+		<span class="ptitle">Turns</span>
+		<label class="field"><span>Mode</span><select name="turn_mode">
 			<option value="classic"{{if not .Rolling}} selected{{end}}>Classic: a day's turns each day</option>
 			<option value="rolling"{{if .Rolling}} selected{{end}}>Rolling: added through the day, banked</option>
 		</select></label>
@@ -45,9 +48,12 @@
 				{{range .Hours}}<option value="{{.}}"{{if eq . $.Data.Turns.GrantHours}} selected{{end}}>{{if eq . 1}}Every hour{{else if eq . 24}}Once a day{{else}}Every {{.}} hours{{end}}</option>{{end}}
 			</select></label>
 		</div>
+		<label class="field"><span>Day ends (classic)</span><select name="day_ends">
+			<option value="all_done"{{if eq .DayEnds "all_done"}} selected{{end}}>When every player is done</option>
+			<option value="midnight"{{if eq .DayEnds "midnight"}} selected{{end}}>At midnight, like a BBS</option>
+		</select></label>
 		<p class="hint">Rolling turns add a ship's day of turns over 24 hours, up to the bank. The day still ends at midnight. Set once: the game's copy of 1.03d is patched for it.</p>
-		</section>
-	</details>
+	</section>
 	{{end}}
 	<section class="panel mt">
 		<label class="toggle"><input type="checkbox" name="port_trades" value="1"{{if .Data.PortTrades}} checked{{end}}><span class="sw"></span>
@@ -59,6 +65,7 @@
 		<summary>Computer rivals</summary>
 		<section class="panel">
 		<p class="hint">Traders the game plays itself, a few turns each right after every player's turn. Up to {{.Max}}, fixed once the game is made. A dial left blank keeps the preset's.</p>
+		<div id="rivalrows" data-max="{{.Max}}" data-names="{{range $i, $n := .Names}}{{if $i}}|{{end}}{{$n}}{{end}}">
 		{{range $i, $r := .Rows}}
 		<div class="rivalrow">
 			<label class="field"><span>Name</span>
@@ -73,7 +80,10 @@
 			<button class="btn sm" type="submit" name="remove_rival" value="{{$i}}" formnovalidate>Remove</button>
 		</div>
 		{{end}}
-		{{if .CanAdd}}<button class="btn sm" type="submit" name="add_rival" value="1" formnovalidate>Add a rival</button>{{end}}
+		</div>
+		{{/* app.js adds and removes rows from this without a reload; without script, the buttons post the form back. */}}
+		<template id="rivaltemplate">{{template "rivalrow" .}}</template>
+		<button class="btn sm" type="submit" name="add_rival" value="1" formnovalidate{{if not .CanAdd}} hidden{{end}}>Add a rival</button>
 		</section>
 	</details>
 	{{end}}
@@ -111,9 +121,9 @@
 		<summary>Advanced: game settings (TEDIT) and ships</summary>
 		<section class="panel">
 			<span class="ptitle">Game settings (TEDIT)</span>
-			{{with .Data.Preset}}
+			{{with .Data.Preset}}{{if not .House}}
 			<p class="hint">Adapted for 1.03d from <b>{{.Name}}</b> by {{.Author}} (<a href="{{.URL}}" rel="noopener">forum post</a>), not the edit itself: 1.03d kept {{.Kept}}.</p>
-			{{end}}
+			{{end}}{{end}}
 			<div class="grid cols2">
 			{{range .Data.Settings}}{{if not .Bool}}
 				<label class="field"><span>{{.Name}}</span>
@@ -128,8 +138,8 @@
 			{{with .Data.Preset}}
 			{{if .Notes}}<h3 class="mt">Changed to fit 1.03d</h3>
 			<ul>{{range .Notes}}<li>{{.}}</li>{{end}}</ul>{{end}}
-			<h3 class="mt">Left behind</h3>
-			<ul>{{range .Dropped}}<li>{{.}}</li>{{end}}</ul>
+			{{if .Dropped}}<h3 class="mt">Left behind</h3>
+			<ul>{{range .Dropped}}<li>{{.}}</li>{{end}}</ul>{{end}}
 			{{end}}
 		</section>
 
@@ -162,3 +172,19 @@
 </form>
 {{end}}
 {{define "width"}}wide{{end}}
+
+{{/* A new, empty rival row, for app.js to copy. */}}
+{{define "rivalrow"}}
+<div class="rivalrow">
+	<label class="field"><span>Name</span>
+		<input type="text" name="rival_name" value="" maxlength="{{.NameMax}}"></label>
+	<label class="field"><span>Preset</span><select name="rival_preset">
+		{{range .Presets}}<option value="{{.}}"{{if eq . "merchant"}} selected{{end}}>{{.}}</option>{{end}}
+	</select></label>
+	{{range .NewDials}}
+	<label class="field"><span>{{.Label}}</span>
+		<input type="number" name="{{.Key}}" value="" min="0" max="10" placeholder="preset"></label>
+	{{end}}
+	<button class="btn sm" type="submit" name="remove_rival" value="" formnovalidate>Remove</button>
+</div>
+{{end}}

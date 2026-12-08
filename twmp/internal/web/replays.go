@@ -89,8 +89,12 @@ func (s *Server) memberGame(w http.ResponseWriter, r *http.Request) *universes.U
 	return u
 }
 
+// happened is the game log. Anyone who can see the game (a public one
+// while browsing) reads the Daily Log and rankings, as a BBS caller could
+// read a door's bulletins before playing; a member also sees their own
+// key moments and calls.
 func (s *Server) happened(w http.ResponseWriter, r *http.Request) {
-	u := s.memberGame(w, r)
+	u := s.loadGame(w, r)
 	if u == nil {
 		return
 	}
@@ -105,14 +109,14 @@ func (s *Server) happened(w http.ResponseWriter, r *http.Request) {
 			fd, err = s.feed(ctx, u, me)
 		}
 		if err == nil {
-			s.render(w, r, http.StatusOK, "happened", page{Title: "What happened: " + u.Name, Nav: "games",
+			s.render(w, r, http.StatusOK, "happened", page{Title: "Game log: " + u.Name, Nav: "games",
 				Data: happenedData{U: u, Highlights: hs, Turns: recs, New: r.URL.Query().Get("new"),
 					ShareURL: s.cfg.BaseURL.String() + "/c/", feedData: fd}})
 			return
 		}
 	}
-	log.Error("twmp: what happened", "universe", u.ID, "err", err)
-	s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load what happened. Please try again.")
+	log.Error("twmp: game log", "universe", u.ID, "err", err)
+	s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load the game log. Please try again.")
 }
 
 // recording loads the {rec} turn of the game for its own player.

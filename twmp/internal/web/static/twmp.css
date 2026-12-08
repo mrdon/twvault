@@ -528,3 +528,10 @@ table.shipstats input[type=text] { width: 12em; }
 @media (max-width: 900px) { .rivalrow { grid-template-columns: 1fr 1fr; } }
 .defaultsubmit { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 ul.rivals { margin: 0; padding: 0; list-style: none; }
+
+/* The Big Bang's progress bar on a game's page while it's made. */
+.bang progress { display: block; width: 100%; height: 10px; margin: 10px 0 6px;
+	appearance: none; border: 1px solid var(--line-hi); background: var(--line); }
+.bang progress::-webkit-progress-bar { background: var(--line); }
+.bang progress::-webkit-progress-value { background: var(--accent); transition: width .4s; }
+.bang progress::-moz-progress-bar { background: var(--accent); }

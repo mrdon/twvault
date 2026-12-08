@@ -106,7 +106,7 @@ func TestWhatHappenedAndClips(t *testing.T) {
 		t.Fatalf("join: %d", code)
 	}
 	if code, _, body := other.get(loc + "/happened"); code != 200 || strings.Contains(body, "Federation") {
-		t.Errorf("another player's What happened shows the owner's highlight (%d)", code)
+		t.Errorf("another player's game log shows the owner's highlight (%d)", code)
 	}
 	for _, p := range []string{"/watch/" + recID, "/watch/" + recID + "/screen", "/highlights/" + hlID + "/clip.gif"} {
 		if code, _, _ := other.get(loc + p); code != http.StatusNotFound {

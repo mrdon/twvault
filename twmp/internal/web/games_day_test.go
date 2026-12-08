@@ -21,11 +21,12 @@ func TestDayEndsSetting(t *testing.T) {
 	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
 	f := newGameForm("Quick " + uniqueHandle())
 	f.Set("visibility", "public")
+	f.Set("day_ends", "midnight") // new games default to all_done; start from midnight to switch
 	_, loc, _ := owner.post("/games", f)
 	id := strings.TrimPrefix(loc, "/games/")
 	st.waitReady(t, id)
 	if _, _, body := owner.get(loc); !strings.Contains(body, "<dd>At midnight</dd>") || strings.Contains(body, "Done for today") {
-		t.Fatal("a new game's day doesn't end at midnight")
+		t.Fatal("a game made for midnight doesn't end its day then")
 	}
 
 	player := st.browser(t)

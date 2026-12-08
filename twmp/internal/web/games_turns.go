@@ -15,15 +15,16 @@ import (
 // turnsForm fills the form's Turns section.
 type turnsForm struct {
 	universes.TurnMode
-	Banks []int
-	Hours []int
+	Banks   []int
+	Hours   []int
+	DayEnds string // when a classic game's day ends
 }
 
 func newTurnsForm(m universes.TurnMode) turnsForm {
 	if m.Mode == "" {
 		m = universes.ClassicTurns()
 	}
-	f := turnsForm{TurnMode: m, Hours: universes.GrantHours}
+	f := turnsForm{TurnMode: m, Hours: universes.GrantHours, DayEnds: universes.DayAllDone}
 	for d := 1; d <= universes.MaxBankDays; d++ {
 		f.Banks = append(f.Banks, d)
 	}
@@ -82,4 +83,17 @@ func amount(v float64) string {
 		return strconv.Itoa(int(math.Round(v)))
 	}
 	return strconv.FormatFloat(math.Round(v*10)/10, 'f', -1, 64)
+}
+
+// dayEndsFromForm reads when the day ends. A new game's day ends when
+// every player is done unless the creator picks midnight, which a
+// rolling game always has.
+func dayEndsFromForm(form url.Values, m universes.TurnMode) string {
+	if m.Rolling() {
+		return universes.DayAtMidnight
+	}
+	if form.Get("day_ends") == universes.DayAtMidnight {
+		return universes.DayAtMidnight
+	}
+	return universes.DayAllDone
 }

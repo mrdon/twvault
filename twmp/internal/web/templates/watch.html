@@ -14,7 +14,7 @@
 	<span class="playstatus" id="replay-time" role="status"></span>
 	<button class="btn sm" id="replay-back" type="button" disabled>&#9668;&#9668; Back</button>
 	<button class="btn sm primary" id="replay-play" type="button" disabled>Play</button>
-	<a class="btn sm" href="/games/{{$u.ID}}/happened">What happened</a>
+	<a class="btn sm" href="/games/{{$u.ID}}/happened">Game log</a>
 </div>
 <div class="crt" id="replay" data-src="/games/{{$u.ID}}/watch/{{$r.ID}}/screen" data-from="{{.Data.From}}"
 	data-start="{{.Data.Start}}" data-end="{{.Data.End}}" data-max="{{.Data.Max}}"><div id="term"></div></div>

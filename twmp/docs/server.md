@@ -148,11 +148,12 @@ else. Asking about a free game, or about your own call, does nothing.
 
 A TradeWars day gives every trader fresh turns, all at once, and it is
 the game's date that does it (the game compares it with the day they
-were last on), not EXTERN. By default a universe's day turns at the
-host's midnight, as on a BBS. Its creator can instead end the day **when
-every player is done, or after N hours** (1 to 168, default 24),
+were last on), not EXTERN. By default a new classic game's day ends
+**when every player is done, or after N hours** (1 to 168, default 24),
 whichever comes first, so a small group that plays quickly needn't wait
-for midnight. It can change any time (Settings on the game page).
+for midnight. Its creator can pick the host's midnight instead, as on a
+BBS (a rolling game always has midnight). It can change any time
+(Settings on the game page).
 
 * A player is done when a call ends with no turns left or their ship
   destroyed, or when they press **Done for today** with turns to spare.

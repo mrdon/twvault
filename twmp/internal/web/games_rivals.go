@@ -14,8 +14,9 @@ import (
 )
 
 // The new-game form's computer rivals (docs/server.md, "Rivals"). The
-// creator adds them one at a time: "Add a rival" and each "Remove" post
-// the form back to itself, so it works without script under the CSP.
+// creator adds them one at a time. app.js adds and removes rows in the
+// page; without script, "Add a rival" and each "Remove" post the form
+// back to itself.
 // They are fixed once the game is made.
 
 // rivalRow is one rival on the form, as typed, so a problem shows it
@@ -48,13 +49,39 @@ type rivalsForm struct {
 	Presets []string
 	Max     int
 	NameMax int // rival names follow the handle rules
+	// Names are made-up names, none of them a row's, for the rows
+	// app.js adds; the creator can change them.
+	Names []string
 }
+
+func rowNames(rows []rivalRow) []string {
+	var out []string
+	for _, r := range rows {
+		out = append(out, r.Name)
+	}
+	return out
+}
+
+// presetRivals are a preset's rivals as new rows: made-up names, each
+// playing a preset picked at random.
+func presetRivals(n int) []rivalRow {
+	names, kinds := universes.RivalNames(n, nil), universes.RandomRivalPresets(n)
+	rows := make([]rivalRow, len(names))
+	for i := range rows {
+		rows[i] = rivalRow{Name: names[i], Preset: kinds[i]}
+	}
+	return rows
+}
+
+// NewDials are an empty row's dials, for the row app.js copies.
+func (f rivalsForm) NewDials() []rivalDial { return rivalRow{}.Dials() }
 
 // CanAdd says whether another rival fits.
 func (f rivalsForm) CanAdd() bool { return len(f.Rows) < f.Max }
 
 func newRivalsForm(rows []rivalRow) rivalsForm {
-	return rivalsForm{Rows: rows, Presets: universes.RivalPresets(), Max: universes.MaxRivals, NameMax: users.HandleMax}
+	return rivalsForm{Rows: rows, Presets: universes.RivalPresets(), Max: universes.MaxRivals, NameMax: users.HandleMax,
+		Names: universes.RivalNames(universes.MaxRivals, rowNames(rows))}
 }
 
 // rivalRowsFromForm reads the rows as typed, applying an "Add a rival"
@@ -81,7 +108,7 @@ func rivalRowsFromForm(form url.Values) (rows []rivalRow, edited bool) {
 	}
 	if form.Get("add_rival") != "" {
 		if len(rows) < universes.MaxRivals {
-			rows = append(rows, rivalRow{Preset: defaultRivalPreset})
+			rows = append(rows, rivalRow{Name: universes.RivalNames(1, rowNames(rows))[0], Preset: defaultRivalPreset})
 		}
 		return rows, true
 	}

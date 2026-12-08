@@ -9,6 +9,7 @@
 		{{if .Description}}<p class="gcard-desc">{{.Description}}</p>{{end}}
 		<p class="gcard-meta">{{.OwnerName}} &middot; {{.Members}} {{if eq .Members 1}}player{{else}}players{{end}} &middot; {{.TurnsThisWeek}} {{if eq .TurnsThisWeek 1}}call{{else}}calls{{end}} this week</p>
 		<p class="gcard-rules">{{index $.Data.Rules .ID}}</p>
+		{{with index $.Data.Edits .ID}}<p class="gcard-rules">{{.}}</p>{{end}}
 		{{with index $.Data.Wins .ID}}<p class="gcard-rules">{{.}}</p>{{end}}
 		{{with index $.Data.Highlights .ID}}<p class="gcard-hl"><a href="/games/{{$g.ID}}/highlights">&#9658; Watch {{.}} {{if eq . 1}}highlight{{else}}highlights{{end}}</a></p>{{end}}
 		<div class="gcard-foot">

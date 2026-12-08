@@ -15,7 +15,7 @@
 	<button class="btn sm" id="replay-back" type="button" disabled>&#9668;&#9668; Back</button>
 	<button class="btn sm primary" id="replay-play" type="button" disabled>Play</button>
 	<a class="btn sm" href="/games/{{$u.ID}}/highlights/{{$h.ID}}/clip.gif" download>GIF</a>
-	{{if $u.Role}}<a class="btn sm" href="/games/{{$u.ID}}/happened">What happened</a>
+	{{if $u.Role}}<a class="btn sm" href="/games/{{$u.ID}}/happened">Game log</a>
 	{{else}}<a class="btn sm" href="/games/{{$u.ID}}/highlights">Highlights</a>{{end}}
 </div>
 <div class="crt" id="replay" data-src="/games/{{$u.ID}}/highlights/{{$h.ID}}/window" data-from="0"><div id="term"></div></div>

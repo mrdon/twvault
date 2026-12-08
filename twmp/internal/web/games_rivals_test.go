@@ -31,7 +31,7 @@ func TestRivalRowsAddAndRemove(t *testing.T) {
 	}
 	f.Set("add_rival", "1")
 	rows, edited = rivalRowsFromForm(f)
-	if !edited || len(rows) != 3 || rows[2].Name != "" || rows[2].Preset != defaultRivalPreset {
+	if !edited || len(rows) != 3 || rows[2].Name == "" || rows[2].Name == "Krell" || rows[2].Name == "Oro" || rows[2].Preset != defaultRivalPreset {
 		t.Fatalf("after add: %+v, edited %v", rows, edited)
 	}
 	f.Del("add_rival")

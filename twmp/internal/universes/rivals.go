@@ -149,3 +149,24 @@ func Rivals(ctx context.Context, db users.DB, universeID string) ([]Rival, error
 		return r, err
 	})
 }
+
+// RivalCounts is how many rivals each of the given games has; games
+// without any are left out.
+func RivalCounts(ctx context.Context, db users.DB, universeIDs []string) (map[string]int, error) {
+	rows, err := db.Query(ctx, `SELECT universe_id::text, count(*) FROM universe_rivals
+		WHERE universe_id::text = ANY($1) GROUP BY universe_id`, universeIDs)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	out := map[string]int{}
+	for rows.Next() {
+		var id string
+		var n int
+		if err := rows.Scan(&id, &n); err != nil {
+			return nil, err
+		}
+		out[id] = n
+	}
+	return out, rows.Err()
+}

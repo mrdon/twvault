@@ -3,6 +3,7 @@ package universes
 import (
 	"context"
 	"path/filepath"
+	"strings"
 
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/tw103d/fixes"
@@ -74,5 +75,41 @@ func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, s
 			return nil, err
 		}
 	}
+	status(savingStatus)
 	return snapshot.Pack(s.GameDir, base)
+}
+
+const savingStatus = "Saving the universe..."
+
+// BangSteps is how many steps BangStep counts, ready being the last.
+const BangSteps = 6
+
+// BangStep places a universe's Big Bang on a progress bar, from its
+// status and the latest status message Bang (or the game's setup it
+// runs) gave: 0 while it waits its turn, BangSteps when it's ready.
+// The messages come in this order; a later one never maps lower.
+func BangStep(status, detail string) int {
+	switch status {
+	case StatusNew:
+		return 0
+	case StatusReady:
+		return BangSteps
+	case StatusBanging:
+	default:
+		return 0
+	}
+	switch {
+	case detail == savingStatus:
+		return 5
+	case strings.HasPrefix(detail, "Running daily maintenance"),
+		// The add-ons install and first run after the maintenance.
+		strings.HasPrefix(detail, "Installing ") && !strings.HasPrefix(detail, "Installing TradeWars"),
+		strings.HasPrefix(detail, "Running "):
+		return 4
+	case strings.HasPrefix(detail, "Setting up"):
+		return 3
+	case strings.HasPrefix(detail, "Installing TradeWars"):
+		return 2
+	}
+	return 1
 }

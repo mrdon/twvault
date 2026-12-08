@@ -15,7 +15,7 @@ func TestBrowseSignedOut(t *testing.T) {
 	owner := st.browser(t)
 	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
 	pub, priv := "Open "+uniqueHandle(), "Hidden "+uniqueHandle()
-	var pubLoc string
+	var pubLoc, privLoc string
 	for _, g := range []struct{ name, vis string }{{pub, "public"}, {priv, "invite"}} {
 		f := newGameForm(g.name)
 		f.Set("visibility", g.vis)
@@ -23,6 +23,8 @@ func TestBrowseSignedOut(t *testing.T) {
 		st.waitReady(t, strings.TrimPrefix(loc, "/games/"))
 		if g.vis == "public" {
 			pubLoc = loc
+		} else {
+			privLoc = loc
 		}
 	}
 
@@ -39,6 +41,29 @@ func TestBrowseSignedOut(t *testing.T) {
 	}
 	if code, _, _ := anon.get(pubLoc); code == http.StatusOK {
 		t.Error("signed out, the game page shows")
+	}
+
+	// Signed in, someone browsing reads a public game's log and sees its
+	// settings before joining, but nothing of a private game.
+	visitor := st.browser(t)
+	st.signInByEmail(t, visitor, uniqueEmail(), uniqueHandle())
+	if code, _, body := visitor.get(pubLoc + "/happened"); code != 200 || !strings.Contains(body, "Daily Log") ||
+		strings.Contains(body, "Your calls") {
+		t.Errorf("visitor's game log: %d\n%s", code, body)
+	}
+	if code, _, body := visitor.get(pubLoc); code != 200 || !strings.Contains(body, `<details class="advanced mt" open>`) ||
+		!strings.Contains(body, pubLoc+"/happened") {
+		t.Errorf("visitor's game page hides the settings or the log: %d", code)
+	}
+	if code, _, _ := visitor.get(privLoc + "/happened"); code == 200 {
+		t.Error("visitor reads a private game's log")
+	}
+	// The Big Bang status app.js polls, so the page needn't refresh.
+	if code, _, body := visitor.get(pubLoc + "/status"); code != 200 || !strings.Contains(body, `"status":"ready"`) || !strings.Contains(body, `"step":6,"steps":6`) {
+		t.Errorf("game status: %d %s", code, body)
+	}
+	if code, _, _ := visitor.get(privLoc + "/status"); code == 200 {
+		t.Error("visitor gets a private game's status")
 	}
 
 	// Signed in, Browse is current and My games isn't.
