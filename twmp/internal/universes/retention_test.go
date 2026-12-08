@@ -14,7 +14,9 @@ import (
 
 func TestExpireDeletesIdleGames(t *testing.T) {
 	ctx := context.Background()
-	s := newService(t, fakeBang)
+	// Fresh: Expire sweeps the whole database, and another test's service
+	// could bang a universe from the shared one into its own blob store.
+	s := startService(t, testdb.Fresh(t), fakeBang)
 	owner := newUser(t, s)
 	spec := func(name string) universes.Spec {
 		return universes.Spec{Name: name, Visibility: universes.Invite}
@@ -66,7 +68,9 @@ func TestExpireDeletesIdleGames(t *testing.T) {
 
 func TestJoinCountsAsActivity(t *testing.T) {
 	ctx := context.Background()
-	s := newService(t, fakeBang)
+	// Fresh: Expire sweeps the whole database, and another test's service
+	// could bang a universe from the shared one into its own blob store.
+	s := startService(t, testdb.Fresh(t), fakeBang)
 	owner, player := newUser(t, s), newUser(t, s)
 	id, err := s.Create(ctx, owner, universes.Spec{Name: "Busy", Visibility: universes.Public})
 	if err != nil {
