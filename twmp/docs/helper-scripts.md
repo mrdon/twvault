@@ -1,0 +1,72 @@
+# Helper scripts
+
+Kelvin Helper's errands can be written as Starlark scripts: the
+player's own, and the helper's own menu items. The API a script gets
+is `assist.ScriptAPI` (`internal/assist/script_api.go`), shown on the
+scripts page and the only thing the model is told when it drafts one.
+
+## Engine
+
+* A script is one more errand (`internal/assist/script_run.go`). It
+  runs on its own goroutine, but each builtin sends a request to the
+  helper's goroutine and blocks for the answer, so the helper keeps its
+  no-locks model. Queries are answered at once; an action becomes the
+  errand's next step (so it gets every check a step gets: the density
+  scan before a warp, the turn reserve, stopping when hurt); a library
+  call runs a built-in errand as a sub-errand to its end.
+* Esc marks the errand stopped; the script's next builtin raises and it
+  ends at a prompt. A library errand under way gets the stop itself.
+* Budgets: 2 million Starlark steps and 500 actions a run (the helper's
+  own scripts are exempt from the action cap: a 999-round pair trade is
+  one of them). No clock, randomness or I/O: Starlark has none and none
+  are given.
+* Fog of war: queries read only the player's own notebook (`world`).
+* Replays: actions go through the same action channel as any errand.
+  The helper logs each run's script name and SHA-256.
+
+## Format and conditions
+
+A script has a top-level `meta` dict and `def main(answers)`. `meta`
+names it and may declare `when` (`at_command` default, `at_port`,
+`at_stardock`, `on_planet`), `sectors`, and up to 6 `asks` (prompt,
+default, choices; `"kind": "sector"` or `"remember": False` opts out of
+remembering the last answer). The item shows in the Scripts section
+only while its condition holds; the helper never travels to satisfy
+one. `on_planet` scripts run from the planet prompt (`planetReady`).
+
+## The helper's own scripts
+
+`internal/assist/bundled/*.star`, embedded and read-only. The menu
+still builds each item (keys, computed defaults, remembered answers)
+and checks the answers (`buildErrand`); the item then runs its bundled
+script with the resolved values. Most are one library call (`pair(...)`,
+`explore(...)`), running the Go errand the menu built. Smart move is
+written out with the primitives (`scan`, `sector(n).suspect`,
+`path_to`, `move`). A script's library call builds its errand with the
+same `buildErrand`, so menu and scripts can't differ, without changing
+the menu's remembered answers.
+
+Players read any script, theirs or built in, from the helper's "Read a
+script" item and on the scripts page (`/account/scripts`).
+
+## Players' scripts
+
+Stored per user in `helper_scripts` (`owner_kind`/`owner_id`, so orgs
+or a game's shared scripts can come later). The page lists, shows
+(read-only source), adds by pasting (checked by `ParseScript` before
+saving) and deletes them. No in-browser editor yet.
+
+## Ask (Claude)
+
+With their own Claude API key on the scripts page, the helper's Scripts
+section offers "Ask for a script". `internal/scriptai` sends the API
+doc and the player's goal, never game state or game text (another
+player's text could steer the model), to `claude-sonnet-5-5`; a script
+that doesn't parse gets one repair turn. The draft is shown in full
+before it can run or be saved; a saved draft is an ordinary script.
+
+Keys are sealed with AES-256-GCM under a key derived from
+`TWMP_SECRET_KEY` (at least 32 characters), with the user and provider
+as additional data; only the last 4 characters are stored in the clear
+and shown. Without the secret, keys and Ask are off. Keys are never
+logged.

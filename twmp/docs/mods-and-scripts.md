@@ -88,10 +88,10 @@ Hardening before strangers can upload:
 
 ## Players' own scripts
 
-**Parked (December 2026).** No server-side script engine for now. Any
-native scripting interface we build will sit on the event stream and
-the input channel, and will likely be agent-driven rather than a period
-script language. The research below is kept for when this comes back.
+**Native scripts: built** (helper-scripts.md): Starlark on the event
+stream, per player, with Claude drafting them on the player's own key.
+Running period scripts (TWX and the like) stays parked; the research
+below is kept for when it comes back.
 
 Players want their old scripts to work. Routes, in order:
 

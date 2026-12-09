@@ -387,7 +387,7 @@ or a takeover (4012), and with the socket dropped.
   `assist-classic.js` `key()`; see "Future: slash-commands" above).
 * Per-feature switches for the game creator or sysop.
 * Charted universes: give the helper the universe map.
-* Scripts and macros.
+* Scripts: built (helper-scripts.md); sharing within a game is next.
 * A tutorial mode teaching new players.
 * The research list (`helper-features.md`, Later): density-scan
   exploring, probe planning, bust tracking and more.
