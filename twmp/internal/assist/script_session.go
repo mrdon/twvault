@@ -116,7 +116,7 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 		var ex Exchange
 		var sc *Script
 		if err == nil {
-			ex, err = w.Write(ctx, history, ask)
+			ex, err = w.Write(ctx, history, ask, traderView{h})
 		}
 		if err == nil {
 			sc, err = ParseScript(ex.Source)

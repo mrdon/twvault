@@ -46,7 +46,7 @@ func TestWriteSendsTheChosenModel(t *testing.T) {
 		srv, got := fakeAPI(t, good)
 		var used int
 		w := New("sk-ant-test", tc.choice, func(n int) { used += n }, WithBaseURL(srv.URL))
-		if _, err := w.Write(context.Background(), nil, "go to 2"); err != nil {
+		if _, err := w.Write(context.Background(), nil, "go to 2", nil); err != nil {
 			t.Fatalf("%q: %v", tc.choice, err)
 		}
 		body := (*got)[0]

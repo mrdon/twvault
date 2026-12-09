@@ -44,15 +44,19 @@ type StoredScript struct {
 	Source string
 }
 
-// Writer writes a script with the model. It gets the player's words and
-// ScriptAPI only, never game state or game text, so nothing in the game
-// can steer it. With no history it writes a new script for ask; else it
-// changes the last script in history as ask says, the conversation so
-// far sent along. The script it returns parses; Warnings are what Lint
-// still finds.
+// Writer writes a script with the model. It gets the player's words,
+// ScriptAPI and, in a game, view (nil with none) to read the player's
+// own trader data while drafting; never game text, so nothing in the
+// game can steer it. With no history it writes a new script for ask;
+// else it changes the last script in history as ask says, the
+// conversation so far sent along. The script it returns parses;
+// Warnings are what Lint still finds.
 type Writer interface {
-	Write(ctx context.Context, history []Exchange, ask string) (Exchange, error)
+	Write(ctx context.Context, history []Exchange, ask string, view TraderView) (Exchange, error)
 }
+
+// sentNote goes with the Claude items' questions in a game.
+const sentNote = "Your game state goes to Claude on your key."
 
 const (
 	writeTimeout = 3 * time.Minute
@@ -156,12 +160,12 @@ func (h *helper) scriptItems() []Item {
 		items = append(items,
 			Item{ID: "draft:show", Key: askKey, Label: "Show draft", More: "The script the model wrote, to read before you run or save it."},
 			Item{ID: "draft:change", Key: key(), Label: "Change draft", Detail: "Claude",
-				More: "Tell Claude what to change; it edits this draft, knowing what you asked before.",
+				More: "Tell Claude what to change; it edits this draft, knowing what you asked before.", Note: sentNote,
 				Asks: []Ask{{Prompt: "Change", More: "What to change, in your words."}}},
 			save, Item{ID: "draft:discard", Key: key(), Label: "Discard draft"})
 	} else if h.opts.Writer != nil && h.prompt == events.PromptCommand {
 		items = append(items, Item{ID: "ask", Key: askKey, Label: "Ask for a script", Detail: "Claude",
-			More: "Describe what to automate; Claude writes a script with your API key. You read it before it runs.",
+			More: "Describe what to automate; Claude writes a script with your API key. You read it before it runs.", Note: sentNote,
 			Asks: []Ask{{Prompt: "Goal", More: "What the script should do, in your words."}}})
 		if len(h.scripts) > 0 {
 			var names []string
@@ -169,7 +173,7 @@ func (h *helper) scriptItems() []Item {
 				names = append(names, sc.Name)
 			}
 			items = append(items, Item{ID: "change", Key: key(), Label: "Change a script", Detail: "Claude",
-				More: "Ask Claude to change one of your scripts; it sees what you asked before. You read the new version before it runs.",
+				More: "Ask Claude to change one of your scripts; it sees what you asked before. You read the new version before it runs.", Note: sentNote,
 				Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}, {Prompt: "Change", More: "What to change, in your words."}}})
 		}
 	}

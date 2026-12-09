@@ -48,7 +48,7 @@ func (s *Server) questionAsk(w http.ResponseWriter, r *http.Request) {
 	}
 	actx, cancel := context.WithTimeout(ctx, questionTimeout)
 	defer cancel()
-	ans, err := a.Answer(actx, q)
+	ans, err := a.Answer(actx, q, nil) // no game here: no trader tools
 	switch {
 	case errors.Is(err, scriptai.ErrNotGame):
 		s.showScriptsWith(w, r, http.StatusBadRequest, d, "Ask about the game only answers questions about playing 1.03d.")

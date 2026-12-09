@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -15,7 +16,10 @@ import (
 // refusal for anything about essays.
 type pageAnswerer struct{}
 
-func (pageAnswerer) Answer(_ context.Context, q string) (assist.GameAnswer, error) {
+func (pageAnswerer) Answer(_ context.Context, q string, view assist.TraderView) (assist.GameAnswer, error) {
+	if view != nil { // no game on the scripts page: no trader tools
+		return assist.GameAnswer{}, errors.New("a game view on the scripts page")
+	}
 	if strings.Contains(q, "essay") {
 		return assist.GameAnswer{}, scriptai.ErrNotGame
 	}

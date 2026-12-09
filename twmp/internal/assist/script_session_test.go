@@ -18,7 +18,7 @@ type versionWriter struct {
 	sent [][]assist.Exchange
 }
 
-func (w *versionWriter) Write(_ context.Context, history []assist.Exchange, ask string) (assist.Exchange, error) {
+func (w *versionWriter) Write(_ context.Context, history []assist.Exchange, ask string, _ assist.TraderView) (assist.Exchange, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.sent = append(w.sent, slices.Clone(history))

@@ -82,7 +82,7 @@ func TestAnswerSearchesAndCites(t *testing.T) {
 			hit.Guide + "/" + hit.Section + ", iago/IAGO-1, nope/NOPE-1")
 	})
 	used := 0
-	ans, err := answerer(t, srv, &used).Answer(context.Background(), "  How do I rob a port? ")
+	ans, err := answerer(t, srv, &used).Answer(context.Background(), "  How do I rob a port? ", nil)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -136,7 +136,7 @@ func TestAnswerCapsToolRounds(t *testing.T) {
 		return toolUse("t", toolSearch, map[string]any{"query": "ferrengi"})
 	})
 	used := 0
-	ans, err := answerer(t, srv, &used).Answer(context.Background(), "Where do Ferrengi live?")
+	ans, err := answerer(t, srv, &used).Answer(context.Background(), "Where do Ferrengi live?", nil)
 	if err != nil || len(ans.Lines) != 1 || len(ans.Sources) != 0 {
 		t.Fatalf("%+v %v", ans, err)
 	}
@@ -150,7 +150,7 @@ func TestAnswerRefuses(t *testing.T) {
 	for _, reply := range []string{notGame, "NOT_ABOUT_THE_GAME\n"} {
 		srv, _ := scriptedAPI(t, func(map[string]any, int) []map[string]any { return text(reply) })
 		used := 0
-		if _, err := answerer(t, srv, &used).Answer(context.Background(), "write my history essay"); !errors.Is(err, ErrNotGame) {
+		if _, err := answerer(t, srv, &used).Answer(context.Background(), "write my history essay", nil); !errors.Is(err, ErrNotGame) {
 			t.Fatalf("%q: %v", reply, err)
 		}
 	}
@@ -171,7 +171,7 @@ func TestAnswerToolErrors(t *testing.T) {
 	})
 	used := 0
 	a := answerer(t, srv, &used)
-	if _, err := a.Answer(context.Background(), "What is the planet cloning bug?"); err != nil {
+	if _, err := a.Answer(context.Background(), "What is the planet cloning bug?", nil); err != nil {
 		t.Fatal(err)
 	}
 	m := messages((*got)[1])
@@ -179,7 +179,7 @@ func TestAnswerToolErrors(t *testing.T) {
 		t.Fatalf("results %s", m)
 	}
 	n := len(*got)
-	if _, err := a.Answer(context.Background(), strings.Repeat("x", MaxQuestion+1)); err == nil || len(*got) != n {
+	if _, err := a.Answer(context.Background(), strings.Repeat("x", MaxQuestion+1), nil); err == nil || len(*got) != n {
 		t.Fatalf("long question: %v", err)
 	}
 }

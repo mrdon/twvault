@@ -12,14 +12,14 @@ import (
 
 // "Ask about the game": the player's question about playing 1.03d,
 // answered by the model from the period guides on the player's own
-// key. The model gets the question and nothing else: no game state
-// (fog of war: it can't leak what the player hasn't seen, nor be
-// steered by game text), so answers are general knowledge.
+// key. In a game the model may also read the player's own trader data
+// through a TraderView (fog of war: only what the player was shown, and
+// no game text, which another player could have written to steer it).
 
-// Answerer answers a question about playing the game. It is given the
-// player's words only.
+// Answerer answers a question about playing the game: the player's
+// words, and view (nil with no game attached) for their own data.
 type Answerer interface {
-	Answer(ctx context.Context, question string) (GameAnswer, error)
+	Answer(ctx context.Context, question string, view TraderView) (GameAnswer, error)
 }
 
 // GameAnswer is a short answer and the guide sections it came from.
@@ -47,8 +47,8 @@ func (h *helper) questionItem() []Item {
 		return nil
 	}
 	return []Item{{ID: "question", Key: questionKey, Label: "Ask about the game", Detail: "Claude",
-		More: "A question about playing 1.03d; Claude answers briefly from the period guides, with links. It sees only your question.",
-		Asks: []Ask{{Prompt: "Question", More: "In your words."}}}}
+		More: "A question about playing 1.03d; Claude answers briefly from the period guides, with links.",
+		Note: sentNote, Asks: []Ask{{Prompt: "Question", More: "In your words."}}}}
 }
 
 // askGame asks the model, off the helper's goroutine; the answer
@@ -71,7 +71,7 @@ func (h *helper) askGame(q string) error {
 	go func() {
 		ctx, cancel := context.WithTimeout(ctx, questionTimeout)
 		defer cancel()
-		ans, err := a.Answer(ctx, q)
+		ans, err := a.Answer(ctx, q, traderView{h})
 		h.later(func(h *helper) {
 			h.inquiring = false
 			if err != nil {

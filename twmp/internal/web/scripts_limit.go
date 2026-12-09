@@ -20,7 +20,7 @@ type limitedWriter struct {
 	w      assist.Writer
 }
 
-func (l *limitedWriter) Write(ctx context.Context, history []assist.Exchange, ask string) (assist.Exchange, error) {
+func (l *limitedWriter) Write(ctx context.Context, history []assist.Exchange, ask string, view assist.TraderView) (assist.Exchange, error) {
 	asks, err := l.s.site.Int(ctx, sitecfg.AsksPerDay)
 	var tokens int
 	if err == nil {
@@ -36,7 +36,7 @@ func (l *limitedWriter) Write(ctx context.Context, history []assist.Exchange, as
 		log.Error("twmp: start ask", "err", err)
 		return assist.Exchange{}, errors.New("couldn't check today's Ask limit; try again")
 	}
-	return l.w.Write(ctx, history, ask)
+	return l.w.Write(ctx, history, ask, view)
 }
 
 // used records a call's tokens, even if the Ask was given up on.
@@ -60,7 +60,7 @@ type limitedAnswerer struct {
 	a      assist.Answerer
 }
 
-func (l *limitedAnswerer) Answer(ctx context.Context, q string) (assist.GameAnswer, error) {
+func (l *limitedAnswerer) Answer(ctx context.Context, q string, view assist.TraderView) (assist.GameAnswer, error) {
 	n, err := l.s.site.Int(ctx, sitecfg.QuestionsPerDay)
 	var tokens int
 	if err == nil {
@@ -76,7 +76,7 @@ func (l *limitedAnswerer) Answer(ctx context.Context, q string) (assist.GameAnsw
 		log.Error("twmp: start question", "err", err)
 		return assist.GameAnswer{}, errors.New("couldn't check today's question limit; try again")
 	}
-	return l.a.Answer(ctx, q)
+	return l.a.Answer(ctx, q, view)
 }
 
 func (l *limitedAnswerer) used(tokens int) { l.s.addTokens(l.userID, tokens) }

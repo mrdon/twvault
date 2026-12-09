@@ -16,7 +16,7 @@ const testSecret = "web-test-secret-0123456789abcdef0123"
 
 type nopWriter struct{}
 
-func (nopWriter) Write(context.Context, []assist.Exchange, string) (assist.Exchange, error) {
+func (nopWriter) Write(context.Context, []assist.Exchange, string, assist.TraderView) (assist.Exchange, error) {
 	return assist.Exchange{}, nil
 }
 

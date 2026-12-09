@@ -185,6 +185,10 @@ type Item struct {
 	// the settings that apply ("stops when a port drops below 30%"), the
 	// nearest buyer, why it can't run. Optional.
 	More string `json:"more,omitempty"`
+	// Note is one line a front end shows with the item's questions
+	// while they are put (the Claude items: what goes to Claude).
+	// Optional.
+	Note string `json:"note,omitempty"`
 	// Asks are the questions to put before it runs, in order; the
 	// answers go back in Input.Answers, one each.
 	Asks []Ask `json:"asks,omitempty"`

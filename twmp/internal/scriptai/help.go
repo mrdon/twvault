@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 
 	"github.com/mrdon/twvault/archives/guides"
@@ -13,10 +14,11 @@ import (
 
 // The help mode ("Ask about the game"): the model answers a question
 // about playing 1.03d, briefly, from the period guides, which it
-// searches and reads with two tools in a capped loop. It gets the
-// question and nothing else: no game state (fog of war), so answers
-// are general knowledge. Its sources are links built here, only to
-// sections the tools showed it, never URLs the model writes.
+// searches and reads with two tools in a capped loop. In a game it may
+// also read the player's own trader data (trader_tools.go: fog of war,
+// only what the player was shown); with none (the scripts page) it
+// knows nothing of their game. Its sources are links built here, only
+// to sections the tools showed it, never URLs the model writes.
 
 // ErrNotGame is a question that isn't about playing 1.03d.
 var ErrNotGame = errors.New("Ask about the game only answers questions about playing 1.03d")
@@ -24,14 +26,10 @@ var ErrNotGame = errors.New("Ask about the game only answers questions about pla
 const (
 	// MaxQuestion is the longest question sent to the model.
 	MaxQuestion = 500
-	// MaxToolRounds is how many times one question's model may call
-	// tools; the call after the last round must answer.
-	MaxToolRounds = 3
-	maxToolCalls  = 4    // a round's calls past this are refused
-	searchHits    = 5    // sections a search returns
-	maxRead       = 6000 // bytes of a section read_section returns
-	maxSources    = 3
-	maxLines      = 6
+	searchHits  = 5    // sections a search returns
+	maxRead     = 6000 // bytes of a section read_section returns
+	maxSources  = 3
+	maxLines    = 6
 )
 
 // Answerer answers game questions with one player's key: it implements
@@ -57,67 +55,39 @@ func NewAnswerer(apiKey, model string, ix *guides.Index, used func(tokens int), 
 }
 
 // Answer answers q: up to MaxToolRounds rounds of tool calls, then the
-// model's terse answer and the sections it cites.
-func (a *Answerer) Answer(ctx context.Context, q string) (assist.GameAnswer, error) {
+// model's terse answer and the sections it cites. view, if not nil, is
+// the player's own data in a game.
+func (a *Answerer) Answer(ctx context.Context, q string, view assist.TraderView) (assist.GameAnswer, error) {
 	q = strings.TrimSpace(q)
 	if q == "" || len(q) > MaxQuestion {
 		return assist.GameAnswer{}, fmt.Errorf("keep it under %d characters", MaxQuestion)
 	}
 	msgs := []message{userText(questionMsg(q))}
 	shown := map[string]bool{} // "guide/section" the tools returned
-	for round := 0; ; round++ {
-		p := a.model.params(helpSystem(), msgs)
-		p.Tools = helpTools
-		p.OutputConfig = &outputConfig{Effort: "medium"}
-		last := round == MaxToolRounds
-		if last {
-			// Rounds used up: tools stay declared (the history uses
-			// them) but the model must answer now.
-			p.ToolChoice = &toolChoice{Type: "none"}
-		}
-		resp, err := a.client.create(ctx, p)
-		if err != nil {
-			return assist.GameAnswer{}, apiError(err)
-		}
-		a.used(resp.tokens())
-		switch resp.StopReason {
-		case "refusal":
-			return assist.GameAnswer{}, errors.New("Claude declined to answer")
-		case "max_tokens":
-			return assist.GameAnswer{}, errors.New("the answer ran too long")
-		}
-		var text strings.Builder
-		var calls []contentBlock
-		for _, b := range resp.blocks() {
-			switch b.Type {
-			case "text":
-				text.WriteString(b.Text)
-			case "tool_use":
-				calls = append(calls, b)
+	t := turnReq{system: helpSystem(view != nil), tools: helpTools, effort: "medium", rounds: MaxToolRounds,
+		run: func(c contentBlock) (string, bool) {
+			if isTraderTool(c.Name) && view != nil {
+				return runTrader(ctx, view, c)
 			}
-		}
-		if resp.StopReason != "tool_use" || len(calls) == 0 {
-			return a.answer(text.String(), shown)
-		}
-		if last {
-			return assist.GameAnswer{}, errors.New("Claude didn't answer")
-		}
-		// Kept whole (thinking blocks too), then every result in one
-		// message.
-		msgs = append(msgs, resp.param())
-		var results []any
-		for i, c := range calls {
-			out, isErr := "Too many calls at once; make fewer.", true
-			if i < maxToolCalls {
-				out, isErr = a.run(c, shown)
-			}
-			results = append(results, toolResultBlock(c.ID, out, isErr))
-		}
-		msgs = append(msgs, message{Role: "user", Content: results})
+			return a.run(c, shown)
+		}}
+	if view != nil {
+		t.tools = append(slices.Clone(helpTools), traderTools...)
 	}
+	resp, err := converse(ctx, a.client, a.model, t, &msgs, a.used)
+	if err != nil {
+		return assist.GameAnswer{}, err
+	}
+	switch resp.StopReason {
+	case "refusal":
+		return assist.GameAnswer{}, errors.New("Claude declined to answer")
+	case "max_tokens":
+		return assist.GameAnswer{}, errors.New("the answer ran too long")
+	}
+	return a.answer(resp.text(), shown)
 }
 
-// run runs one tool call: its result, and whether it is an error.
+// run runs one guide tool call: its result, and whether it is an error.
 func (a *Answerer) run(c contentBlock, shown map[string]bool) (string, bool) {
 	var in struct{ Query, Guide, Section string }
 	if err := json.Unmarshal(c.Input, &in); err != nil {

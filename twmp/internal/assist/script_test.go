@@ -254,7 +254,7 @@ def main(a):
 // fakeWriter is the model, faked: no API calls in tests.
 type fakeWriter struct{ src string }
 
-func (w fakeWriter) Write(_ context.Context, _ []assist.Exchange, goal string) (assist.Exchange, error) {
+func (w fakeWriter) Write(_ context.Context, _ []assist.Exchange, goal string, _ assist.TraderView) (assist.Exchange, error) {
 	if goal == "fail" {
 		return assist.Exchange{}, errors.New("the model said no")
 	}

@@ -18,7 +18,7 @@ type tokenWriter struct {
 	n    int
 }
 
-func (w *tokenWriter) Write(_ context.Context, history []assist.Exchange, ask string) (assist.Exchange, error) {
+func (w *tokenWriter) Write(_ context.Context, history []assist.Exchange, ask string, _ assist.TraderView) (assist.Exchange, error) {
 	w.used(w.n)
 	return assist.Exchange{Ask: ask, Source: history[len(history)-1].Source}, nil
 }
@@ -60,17 +60,17 @@ func TestAskDailyLimits(t *testing.T) {
 
 	// The in-game helper's Ask is held to the same limits.
 	o := st.srv.helperOptions(context.Background(), u.ID)
-	if _, err := o.Writer.Write(context.Background(), []assist.Exchange{{Source: src}}, "x"); err == nil {
+	if _, err := o.Writer.Write(context.Background(), []assist.Exchange{{Source: src}}, "x", nil); err == nil {
 		t.Fatal("helper asked past the limit")
 	}
 
 	// With more asks allowed, the token limit stops it once reached.
 	st.srv.site.Env[sitecfg.AsksPerDay] = 0
 	st.srv.site.Env[sitecfg.AskTokensPerDay] = 300
-	if _, err := o.Writer.Write(context.Background(), []assist.Exchange{{Source: src}}, "x"); err != nil {
+	if _, err := o.Writer.Write(context.Background(), []assist.Exchange{{Source: src}}, "x", nil); err != nil {
 		t.Fatal(err)
 	}
-	if _, err := o.Writer.Write(context.Background(), []assist.Exchange{{Source: src}}, "x"); err == nil {
+	if _, err := o.Writer.Write(context.Background(), []assist.Exchange{{Source: src}}, "x", nil); err == nil {
 		t.Fatal("asked past the token limit")
 	}
 }
@@ -83,7 +83,7 @@ type tokenAnswerer struct {
 	got       []string
 }
 
-func (a *tokenAnswerer) Answer(_ context.Context, q string) (assist.GameAnswer, error) {
+func (a *tokenAnswerer) Answer(_ context.Context, q string, _ assist.TraderView) (assist.GameAnswer, error) {
 	a.got = append(a.got, q)
 	for range a.rounds {
 		a.used(a.n)
@@ -117,11 +117,11 @@ func TestQuestionDailyLimits(t *testing.T) {
 		t.Fatal("no Ask about the game with a key")
 	}
 	for i := range 2 {
-		if _, err := o.Answerer.Answer(ctx, "how do I rob?"); err != nil {
+		if _, err := o.Answerer.Answer(ctx, "how do I rob?", nil); err != nil {
 			t.Fatalf("question %d: %v", i, err)
 		}
 	}
-	if _, err := o.Answerer.Answer(ctx, "and steal?"); err == nil || !strings.Contains(err.Error(), "question limit") {
+	if _, err := o.Answerer.Answer(ctx, "and steal?", nil); err == nil || !strings.Contains(err.Error(), "question limit") {
 		t.Fatalf("third question: %v", err)
 	}
 	n, _ := st.srv.scripts.QuestionUse(ctx, u.ID)
@@ -132,10 +132,10 @@ func TestQuestionDailyLimits(t *testing.T) {
 	// The tokens are the day's, Ask's and questions' together.
 	st.srv.site.Env[sitecfg.QuestionsPerDay] = 0
 	st.srv.site.Env[sitecfg.AskTokensPerDay] = 600
-	if _, err := o.Answerer.Answer(ctx, "x"); err == nil {
+	if _, err := o.Answerer.Answer(ctx, "x", nil); err == nil {
 		t.Fatal("asked past the token limit")
 	}
-	if _, err := o.Writer.Write(ctx, []assist.Exchange{{Source: "meta = {\"name\": \"x\"}\ndef main(a):\n    pass\n"}}, "x"); err == nil {
+	if _, err := o.Writer.Write(ctx, []assist.Exchange{{Source: "meta = {\"name\": \"x\"}\ndef main(a):\n    pass\n"}}, "x", nil); err == nil {
 		t.Fatal("a script ask passed the token limit questions used")
 	}
 }

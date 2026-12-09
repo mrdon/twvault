@@ -79,7 +79,7 @@ func TestToolRoundTrip(t *testing.T) {
 	}))
 	t.Cleanup(srv.Close)
 	used := 0
-	ans, err := answerer(t, srv, &used).Answer(context.Background(), "How do I rob?")
+	ans, err := answerer(t, srv, &used).Answer(context.Background(), "How do I rob?", nil)
 	if err != nil || len(ans.Lines) != 1 || ans.Lines[0] != "Rob at -100." {
 		t.Fatalf("%+v %v", ans, err)
 	}

@@ -1,7 +1,7 @@
 package assist
 
 // ScriptAPI documents what a script can use. It is the scripts page's
-// help and all the model is told of the game when it writes one, so it
+// help and all the model is told of the API when it writes one, so it
 // must stay true to script_builtins.go.
 const ScriptAPI = `TW Kelvin helper scripts (TradeWars 2002 v1.03d)
 

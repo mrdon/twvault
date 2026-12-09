@@ -2,6 +2,7 @@ package web
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"net/url"
 	"strings"
@@ -19,10 +20,13 @@ type changeWriter struct {
 	sent [][]assist.Exchange
 }
 
-func (w *changeWriter) Write(_ context.Context, history []assist.Exchange, ask string) (assist.Exchange, error) {
+func (w *changeWriter) Write(_ context.Context, history []assist.Exchange, ask string, view assist.TraderView) (assist.Exchange, error) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.sent = append(w.sent, history)
+	if view != nil { // no game on a script's page: no trader tools
+		return assist.Exchange{}, errors.New("a game view on the script page")
+	}
 	if ask == "do my homework" {
 		return assist.Exchange{}, scriptai.ErrNotScript
 	}

@@ -3,8 +3,9 @@
 // questions about the game from the period guides (Answerer, help.go).
 //
 // The model is told the scripts' API (assist.ScriptAPI) and the
-// player's goal, nothing else: no game state and no game text, which
-// another player could have written to steer it. Its script must parse
+// player's goal; in a game it may also read the player's own trader
+// data (trader_tools.go, fog of war). Never game text, which another
+// player could have written to steer it. Its script must parse
 // and lint clean (assist.Lint; up to two repairs are asked for), and the helper shows it to the
 // player before it can run. A script's conversation (the player's asks
 // and each version, never game text) goes with each follow-up, so the
@@ -80,7 +81,9 @@ type turn struct{ user, model string }
 
 // Writer drafts scripts with one player's key.
 type Writer struct {
-	newChat func() chat
+	// newChat starts a conversation; view, if not nil, is the player's
+	// own data in a game, for the first reply's tool phase.
+	newChat func(ctx context.Context, view assist.TraderView) chat
 }
 
 // New is a Writer on a player's key, drafting with the model they
@@ -96,7 +99,16 @@ func New(apiKey, model string, used func(tokens int), opts ...Option) *Writer {
 		used = func(int) {}
 	}
 	c := newClient(apiKey, opts)
-	return &Writer{newChat: func() chat { return &claude{client: c, model: m, used: used} }}
+	return &Writer{newChat: func(ctx context.Context, view assist.TraderView) chat {
+		cl := &claude{client: c, model: m, used: used, system: systemBlocks(view != nil)}
+		if view != nil {
+			// Only the first reply may call tools (rounds); repairs
+			// keep them declared, as the history uses them.
+			cl.tools, cl.rounds = traderTools, MaxToolRounds
+			cl.run = func(c contentBlock) (string, bool) { return runTrader(ctx, view, c) }
+		}
+		return cl
+	}}
 }
 
 // maxRepairs is how many times a draft with problems goes back.
@@ -110,11 +122,15 @@ const wholeScript = "\nReply with the whole script in one ```starlark block."
 // load is an error, other problems left are the exchange's Warnings.
 // A reply with no code block (the refusal marker, or prose) is
 // ErrNotScript and isn't repaired or shown.
-func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask string) (assist.Exchange, error) {
+//
+// view, if not nil, is the player's own data in a game: the model may
+// read it with the trader tools before its first reply (to pick
+// defaults); the script still reads live state when it runs.
+func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask string, view assist.TraderView) (assist.Exchange, error) {
 	if len(ask) > MaxAsk {
 		return assist.Exchange{}, fmt.Errorf("keep it under %d characters", MaxAsk)
 	}
-	c := w.newChat()
+	c := w.newChat(ctx, view)
 	c.prime(turns(history))
 	msg := goal(ask)
 	if len(history) > 0 {
@@ -179,12 +195,18 @@ func extract(reply string) (string, bool) {
 	return strings.TrimRight(code, " \n") + "\n", true
 }
 
-// claude is a chat with the Messages API.
+// claude is a chat with the Messages API. With tools (a game's trader
+// tools), the next say may run up to rounds rounds of tool calls
+// before its reply; later says have none left.
 type claude struct {
 	client *client
 	model  ModelChoice
 	used   func(tokens int)
 	msgs   []message
+	system []textBlock
+	tools  []tool
+	rounds int
+	run    func(contentBlock) (string, bool)
 }
 
 func (c *claude) prime(turns []turn) {
@@ -195,11 +217,12 @@ func (c *claude) prime(turns []turn) {
 
 func (c *claude) say(ctx context.Context, text string) (string, error) {
 	c.msgs = append(c.msgs, userText(text))
-	resp, err := c.client.create(ctx, c.model.params(systemBlocks(), c.msgs))
+	t := turnReq{system: c.system, tools: c.tools, rounds: c.rounds, run: c.run}
+	c.rounds = 0
+	resp, err := converse(ctx, c.client, c.model, t, &c.msgs, c.used)
 	if err != nil {
-		return "", apiError(err)
+		return "", err
 	}
-	c.used(resp.tokens())
 	if resp.StopReason == "refusal" {
 		return "", errors.New("Claude declined to write it")
 	}

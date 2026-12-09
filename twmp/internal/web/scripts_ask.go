@@ -136,7 +136,7 @@ func (s *Server) scriptAsk(w http.ResponseWriter, r *http.Request) {
 	history := assist.WithCurrent(session, row.Source)
 	wctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	ex, err := writer.Write(wctx, history, ask)
+	ex, err := writer.Write(wctx, history, ask, nil) // no game here
 	switch {
 	case errors.Is(err, scriptai.ErrNotScript):
 		s.showScript(w, r, http.StatusBadRequest, ask, "Ask only writes scripts.")

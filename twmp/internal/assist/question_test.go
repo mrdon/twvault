@@ -17,12 +17,14 @@ type fakeAnswerer struct {
 	mu   sync.Mutex
 	got  []string
 	fail bool
+	view assist.TraderView // the helper's, for the player's own data
 }
 
-func (a *fakeAnswerer) Answer(_ context.Context, q string) (assist.GameAnswer, error) {
+func (a *fakeAnswerer) Answer(_ context.Context, q string, view assist.TraderView) (assist.GameAnswer, error) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	a.got = append(a.got, q)
+	a.view = view
 	if a.fail {
 		return assist.GameAnswer{}, errors.New("Ask about the game only answers questions about playing 1.03d")
 	}

@@ -25,7 +25,9 @@ func (f *fakeChat) say(_ context.Context, text string) (string, error) {
 	return r, nil
 }
 
-func writer(f *fakeChat) *Writer { return &Writer{newChat: func() chat { return f }} }
+func writer(f *fakeChat) *Writer {
+	return &Writer{newChat: func(context.Context, assist.TraderView) chat { return f }}
+}
 
 const good = "meta = {\"name\": \"Hop\"}\n\ndef main(a):\n    move(2)\n"
 
@@ -36,7 +38,7 @@ func block(src string) string { return "Here:\n```starlark\n" + src + "```\n" }
 func TestWriteRepairsAMisspelledBuiltin(t *testing.T) {
 	typo := strings.Replace(good, "move(2)", "mvoe(2)", 1)
 	f := &fakeChat{replies: []string{block(typo), block(good)}}
-	ex, err := writer(f).Write(context.Background(), nil, "go to 2")
+	ex, err := writer(f).Write(context.Background(), nil, "go to 2", nil)
 	if err != nil || ex.Source != good || ex.Ask != "go to 2" || len(ex.Warnings) != 0 {
 		t.Fatalf("%+v %v", ex, err)
 	}
@@ -50,12 +52,12 @@ func TestWriteRepairsAMisspelledBuiltin(t *testing.T) {
 func TestWriteRepairsTwiceThenWarns(t *testing.T) {
 	bad := strings.Replace(good, "move(2)", "trade(sel = \"organics\")", 1)
 	f := &fakeChat{replies: []string{block(bad), block(bad), block(bad)}}
-	ex, err := writer(f).Write(context.Background(), nil, "sell")
+	ex, err := writer(f).Write(context.Background(), nil, "sell", nil)
 	if err != nil || len(f.said) != 3 || len(ex.Warnings) != 1 || !strings.Contains(ex.Warnings[0], "trade has no argument sel") {
 		t.Fatalf("%+v %v (said %d)", ex, err, len(f.said))
 	}
 	f = &fakeChat{replies: []string{block("nope"), block("still nope"), block("no")}}
-	_, err = writer(f).Write(context.Background(), nil, "x")
+	_, err = writer(f).Write(context.Background(), nil, "x", nil)
 	if err == nil || !strings.Contains(err.Error(), "doesn't load") || strings.Contains(err.Error(), "still nope") {
 		t.Fatalf("err %v", err)
 	}
@@ -66,7 +68,7 @@ func TestWriteRepairsTwiceThenWarns(t *testing.T) {
 func TestWriteNotAScript(t *testing.T) {
 	for _, reply := range []string{notScript, "NOT_A_SCRIPT\n", "```\nNOT_A_SCRIPT\n```", "The French Revolution began in 1789..."} {
 		f := &fakeChat{replies: []string{reply, block(good)}}
-		_, err := writer(f).Write(context.Background(), nil, "write my history essay")
+		_, err := writer(f).Write(context.Background(), nil, "write my history essay", nil)
 		if err != ErrNotScript || len(f.said) != 1 {
 			t.Fatalf("%q: %v (said %d)", reply, err, len(f.said))
 		}
@@ -74,7 +76,7 @@ func TestWriteNotAScript(t *testing.T) {
 	// A repair answered with no script is the same.
 	typo := strings.Replace(good, "move(2)", "mvoe(2)", 1)
 	f := &fakeChat{replies: []string{block(typo), notScript}}
-	if _, err := writer(f).Write(context.Background(), nil, "go to 2"); err != ErrNotScript {
+	if _, err := writer(f).Write(context.Background(), nil, "go to 2", nil); err != ErrNotScript {
 		t.Fatalf("repair: %v", err)
 	}
 }
@@ -82,10 +84,10 @@ func TestWriteNotAScript(t *testing.T) {
 // A goal past MaxAsk isn't sent.
 func TestWriteRejectsALongGoal(t *testing.T) {
 	f := &fakeChat{replies: []string{block(good)}}
-	if _, err := writer(f).Write(context.Background(), nil, strings.Repeat("x", MaxAsk+1)); err == nil || len(f.said) != 0 {
+	if _, err := writer(f).Write(context.Background(), nil, strings.Repeat("x", MaxAsk+1), nil); err == nil || len(f.said) != 0 {
 		t.Fatalf("long goal: %v (said %d)", err, len(f.said))
 	}
-	if _, err := writer(f).Write(context.Background(), nil, strings.Repeat("x", MaxAsk)); err != nil {
+	if _, err := writer(f).Write(context.Background(), nil, strings.Repeat("x", MaxAsk), nil); err != nil {
 		t.Fatalf("goal at the limit: %v", err)
 	}
 }
@@ -104,7 +106,7 @@ func TestWriteFollowUpCarriesTheConversation(t *testing.T) {
 	two := strings.Replace(good, "move(2)", "move(3)", 1)
 	f := &fakeChat{replies: []string{block(two)}}
 	history := []assist.Exchange{{Ask: "go to 2", Source: good}, {Source: good + "# mine\n"}}
-	ex, err := writer(f).Write(context.Background(), history, "go to 3")
+	ex, err := writer(f).Write(context.Background(), history, "go to 3", nil)
 	if err != nil || ex.Source != two {
 		t.Fatalf("%+v %v", ex, err)
 	}
@@ -116,9 +118,15 @@ func TestWriteFollowUpCarriesTheConversation(t *testing.T) {
 }
 
 // The system prompt is the rules, then the API and the game's facts in
-// one cached block; nothing of any game in play.
+// one cached block; with no game, it says none is attached.
 func TestSystemPrompt(t *testing.T) {
-	b := systemBlocks()
+	b := systemBlocks(false)
+	if !strings.Contains(b[0].Text, "No game is attached") || strings.Contains(b[0].Text, "my_status") {
+		t.Fatal("no-game rules")
+	}
+	if g := systemBlocks(true); !strings.Contains(g[0].Text, "my_status") || !strings.Contains(g[0].Text, "read live state") {
+		t.Fatal("in-game rules")
+	}
 	if len(b) != 2 || !strings.Contains(b[0].Text, notScript) {
 		t.Fatal("rules")
 	}
