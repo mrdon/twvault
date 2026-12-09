@@ -40,10 +40,13 @@ func TestHelperSettings(t *testing.T) {
 	id := strings.TrimPrefix(loc, "/games/")
 	st.waitReady(t, id)
 	_, _, body := owner.get(loc)
-	for _, want := range []string{"<dd>Kelvin Helper and period helpers</dd>", "Your helper", `action="/games/` + id + `/helpers"`} {
+	for _, want := range []string{"<dd>Kelvin Helper and period helpers</dd>", "Your helper"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("game page lacks %q", want)
 		}
+	}
+	if _, _, edit := owner.get(loc + "/edit"); !strings.Contains(edit, `action="/games/`+id+`/helpers"`) {
+		t.Error("edit page lacks the helpers form")
 	}
 
 	player := st.browser(t)

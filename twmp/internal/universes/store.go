@@ -115,6 +115,9 @@ type Universe struct {
 	DoneDay      *time.Time
 	// Turns is how the game hands out turns, fixed when it was made.
 	Turns TurnMode
+	// DayOffset is how many days the game's calendar ran ahead of the
+	// host's at its last save (HostToday).
+	DayOffset int
 }
 
 // overSQL says whether universe u has ended: won, or past its end date.
@@ -288,7 +291,7 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 		u.victory, u.ends_at, u.ended_at, ` + overSQL + `,
 		u.day_ends, u.day_hours, u.game_day, u.day_started_at,
 		(SELECT done_day FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1),
-		u.turn_mode, u.bank_days, u.grant_hours
+		u.turn_mode, u.bank_days, u.grant_hours, u.day_offset
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
 	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
@@ -301,7 +304,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
 		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt, &u.over,
 		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay,
-		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours)
+		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours, &u.DayOffset)
 	return u, err
 }
 

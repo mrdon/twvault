@@ -40,8 +40,15 @@ type Recording struct {
 	// ends in. The recording holds the state it starts from (the
 	// previous snapshot, after any missed nights' maintenance).
 	SnapshotKey string
-	Path        string
-	Started     time.Time
+	// LatestKey is the game as it stands once the call is over: the
+	// rivals' snapshot when they played after the turn, else
+	// SnapshotKey. What reads the game's public news and rankings
+	// reads this, or what the rivals did would only show after the next
+	// call, and their news not at all once the day turns (1.03d shows
+	// only the day's journal at login).
+	LatestKey string
+	Path      string
+	Started   time.Time
 }
 
 // recordPath is where the turn's game is recorded, or "" if turns aren't
@@ -70,8 +77,12 @@ func (t *Turn) keepRecording(started time.Time) {
 	if _, err := os.Stat(path); errors.Is(err, fs.ErrNotExist) {
 		return
 	}
+	latest := t.RivalsKey()
+	if latest == "" {
+		latest = key
+	}
 	err := t.svc.Recorder.Recorded(context.Background(), Recording{UniverseID: t.lease.universeID,
-		UserID: t.userID, SnapshotKey: key, Path: path, Started: started})
+		UserID: t.userID, SnapshotKey: key, LatestKey: latest, Path: path, Started: started})
 	if err != nil {
 		log.Error("twmp: keeping the turn's recording", "universe", t.lease.universeID, "err", err)
 	}

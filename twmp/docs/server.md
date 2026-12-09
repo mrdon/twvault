@@ -180,6 +180,45 @@ BBS (a rolling game always has midnight). It can change any time
 Not built yet: telling players a new day has begun (email, as for
 waiting players).
 
+## Fast forward (December 2026)
+
+A player out of turns needn't wait for the next day when nobody else
+would lose by it. The game page offers **Fast forward 24 hours** to any
+member when nobody holds the game and every member is out of turns
+(`universes.ForwardDue`; `turns.Service.FastForward`, behind the lease):
+
+* **Classic, day at midnight:** every member's last call ended out of
+  turns (or destroyed) on the game's date (`universe_members.out_day`,
+  written by each call's save when it showed which).
+* **Rolling:** every member's last call ended out of turns, on any
+  day: turns come by the hour, and a member may have banked a few since.
+* **When everyone's done:** not offered; the day has already ended,
+  and Play starts the new one.
+* After a fast forward nobody is out (`out_day` is cleared), so someone
+  must call and run out before the next one: no run of days with nobody
+  playing, which would only feed the rivals.
+
+What it does is what a server would have done in the day, in order:
+
+1. The rivals play the day they are owed in one go (`RivalSlice.Rest`,
+   no per-play turn limit, up to 45 s): in a classic game the rest of
+   today, before the night throws their unused turns away; in a rolling
+   game a day's grant (`RivalSlice.Ahead`), replacing what they hold, as
+   rivals bank nothing.
+2. The game's calendar moves on a day (`game.Session.NextDay`: the day
+   offset every program, the game's own clock and replays included,
+   reads the date through) and that night's maintenance runs: EXTERN,
+   then the add-ons.
+3. A rolling game's members' grant clocks (`turns_granted_at`) move back
+   a day, so their next call grants it, up to their bank.
+
+It is saved as a snapshot with an audit row (`game.forward`), and the
+referee looks, as after a call. The game then runs a day ahead of the
+host's calendar for good; `universes.day_offset`, saved with every
+snapshot, lets the game page tell the game's date without unpacking it.
+Only whole days: a partial day would only let the rivals play part of
+theirs.
+
 ## Rolling turns (December 2026)
 
 A game's creator picks its turns when making it: **classic** (the

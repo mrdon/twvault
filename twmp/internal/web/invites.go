@@ -20,7 +20,7 @@ func (s *Server) newInvite(w http.ResponseWriter, r *http.Request, u *universes.
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't make an invite link. Please try again.")
 		return
 	}
-	http.Redirect(w, r, "/games/"+u.ID, http.StatusSeeOther)
+	http.Redirect(w, r, "/games/"+u.ID+"/edit", http.StatusSeeOther)
 }
 
 func (s *Server) revokeInvite(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
@@ -29,7 +29,7 @@ func (s *Server) revokeInvite(w http.ResponseWriter, r *http.Request, u *univers
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't revoke the link. Please try again.")
 		return
 	}
-	http.Redirect(w, r, "/games/"+u.ID+"?ok=revoked", http.StatusSeeOther)
+	http.Redirect(w, r, editURL(u.ID, "revoked"), http.StatusSeeOther)
 }
 
 // inviteURL is the universe's invite link, "" if it has none.

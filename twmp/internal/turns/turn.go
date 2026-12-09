@@ -332,7 +332,7 @@ func (t *Turn) save() error {
 	}
 	// With rivals to play, the turn stays held until they have.
 	keep := t.rivalsDue(ctx)
-	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay(), t.granted, keep, t.callLog()); err != nil {
+	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay(), t.granted, keep, t.callLog(), t.dayRecord()); err != nil {
 		if errors.Is(err, errLostTurn) {
 			// Someone took over; this state must not shadow theirs.
 			svc.Blobs.Delete(ctx, key)
@@ -349,16 +349,21 @@ func (t *Turn) save() error {
 // putSnapshot packs the game directory as a new snapshot blob under a
 // fresh key, which only the lease's holder can get.
 func (t *Turn) putSnapshot(ctx context.Context) (key string, size int, err error) {
-	svc := t.svc
-	base, err := svc.Bases.Ensure(ctx, t.version)
+	return t.svc.putSnapshot(ctx, t.lease, t.version, t.gs.GameDir)
+}
+
+// putSnapshot packs dir, a game of version, as a new snapshot blob
+// under a fresh key, which only l's holder can get.
+func (svc *Service) putSnapshot(ctx context.Context, l *lease, version, dir string) (key string, size int, err error) {
+	base, err := svc.Bases.Ensure(ctx, version)
 	if err != nil {
 		return "", 0, err
 	}
-	data, err := snapshot.Pack(t.gs.GameDir, base)
+	data, err := snapshot.Pack(dir, base)
 	if err != nil {
 		return "", 0, err
 	}
-	key, err = t.lease.nextSnapshotKey(ctx, svc.Pool)
+	key, err = l.nextSnapshotKey(ctx, svc.Pool)
 	if err != nil {
 		return "", 0, err
 	}

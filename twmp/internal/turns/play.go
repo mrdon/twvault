@@ -13,23 +13,36 @@ func (s *Service) Play() play.Sessions { return playSessions{s} }
 
 type playSessions struct{ s *Service }
 
+var _ play.Forwarder = playSessions{}
+
 func (p playSessions) Open(ctx context.Context, universeID, userID string) (play.Session, error) {
 	sess, err := p.s.Open(ctx, universeID, userID)
-	switch {
-	case errors.Is(err, ErrBusy):
-		return nil, play.ErrBusy
-	case errors.Is(err, ErrNotMember):
-		return nil, play.ErrNotMember
-	case errors.Is(err, ErrGameOver):
-		return nil, play.ErrGameOver
-	case errors.Is(err, ErrNotReady):
-		return nil, play.ErrNotReady
-	case errors.Is(err, ErrNotFound):
-		return nil, play.ErrNotFound
-	case errors.Is(err, ErrShuttingDown):
-		return nil, play.ErrRestarting
-	case err != nil:
-		return nil, err
+	if err != nil {
+		return nil, playErr(err)
 	}
 	return sess, nil
+}
+
+func (p playSessions) FastForward(ctx context.Context, universeID, userID string) error {
+	return playErr(p.s.FastForward(ctx, universeID, userID))
+}
+
+func playErr(err error) error {
+	switch {
+	case errors.Is(err, ErrBusy):
+		return play.ErrBusy
+	case errors.Is(err, ErrNotMember):
+		return play.ErrNotMember
+	case errors.Is(err, ErrGameOver):
+		return play.ErrGameOver
+	case errors.Is(err, ErrNotReady):
+		return play.ErrNotReady
+	case errors.Is(err, ErrNotFound):
+		return play.ErrNotFound
+	case errors.Is(err, ErrShuttingDown):
+		return play.ErrRestarting
+	case errors.Is(err, ErrNoForward):
+		return play.ErrNoForward
+	}
+	return err
 }

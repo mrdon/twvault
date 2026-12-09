@@ -22,6 +22,10 @@ const (
 	SessionsRevoke = "sessions.revoke"
 	SettingSet     = "setting.set"
 	GameDelete     = "game.delete"
+	// GameForward: a player fast forwarded their game a day
+	// (turns.Service.FastForward); not an admin action, kept for the
+	// record.
+	GameForward = "game.forward"
 )
 
 // Entry is one audit row, with handles resolved for display.

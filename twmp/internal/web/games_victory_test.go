@@ -208,7 +208,7 @@ func TestWinsShownBeforeJoining(t *testing.T) {
 	}
 	st.waitReady(t, strings.TrimPrefix(loc, "/games/"))
 	owner.post(loc+"/invite", nil)
-	_, _, body := owner.get(loc)
+	_, _, body := owner.get(loc + "/edit")
 	link := inviteRE.FindString(body)
 
 	friend := st.browser(t)

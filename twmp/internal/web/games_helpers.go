@@ -37,7 +37,7 @@ func (s *Server) setAllowHelpers(w http.ResponseWriter, r *http.Request, u *univ
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't save that. Please try again.")
 		return
 	}
-	http.Redirect(w, r, "/games/"+u.ID+"?ok=helpers", http.StatusSeeOther)
+	http.Redirect(w, r, editURL(u.ID, "helpers"), http.StatusSeeOther)
 }
 
 // deleteGame lets the game's owner remove it, as a sysop can: the row

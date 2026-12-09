@@ -38,6 +38,12 @@ type Hook struct {
 
 var _ turns.Rivals = (*Hook)(nil)
 
+// restBudget is the time all rivals share to play out their day before
+// a fast forward (turns.Service.FastForward). The player waits on
+// it, so it stays under a proxy's minute; a day of turns takes a rival
+// a few seconds.
+const restBudget = 45 * time.Second
+
 // playDay plays one rival's day; a variable so a test can make one fail.
 var playDay = rivals.PlayDay
 
@@ -73,6 +79,13 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 	if err != nil {
 		return nil, err
 	}
+	budget := time.Duration(secs) * time.Second
+	if s.Rest {
+		// The day the rivals are owed: the game's own turns per day (or
+		// a rolling grant's day) are the only limit, and the time is a
+		// request's, not a slice's.
+		limit, budget = rolling.MaxTurns, max(budget, restBudget)
+	}
 	g, err := load(ctx, h.Pool, s.UniverseID)
 	if err != nil || len(g.rivals) == 0 {
 		return nil, err
@@ -82,7 +95,7 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 	var played []int           // slots that played their day
 	start := time.Now()
 	slots := failedLast(order(len(g.rivals), g.cursor), g.rivals)
-	gone, err := runSlice(ctx, slots, time.Duration(secs)*time.Second,
+	gone, err := runSlice(ctx, slots, budget,
 		func() time.Duration { return time.Since(start) },
 		func(ctx context.Context, slot int, wall time.Duration) error {
 			r := g.rivals[slot]
@@ -90,6 +103,12 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 				return nil
 			}
 			if g.mode.Rolling() {
+				if s.Ahead > 0 {
+					// A fast forward's day, as if it had just passed: rivals
+					// bank nothing, so time they waited before it stays lost.
+					last := g.now.Add(-s.Ahead)
+					r.LastRunAt = &last
+				}
 				at, ok, err := grantRival(s.GameDir, r, g, limit)
 				if err != nil || !ok {
 					return err

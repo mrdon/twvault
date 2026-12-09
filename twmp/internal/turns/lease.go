@@ -106,9 +106,10 @@ func SnapshotKey(universeID string, seq int) string {
 // set, is their new rolling-turns grant time (rolling.go), saved with
 // the turns it granted. keep holds on to the turn instead, for the
 // rivals to play after (rivals.go); release gives it up later. c is
-// what the call's log row records beyond who and when.
+// what the call's log row records beyond who and when, and day what the
+// game's calendar and the player's day came to.
 func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int, doneDay, grantedAt *time.Time,
-	keep bool, c callLog) error {
+	keep bool, c callLog, day dayRecord) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return err
@@ -127,14 +128,15 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, last_active_at = now() WHERE id = $1`,
-		l.universeID, key); err != nil {
+	if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, last_active_at = now(), day_offset = $3
+		WHERE id = $1`, l.universeID, key, day.offset); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE universe_members SET last_played_at = now(),
-			turns_left = coalesce($3, turns_left), turns_granted_at = coalesce($4, turns_granted_at)
+			turns_left = coalesce($3, turns_left), turns_granted_at = coalesce($4, turns_granted_at),
+			out_day = CASE WHEN $5 THEN $6::date ELSE out_day END
 		WHERE universe_id = $1 AND user_id = $2`,
-		l.universeID, userID, turnsLeft, grantedAt); err != nil {
+		l.universeID, userID, turnsLeft, grantedAt, day.known, day.out); err != nil {
 		return err
 	}
 	helper := c.helper

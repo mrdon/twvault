@@ -69,7 +69,7 @@ func (s *Server) setDayEnds(w http.ResponseWriter, r *http.Request, u *universes
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't save that. Please try again.")
 		return
 	}
-	http.Redirect(w, r, "/games/"+u.ID+"?ok=dayends", http.StatusSeeOther)
+	http.Redirect(w, r, editURL(u.ID, "dayends"), http.StatusSeeOther)
 }
 
 // doneForToday is a member saying they've played all they mean to

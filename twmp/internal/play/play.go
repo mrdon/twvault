@@ -17,6 +17,12 @@ type Sessions interface {
 	Open(ctx context.Context, universeID, userID string) (Session, error)
 }
 
+// Forwarder is Sessions that can fast forward a game a day, once every
+// player is out of turns (ErrNoForward otherwise).
+type Forwarder interface {
+	FastForward(ctx context.Context, universeID, userID string) error
+}
+
 // Session is one caller connected to the game.
 type Session interface {
 	Read(p []byte) (int, error)  // screen bytes (raw ANSI/CP437) from the game; io.EOF when the game has ended
@@ -67,6 +73,7 @@ var (
 	ErrGameOver  = errors.New("play: the game is over")
 	ErrNotReady  = errors.New("play: the game isn't ready to play")
 	ErrNotFound  = errors.New("play: no such game")
+	ErrNoForward = errors.New("play: someone still has turns")
 	// ErrRestarting is a call refused while the server shuts down: a
 	// deploy, which the player should simply retry.
 	ErrRestarting = errors.New("play: the server is restarting")
