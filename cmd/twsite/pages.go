@@ -11,7 +11,7 @@ import (
 // Page is what the shared layout needs.
 type Page struct {
 	Title string
-	Nav   string // the top-nav item to mark: "versions" or "helpers"
+	Nav   string // the top-nav item to mark: "versions", "helpers" or "guides"
 }
 
 type versionRow struct {
