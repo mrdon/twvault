@@ -13,6 +13,7 @@ import (
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/audit"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -39,13 +40,28 @@ import (
 // only let the rivals play part of theirs.
 const forwardBy = 24 * time.Hour
 
+// forwardWall is a backstop on a whole fast forward, once it holds the
+// game: past it the work stops and nothing is saved. Each rival's day
+// has its own, shorter, limit (rivalplay).
+var forwardWall = 30 * time.Minute
+
 // ErrNoForward: the game can't fast forward now (someone hasn't played
 // today, or the game is over).
 var ErrNoForward = errors.New("the game can fast forward once every player has played today")
 
 // FastForward moves the game on a day for userID, a member, and saves
-// it. ErrBusy if someone holds the game.
-func (s *Service) FastForward(ctx context.Context, universeID, userID string) error {
+// it. ErrBusy if someone holds the game. report, if not nil, gets each
+// step as it happens (play.Forwarder).
+//
+// It is all or nothing: the work happens in a working directory, and
+// one transaction (saveForward) makes it the game's state. Anything
+// that stops it before then (an error, the backstop, the process
+// dying) leaves the game as it was, but for a failed rival's record;
+// the turn is released, or expires.
+func (s *Service) FastForward(ctx context.Context, universeID, userID string, report func(play.ForwardStep)) error {
+	if report == nil {
+		report = func(play.ForwardStep) {}
+	}
 	s.once.Do(s.defaults)
 	// Shutdown waits for it, as for a live turn.
 	s.mu.Lock()
@@ -68,8 +84,13 @@ func (s *Service) FastForward(ctx context.Context, universeID, userID string) er
 	if err != nil {
 		return err
 	}
-	// Once started it finishes, even if the player's browser gives up.
-	ctx = context.WithoutCancel(ctx)
+	// Once started it finishes, even if the player's browser gives up,
+	// within the backstop.
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), forwardWall)
+	defer cancel()
+	// The rivals' days can take longer than the lease: keep it held.
+	stop := s.holdLease(ctx, l)
+	defer stop()
 	dir := filepath.Join(s.WorkDir, universeID, "forward-"+l.token)
 	defer func() {
 		if rerr := os.RemoveAll(dir); rerr != nil {
@@ -78,7 +99,7 @@ func (s *Service) FastForward(ctx context.Context, universeID, userID string) er
 		_ = os.Remove(filepath.Dir(dir))
 	}()
 	gs := &game.Session{Version: v, GameDir: dir}
-	err = s.forward(ctx, l, u.version, gs, userID, u.turns.Rolling())
+	err = s.forward(ctx, l, u.version, gs, userID, u.turns.Rolling(), report)
 	// Released whatever happened; a no-op if the turn was lost.
 	err = errors.Join(err, l.release(context.Background(), s.Pool))
 	if s.Freed != nil {
@@ -87,7 +108,30 @@ func (s *Service) FastForward(ctx context.Context, universeID, userID string) er
 	return err
 }
 
-func (s *Service) forward(ctx context.Context, l *lease, version string, gs *game.Session, userID string, rolling bool) error {
+// holdLease refreshes l every third of the lease until stop is called.
+func (s *Service) holdLease(ctx context.Context, l *lease) (stop func()) {
+	done := make(chan struct{})
+	go func() {
+		t := time.NewTicker(s.LeaseTTL / 3)
+		defer t.Stop()
+		for {
+			select {
+			case <-done:
+				return
+			case <-ctx.Done():
+				return
+			case <-t.C:
+				if err := l.refresh(ctx, s.Pool, s.LeaseTTL); err != nil {
+					log.Error("twmp: hold the game for a fast forward", "universe", l.universeID, "err", err)
+				}
+			}
+		}
+	}()
+	return func() { close(done) }
+}
+
+func (s *Service) forward(ctx context.Context, l *lease, version string, gs *game.Session, userID string, rolling bool,
+	report func(play.ForwardStep)) error {
 	id := l.universeID
 	key, err := s.blobKey(ctx, id)
 	if err != nil {
@@ -124,12 +168,24 @@ func (s *Service) forward(ctx context.Context, l *lease, version string, gs *gam
 	if rolling {
 		ahead = forwardBy
 	}
-	save, err := s.rivalsDay(ctx, id, gs, ahead)
+	save, err := s.rivalsDay(ctx, id, gs, ahead, report)
 	if err != nil {
 		return err
 	}
-	if err := gs.NextDay(quiet); err != nil {
+	report(play.ForwardStep{Kind: play.StepCalendar})
+	// NextDay's first status is the new date, once the calendar has
+	// moved; the night's maintenance follows it.
+	night := false
+	if err := gs.NextDay(func(string) {
+		if !night {
+			night = true
+			report(play.ForwardStep{Kind: play.StepNight})
+		}
+	}); err != nil {
 		return err
+	}
+	if rolling {
+		report(play.ForwardStep{Kind: play.StepGrant})
 	}
 	newKey, _, err := s.putSnapshot(ctx, l, version, gs.GameDir)
 	if err != nil {
@@ -142,6 +198,7 @@ func (s *Service) forward(ctx context.Context, l *lease, version string, gs *gam
 		}
 		return err
 	}
+	report(play.ForwardStep{Kind: play.StepSaved})
 	log.Info("twmp: fast forwarded a day", "universe", id, "by", userID, "key", newKey)
 	// As after any save, while the game is still held.
 	if s.Referee != nil {
@@ -158,7 +215,8 @@ func (s *Service) forward(ctx context.Context, l *lease, version string, gs *gam
 // are owed (Rest, with a rolling game's clock ahead). A failed rival
 // stops the fast forward: the failure is kept (it sits out next time, as
 // after a call) and the player can try again.
-func (s *Service) rivalsDay(ctx context.Context, id string, gs *game.Session, ahead time.Duration) (RivalSave, error) {
+func (s *Service) rivalsDay(ctx context.Context, id string, gs *game.Session, ahead time.Duration,
+	report func(play.ForwardStep)) (RivalSave, error) {
 	if s.Rivals == nil {
 		return nil, nil
 	}
@@ -167,7 +225,7 @@ func (s *Service) rivalsDay(ctx context.Context, id string, gs *game.Session, ah
 		return nil, err
 	}
 	save, err := s.Rivals.Play(ctx, RivalSlice{UniverseID: id, GameDir: gs.GameDir, Version: gs.Version,
-		MaxBusy: s.MaxBusy, Rest: true, Ahead: ahead})
+		MaxBusy: s.MaxBusy, Rest: true, Ahead: ahead, Report: report})
 	if err != nil && save != nil {
 		if serr := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error { return save(ctx, tx) }); serr != nil {
 			err = errors.Join(err, serr)

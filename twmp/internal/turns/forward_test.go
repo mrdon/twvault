@@ -71,11 +71,11 @@ func TestFastForward(t *testing.T) {
 
 	// A stranger can't; nor can a member while another hasn't played.
 	stranger, _ := newPlayer(t, svc.Pool)
-	if err := svc.FastForward(ctx, id, stranger); !errors.Is(err, ErrNotMember) {
+	if err := svc.FastForward(ctx, id, stranger, nil); !errors.Is(err, ErrNotMember) {
 		t.Errorf("stranger: %v", err)
 	}
 	setPlayed(t, svc, id, owner, today)
-	if err := svc.FastForward(ctx, id, owner); !errors.Is(err, ErrNoForward) {
+	if err := svc.FastForward(ctx, id, owner, nil); !errors.Is(err, ErrNoForward) {
 		t.Errorf("a player hasn't played today: %v", err)
 	}
 	setPlayed(t, svc, id, player, today)
@@ -85,7 +85,7 @@ func TestFastForward(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.FastForward(ctx, id, owner); !errors.Is(err, ErrBusy) {
+	if err := svc.FastForward(ctx, id, owner, nil); !errors.Is(err, ErrBusy) {
 		t.Errorf("held: %v", err)
 	}
 	if err := l.release(ctx, svc.Pool); err != nil {
@@ -95,7 +95,7 @@ func TestFastForward(t *testing.T) {
 		t.Fatalf("rivals played %d times before the day could turn", hook.played)
 	}
 
-	if err := svc.FastForward(ctx, id, owner); err != nil {
+	if err := svc.FastForward(ctx, id, owner, nil); err != nil {
 		t.Fatal(err)
 	}
 	if hook.played != 1 || !hook.last.Rest || hook.last.Ahead != 0 {
@@ -118,7 +118,7 @@ func TestFastForward(t *testing.T) {
 	}
 
 	// The new day hasn't been played: no second one yet.
-	if err := svc.FastForward(ctx, id, owner); !errors.Is(err, ErrNoForward) {
+	if err := svc.FastForward(ctx, id, owner, nil); !errors.Is(err, ErrNoForward) {
 		t.Errorf("second fast forward: %v", err)
 	}
 	u, err := universes.Get(ctx, svc.Pool, id, owner)
@@ -149,7 +149,7 @@ func TestFastForwardRolling(t *testing.T) {
 		t.Fatal(err)
 	}
 	setPlayed(t, svc, id, owner, time.Now())
-	if err := svc.FastForward(ctx, id, owner); err != nil {
+	if err := svc.FastForward(ctx, id, owner, nil); err != nil {
 		t.Fatal(err)
 	}
 	if !hook.last.Rest || hook.last.Ahead != 24*time.Hour {
@@ -163,7 +163,7 @@ func TestFastForwardRolling(t *testing.T) {
 	if !at.Equal(granted.Add(-24 * time.Hour)) {
 		t.Errorf("grant clock %v (want a day before %v)", at, granted)
 	}
-	if err := svc.FastForward(ctx, id, owner); !errors.Is(err, ErrNoForward) {
+	if err := svc.FastForward(ctx, id, owner, nil); !errors.Is(err, ErrNoForward) {
 		t.Errorf("a second fast forward without a call: %v", err)
 	}
 }
@@ -182,11 +182,11 @@ func TestFastForwardHotSeat(t *testing.T) {
 		t.Fatal(err)
 	}
 	setPlayed(t, svc, id, owner, time.Now())
-	if err := svc.FastForward(ctx, id, owner); !errors.Is(err, ErrNoForward) {
+	if err := svc.FastForward(ctx, id, owner, nil); !errors.Is(err, ErrNoForward) {
 		t.Errorf("played on the host's date, not the game's: %v", err)
 	}
 	setPlayed(t, svc, id, owner, day)
-	if err := svc.FastForward(ctx, id, owner); err != nil {
+	if err := svc.FastForward(ctx, id, owner, nil); err != nil {
 		t.Fatal(err)
 	}
 	var gameDay time.Time

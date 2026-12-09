@@ -390,7 +390,7 @@ func TestRollingRivalFastForward(t *testing.T) {
 		id, today); err != nil {
 		t.Fatal(err)
 	}
-	if err := svc.FastForward(ctx, id, owner); err != nil {
+	if err := svc.FastForward(ctx, id, owner, nil); err != nil {
 		t.Fatal(err)
 	}
 	if held != 60 || limit != rolling.MaxTurns {

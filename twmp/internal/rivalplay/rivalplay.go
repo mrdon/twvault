@@ -23,6 +23,7 @@ import (
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/internal/tw103d/rolling"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/rivals"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/turns"
@@ -38,11 +39,12 @@ type Hook struct {
 
 var _ turns.Rivals = (*Hook)(nil)
 
-// restBudget is the time all rivals share to play out their day before
-// a fast forward (turns.Service.FastForward). The player waits on
-// it, so it stays under a proxy's minute; a day of turns takes a rival
-// a few seconds.
-const restBudget = 45 * time.Second
+// restWall is each rival's limit on its day before a fast forward
+// (turns.Service.FastForward): a backstop, as a day of turns takes a
+// rival well under a minute. Nobody waits on the page for it, so every
+// rival plays its whole day, one after another; one that hits the
+// limit hangs up, keeps what it did, and the next plays.
+var restWall = 5 * time.Minute
 
 // playDay plays one rival's day; a variable so a test can make one fail.
 var playDay = rivals.PlayDay
@@ -80,27 +82,46 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 		return nil, err
 	}
 	budget := time.Duration(secs) * time.Second
-	if s.Rest {
-		// The day the rivals are owed: the game's own turns per day (or
-		// a rolling grant's day) are the only limit, and the time is a
-		// request's, not a slice's.
-		limit, budget = rolling.MaxTurns, max(budget, restBudget)
+	report := s.Report
+	if report == nil {
+		report = func(play.ForwardStep) {}
 	}
 	g, err := load(ctx, h.Pool, s.UniverseID)
 	if err != nil || len(g.rivals) == 0 {
 		return nil, err
+	}
+	if s.Rest {
+		// The day the rivals are owed: the game's own turns per day (or
+		// a rolling grant's day) are the only limit, and each rival has
+		// its own time (restWall), not a share of a slice's.
+		limit, budget = rolling.MaxTurns, time.Duration(len(g.rivals))*(restWall+time.Minute)
 	}
 	date := game.GameNow(s.GameDir)
 	ran := map[int]time.Time{} // rolling clocks to save, by slot
 	var played []int           // slots that played their day
 	start := time.Now()
 	slots := failedLast(order(len(g.rivals), g.cursor), g.rivals)
+	owedBy := map[int]int{} // by slot, for the report
+	if s.Report != nil {
+		owed, err := plan(s.GameDir, slots, g, limit, s.Ahead)
+		if err != nil {
+			return nil, err
+		}
+		for i, slot := range slots {
+			owedBy[slot] = owed[i].Owed
+		}
+		report(play.ForwardStep{Kind: play.StepRivals, Rivals: owed})
+	}
 	gone, err := runSlice(ctx, slots, budget,
 		func() time.Duration { return time.Since(start) },
 		func(ctx context.Context, slot int, wall time.Duration) error {
 			r := g.rivals[slot]
 			if benched(r, g.now) {
+				report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Stopped: "sits out after an error"})
 				return nil
+			}
+			if s.Rest {
+				wall = min(wall, restWall)
 			}
 			if g.mode.Rolling() {
 				if s.Ahead > 0 {
@@ -110,24 +131,42 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 					r.LastRunAt = &last
 				}
 				at, ok, err := grantRival(s.GameDir, r, g, limit)
-				if err != nil || !ok {
+				if err != nil {
+					report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Err: err.Error()})
 					return err
+				}
+				if !ok {
+					report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Stopped: "nothing to play"})
+					return nil
 				}
 				ran[slot] = at
 			}
+			owed := owedBy[slot]
+			report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Owed: owed})
 			began := time.Now()
 			rep, err := playDay(ctx, rivals.Day{Version: s.Version, GameDir: s.GameDir, Name: r.Name, Ship: r.Name,
 				Persona: r.Persona(), Seed: g.seed, Date: date, MaxTurns: limit, MaxBusy: s.MaxBusy, Wall: wall,
 				Wins: g.wins, Logf: func(f string, a ...any) { log.Debug("twmp: rival " + fmt.Sprintf(f, a...)) }})
 			log.Info("twmp: rival played", "universe", s.UniverseID, "rival", r.Name, "turns", rep.TurnsUsed,
 				"stopped", rep.Stopped, "took", rep.Wall, "err", err)
+			done := play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Owed: owed, Used: rep.TurnsUsed,
+				Done: true, Stopped: rep.Stopped}
 			if err != nil && (errors.Is(err, context.DeadlineExceeded) || time.Since(began) >= wall) {
 				played = append(played, slot)
+				done.Stopped = "out of time"
+				report(done)
+				if s.Rest {
+					// Its own limit, not the others': they still play.
+					return nil
+				}
 				return errOutOfTime
 			}
 			if err != nil {
+				done.Err = err.Error()
+				report(done)
 				return fmt.Errorf("rival %s: %w", r.Name, err)
 			}
+			report(done)
 			played = append(played, slot)
 			return nil
 		})

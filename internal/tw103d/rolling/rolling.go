@@ -27,6 +27,13 @@ type Trader struct {
 // word as a Pascal integer.
 const MaxTurns = 32767
 
+// PerDay is the game's turns a day in dir: what a new trader starts
+// with.
+func PerDay(dir string) (int, error) {
+	g, err := twdata.ReadGame(dir)
+	return g.TurnsPerDay, err
+}
+
 // Update finds the trader the caller plays in the game in dir and sets
 // their turns to what grant makes of them, kept to 0..MaxTurns. found
 // is false, and nothing is changed, if the caller has no trader: not

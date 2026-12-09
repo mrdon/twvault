@@ -9,6 +9,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/play"
 )
 
 // Computer rivals play only because a human did (docs/server.md,
@@ -49,6 +50,10 @@ type RivalSlice struct {
 	// Ahead is how far a fast forward moves a rolling game's clock:
 	// the rivals' grants count it as time that has passed.
 	Ahead time.Duration
+	// Report, if set, gets the rivals' steps (play.StepRivals, then
+	// play.StepRival for each as it starts and ends): a fast forward's
+	// progress.
+	Report func(play.ForwardStep)
 }
 
 // RivalSave records a slice in the transaction that saves its

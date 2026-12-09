@@ -49,7 +49,7 @@ func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error
 }
 
 // FastForward records who fast forwarded a game (games_forward_test.go).
-func (f *fakeSessions) FastForward(_ context.Context, universeID, userID string) error {
+func (f *fakeSessions) FastForward(_ context.Context, universeID, userID string, _ func(play.ForwardStep)) error {
 	f.mu.Lock()
 	defer f.mu.Unlock()
 	if f.busy {

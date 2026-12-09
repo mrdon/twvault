@@ -23,8 +23,8 @@ func (p playSessions) Open(ctx context.Context, universeID, userID string) (play
 	return sess, nil
 }
 
-func (p playSessions) FastForward(ctx context.Context, universeID, userID string) error {
-	return playErr(p.s.FastForward(ctx, universeID, userID))
+func (p playSessions) FastForward(ctx context.Context, universeID, userID string, report func(play.ForwardStep)) error {
+	return playErr(p.s.FastForward(ctx, universeID, userID, report))
 }
 
 func playErr(err error) error {

@@ -208,7 +208,9 @@ is on). Until then the button is grayed out and names who it waits for.
 What it does is what a server would have done in the day, in order:
 
 1. The rivals play the day they are owed in one go (`RivalSlice.Rest`,
-   no per-play turn limit, up to 45 s): in a classic game the rest of
+   no per-play turn limit and no shared time: each rival plays its
+   whole day, one after another, up to 5 minutes each, past which it
+   hangs up, keeps what it did and the next plays): in a classic game the rest of
    today, before the night throws their unused turns away; in a rolling
    game a day's grant (`RivalSlice.Ahead`), replacing what they hold, as
    rivals bank nothing.

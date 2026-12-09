@@ -54,7 +54,7 @@ func (s *Server) fastForward(w http.ResponseWriter, r *http.Request) {
 		s.errorPage(w, r, http.StatusForbidden, "Join this game first.")
 		return
 	}
-	err := f.FastForward(r.Context(), u.ID, auth.From(r.Context()).User.ID)
+	err := f.FastForward(r.Context(), u.ID, auth.From(r.Context()).User.ID, nil)
 	switch {
 	case errors.Is(err, play.ErrBusy):
 		s.errorPage(w, r, http.StatusConflict, "Someone is on the game. Try again when they hang up.")

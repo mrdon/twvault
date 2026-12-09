@@ -19,8 +19,43 @@ type Sessions interface {
 
 // Forwarder is Sessions that can fast forward a game a day, once every
 // player has played since the day began (ErrNoForward otherwise).
+// report, if not nil, gets each step as it happens, from the goroutine
+// doing the work. The first step comes only once the game is held and
+// may move on: an error before it is a refusal, and nothing changed.
 type Forwarder interface {
-	FastForward(ctx context.Context, universeID, userID string) error
+	FastForward(ctx context.Context, universeID, userID string, report func(ForwardStep)) error
+}
+
+// The kinds of ForwardStep, in the order they come. StepRivals and
+// StepRival come only for a game with rivals to play, StepGrant only
+// for a rolling game.
+const (
+	StepRivals   = "rivals"   // who plays, with the turns each is owed
+	StepRival    = "rival"    // a rival starts (Done false) or has finished
+	StepCalendar = "calendar" // the game's calendar moves on a day
+	StepNight    = "night"    // the night's maintenance runs
+	StepGrant    = "grant"    // a rolling game's players' grants move
+	StepSaved    = "saved"    // the new day is saved: it stands from here
+)
+
+// ForwardStep is a step of a fast forward.
+type ForwardStep struct {
+	Kind   string
+	Rivals []RivalOwed // StepRivals
+	// StepRival: the rival, the turns it is owed and, once Done, used,
+	// with why it stopped or what went wrong.
+	Rival   string
+	Owed    int
+	Used    int
+	Done    bool
+	Stopped string
+	Err     string
+}
+
+// RivalOwed is a rival and the turns it is owed.
+type RivalOwed struct {
+	Name string
+	Owed int
 }
 
 // Session is one caller connected to the game.
