@@ -112,6 +112,32 @@ an ordinary script.
   to ask; the new version is shown in full and "Save this version"
   replaces the source (the previous one stays in the history).
 
+## Ask about the game (Claude)
+
+With a key, the helper's Scripts section also offers "Ask about the
+game" (`Q`, at the command prompt), as does the scripts page. The
+player's question about playing 1.03d is answered on the same key and
+model by `scriptai.Answerer` (`scriptai/help.go`):
+
+* Its own rules block (`help_prompt.go`), then the same game facts as a
+  cached block. The question goes inside `<question>` tags as data; it
+  is the only thing sent: no game state (fog of war). Anything but a
+  1.03d gameplay question gets `NOT_ABOUT_THE_GAME`, shown as "Ask
+  about the game only answers questions about playing 1.03d."
+* Tools `search_guides(query)` and `read_section(guide, section)` over
+  the period guides (`archives/guides` `Index`: sections and BM25),
+  their results framed as data. At most `scriptai.MaxToolRounds` (3)
+  rounds; the call after them has `tool_choice: none`, so it answers.
+* The answer is a few short lines, then `Sources: guide/section, ...`.
+  Sources become links (`guides.Section.URL`, the vault's guide page
+  anchored at the section) only for sections the tools returned for
+  this question, at most 3. The helper shows it as a report with
+  `links`.
+* Limits: Sysop → Settings "Game questions per player a day" (50),
+  counted in `script_ask_usage.questions` once per question however
+  many tool rounds; every call's tokens count toward the shared
+  "Script tokens per player a day".
+
 Keys are sealed with AES-256-GCM under a key derived from
 `TWMP_SECRET_KEY` (at least 32 characters), with the user and provider
 as additional data; only the last 4 characters are stored in the clear

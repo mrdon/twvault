@@ -50,6 +50,7 @@ func (s *Server) scriptRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /account/claude-key", auth.RequireUser(http.HandlerFunc(s.keySet)))
 	mux.Handle("POST /account/claude-key/delete", auth.RequireUser(http.HandlerFunc(s.keyDelete)))
 	mux.Handle("POST /account/claude-model", auth.RequireUser(http.HandlerFunc(s.modelSet)))
+	mux.Handle("POST /account/question", auth.RequireUser(http.HandlerFunc(s.questionAsk)))
 }
 
 type scriptsData struct {
@@ -62,6 +63,9 @@ type scriptsData struct {
 	Builtin []*assist.Script
 	API     string
 	Whens   []string
+	// Ask about the game: the question asked, and its answer.
+	Question string
+	Answer   *assist.GameAnswer
 }
 
 func (s *Server) scriptsPage(w http.ResponseWriter, r *http.Request) {
@@ -69,13 +73,18 @@ func (s *Server) scriptsPage(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) showScripts(w http.ResponseWriter, r *http.Request, status int, source, problem string) {
+	s.showScriptsWith(w, r, status, scriptsData{Source: source}, problem)
+}
+
+// showScriptsWith is the scripts page with d's Source, Question and
+// Answer.
+func (s *Server) showScriptsWith(w http.ResponseWriter, r *http.Request, status int, d scriptsData, problem string) {
 	if s.scripts == nil {
 		http.NotFound(w, r)
 		return
 	}
 	uid := auth.From(r.Context()).User.ID
-	d := scriptsData{Source: source, Keys: s.keys.Enabled(), API: assist.ScriptAPI, Whens: assist.Whens,
-		Builtin: assist.Bundled(), Models: scriptai.Models}
+	d.Keys, d.API, d.Whens, d.Builtin, d.Models = s.keys.Enabled(), assist.ScriptAPI, assist.Whens, assist.Bundled(), scriptai.Models
 	var err error
 	var model string
 	if d.Scripts, err = s.scripts.List(r.Context(), uid); err == nil {
