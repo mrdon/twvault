@@ -88,6 +88,13 @@ an ordinary script.
   is `scriptai.ErrNotScript` ("Ask only writes scripts."), never
   repaired or shown. Each reply is capped at `scriptai.MaxTokens`, each
   goal or change at `scriptai.MaxAsk` characters.
+* Daily limits, so one player's key isn't spent on much beyond scripts:
+  Sysop → Settings "Script asks per player a day" (30) and "Script
+  tokens per player a day" (1,000,000; input, cached and output as the
+  API reports them), per UTC day, in `script_ask_usage`. Each Ask (the
+  helper's or a script page's) counts one before anything is sent and
+  adds each call's tokens after; at either limit a new Ask is refused
+  with "Today's Ask limit is used up".
 
 * Lint (`assist.Lint`, `script_lint.go`) checks a draft without running
   it: it loads (meta a valid literal, `main(answers)`, every name

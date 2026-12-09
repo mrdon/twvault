@@ -46,11 +46,15 @@ func TestWriteSendsTheChosenModel(t *testing.T) {
 		{"gpt-9", "claude-sonnet-5-5", true},
 	} {
 		srv, got := fakeAPI(t, good)
-		w := New("sk-ant-test", tc.choice, option.WithBaseURL(srv.URL))
+		var used int
+		w := New("sk-ant-test", tc.choice, func(n int) { used += n }, option.WithBaseURL(srv.URL))
 		if _, err := w.Write(context.Background(), nil, "go to 2"); err != nil {
 			t.Fatalf("%q: %v", tc.choice, err)
 		}
 		body := (*got)[0]
+		if used != 30 {
+			t.Errorf("%q: used %d tokens, want 30", tc.choice, used)
+		}
 		if body["model"] != tc.want {
 			t.Errorf("%q: sent model %v, want %s", tc.choice, body["model"], tc.want)
 		}

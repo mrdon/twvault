@@ -86,15 +86,20 @@ type Writer struct {
 }
 
 // New is a Writer on a player's key, drafting with the model they
-// chose; one not in Models (or "") is the default. opts are for tests.
-func New(apiKey, model string, opts ...option.RequestOption) *Writer {
+// chose; one not in Models (or "") is the default. used, if not nil,
+// is told the tokens each call took (input, cached and output), for
+// the daily limits. opts are for tests.
+func New(apiKey, model string, used func(tokens int), opts ...option.RequestOption) *Writer {
 	m, ok := Choice(model)
 	if !ok {
 		m, _ = Choice("")
 	}
+	if used == nil {
+		used = func(int) {}
+	}
 	opts = append([]option.RequestOption{option.WithAPIKey(apiKey), option.WithMaxRetries(1)}, opts...)
 	c := anthropic.NewClient(opts...)
-	return &Writer{newChat: func() chat { return &claude{client: c, model: m} }}
+	return &Writer{newChat: func() chat { return &claude{client: c, model: m, used: used} }}
 }
 
 // maxRepairs is how many times a draft with problems goes back.
@@ -181,6 +186,7 @@ func extract(reply string) (string, bool) {
 type claude struct {
 	client anthropic.Client
 	model  ModelChoice
+	used   func(tokens int)
 	msgs   []anthropic.BetaMessageParam
 }
 
@@ -209,6 +215,8 @@ func (c *claude) say(ctx context.Context, text string) (string, error) {
 	if err != nil {
 		return "", apiError(err)
 	}
+	u := resp.Usage
+	c.used(int(u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens + u.OutputTokens))
 	if resp.StopReason == anthropic.BetaStopReasonRefusal {
 		return "", errors.New("Claude declined to write it")
 	}

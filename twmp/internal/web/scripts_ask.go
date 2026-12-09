@@ -141,6 +141,9 @@ func (s *Server) scriptAsk(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, scriptai.ErrNotScript):
 		s.showScript(w, r, http.StatusBadRequest, ask, "Ask only writes scripts.")
 		return
+	case errors.Is(err, scripts.ErrAskLimit):
+		s.showScript(w, r, http.StatusTooManyRequests, ask, "Today's Ask limit is used up; it resets at midnight UTC.")
+		return
 	case err != nil:
 		s.showScript(w, r, http.StatusBadGateway, ask, "No script: "+err.Error()+".")
 		return

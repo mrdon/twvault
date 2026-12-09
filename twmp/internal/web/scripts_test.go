@@ -25,7 +25,7 @@ var scriptLinkRE = regexp.MustCompile(`href="/account/scripts/([0-9a-f-]{36})"`)
 func TestScriptsPage(t *testing.T) {
 	st := newSite(t)
 	var model string // the model the last writer was made with
-	st.srv.newWriter = func(_, m string) assist.Writer { model = m; return nopWriter{} }
+	st.srv.newWriter = func(_, m string, _ func(int)) assist.Writer { model = m; return nopWriter{} }
 	b := st.browser(t)
 	email := uniqueEmail()
 	st.signInByEmail(t, b, email, uniqueHandle())

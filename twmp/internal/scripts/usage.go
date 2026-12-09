@@ -1,0 +1,54 @@
+package scripts
+
+import (
+	"context"
+	"errors"
+	"fmt"
+
+	"github.com/jackc/pgx/v5"
+)
+
+// ErrAskLimit is a player's Ask use for today at a daily limit.
+var ErrAskLimit = errors.New("today's Ask limit is used up; it resets at midnight UTC")
+
+// Days are UTC, so a limit resets at the same moment for everyone.
+const today = `(now() AT TIME ZONE 'UTC')::date`
+
+// StartAsk counts one Ask for the player today, unless they have
+// already started maxAsks or used maxTokens today (0: no limit), when
+// it is ErrAskLimit and nothing is counted. One statement, so two Asks
+// at once can't both pass the last slot.
+func (s *Store) StartAsk(ctx context.Context, userID string, maxAsks, maxTokens int) error {
+	if maxAsks < 0 || maxTokens < 0 {
+		return fmt.Errorf("scripts: bad limits %d, %d", maxAsks, maxTokens)
+	}
+	var n int
+	err := s.Pool.QueryRow(ctx, `INSERT INTO script_ask_usage (user_id, day, asks)
+		VALUES ($1, `+today+`, 1)
+		ON CONFLICT (user_id, day) DO UPDATE SET asks = script_ask_usage.asks + 1
+		WHERE ($2 = 0 OR script_ask_usage.asks < $2) AND ($3 = 0 OR script_ask_usage.tokens < $3)
+		RETURNING asks`, userID, maxAsks, int64(maxTokens)).Scan(&n)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return ErrAskLimit
+	}
+	return err
+}
+
+// AddAskTokens adds tokens the API reported to the player's use today.
+func (s *Store) AddAskTokens(ctx context.Context, userID string, tokens int) error {
+	_, err := s.Pool.Exec(ctx, `INSERT INTO script_ask_usage (user_id, day, tokens) VALUES ($1, `+today+`, $2)
+		ON CONFLICT (user_id, day) DO UPDATE SET tokens = script_ask_usage.tokens + EXCLUDED.tokens`,
+		userID, int64(tokens))
+	return err
+}
+
+// AskUse is the player's Ask use today.
+func (s *Store) AskUse(ctx context.Context, userID string) (asks, tokens int, err error) {
+	var t int64
+	err = s.Pool.QueryRow(ctx, `SELECT asks, tokens FROM script_ask_usage WHERE user_id = $1 AND day = `+today,
+		userID).Scan(&asks, &t)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return 0, 0, nil
+	}
+	return asks, int(t), err
+}

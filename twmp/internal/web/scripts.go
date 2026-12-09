@@ -23,7 +23,7 @@ import (
 func (s *Server) SetScripts(st *scripts.Store, keys *apikeys.Keys) {
 	s.scripts, s.keys = st, keys
 	if s.newWriter == nil {
-		s.newWriter = func(key, model string) assist.Writer { return scriptai.New(key, model) }
+		s.newWriter = func(key, model string, used func(int)) assist.Writer { return scriptai.New(key, model, used) }
 	}
 }
 
@@ -189,7 +189,7 @@ func chosenModel(id string) scriptai.ModelChoice {
 }
 
 // writerFor is the player's Ask, on their key with their chosen
-// model; nil with no key.
+// model and within the daily limits; nil with no key.
 func (s *Server) writerFor(ctx context.Context, userID string) (assist.Writer, error) {
 	key, err := s.keys.Get(ctx, userID, apikeys.Anthropic)
 	if err != nil || key == "" || s.newWriter == nil {
@@ -199,7 +199,9 @@ func (s *Server) writerFor(ctx context.Context, userID string) (assist.Writer, e
 	if err != nil {
 		return nil, err
 	}
-	return s.newWriter(key, chosenModel(model).ID), nil
+	l := &limitedWriter{s: s, userID: userID}
+	l.w = s.newWriter(key, chosenModel(model).ID, l.used)
+	return l, nil
 }
 
 // helperOptions is what the player's helper offers beyond its own

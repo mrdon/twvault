@@ -41,7 +41,7 @@ type Server struct {
 	calls     calls            // live calls, for a reload to take over (play_takeover.go)
 	scripts   *scripts.Store   // nil: players have no scripts (SetScripts)
 	keys      *apikeys.Keys    // players' own API keys; nil or no secret: none
-	newWriter func(key, model string) assist.Writer
+	newWriter func(key, model string, used func(tokens int)) assist.Writer
 }
 
 // New builds the site. Providers are the configured social logins (an

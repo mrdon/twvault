@@ -24,6 +24,8 @@ const (
 	MaxGames          = "max_games"
 	RivalTurns        = "rival_turns_per_slice"
 	RivalSliceSeconds = "rival_slice_seconds"
+	AsksPerDay        = "script_asks_per_day"
+	AskTokensPerDay   = "script_ask_tokens_per_day"
 )
 
 // Def describes one whole-number setting.
@@ -57,6 +59,14 @@ var Defs = []Def{
 	{Key: RivalSliceSeconds, Name: "Time for rivals per play", Unit: "seconds", Env: "TWMP_RIVAL_SLICE_SECONDS",
 		Help:    "How long all of a game's rivals may play after a player's turn, while the game stays busy. Rivals that don't fit wait for the next turn.",
 		Default: 15, Min: 1, Max: 300},
+	// Ask runs on each player's own Claude key: these keep one player
+	// from spending it on much more than scripts (docs/helper-scripts.md).
+	{Key: AsksPerDay, Name: "Script asks per player a day", Unit: "asks", Env: "TWMP_ASKS_PER_DAY",
+		Help:    "How many times a day one player can ask Claude to write or change a script. Days are UTC. 0 means no limit.",
+		Default: 30, Min: 0, Max: 10000},
+	{Key: AskTokensPerDay, Name: "Script tokens per player a day", Unit: "tokens", Env: "TWMP_ASK_TOKENS_PER_DAY",
+		Help:    "No new script asks once a player's asks today have used this many tokens (input and output, as Claude reports them). 0 means no limit.",
+		Default: 1000000, Min: 0, Max: 100000000},
 }
 
 // ErrUnknown means no setting has that key.
