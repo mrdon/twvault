@@ -118,6 +118,9 @@ func (h *helper) view() View {
 	// other trip, and a long list buried the rest of the panel.
 	twoWay := slices.DeleteFunc(slices.Clone(pairs), func(p world.Pair) bool { return p.Back == "" })
 	for _, p := range twoWay[:min(len(twoWay), maxPairs)] {
+		if len(keys) == 0 {
+			break // many scripts can hold every key
+		}
 		it := h.pairItem(p, hops, false)
 		it.Key, keys = keys[0], keys[1:]
 		items = append(items, it)

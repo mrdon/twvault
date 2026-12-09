@@ -82,6 +82,9 @@ type Service struct {
 	// session refreshes it every third of that, so after a crash the
 	// universe is free again within LeaseTTL.
 	LeaseTTL time.Duration
+	// Presence, if set, marks this server's leases so that a crash frees
+	// them at once (presence.go). nil: they wait out LeaseTTL.
+	Presence *Presence
 	// MaxBusy is the share of a core each running program may use.
 	MaxBusy float64
 	// CPUBudget is the CPU time the game may use in one turn before it
@@ -170,7 +173,7 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	if err != nil {
 		return nil, err
 	}
-	l, err := take(ctx, s.Pool, universeID, userID, s.LeaseTTL)
+	l, err := take(ctx, s.Pool, universeID, userID, s.LeaseTTL, s.Presence.ID())
 	if err != nil {
 		return nil, err
 	}

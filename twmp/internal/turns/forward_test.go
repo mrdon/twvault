@@ -30,7 +30,7 @@ func TestSaveRecordsPlayedDay(t *testing.T) {
 	day := calendarDate(time.Date(2026, 12, 8, 15, 0, 0, 0, time.Local))
 	save := func(d dayRecord) (played *time.Time, offset int) {
 		t.Helper()
-		l, err := take(ctx, pool, id, owner, time.Minute)
+		l, err := take(ctx, pool, id, owner, time.Minute, 0)
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -81,7 +81,7 @@ func TestFastForward(t *testing.T) {
 	setPlayed(t, svc, id, player, today)
 
 	// Not while someone holds the game.
-	l, err := take(ctx, svc.Pool, id, player, time.Minute)
+	l, err := take(ctx, svc.Pool, id, player, time.Minute, 0)
 	if err != nil {
 		t.Fatal(err)
 	}

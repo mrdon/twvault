@@ -2,6 +2,7 @@ package assist_test
 
 import (
 	"encoding/json"
+	"fmt"
 	"slices"
 	"strings"
 	"testing"
@@ -202,5 +203,40 @@ func TestSavedWhenCutOff(t *testing.T) {
 	close(gate)
 	if !strings.Contains(store.saved(), `"sectors"`) {
 		t.Fatalf("not saved: %s", store.saved())
+	}
+}
+
+// Scripts holding every key they may take, beside 8 pairs: the lists
+// run out of keys and stop, rather than the helper (and the server it
+// ran in) crashing, as it did on 2026-12-09.
+func TestKeysRunOut(t *testing.T) {
+	var src []string
+	for i := range 6 {
+		src = append(src, fmt.Sprintf("meta = {\"name\": \"Script %d\"}\n\ndef main(answers):\n    return \"done\"\n", i))
+	}
+	c := playWith(t, assist.Options{Scripts: scripts(src...)}, func(g *fakeGame) {
+		for a := 10; a < 26; a += 2 {
+			g.warps[a], g.warps[a+1] = []int{a + 1}, []int{a}
+			g.trade[a], g.trade[a+1] = "SBB", "BSS"
+		}
+	})
+	var shown []int
+	for s := 10; s < 26; s++ {
+		shown = append(shown, s)
+	}
+	c.g.reveal(shown...)
+	v := c.v.until(t, "pairs listed", func(v assist.View) bool { return len(section(t, v, assist.SectionPairs)) > 0 })
+	keys := map[string]bool{}
+	for _, s := range v.Sections {
+		for _, it := range s.Items {
+			if k := strings.ToUpper(it.Key); k == "" || keys[k] {
+				t.Fatalf("key %q for %q:\n%s", k, it.Label, textui.Menu(v))
+			} else {
+				keys[k] = true
+			}
+		}
+	}
+	if n := len(section(t, v, assist.SectionScripts)); n != 6 {
+		t.Errorf("%d scripts listed, want 6:\n%s", n, textui.Menu(v))
 	}
 }

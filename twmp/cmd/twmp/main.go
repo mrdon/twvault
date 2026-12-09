@@ -146,6 +146,11 @@ func serve(args []string) error {
 	// runs while nobody plays (internal/waiting).
 	waiters := &waiting.Notifier{DB: pool, Mail: mailer, BaseURL: cfg.BaseURL.String()}
 	plays.Freed = waiters.Freed
+	// A turn left behind by a crashed server is freed in seconds, not
+	// when its lease runs out (turns/presence.go).
+	if plays.Presence, err = turns.StartPresence(ctx, pool, waiters.Freed); err != nil {
+		return err
+	}
 	if err := plays.CleanWorkDir(); err != nil {
 		return err
 	}

@@ -22,14 +22,14 @@ func TestLease(t *testing.T) {
 	b, _ := newPlayer(t, pool)
 	id := newUniverse(t, pool, "universes/x/initial.zip", a, b)
 
-	la, err := take(ctx, pool, id, a, time.Minute)
+	la, err := take(ctx, pool, id, a, time.Minute, 0)
 	if err != nil {
 		t.Fatal(err)
 	}
-	if _, err := take(ctx, pool, id, b, time.Minute); !errors.Is(err, ErrBusy) {
+	if _, err := take(ctx, pool, id, b, time.Minute, 0); !errors.Is(err, ErrBusy) {
 		t.Fatalf("second player took a held turn: %v", err)
 	}
-	if _, err := take(ctx, pool, id, a, time.Minute); !errors.Is(err, ErrBusy) {
+	if _, err := take(ctx, pool, id, a, time.Minute, 0); !errors.Is(err, ErrBusy) {
 		t.Fatalf("the same player took their own held turn again: %v", err)
 	}
 	if err := la.refresh(ctx, pool, time.Minute); err != nil {
@@ -41,7 +41,7 @@ func TestLease(t *testing.T) {
 		WHERE universe_id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
-	lb, err := take(ctx, pool, id, b, time.Minute)
+	lb, err := take(ctx, pool, id, b, time.Minute, 0)
 	if err != nil {
 		t.Fatalf("expired turn not taken over: %v", err)
 	}
@@ -89,7 +89,7 @@ func TestLease(t *testing.T) {
 		t.Errorf("latest %q, want %q", latest, k2)
 	}
 	// Released with the save: free for the next player.
-	lc, err := take(ctx, pool, id, a, time.Minute)
+	lc, err := take(ctx, pool, id, a, time.Minute, 0)
 	if err != nil {
 		t.Fatalf("turn not free after finishing: %v", err)
 	}
@@ -128,7 +128,7 @@ func TestOpenRefused(t *testing.T) {
 	if _, err := svc.Open(ctx, id, owner); err == nil {
 		t.Fatal("opened a universe with no state blob")
 	}
-	if l, err := take(ctx, pool, id, owner, time.Minute); err != nil {
+	if l, err := take(ctx, pool, id, owner, time.Minute, 0); err != nil {
 		t.Errorf("failed Open kept the turn: %v", err)
 	} else {
 		l.release(ctx, pool)

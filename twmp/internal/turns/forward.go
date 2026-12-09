@@ -80,7 +80,7 @@ func (s *Service) FastForward(ctx context.Context, universeID, userID string, re
 	if err != nil {
 		return err
 	}
-	l, err := take(ctx, s.Pool, universeID, userID, s.LeaseTTL)
+	l, err := take(ctx, s.Pool, universeID, userID, s.LeaseTTL, s.Presence.ID())
 	if err != nil {
 		return err
 	}

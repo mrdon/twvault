@@ -3,6 +3,8 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"io"
+	"runtime/debug"
 	"strings"
 	"time"
 
@@ -58,6 +60,14 @@ func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, n
 	done := make(chan struct{})
 	go func() {
 		defer close(done)
+		// A helper bug ends the helper, not the server and every game on
+		// it. The game goes on without it, so its stream is drained.
+		defer func() {
+			if p := recover(); p != nil {
+				log.Error("twmp: helper panic", "universe", universe, "panic", p, "stack", string(debug.Stack()))
+				_, _ = io.Copy(io.Discard, stream)
+			}
+		}()
 		// Not ctx's end: the helper ends with the stream, at the end of
 		// the turn, and must save after the page has gone.
 		err := assist.RunWith(context.WithoutCancel(ctx), assist.Link{Events: stream, Send: send}, notebook, show, inputs, o)

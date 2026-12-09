@@ -35,16 +35,17 @@ func newToken() string {
 }
 
 // take claims the turn for userID, for ttl. ErrBusy if someone holds an
-// unexpired lease, including userID itself in another session.
-func take(ctx context.Context, db *pgxpool.Pool, universeID, userID string, ttl time.Duration) (*lease, error) {
+// unexpired lease, including userID itself in another session. server
+// is the taking server's Presence ID, 0 for none.
+func take(ctx context.Context, db *pgxpool.Pool, universeID, userID string, ttl time.Duration, server int32) (*lease, error) {
 	tok := newToken()
-	err := db.QueryRow(ctx, `INSERT INTO universe_turns (universe_id, user_id, token, expires_at)
-		VALUES ($1, $2, $3, now() + make_interval(secs => $4))
+	err := db.QueryRow(ctx, `INSERT INTO universe_turns (universe_id, user_id, token, expires_at, server_id)
+		VALUES ($1, $2, $3, now() + make_interval(secs => $4), nullif($5::integer, 0))
 		ON CONFLICT (universe_id) DO UPDATE
 			SET user_id = EXCLUDED.user_id, token = EXCLUDED.token,
-			    taken_at = now(), expires_at = EXCLUDED.expires_at
-			WHERE universe_turns.expires_at < now()
-		RETURNING token::text`, universeID, userID, tok, ttl.Seconds()).Scan(&tok)
+			    taken_at = now(), expires_at = EXCLUDED.expires_at, server_id = EXCLUDED.server_id
+			WHERE universe_turns.expires_at <= now()
+		RETURNING token::text`, universeID, userID, tok, ttl.Seconds(), server).Scan(&tok)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrBusy
 	}

@@ -324,7 +324,7 @@ func TestShutdown(t *testing.T) {
 	if _, err := svc.Open(ctx, id, owner); !errors.Is(err, ErrShuttingDown) {
 		t.Errorf("Open after shutdown: %v", err)
 	}
-	if l, err := take(ctx, svc.Pool, id, owner, time.Minute); err != nil {
+	if l, err := take(ctx, svc.Pool, id, owner, time.Minute, 0); err != nil {
 		t.Errorf("refused Open kept the turn: %v", err)
 	} else {
 		l.release(ctx, svc.Pool)
