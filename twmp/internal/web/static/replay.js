@@ -8,7 +8,9 @@
 //
 // On a whole turn (watch.html) there is also a scrub bar, with ticks at
 // the turn's highlights, and start and end markers that choose a clip;
-// the Save clip form posts the range and the server checks it.
+// the Save clip form posts the range and the server checks it. Opened on
+// a highlight or clip (data-stop), playing inside its range stops at its
+// end, as the clip does; outside it, the turn plays on.
 (function () {
 	"use strict";
 
@@ -21,6 +23,8 @@
 		scrub: $("scrub"), head: $("scrub-head"), range: $("scrub-range"), mIn: $("scrub-in"), mOut: $("scrub-out"),
 		cin: $("clip-in"), cout: $("clip-out"), preview: $("clip-preview"), save: $("clip-save"),
 		label: $("clip-range"), fStart: $("clip-start"), fEnd: $("clip-end"),
+		zoomRow: $("scrub-zoomrow"), zoom: $("scrub-zoom"), span: $("scrub-span"), all: $("scrub-all"),
+		allRange: $("scrub-all-range"), allHead: $("scrub-all-head"), view: $("scrub-view"),
 	};
 
 	const BACK_MS = 10000; // how far Back goes
@@ -28,6 +32,13 @@
 	const TICK = 40;
 	const MIN_CLIP = 1000; // as replays.MinClip
 	const MAX_CLIP = Number(root.dataset.max) || 60000; // replays.MaxClip
+	const DEF_CLIP = Number(root.dataset.default) || 15000; // replays.DefaultClip
+	const bounded = !!root.dataset.stop;
+	const S = window.TwScrub;
+	// ZOOM is how much of a long call the zoomed-in bar shows: room for
+	// the longest clip with context either side, so a clip's markers are
+	// far enough apart to drag.
+	const ZOOM = 3 * 60000;
 
 	const vga = {
 		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
@@ -44,23 +55,51 @@
 	// counts it (a clip must fit in it), stopAt where a preview stops.
 	let start = Number(root.dataset.start) || 0, end = Number(root.dataset.end) || 0;
 	let limit = 0, stopAt = -1;
+	// What the scrub bar shows (TwScrub): the whole call, or zoomed in, a
+	// ZOOM-long window that follows the play head. ticks are the
+	// highlights' marks on it, with their times.
+	let view = { from: 0, to: 0 }, zoomed = false, canZoom = false;
+	const ticks = [];
 
 	const clock = (ms) => {
 		const s = Math.floor(ms / 1000);
 		return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 	};
-	const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
-	const pct = (t) => (duration ? (100 * t) / duration : 0) + "%";
+	const clamp = S.clamp;
+	const whole = () => ({ from: 0, to: duration });
+	// place puts el at time t on view v, hiding it when t is off the bar.
+	function place(el, t, v) {
+		const p = S.pct(t, v);
+		el.hidden = p < 0 || p > 100;
+		el.style.left = p + "%";
+	}
+	// span sets el across from..to on view v, cut at the bar's ends.
+	function span(el, from, to, v) {
+		const a = clamp(S.pct(from, v), 0, 100), b = clamp(S.pct(to, v), 0, 100);
+		el.style.left = a + "%";
+		el.style.width = (b - a) + "%";
+	}
 
 	function show() {
 		els.time.textContent = clock(pos) + " / " + clock(duration);
-		els.play.textContent = timer ? "Pause" : (next >= chunks.length ? "Play again" : "Play");
+		els.play.textContent = timer ? "Pause" : (next >= chunks.length || atClipEnd() ? "Play again" : "Play");
 		if (!els.scrub) return;
+		view = zoomed ? S.follow(view, pos, duration) : whole();
 		// Positions are set through the CSSOM, which the CSP allows.
-		els.head.style.left = pct(pos);
-		els.mIn.style.left = els.range.style.left = pct(start);
-		els.mOut.style.left = pct(end);
-		els.range.style.width = duration ? (100 * (end - start)) / duration + "%" : "0";
+		place(els.head, pos, view);
+		place(els.mIn, start, view);
+		place(els.mOut, end, view);
+		span(els.range, start, end, view);
+		ticks.forEach((tk) => place(tk.el, tk.t, view));
+		if (canZoom) {
+			const all = whole();
+			span(els.view, view.from, view.to, all);
+			span(els.allRange, start, end, all);
+			place(els.allHead, pos, all);
+			els.view.hidden = !zoomed;
+			els.span.textContent = clock(view.from) + " to " + clock(view.to);
+			els.zoom.firstChild.textContent = zoomed ? "Whole call " : "Zoom in ";
+		}
 		els.scrub.setAttribute("aria-valuenow", Math.round(pos / 1000));
 		els.label.textContent = clock(start) + " to " + clock(end) + " (" + ((end - start) / 1000).toFixed(1) + "s)";
 		els.fStart.value = start;
@@ -117,9 +156,15 @@
 		show();
 	}
 
+	// atClipEnd: a bounded replay stopped at its clip's end, where Play
+	// plays the clip again.
+	const atClipEnd = () => bounded && !timer && end > start && pos === end;
+
 	function play() {
 		if (timer) return;
-		if (next >= chunks.length) seek(Number(root.dataset.from) || 0);
+		if (atClipEnd()) seek(start);
+		else if (next >= chunks.length) seek(Number(root.dataset.from) || 0);
+		if (bounded && pos >= start && pos < end) stopAt = end;
 		timer = setInterval(tick, TICK);
 		show();
 	}
@@ -131,21 +176,15 @@
 		show();
 	}
 
-	// setStart and setEnd move one end of the clip, taking the other along
-	// when the clip would be shorter than MIN_CLIP or longer than MAX_CLIP.
-	function setStart(t) {
-		start = Math.round(clamp(t, 0, limit - MIN_CLIP));
-		if (end - start > MAX_CLIP) end = start + MAX_CLIP;
-		if (end - start < MIN_CLIP) end = start + MIN_CLIP;
+	// setStart and setEnd move one end of the clip (TwScrub.moveEdge);
+	// snap is for I and O, which set it where the player is watching.
+	function setEdge(edge, t, snap) {
+		({ start, end } = S.moveEdge({ start, end }, edge, t,
+			{ min: MIN_CLIP, max: MAX_CLIP, def: DEF_CLIP, limit, snap }));
 		show();
 	}
-
-	function setEnd(t) {
-		end = Math.round(clamp(t, MIN_CLIP, limit));
-		if (end - start > MAX_CLIP) start = end - MAX_CLIP;
-		if (end - start < MIN_CLIP) start = end - MIN_CLIP;
-		show();
-	}
+	const setStart = (t, snap) => setEdge("start", t, snap);
+	const setEnd = (t, snap) => setEdge("end", t, snap);
 
 	function preview() {
 		pause();
@@ -167,9 +206,38 @@
 		});
 	}
 
-	function timeAt(e) {
-		const r = els.scrub.getBoundingClientRect();
-		return clamp((e.clientX - r.left) / r.width, 0, 1) * duration;
+	// timeAt is the time under the pointer on el, which shows view v.
+	function timeAt(e, el = els.scrub, v = view) {
+		const r = el.getBoundingClientRect();
+		return v.from + clamp((e.clientX - r.left) / r.width, 0, 1) * (v.to - v.from);
+	}
+
+	// zoom shows the whole call, or zoomed in, the window around t.
+	function zoom(on, t) {
+		zoomed = on && canZoom;
+		if (zoomed) view = S.around(t, ZOOM, duration);
+		show();
+	}
+
+	// focus is where zooming in centres: the clip, when the play head is
+	// in it, else the play head.
+	const focus = () => (pos >= start && pos <= end ? (start + end) / 2 : pos);
+
+	function setupZoom() {
+		// A short call fits the bar as it is.
+		canZoom = duration > 1.5 * ZOOM;
+		if (!canZoom) return;
+		els.zoomRow.hidden = false;
+		els.zoom.addEventListener("click", () => zoom(!zoomed, focus()));
+		// The overview: clicking or dragging it looks there, and goes there.
+		drag(els.all, (e) => {
+			const t = timeAt(e, els.all, whole());
+			stopAt = -1;
+			if (zoomed) view = S.around(t, ZOOM, duration);
+			seekSoon(t);
+		});
+		// It opens zoomed in, on the clip it was opened with.
+		zoom(true, (start + end) / 2);
 	}
 
 	function setupClip() {
@@ -182,16 +250,17 @@
 			const tk = document.createElement("div");
 			tk.className = "scrub-tick";
 			tk.title = li.dataset.text;
-			tk.style.left = pct(Number(li.dataset.tick));
 			els.scrub.appendChild(tk);
+			ticks.push({ el: tk, t: Number(li.dataset.tick) });
 			drag(tk, () => {
 				setStart(Number(li.dataset.start));
 				setEnd(Number(li.dataset.end));
+				if (zoomed) view = S.around((start + end) / 2, ZOOM, duration);
 				seekSoon(start);
 			});
 		});
-		els.cin.addEventListener("click", () => setStart(pos));
-		els.cout.addEventListener("click", () => setEnd(pos));
+		els.cin.addEventListener("click", () => setStart(pos, true));
+		els.cout.addEventListener("click", () => setEnd(pos, true));
 		els.preview.addEventListener("click", preview);
 		els.scrub.addEventListener("keydown", (e) => {
 			const step = { ArrowLeft: -1000, ArrowRight: 1000, PageDown: -10000, PageUp: 10000 }[e.key];
@@ -206,8 +275,9 @@
 				return;
 			}
 			if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select")) return;
-			if (e.key === "i" || e.key === "I") setStart(pos);
-			else if (e.key === "o" || e.key === "O") setEnd(pos);
+			if (e.key === "i" || e.key === "I") setStart(pos, true);
+			else if (e.key === "o" || e.key === "O") setEnd(pos, true);
+			else if (e.key === "z" || e.key === "Z") zoom(!zoomed, focus());
 		});
 		if (limit >= MIN_CLIP) {
 			// The page's range may come from a highlight longer than a clip may be.
@@ -215,6 +285,7 @@
 			setEnd(Math.max(end, start + MIN_CLIP));
 			els.cin.disabled = els.cout.disabled = els.preview.disabled = els.save.disabled = false;
 		}
+		setupZoom();
 	}
 
 	// fit picks the largest font, in steps of half the VGA font's native

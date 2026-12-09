@@ -28,6 +28,23 @@ const MaxClip = 60 * time.Second
 // MinClip is the shortest clip: less would be a still frame.
 const MinClip = time.Second
 
+// DefaultClip is the span the viewer chooses before the player does,
+// and the span I or O opens when the other end is out of reach: about a
+// highlight's (Lead before the moment, Tail after). Defaulting to
+// MaxClip made every quick clip a minute long.
+const DefaultClip = 15 * time.Second
+
+// StartRange is the clip range the viewer opens with on rec: h's, when
+// opened on a highlight, else DefaultClip from the turn's start; never
+// more than MaxClip or past the turn's end.
+func StartRange(rec *Recording, h *Highlight) (start, end int64) {
+	end = DefaultClip.Milliseconds()
+	if h != nil {
+		start, end = h.StartMS, h.EndMS
+	}
+	return start, min(end, start+MaxClip.Milliseconds(), rec.DurationMS)
+}
+
 // MaxClipText caps a clip's title.
 const MaxClipText = 80
 

@@ -5,6 +5,7 @@
 <script src="{{static "vendor/xterm/addon-canvas.js"}}" defer></script>
 <script src="{{static "dosterm.js"}}" defer></script>
 <script src="{{static "termscroll.js"}}" defer></script>
+<script src="{{static "replay-scrub.js"}}" defer></script>
 <script src="{{static "replay.js"}}" defer></script>{{end}}
 {{define "content"}}
 {{$u := .Data.U}}{{$r := .Data.Rec}}
@@ -17,12 +18,22 @@
 	<a class="btn sm" href="/games/{{$u.ID}}/happened">Game log</a>
 </div>
 <div class="crt" id="replay" data-src="/games/{{$u.ID}}/watch/{{$r.ID}}/screen" data-from="{{.Data.From}}"
-	data-start="{{.Data.Start}}" data-end="{{.Data.End}}" data-max="{{.Data.Max}}"><div id="term"></div></div>
+	data-start="{{.Data.Start}}" data-end="{{.Data.End}}" data-max="{{.Data.Max}}" data-default="{{.Data.Default}}"
+	{{- if .Data.Highlight}} data-stop="1"{{end}}><div id="term"></div></div>
 <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Position in the call">
 	<div class="scrub-range" id="scrub-range"></div>
 	<div class="scrub-head" id="scrub-head"></div>
 	<div class="scrub-mark" id="scrub-in" title="Clip start (I)"></div>
 	<div class="scrub-mark out" id="scrub-out" title="Clip end (O)"></div>
+</div>
+<div class="scrubzoom" id="scrub-zoomrow" hidden>
+	<span class="playstatus" id="scrub-span"></span>
+	<div class="scrub-all" id="scrub-all" title="The whole call: click to look there">
+		<div class="scrub-range" id="scrub-all-range"></div>
+		<div class="scrub-view" id="scrub-view"></div>
+		<div class="scrub-head" id="scrub-all-head"></div>
+	</div>
+	<button class="btn sm" id="scrub-zoom" type="button">Whole call <kbd>Z</kbd></button>
 </div>
 <form class="cliprow" method="post" action="/games/{{$u.ID}}/watch/{{$r.ID}}/clip">
 	{{template "csrf" $}}
@@ -36,7 +47,7 @@
 		value="{{with .Data.Highlight}}{{.Text}}{{end}}" aria-label="Clip name">
 	<button class="btn sm primary" id="clip-save" type="submit" disabled>Save clip</button>
 </form>
-<p class="hint">Click or drag the bar to move through the call. Drag the markers, or press I and O, to choose a clip of up to {{clock .Data.Max}}.</p>
+<p class="hint">Click or drag the bar to move through the call. Drag the markers, or press I and O, to choose a clip of up to {{clock .Data.Max}}. In a long call the bar shows a few minutes: press Z for the whole call.</p>
 {{if .Data.Highlights}}
 <section class="panel mt">
 	<span class="ptitle">Key moments in this call</span>
