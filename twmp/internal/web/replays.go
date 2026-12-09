@@ -166,10 +166,10 @@ type watchData struct {
 	Highlight  *replays.Highlight // the moment being watched, if any
 	Highlights []*replays.Highlight
 	From       int64 // where playing starts, ms
-	// The clip range the viewer starts with: the highlight's, else the
-	// turn's start, at most MaxClip long.
+	// The clip range the viewer starts with (replays.StartRange).
 	Start, End int64
 	Max        int64 // the longest clip, ms
+	Default    int64 // the span I and O open, ms (replays.DefaultClip)
 }
 
 func (s *Server) watchPage(w http.ResponseWriter, r *http.Request) {
@@ -182,20 +182,17 @@ func (s *Server) watchPage(w http.ResponseWriter, r *http.Request) {
 		s.notFound(w, r, err)
 		return
 	}
-	d := watchData{U: u, Rec: rec, Max: replays.MaxClip.Milliseconds()}
+	d := watchData{U: u, Rec: rec, Max: replays.MaxClip.Milliseconds(), Default: replays.DefaultClip.Milliseconds()}
 	for _, h := range all {
 		if h.RecordingID != rec.ID {
 			continue
 		}
 		d.Highlights = append([]*replays.Highlight{h}, d.Highlights...) // in the order they happened
 		if h.ID == r.URL.Query().Get("h") {
-			d.Highlight, d.From, d.Start, d.End = h, h.StartMS, h.StartMS, h.EndMS
+			d.Highlight, d.From = h, h.StartMS
 		}
 	}
-	if d.Highlight == nil {
-		d.End = rec.DurationMS
-	}
-	d.End = min(d.End, d.Start+d.Max, rec.DurationMS)
+	d.Start, d.End = replays.StartRange(rec, d.Highlight)
 	s.render(w, r, http.StatusOK, "watch", page{Title: "Replay: " + u.Name, Nav: "games", Data: d})
 }
 

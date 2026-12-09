@@ -28,3 +28,25 @@ func TestCheckRange(t *testing.T) {
 		t.Error("an untagged turn can be clipped")
 	}
 }
+
+// The viewer starts on a highlight's own range, else a short span at the
+// turn's start: a clip is a moment, so the default isn't the longest one.
+func TestStartRange(t *testing.T) {
+	long := &Recording{Tagged: true, DurationMS: 47 * 60000}
+	for _, c := range []struct {
+		name       string
+		rec        *Recording
+		h          *Highlight
+		start, end int64
+	}{
+		{"whole long turn", long, nil, 0, DefaultClip.Milliseconds()},
+		{"short turn", &Recording{DurationMS: 4000}, nil, 0, 4000},
+		{"highlight", long, &Highlight{StartMS: 600000, EndMS: 616000}, 600000, 616000},
+		{"highlight over the cap", long, &Highlight{StartMS: 0, EndMS: 90000}, 0, MaxClip.Milliseconds()},
+		{"highlight at the end", &Recording{DurationMS: 5000}, &Highlight{StartMS: 2000, EndMS: 9000}, 2000, 5000},
+	} {
+		if s, e := StartRange(c.rec, c.h); s != c.start || e != c.end {
+			t.Errorf("%s: %d..%d, want %d..%d", c.name, s, e, c.start, c.end)
+		}
+	}
+}

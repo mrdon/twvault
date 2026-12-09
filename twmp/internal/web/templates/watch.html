@@ -5,6 +5,7 @@
 <script src="{{static "vendor/xterm/addon-canvas.js"}}" defer></script>
 <script src="{{static "dosterm.js"}}" defer></script>
 <script src="{{static "termscroll.js"}}" defer></script>
+<script src="{{static "replay-scrub.js"}}" defer></script>
 <script src="{{static "replay.js"}}" defer></script>{{end}}
 {{define "content"}}
 {{$u := .Data.U}}{{$r := .Data.Rec}}
@@ -17,7 +18,8 @@
 	<a class="btn sm" href="/games/{{$u.ID}}/happened">Game log</a>
 </div>
 <div class="crt" id="replay" data-src="/games/{{$u.ID}}/watch/{{$r.ID}}/screen" data-from="{{.Data.From}}"
-	data-start="{{.Data.Start}}" data-end="{{.Data.End}}" data-max="{{.Data.Max}}"><div id="term"></div></div>
+	data-start="{{.Data.Start}}" data-end="{{.Data.End}}" data-max="{{.Data.Max}}" data-default="{{.Data.Default}}"
+	{{- if .Data.Highlight}} data-stop="1"{{end}}><div id="term"></div></div>
 <div class="scrub" id="scrub" role="slider" tabindex="0" aria-label="Position in the call">
 	<div class="scrub-range" id="scrub-range"></div>
 	<div class="scrub-head" id="scrub-head"></div>

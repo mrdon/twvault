@@ -90,9 +90,14 @@ func TestSaveClip(t *testing.T) {
 			t.Fatalf("viewer lacks %s (%d)", want, code)
 		}
 	}
-	// A whole long turn starts with its first minute.
-	if _, _, body := owner.get(loc + "/watch/" + longID); !strings.Contains(body, `data-start="0" data-end="60000"`) {
-		t.Error("a long turn's starting range isn't capped at 60s")
+	if !strings.Contains(body, `data-stop="1"`) {
+		t.Error("a highlight's replay doesn't stop at its end")
+	}
+	// A whole long turn starts with a short span, not the longest clip,
+	// and plays on to the end.
+	if _, _, body := owner.get(loc + "/watch/" + longID); !strings.Contains(body, `data-start="0" data-end="15000"`) ||
+		!strings.Contains(body, `data-default="15000"`) || strings.Contains(body, `data-stop=`) {
+		t.Error("a long turn's starting range isn't the 15s default")
 	}
 
 	clipAt := func(b *browser, rec string, start, end int) (int, string) {

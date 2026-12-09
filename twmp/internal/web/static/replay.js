@@ -8,7 +8,9 @@
 //
 // On a whole turn (watch.html) there is also a scrub bar, with ticks at
 // the turn's highlights, and start and end markers that choose a clip;
-// the Save clip form posts the range and the server checks it.
+// the Save clip form posts the range and the server checks it. Opened on
+// a highlight or clip (data-stop), playing inside its range stops at its
+// end, as the clip does; outside it, the turn plays on.
 (function () {
 	"use strict";
 
@@ -28,6 +30,9 @@
 	const TICK = 40;
 	const MIN_CLIP = 1000; // as replays.MinClip
 	const MAX_CLIP = Number(root.dataset.max) || 60000; // replays.MaxClip
+	const DEF_CLIP = Number(root.dataset.default) || 15000; // replays.DefaultClip
+	const bounded = !!root.dataset.stop;
+	const S = window.TwScrub;
 
 	const vga = {
 		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
@@ -49,12 +54,12 @@
 		const s = Math.floor(ms / 1000);
 		return Math.floor(s / 60) + ":" + String(s % 60).padStart(2, "0");
 	};
-	const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+	const clamp = S.clamp;
 	const pct = (t) => (duration ? (100 * t) / duration : 0) + "%";
 
 	function show() {
 		els.time.textContent = clock(pos) + " / " + clock(duration);
-		els.play.textContent = timer ? "Pause" : (next >= chunks.length ? "Play again" : "Play");
+		els.play.textContent = timer ? "Pause" : (next >= chunks.length || atClipEnd() ? "Play again" : "Play");
 		if (!els.scrub) return;
 		// Positions are set through the CSSOM, which the CSP allows.
 		els.head.style.left = pct(pos);
@@ -117,9 +122,15 @@
 		show();
 	}
 
+	// atClipEnd: a bounded replay stopped at its clip's end, where Play
+	// plays the clip again.
+	const atClipEnd = () => bounded && !timer && end > start && pos === end;
+
 	function play() {
 		if (timer) return;
-		if (next >= chunks.length) seek(Number(root.dataset.from) || 0);
+		if (atClipEnd()) seek(start);
+		else if (next >= chunks.length) seek(Number(root.dataset.from) || 0);
+		if (bounded && pos >= start && pos < end) stopAt = end;
 		timer = setInterval(tick, TICK);
 		show();
 	}
@@ -131,21 +142,15 @@
 		show();
 	}
 
-	// setStart and setEnd move one end of the clip, taking the other along
-	// when the clip would be shorter than MIN_CLIP or longer than MAX_CLIP.
-	function setStart(t) {
-		start = Math.round(clamp(t, 0, limit - MIN_CLIP));
-		if (end - start > MAX_CLIP) end = start + MAX_CLIP;
-		if (end - start < MIN_CLIP) end = start + MIN_CLIP;
+	// setStart and setEnd move one end of the clip (TwScrub.moveEdge);
+	// snap is for I and O, which set it where the player is watching.
+	function setEdge(edge, t, snap) {
+		({ start, end } = S.moveEdge({ start, end }, edge, t,
+			{ min: MIN_CLIP, max: MAX_CLIP, def: DEF_CLIP, limit, snap }));
 		show();
 	}
-
-	function setEnd(t) {
-		end = Math.round(clamp(t, MIN_CLIP, limit));
-		if (end - start > MAX_CLIP) start = end - MAX_CLIP;
-		if (end - start < MIN_CLIP) start = end - MIN_CLIP;
-		show();
-	}
+	const setStart = (t, snap) => setEdge("start", t, snap);
+	const setEnd = (t, snap) => setEdge("end", t, snap);
 
 	function preview() {
 		pause();
@@ -190,8 +195,8 @@
 				seekSoon(start);
 			});
 		});
-		els.cin.addEventListener("click", () => setStart(pos));
-		els.cout.addEventListener("click", () => setEnd(pos));
+		els.cin.addEventListener("click", () => setStart(pos, true));
+		els.cout.addEventListener("click", () => setEnd(pos, true));
 		els.preview.addEventListener("click", preview);
 		els.scrub.addEventListener("keydown", (e) => {
 			const step = { ArrowLeft: -1000, ArrowRight: 1000, PageDown: -10000, PageUp: 10000 }[e.key];
@@ -206,8 +211,8 @@
 				return;
 			}
 			if (e.ctrlKey || e.metaKey || e.altKey || e.target.closest("input, textarea, select")) return;
-			if (e.key === "i" || e.key === "I") setStart(pos);
-			else if (e.key === "o" || e.key === "O") setEnd(pos);
+			if (e.key === "i" || e.key === "I") setStart(pos, true);
+			else if (e.key === "o" || e.key === "O") setEnd(pos, true);
 		});
 		if (limit >= MIN_CLIP) {
 			// The page's range may come from a highlight longer than a clip may be.
