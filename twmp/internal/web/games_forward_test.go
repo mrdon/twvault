@@ -7,7 +7,6 @@ import (
 	"testing"
 	"time"
 
-	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/play"
 )
 
@@ -117,41 +116,51 @@ func TestForwardButton(t *testing.T) {
 	}
 }
 
-// A sysop can turn fast forward off: no button, and the form is
-// refused. Settings are server-wide, so this runs on its own database.
-func TestForwardSysopOff(t *testing.T) {
-	st := newSiteOn(t, testdb.Fresh(t), false)
+// The game's creator, its sysop, can turn fast forward off on the Edit
+// page, or when making the game: then no button, and the form is
+// refused. Only the creator can change it.
+func TestForwardGameSetting(t *testing.T) {
+	st := newSite(t)
 	owner, ownerHandle, loc := forwardGame(t, st)
 	setPlayedToday(t, st, loc, ownerHandle)
-	adminB, adminEmail := st.browser(t), uniqueEmail()
-	st.signInByEmail(t, adminB, adminEmail, uniqueHandle())
-	grantAdmin(t, st, adminEmail)
+	player := st.browser(t)
+	st.signInByEmail(t, player, uniqueEmail(), uniqueHandle())
+	player.post(loc+"/join", nil)
+	const on = `name="allow_forward" value="1" checked`
 
-	if _, _, body := adminB.get("/admin/settings"); !strings.Contains(body, "Fast forward") || !strings.Contains(body, `<option value="1" selected>On`) {
-		t.Fatal("settings page doesn't show fast forward on")
+	if _, _, body := owner.get(loc + "/edit"); !strings.Contains(body, on) {
+		t.Fatal("edit page doesn't show fast forward on")
 	}
-	if code, _, _ := adminB.post("/admin/settings/fast_forward", map[string][]string{"value": {"0"}}); code != http.StatusSeeOther {
-		t.Fatalf("turn off: %d", code)
+	if code, _, _ := player.post(loc+"/forwarding", nil); code != http.StatusForbidden {
+		t.Errorf("a player turned it off: %d", code)
 	}
-	if _, _, body := owner.get(loc); strings.Contains(body, forwardButton) {
-		t.Error("button shown while the sysop has it off")
+	if code, l, _ := owner.post(loc+"/forwarding", nil); code != http.StatusSeeOther || !strings.Contains(l, "/edit?ok=forwarding") {
+		t.Fatalf("turn off: %d %s", code, l)
+	}
+	for _, b := range []*browser{owner, player} {
+		if _, _, body := b.get(loc); strings.Contains(body, forwardButton) {
+			t.Error("button shown while the creator has it off")
+		}
 	}
 	if code, _, _ := owner.post(loc+"/forward", nil); code != http.StatusNotFound {
 		t.Errorf("fast forward while off: %d", code)
 	}
-	var audited int
-	if err := st.svc.Pool.QueryRow(context.Background(), `SELECT count(*) FROM audit_log
-		WHERE action LIKE 'setting%' AND detail::text LIKE '%fast_forward%'`).Scan(&audited); err != nil {
-		t.Fatal(err)
+	if code, _, _ := owner.post(loc+"/forwarding", map[string][]string{"allow_forward": {"1"}}); code != http.StatusSeeOther {
+		t.Fatalf("turn on: %d", code)
 	}
-	if audited != 1 {
-		t.Errorf("audited %d times", audited)
+	if _, _, body := player.get(loc); !strings.Contains(body, forwardButton) {
+		t.Error("button gone after the creator turned it back on")
 	}
 
-	if code, _, _ := adminB.post("/admin/settings/fast_forward", map[string][]string{"action": {"reset"}}); code != http.StatusSeeOther {
-		t.Fatalf("reset: %d", code)
+	// Made with it off; the form starts with it on.
+	f := newGameForm("Real time " + uniqueHandle())
+	f.Del("allow_forward")
+	_, loc2, _ := owner.post("/games", f)
+	st.waitReady(t, strings.TrimPrefix(loc2, "/games/"))
+	if _, _, body := owner.get(loc2); strings.Contains(body, forwardButton) {
+		t.Error("a game made with fast forward off shows the button")
 	}
-	if _, _, body := owner.get(loc); !strings.Contains(body, forwardForm) {
-		t.Error("button gone after the setting went back to on")
+	if _, _, body := owner.get("/games/new"); !strings.Contains(body, on) {
+		t.Error("the new game form doesn't start with fast forward on")
 	}
 }

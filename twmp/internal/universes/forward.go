@@ -14,11 +14,22 @@ import (
 // the game on a day, as if 24 hours had passed, whatever turns they have
 // left: nobody misses a day they haven't had. A day begins with its
 // night, the host's midnight, a hot seat day ending, or a fast forward
-// alike, so after one everyone must play again before the next.
+// alike, so after one everyone must play again before the next. The
+// game's creator, its sysop, may turn it off (SetForward).
+
+// SetForward turns fast forward on or off for the game. It can change
+// any time.
+func SetForward(ctx context.Context, db users.DB, id string, on bool) error {
+	tag, err := db.Exec(ctx, `UPDATE universes SET allow_forward = $2 WHERE id = $1`, id, on)
+	if err == nil && tag.RowsAffected() != 1 {
+		err = ErrNotFound
+	}
+	return err
+}
 
 // Forward is whether a game may fast forward now, as of the game's date.
 type Forward struct {
-	Open bool // the game is ready and not over
+	Open bool // the creator allows it, and the game is ready and not over
 	// Waiting are the members who haven't played on the game's date.
 	Waiting []string
 }
@@ -31,7 +42,7 @@ func (f Forward) Due() bool { return f.Open && len(f.Waiting) == 0 }
 // on it (universe_members.out_day, written by each call's save).
 func ForwardState(ctx context.Context, db users.DB, id string, today time.Time) (Forward, error) {
 	var f Forward
-	err := db.QueryRow(ctx, `SELECT u.status = 'ready' AND NOT `+overSQL+`,
+	err := db.QueryRow(ctx, `SELECT u.allow_forward AND u.status = 'ready' AND NOT `+overSQL+`,
 			coalesce(array_agg(coalesce(nullif(h.handle, ''), nullif(h.display_name, ''), 'a player') ORDER BY h.handle) FILTER (WHERE m.out_day IS DISTINCT FROM $2::date),
 				'{}')
 		FROM universes u

@@ -14,4 +14,6 @@
 	<span><b>Let players use Kelvin Helper</b><small>The built-in helper, beside the terminal: it keeps a notebook of what they've seen, lists port pairs and unexplored sectors, and runs errands such as trading a pair. You can change this later.</small></span></label>
 <label class="toggle"><input type="checkbox" name="allow_helpers" value="1"{{if .Allow}} checked{{end}}><span class="sw"></span>
 	<span><b>Let players use {{range $i, $h := .Helpers}}{{if $i}} or {{end}}{{$h.Name}}{{else}}a period helper{{end}}</b><small>Each player can choose to play through {{range $i, $h := .Helpers}}{{if $i}} or {{end}}{{$h.Name}} ({{$h.Year}}){{end}}, a terminal program that maps the universe as they fly. A call through it has no Kelvin Helper. You can change this later.</small></span></label>{{end}}
+{{define "allowforward"}}<label class="toggle"><input type="checkbox" name="allow_forward" value="1"{{if .}} checked{{end}}><span class="sw"></span>
+	<span><b>Let players fast forward</b><small>Once everyone has played since the day began, any player can move the game on 24 hours instead of waiting. You can change this later.</small></span></label>{{end}}
 {{define "helpersallowed"}}{{if and .AllowAssist .AllowHelpers}}Kelvin Helper and period helpers{{else if .AllowAssist}}Kelvin Helper only{{else if .AllowHelpers}}Period helpers only{{else}}Not allowed{{end}}{{end}}

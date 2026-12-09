@@ -53,6 +53,7 @@
 			<option value="midnight"{{if eq .DayEnds "midnight"}} selected{{end}}>At midnight, like a BBS</option>
 		</select></label>
 		<p class="hint">Rolling turns add a ship's day of turns over 24 hours, up to the bank. The day still ends at midnight. Set once: the game's copy of 1.03d is patched for it.</p>
+		{{template "allowforward" $.Data.AllowForward}}
 	</section>
 	{{end}}
 	<section class="panel mt">
