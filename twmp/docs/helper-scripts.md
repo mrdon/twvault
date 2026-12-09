@@ -3,7 +3,8 @@
 Kelvin Helper's errands can be written as Starlark scripts: the
 player's own, and the helper's own menu items. The API a script gets
 is `assist.ScriptAPI` (`internal/assist/script_api.go`), shown on the
-scripts page and the only thing the model is told when it drafts one.
+scripts page and what the model is told of the API when it drafts one
+(in a game it may also read the player's own data: Trader tools, below).
 
 ## Engine
 
@@ -71,13 +72,20 @@ saving) and deletes them. No in-browser editor yet.
 
 With their own Claude API key on the scripts page, the helper's Scripts
 section offers "Ask for a script". `internal/scriptai` sends the API
-doc and the player's goal, never game state or game text (another
-player's text could steer the model), to the model the player chose
+doc and the player's goal, never game text (another player's text
+could steer the model), to the model the player chose
 beside their key: `claude-haiku-5-5`, `claude-sonnet-5-5` (the
 default) or `claude-opus-5-5` (`scriptai.Models`, checked on save;
 stored in `user_api_keys.model`, cleared when the key is removed). The
 draft is shown in full before it can run or be saved; a saved draft is
 an ordinary script.
+
+In a game the helper also hands the model the player's own trader data
+(the trader tools, below) for a tool phase before the first reply, so
+it can pick sensible defaults for asks (a known pair); the script still
+reads live state when it runs, and the prompt says so. Repairs come
+after, with no more tool rounds. On a script's page there is no game:
+no trader tools, and the prompt says no game is attached.
 
 * Prompt (`scriptai/prompt.go`): a rules block, then one cached block
   with the API doc and general 1.03d facts
@@ -121,12 +129,13 @@ model by `scriptai.Answerer` (`scriptai/help.go`):
 
 * Its own rules block (`help_prompt.go`), then the same game facts as a
   cached block. The question goes inside `<question>` tags as data; it
-  is the only thing sent: no game state (fog of war). Anything but a
+  is sent with, in a game only, the trader tools below; on the scripts
+  page the prompt says no game is attached. Anything but a
   1.03d gameplay question gets `NOT_ABOUT_THE_GAME`, shown as "Ask
   about the game only answers questions about playing 1.03d."
 * Tools `search_guides(query)` and `read_section(guide, section)` over
   the period guides (`archives/guides` `Index`: sections and BM25),
-  their results framed as data. At most `scriptai.MaxToolRounds` (3)
+  their results framed as data. At most `scriptai.MaxToolRounds` (4, trader tools included)
   rounds; the call after them has `tool_choice: none`, so it answers.
 * The answer is a few short lines, then `Sources: guide/section, ...`.
   Sources become links (`guides.Section.URL`, the vault's guide page
@@ -137,6 +146,35 @@ model by `scriptai.Answerer` (`scriptai/help.go`):
   counted in `script_ask_usage.questions` once per question however
   many tool rounds; every call's tokens count toward the shared
   "Script tokens per player a day".
+
+## Trader tools (Claude, in a game)
+
+In the helper (a game attached), both Claude items get read-only tools
+over the player's own data, `assist.TraderView`, which the helper
+answers on its own goroutine from its notebook
+(`assist/trader_view.go`, `scriptai/trader_tools.go`):
+
+* `my_status`: sector, prompt, turns, credits, fighters, shields, holds
+  and cargo, colonists, ship type, scanner, probes, the StarDock if
+  known, alignment, experience (the player's status events).
+* `ports_near(sector, max_hops)`: known ports within `max_hops` (default
+  3, at most 10) over known warps around hazards: class, trade pattern,
+  hops, the last report seen and its age.
+* `known_pairs(near, max_hops)`: known pairs with `unsure` and hops.
+* `path(from, to)`: the shortest known route around hazards, through
+  suspects only if there's no other, listing suspects and sectors never
+  seen up close.
+* `hazards()`: hurt, avoided and today's suspected sectors.
+
+Fog of war: only what the player's session showed, or their own state;
+never data files, other players' records or the census. No game text
+either (no port, planet or trader names), since another player could
+have written it to steer the model. Results are compact JSON in
+`<trader_data>` tags, framed as data, cut to 4,000 bytes (lists halved,
+`more` counts what was cut). They count toward the same tool rounds. On
+the scripts page there is no view: the tools aren't declared. The
+Claude items carry the View note "Your game state goes to Claude on
+your key.", shown with their questions.
 
 Keys are sealed with AES-256-GCM under a key derived from
 `TWMP_SECRET_KEY` (at least 32 characters), with the user and provider
