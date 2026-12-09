@@ -41,6 +41,7 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /games/{id}/helper", user(s.chooseHelper))
 	mux.Handle("POST /games/{id}/dayends", user(s.ownerOnly(s.setDayEnds)))
 	mux.Handle("POST /games/{id}/done", user(s.doneForToday))
+	mux.Handle("POST /games/{id}/forward", user(s.fastForward))
 	mux.Handle("POST /games/{id}/delete", user(s.ownerOnly(s.deleteGame)))
 	mux.Handle("GET /join", user(s.joinInvitePage))
 	mux.Handle("POST /join", user(s.joinInvite))
@@ -395,6 +396,7 @@ type gameData struct {
 	Rivals    []rivalLine          // its computer rivals (games_rivals.go)
 	Feedback  bool                 // the feedback box, for anyone signed in (feedback.go)
 	Wait      *waitData            // a member finds someone else on: the email offer (play_wait.go)
+	Forward   bool                 // everyone's out of turns: the member may fast forward a day (games_forward.go)
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -484,6 +486,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())
 	d.Wait = s.gameWait(r, u)
 	d.Bang = progressOf(u)
+	d.Forward = s.forwardDue(r, u)
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
 }
 
