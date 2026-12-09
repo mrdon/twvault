@@ -1,0 +1,99 @@
+package assist
+
+// ScriptAPI documents what a script can use. It is the scripts page's
+// help and all the model is told of the game when it writes one, so it
+// must stay true to script_builtins.go.
+const ScriptAPI = `TW Kelvin helper scripts (TradeWars 2002 v1.03d)
+
+A script is Starlark (a small Python dialect: def, if, for, while,
+lists, dicts, % formatting; no imports, classes, try/except, recursion
+or top-level loops). It runs as the player's helper errand: every
+action costs the player's turns as typing it would, moves go one warp
+at a time around known hazards, and it stops when the ship is hurt,
+when the turn reserve the player chose is reached, or when the player
+presses Esc (the next call raises and the script ends).
+
+A script has a top-level meta dict and a main function:
+
+    meta = {
+        "name": "Sell and return",          # required, up to 40 characters
+        "description": "What it does.",
+        "when": "at_port",                  # at_command (default), at_port,
+                                            # at_stardock, on_planet
+        "sectors": [],                      # optional: only in these sectors
+        "asks": [                           # optional questions, up to 6
+            {"id": "home", "prompt": "Home sector", "default": 1},
+            {"id": "mode", "prompt": "Mode", "default": "fast", "choices": ["fast", "slow"]},
+        ],
+    }
+
+    def main(answers):
+        trade(sell = ["fuel_ore", "organics", "equipment"])
+        r = goto(answers["home"])
+        return "Home: " + r.note             # a returned string is the ending note
+
+"when" says where the script can start; the helper never travels to make
+it so. at_port: the command prompt in a sector with a trading port.
+on_planet: landed on one of the player's own planets (the planet prompt).
+An ask whose default is a whole number gives main a number; else a string.
+
+Products are "fuel_ore", "organics", "equipment".
+
+Queries (no turns; only what the player has seen):
+  here() -> int                 the ship's sector
+  turns() -> int                turns left (-1 unknown)
+  credits() -> int
+  holds() -> .total .empty .fuel_ore .organics .equipment .colonists (None if unknown)
+  probes() -> int               ether probes aboard
+  prompt() -> str               "command", "planet", ...
+  sector(n) -> .number .seen (visited) .warps [int] .hops (from here, or None)
+               .port (None or .name .class .trade like "BSS": buys/sells
+               fuel ore, organics, equipment) .planets [names] .stardock
+               .hazard (the helper keeps out of it)
+  pairs(include_unsure=False) -> [.buy .sell .product .back .unsure .hops]
+               adjacent known ports where one sells what the other buys
+  path_to(n) -> [sectors from here to n] or None (known warps, around hazards)
+  nearest_unexplored() -> int or None
+  landed() -> None, or the player's planet the ship is on: .name .number
+               .sector .citadel .fighters .treasury .colonists {product: n}
+               .amounts {product: n}
+
+Actions (each waits for the game; returns .ok .action .reason .error
+.sector .planet .path .trades [.product .side .quantity .price]
+.moved [.product .side .count .group]; check .ok):
+  move(n)              one warp toward n along a safe route (plots a course
+                       first if none is known); call again until here() == n
+  trade(buy=None, sell=None, haggle=None)
+                       dock at the port here and trade; buy/sell: a product,
+                       a list of products (as many as possible), or a dict
+                       {product: count or "max"/"all"}; haggle: "best",
+                       "quick", "auto", "hard", "none" (default: the
+                       player's setting)
+  scan(kind="density") long range scan, "density" (free) or "holo" (1 turn)
+  plot(to)             the computer's course to a sector (no turns)
+  probe(n)             send an ether probe to sector n (no turns)
+  land(planet=None, name=None)   land on a planet in this sector
+  planet(take=None, leave=None)  on a planet: {good: count or "max"/"all"},
+                       goods fuel_ore, organics, equipment, fighters,
+                       colonists; colonists left on a planet go by
+                       production: {"colonists": {"organics": "all"}}
+  liftoff()            leave the planet
+
+Errands (run the helper's own errand to its end; return .ok .kind
+("done", "stopped", "failed") .note):
+  explore(n=5, blind=False)   the nearest unexplored sectors, n of them
+  goto(n, careful=False)      fly to n a warp at a time; careful stops when
+                              a density scan ahead looks wrong
+  pair(a, b, rounds=30, stop_at=None)
+                              pair-trade two known adjacent ports
+
+Control:
+  status(text)         show progress to the player
+  stop(note="Stopped.") end the script now, with a note
+
+Not available: attacking, deploying fighters or mines, Genesis torpedoes,
+citadels, destroying planets, mail and announcements, buying ships.
+Limits: 500 actions and about 2 million Starlark steps per run; no clock
+or randomness. A script must not choose strategy for the player beyond
+what they asked: it removes tedium.
+`

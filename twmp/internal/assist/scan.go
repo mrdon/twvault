@@ -276,7 +276,7 @@ func (h *helper) scanDone(d *events.Done) (end, bool) {
 			// only if told to go blind; other errands keep to known
 			// space and go on as before.
 			h.noScanner = true
-			if e, ok := h.errand.(*explore); ok && !e.blind {
+			if e, ok := inner(h.errand).(*explore); ok && !e.blind {
 				return fail(noScannerNote + h.errand.summary()), true
 			}
 			return end{}, true

@@ -114,6 +114,17 @@ type helper struct {
 	scanning          string
 	told              []string
 	sent              sent // the action under way, to learn its turn cost
+
+	// The player's scripts (script*.go): opts says what the call
+	// offers, scripts the ones that parse, draft the one the model
+	// wrote until it is saved or discarded, drafting while it writes.
+	// Work done off this goroutine comes back through laters.
+	opts     Options
+	scripts  []*Script
+	draft    *Script
+	drafting bool
+	ctx      context.Context
+	laters   chan func(*helper)
 }
 
 // Run plays the helper over link until the stream ends or ctx does,
@@ -121,9 +132,22 @@ type helper struct {
 // inputs. The notebook is loaded from store first and saved at the end
 // (with ctx's values but not its end, so a call cut off still saves).
 func Run(ctx context.Context, link Link, store Store, show func(View), inputs <-chan Input) error {
+	return RunWith(ctx, link, store, show, inputs, Options{})
+}
+
+// RunWith is Run with the player's scripts and script writer.
+func RunWith(ctx context.Context, link Link, store Store, show func(View), inputs <-chan Input, opts Options) error {
 	pub := newPublisher(show)
 	defer pub.close()
-	h := &helper{w: world.New(), self: world.New(), send: link.Send, show: pub.put}
+	ctx, cancel := context.WithCancel(ctx)
+	defer cancel()
+	h := &helper{w: world.New(), self: world.New(), send: link.Send, show: pub.put, opts: opts, ctx: ctx,
+		laters: make(chan func(*helper))}
+	defer func() {
+		if c, ok := h.errand.(interface{ close() }); ok {
+			c.close()
+		}
+	}()
 	// The game's date is the host's in 1.03d; the world dates the port
 	// reports it keeps with it.
 	h.w.Date = time.Now()
@@ -149,6 +173,7 @@ func Run(ctx context.Context, link Link, store Store, show func(View), inputs <-
 		// Keep draining: the stream's writer must never block on us.
 		io.Copy(io.Discard, link.Events)
 	}()
+	h.loadScripts(ctx)
 	defer func() {
 		b, err := h.notebook()
 		if err == nil {
@@ -173,6 +198,9 @@ func Run(ctx context.Context, link Link, store Store, show func(View), inputs <-
 			h.event(line)
 		case in := <-inputs:
 			h.input(in)
+		case f := <-h.laters:
+			f(h)
+			h.publish()
 		}
 	}
 }
@@ -334,7 +362,16 @@ func (h *helper) noBest(why string) bool {
 	if !strings.Contains(why, "haggle") {
 		return false
 	}
-	switch e := h.errand.(type) {
+	if s, ok := h.errand.(*scriptErrand); ok && s.pend != nil && s.sub == nil {
+		// The script's own trade: again, haggling auto.
+		if s.pend.s.args["haggle"] != "best" {
+			return false
+		}
+		h.bestRefused = true
+		h.step(nil)
+		return true
+	}
+	switch e := inner(h.errand).(type) {
 	case *pairTrade:
 		if e.haggle != "best" {
 			return false
@@ -362,7 +399,7 @@ func (h *helper) noBest(why string) bool {
 // starts, or at a port's question the player is answering, where only
 // Auto-haggle (and reports and settings) run.
 func (h *helper) ready() bool {
-	return h.start && h.errand == nil && h.prompt == events.PromptCommand || h.atQuestion()
+	return h.start && h.errand == nil && h.prompt == events.PromptCommand || h.atQuestion() || h.planetReady()
 }
 
 // step advances the errand with the done of its last action (nil to
@@ -433,6 +470,9 @@ func (h *helper) finish(note end) {
 	}
 	if g, ok := h.errand.(*goTo); ok && note.kind == NoteFailed && !g.moved {
 		h.again = nil // refused before a warp: Again would only refuse again (QA)
+	}
+	if c, ok := h.errand.(interface{ close() }); ok {
+		c.close() // a script's goroutine ends with its errand
 	}
 	h.errand, h.scanning, h.told = nil, "", nil
 	h.setNote(note)

@@ -1,0 +1,292 @@
+package assist_test
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"slices"
+	"strings"
+	"sync"
+	"testing"
+
+	"github.com/mrdon/twvault/twmp/internal/assist"
+	"github.com/mrdon/twvault/twmp/internal/assist/textui"
+)
+
+// scriptStore is a player's scripts, in memory.
+type scriptStore struct {
+	mu    sync.Mutex
+	list  []assist.StoredScript
+	saved []string
+}
+
+func (s *scriptStore) List(context.Context) ([]assist.StoredScript, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.list), nil
+}
+
+func (s *scriptStore) Save(_ context.Context, sc *assist.Script) (string, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	id := fmt.Sprintf("s%d", len(s.list)+1)
+	s.list = append(s.list, assist.StoredScript{ID: id, Source: sc.Source})
+	s.saved = append(s.saved, sc.Name)
+	return id, nil
+}
+
+func scripts(src ...string) *scriptStore {
+	s := &scriptStore{}
+	for i, x := range src {
+		s.list = append(s.list, assist.StoredScript{ID: fmt.Sprint(i + 1), Source: x})
+	}
+	return s
+}
+
+// playWith starts a call with options, ready in sector 1.
+func playWith(t *testing.T, opts assist.Options, setup ...func(*fakeGame)) *call {
+	g, link := newFakeGame(t)
+	for _, f := range setup {
+		f(g)
+	}
+	c := &call{g: g, v: &views{ch: make(chan struct{}, 1)}, in: make(chan assist.Input, 4), ended: make(chan error, 1)}
+	ctx, cancel := context.WithCancel(context.Background())
+	c.cancel = cancel
+	t.Cleanup(cancel)
+	go func() { c.ended <- assist.RunWith(ctx, link, &memStore{}, c.v.show, c.in, opts) }()
+	g.start()
+	c.ready(t)
+	return c
+}
+
+func scriptItem(v assist.View, label string) (assist.Item, bool) {
+	s, _ := textui.Section(v, assist.SectionScripts)
+	for _, it := range s.Items {
+		if it.Label == label {
+			return it, true
+		}
+	}
+	return assist.Item{}, false
+}
+
+const haul = `
+meta = {"name": "Haul fuel", "asks": [{"id": "to", "prompt": "Sell at", "default": 3}]}
+
+def main(answers):
+    move(2)
+    b = trade(buy = "fuel_ore")
+    if not b.ok:
+        stop("no buy: " + b.reason)
+    status("bought %d" % b.trades[0].quantity)
+    r = move(answers["to"])
+    s = trade(sell = {"fuel_ore": "all"})
+    return "Sold %d in %d, %d cr." % (s.trades[0].quantity, r.sector, credits())
+`
+
+// A script moves and trades through the helper's steps, with its asks'
+// answers, and ends with the note main returns.
+func TestScriptMovesAndTrades(t *testing.T) {
+	c := playWith(t, assist.Options{Scripts: scripts(haul)})
+	it, ok := scriptItem(c.ready(t), "Haul fuel")
+	if !ok || len(it.Asks) != 2 || it.Asks[0].Default != "3" || it.Key == "" {
+		t.Fatalf("item %+v:\n%s", it, textui.Menu(c.ready(t)))
+	}
+	v := c.runID(t, it.ID, "", "0")
+	if v.Note != "Sold 20 in 3, 10400 cr." || v.NoteKind != assist.NoteDone {
+		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
+	}
+	want := []string{`move {"sector":2}`, `trade {"buy":{"fuel_ore":"max"},"haggle":"best","sell":{}}`,
+		`move {"sector":3}`, `trade {"buy":{},"haggle":"best","sell":{"fuel_ore":"all"}}`}
+	if got := c.g.commands(); !slices.Equal(got, want) {
+		t.Fatalf("sent %q", got)
+	}
+}
+
+// A library call runs the built-in errand and returns how it ended.
+func TestScriptLibraryCall(t *testing.T) {
+	src := `
+meta = {"name": "Go far"}
+def main(a):
+    r = goto(4)
+    return "%s %s %d" % (r.ok, r.note, here())
+`
+	c := playWith(t, assist.Options{Scripts: scripts(src)})
+	v := c.runID(t, "script:1", "0")
+	if v.Note != "True Arrived at 4. 4" {
+		t.Fatalf("note %q", v.Note)
+	}
+}
+
+// Esc ends a script at the next builtin, after the action under way.
+func TestScriptStops(t *testing.T) {
+	src := `
+meta = {"name": "Pace"}
+def main(a):
+    while True:
+        move(2)
+        move(1)
+`
+	gate := make(chan struct{})
+	c := playWith(t, assist.Options{Scripts: scripts(src)}, func(g *fakeGame) { g.gate = gate })
+	c.in <- assist.Input{Run: "script:1", Answers: []string{"0"}}
+	c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
+	c.in <- assist.Input{Stop: true}
+	c.v.until(t, "stopping", func(v assist.View) bool { return v.Running != nil && v.Running.Stopping })
+	close(gate)
+	end := c.v.until(t, "stopped", func(v assist.View) bool { return v.Ready && v.Note != "" })
+	if end.NoteKind != assist.NoteStopped || !strings.HasPrefix(end.Note, "Stopped Pace.") {
+		t.Fatalf("note %q (%s)", end.Note, end.NoteKind)
+	}
+	if got := c.g.commands(); len(got) != 1 {
+		t.Fatalf("sent after stopping: %q", got)
+	}
+}
+
+// A script that only computes ends at its step budget.
+func TestScriptStepBudget(t *testing.T) {
+	src := `
+meta = {"name": "Spin"}
+def main(a):
+    n = 0
+    while True:
+        n += 1
+`
+	c := playWith(t, assist.Options{Scripts: scripts(src)})
+	v := c.runID(t, "script:1", "0")
+	if v.NoteKind != assist.NoteFailed || !strings.Contains(v.Note, "ran too long") {
+		t.Fatalf("note %q", v.Note)
+	}
+}
+
+// A script's error says the line.
+func TestScriptError(t *testing.T) {
+	src := "meta = {\"name\": \"Oops\"}\ndef main(a):\n    move(\"two\")\n"
+	c := playWith(t, assist.Options{Scripts: scripts(src)})
+	v := c.runID(t, "script:1", "0")
+	if v.Note != "Oops: line 3: move: for parameter n: got string, want int" {
+		t.Fatalf("note %q", v.Note)
+	}
+}
+
+// An at_port script shows only in a sector with a port; nothing
+// travels there for it.
+func TestScriptCondition(t *testing.T) {
+	src := `
+meta = {"name": "Sell here", "when": "at_port"}
+def main(a):
+    trade(sell = ["fuel_ore"])
+`
+	c := playWith(t, assist.Options{Scripts: scripts(src)})
+	if _, ok := scriptItem(c.ready(t), "Sell here"); ok {
+		t.Fatal("offered at sector 1, which has no port")
+	}
+	if v := c.runID(t, "script:1", "0"); !strings.Contains(v.Note, "runs at a port") {
+		t.Fatalf("note %q", v.Note)
+	}
+	c.run(t, "G", "2", "0")
+	if _, ok := scriptItem(c.ready(t), "Sell here"); !ok {
+		t.Fatalf("not offered at a port:\n%s", textui.Menu(c.ready(t)))
+	}
+}
+
+// A script can land on the player's planet; there only on_planet
+// scripts are offered, and one runs from the planet's prompt.
+func TestScriptOnPlanet(t *testing.T) {
+	lander := `
+meta = {"name": "Land at Home"}
+def main(a):
+    goto(4)
+    r = land()
+    return "landed %s" % landed().name
+`
+	drop := `
+meta = {"name": "Drop colonists", "when": "on_planet"}
+def main(a):
+    r = planet(leave = {"colonists": {"organics": "all"}})
+    liftoff()
+    return "left %d" % r.moved[0].count
+`
+	c := playWith(t, assist.Options{Scripts: scripts(lander, drop)}, func(g *fakeGame) { g.aboard = 7 })
+	if _, ok := scriptItem(c.ready(t), "Drop colonists"); ok {
+		t.Fatal("planet script offered in space")
+	}
+	n := c.quiet()
+	c.in <- assist.Input{Run: "script:1", Answers: []string{"0"}}
+	v := c.v.after(t, n, "landed", func(v assist.View) bool { return v.Note != "" && v.Running == nil })
+	if v.Note != "landed Home" || !v.Ready {
+		t.Fatalf("note %q ready %v", v.Note, v.Ready)
+	}
+	it, ok := scriptItem(v, "Drop colonists")
+	if !ok || len(section(t, v, assist.SectionCommands)) != 0 {
+		t.Fatalf("on the planet:\n%s", textui.Menu(v))
+	}
+	if v := c.runID(t, it.ID, "0"); v.Note != "left 7" {
+		t.Fatalf("note %q", v.Note)
+	}
+}
+
+// fakeWriter is the model, faked: no API calls in tests.
+type fakeWriter struct{ src string }
+
+func (w fakeWriter) Write(_ context.Context, goal string) (string, error) {
+	if goal == "fail" {
+		return "", errors.New("the model said no")
+	}
+	return w.src, nil
+}
+
+// Ask shows only with a writer (the player's key); its draft is shown
+// before it can run, and can be run and saved.
+func TestAskWritesADraft(t *testing.T) {
+	c := playWith(t, assist.Options{Scripts: scripts()})
+	if _, ok := textui.Pick(c.ready(t), "Y"); ok {
+		t.Fatal("Ask offered without a key")
+	}
+	store := scripts()
+	draft := "meta = {\"name\": \"Hop\"}\ndef main(a):\n    move(2)\n    return \"hopped\"\n"
+	c = playWith(t, assist.Options{Scripts: store, Writer: fakeWriter{draft}})
+	ask, ok := textui.Pick(c.ready(t), "Y")
+	if !ok || ask.ID != "ask" {
+		t.Fatalf("no Ask:\n%s", textui.Menu(c.ready(t)))
+	}
+	n := c.quiet()
+	c.in <- assist.Input{Run: "ask", Answers: []string{"go to 2"}}
+	v := c.v.after(t, n, "draft", func(v assist.View) bool { return v.Report != nil })
+	if !strings.HasPrefix(v.Report.Title, "Draft: Hop") || !slices.Contains(v.Report.Rows, "    move(2)") {
+		t.Fatalf("report %+v", v.Report)
+	}
+	if len(c.g.commands()) != 0 {
+		t.Fatal("a draft ran unseen")
+	}
+	if v := c.runID(t, "draft:run", "0"); v.Note != "hopped" {
+		t.Fatalf("run: %q", v.Note)
+	}
+	if v := c.runID(t, "draft:save"); v.Note != "Saved Hop." {
+		t.Fatalf("save: %q", v.Note)
+	}
+	if !slices.Equal(store.saved, []string{"Hop"}) {
+		t.Fatalf("saved %q", store.saved)
+	}
+	if _, ok := scriptItem(c.ready(t), "Hop"); !ok {
+		t.Fatal("the saved script is not listed")
+	}
+}
+
+func TestParseScript(t *testing.T) {
+	sc, err := assist.ParseScript(haul)
+	if err != nil || sc.Name != "Haul fuel" || sc.When != assist.WhenCommand || len(sc.Asks) != 1 || !sc.Asks[0].Number || len(sc.Hash) != 64 {
+		t.Fatalf("%+v %v", sc, err)
+	}
+	for src, want := range map[string]string{
+		"def main(a):\n    pass\n":                                          "meta",
+		"meta = {\"name\": \"x\"}\n":                                        "main",
+		"meta = {\"name\": \"x\", \"when\": \"soon\"}\ndef main(a): pass\n": "when",
+		"meta = {\"name\": \"x\"}\nhere()\ndef main(a): pass\n":             "only inside main",
+		"meta = {\"name\": \"x\"\n":                                         "Script error",
+		"meta = {\"name\": \"x\"}\nfor i in []: pass\n":                     "Script error",
+	} {
+		if _, err := assist.ParseScript(src); err == nil || !strings.Contains(err.Error(), want) {
+			t.Errorf("%q: %v, want %q", src, err, want)
+		}
+	}
+}

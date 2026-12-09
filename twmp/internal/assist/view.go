@@ -62,7 +62,9 @@ type View struct {
 	// (port.go), for a port panel. Omitted where there is none.
 	Port *Port `json:"port,omitempty"`
 	// Sections in a fixed order: here, pairs, planets, commands,
-	// reports, settings. A section with no items is left out.
+	// scripts, reports, settings. A section with no items is left out.
+	// On the player's own planet (an errand-free planet prompt): only
+	// scripts, reports and settings, Ready only when a script can run.
 	Sections []Section `json:"sections"`
 }
 
@@ -137,6 +139,7 @@ const (
 	SectionPairs    = "pairs"    // the port pairs known, nearest first
 	SectionPlanets  = "planets"  // the player's own planets, to colonize
 	SectionCommands = "commands" // G go to, X explore
+	SectionScripts  = "scripts"  // the player's scripts that can run here, the model's draft, Y ask for one
 	SectionReports  = "reports"  // P path, R ports, D dead ends, Z hazards
 	SectionSettings = "settings" // H haggle, U forget a hazard
 )
@@ -221,7 +224,7 @@ type Input struct {
 
 // fixedKeys are reserved before any list key is handed out, so a list
 // growing never takes a command's key.
-const fixedKeys = "123456789GXPRDHCZUME"
+const fixedKeys = "123456789GXPRDHCZUMEY"
 
 // listKeys are the letters lists take, in order, skipping fixed ones.
 func listKeys() []string {

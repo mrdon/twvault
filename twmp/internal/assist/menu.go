@@ -48,6 +48,13 @@ func (h *helper) view() View {
 		h.reportsAndSettings(&v)
 		return v
 	}
+	if h.errand == nil && h.prompt == events.PromptPlanet {
+		// Landed: only scripts start here (on_planet), never an errand.
+		v.add(SectionScripts, "Scripts", h.scriptItems())
+		h.reportsAndSettings(&v)
+		return v
+	}
+	scripts := h.scriptItems()
 	hops := h.hopsFrom(w.Here)
 	pairs := h.knownPairs(hops)
 	planets := h.planets(hops)
@@ -98,7 +105,11 @@ func (h *helper) view() View {
 	}
 	v.add(SectionHere, "From here", here)
 
-	keys := listKeys()
+	// Scripts take their keys from the end of the list; the lists take
+	// what is left from the start.
+	keys := slices.DeleteFunc(listKeys(), func(k string) bool {
+		return slices.ContainsFunc(scripts, func(it Item) bool { return it.Key == k })
+	})
 	var items []Item
 	for _, p := range pairs[:min(len(pairs), maxPairs)] {
 		it := h.pairItem(p, hops, false)
@@ -131,6 +142,7 @@ func (h *helper) view() View {
 		commands = append(commands, it)
 	}
 	v.add(SectionCommands, "Commands", commands)
+	v.add(SectionScripts, "Scripts", scripts)
 	h.reportsAndSettings(&v)
 	return v
 }

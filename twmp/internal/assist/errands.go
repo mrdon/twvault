@@ -89,6 +89,8 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 	var e errand
 	var redo string // what Again would do, in the player's words
 	switch kind {
+	case "script", "draft", "ask":
+		return h.chooseScript(kind, rest, answers)
 	case "again":
 		if h.again == nil {
 			return nil, errors.New("Nothing to repeat.")
