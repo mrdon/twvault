@@ -137,6 +137,17 @@ func (e *goTo) next(h *helper, d *events.Done) (step, end) {
 			return step{}, stopped(fmt.Sprintf("Stopped in %d: %s", h.w.Here, odd(h, e.planned)))
 		}
 	}
+	if e.careful && (d == nil || d.OK) && h.w.Here != e.to && !e.stopped {
+		// Straight on, through suspects too: Smart move stops at one
+		// rather than going round (towards would detour silently).
+		if r := h.routeThrough(h.w.Here, e.to, func(suspect) bool { return true }); len(r) > 1 {
+			if h.suspected(r[1]) {
+				return step{}, stopped(fmt.Sprintf("Stopped in %d: %s", h.w.Here, odd(h, r[1])))
+			}
+			e.planned = r[1]
+			return step{"move", map[string]any{"sector": r[1]}}, end{}
+		}
+	}
 	s, end := e.leg(h, d)
 	e.planned = 0
 	if s.action == "move" {
@@ -179,13 +190,20 @@ func (h *helper) viaSuspect(from, to int) []int {
 	if h.scanner() != "holo" {
 		return nil
 	}
+	return h.routeThrough(from, to, func(z suspect) bool { return !z.Holo })
+}
+
+// routeThrough is a route from one sector to another that may pass
+// through suspected sectors pass allows, but never a hazard or a
+// sector the game avoids; nil without one.
+func (h *helper) routeThrough(from, to int, pass func(suspect) bool) []int {
 	w := h.w
 	ok := func(s int) bool {
 		if !h.unsafe(s) {
 			return true
 		}
 		z, sus := h.nb.Suspects[s]
-		return sus && !z.Holo && !h.hazard(s) && !w.Unsafe(s)
+		return sus && pass(z) && !h.hazard(s) && !w.Unsafe(s)
 	}
 	prev := map[int]int{from: 0}
 	queue := []int{from}

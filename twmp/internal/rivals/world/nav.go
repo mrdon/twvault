@@ -95,17 +95,20 @@ func pairBetween(a int, pa *PortInfo, b int, pb *PortInfo) (Pair, bool) {
 	return p, true
 }
 
-// WarpsKnown is how much of a sector's warps out are known.
-type WarpsKnown int
+// WarpKnowledge is how much of a sector's warps out are known.
+type WarpKnowledge int
 
 const (
-	WarpsNone WarpsKnown = iota // none
-	WarpsSome                   // some, seen in passing: a holo scan, a probe's route, a course
-	WarpsAll                    // all: the sector was displayed with its warps
+	WarpsNone WarpKnowledge = iota // none
+	// WarpsSome: seen in passing, a probe's route or a course through
+	// it, or a holo scan from it (a holo scanned sector's own warps
+	// stay unknown).
+	WarpsSome
+	WarpsAll // all: the sector was displayed with its warps
 )
 
 // WarpsKnown says how much of sector s's warps out are known.
-func (w *World) WarpsKnown(s int) WarpsKnown {
+func (w *World) WarpsKnown(s int) WarpKnowledge {
 	switch {
 	case w.Sectors[s] != nil && len(w.Sectors[s].Warps) > 0:
 		return WarpsAll

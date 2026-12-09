@@ -48,6 +48,15 @@ func (e *pairTrade) next(h *helper, d *events.Done) (step, end) {
 		if d.Action == "plot" { // a course found, not a step taken
 			d = nil
 		}
+		if e.p.Unsure {
+			// Seen by holo scan: the far port, once shown, may have no
+			// warp back, and every round would go the long way.
+			p, ok := h.pairOf(e.p.Buy, e.p.Sell)
+			if !ok {
+				return step{}, fail(fmt.Sprintf("Stopped: %d ⇄ %d has no warp back.%s", e.p.Buy, e.p.Sell, e.summary()))
+			}
+			e.p.Unsure = p.Unsure
+		}
 	}
 	if d != nil {
 		e.traded = d.Action == "trade"

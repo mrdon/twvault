@@ -66,7 +66,8 @@ type fakeGame struct {
 	mass       map[int]int
 	holo       map[int]map[string]any
 	dock       int
-	probes     int // ether probes aboard, in the gear
+	probes     int          // ether probes aboard, in the gear
+	probeDies  map[int]bool // a probe entering these is destroyed
 	writing    sync.WaitGroup
 	sent       []string // "action {args}" for each do
 }
@@ -291,21 +292,7 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave
 		}
 		l2 = append(l2, g.scan(kind))
 	case "probe":
-		path := g.route(g.here, sector)
-		if g.probes == 0 || path == nil {
-			fail(events.ReasonRefused)
-			break
-		}
-		g.probes--
-		var ss []map[string]any
-		for _, s := range path[1:] {
-			v := g.sector(s)
-			delete(v, "type")
-			delete(v, "warps")
-			ss = append(ss, v)
-		}
-		done["sector"] = sector
-		l2 = append(l2, map[string]any{"type": events.TypeScan, "kind": "probe", "sectors": ss})
+		l2 = append(l2, g.probe(sector, fail, done)...)
 	case "buy":
 		g.scanner, g.credits = "density", g.credits-2000
 		done["bought"] = []map[string]any{{"item": "density_scanner", "count": 1}}

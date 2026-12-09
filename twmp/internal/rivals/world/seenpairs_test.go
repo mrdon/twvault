@@ -1,6 +1,7 @@
 package world
 
 import (
+	"slices"
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -20,7 +21,7 @@ func TestHoloPairUnsure(t *testing.T) {
 	if len(got) != 1 || got[0] != (Pair{Buy: 11, Sell: 12, Product: "fuel_ore", Back: "equipment", Unsure: true}) {
 		t.Fatalf("SeenPairs %+v", got)
 	}
-	if w.WarpsKnown(11) != WarpsAll || w.WarpsKnown(12) != WarpsNone || !containsInt(w.Links[11], 12) {
+	if w.WarpsKnown(11) != WarpsAll || w.WarpsKnown(12) != WarpsNone || !slices.Contains(w.Links[11], 12) {
 		t.Fatalf("warps known: %v %v links %v", w.WarpsKnown(11), w.WarpsKnown(12), w.Links)
 	}
 	// Seen up close, one way only: no pair at all.
@@ -28,13 +29,4 @@ func TestHoloPairUnsure(t *testing.T) {
 	if got := w.SeenPairs(); len(got) != 0 {
 		t.Fatalf("one-way SeenPairs %+v", got)
 	}
-}
-
-func containsInt(xs []int, x int) bool {
-	for _, v := range xs {
-		if v == x {
-			return true
-		}
-	}
-	return false
 }

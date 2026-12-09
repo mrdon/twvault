@@ -56,3 +56,56 @@ func TestProbe(t *testing.T) {
 	}
 	wantCommands(t, c.g, `probe {"sector":14}`)
 }
+
+// A sector suspected earlier today stops Smart move too: it doesn't
+// quietly go round it as Go to does.
+func TestSmartMoveStopsAtKnownSuspect(t *testing.T) {
+	c := play(t, &memStore{}, withScanner("density"), func(g *fakeGame) {
+		g.here = 11
+		g.warps = map[int][]int{11: {12}, 12: {11, 13, 15}, 13: {12, 14}, 15: {12, 14}, 14: {13, 15}}
+		g.mass = map[int]int{13: 5}
+	})
+	c.g.reveal(11, 12, 13, 14, 15)
+	if v := c.run(t, "G", "14"); v.Note != "Arrived at 14. Skipped 13: density 5, 0 expected." {
+		t.Fatalf("go to: %q", v.Note)
+	}
+	v := c.run(t, "M", "11")
+	if v.Note != "Stopped in 14: 13 has density 5, 0 expected." || v.Sector != 14 {
+		t.Fatalf("smart move: %q in %d", v.Note, v.Sector)
+	}
+}
+
+// A pair seen by holo scan is offered as unsure; once its far port
+// shows no warp back the pair trade stops rather than go the long way.
+func TestUnsurePairOneWay(t *testing.T) {
+	c := play(t, &memStore{}, withScanner("holo"), func(g *fakeGame) {
+		g.here = 11
+		g.warps = map[int][]int{11: {12}, 12: {13}, 13: {11}}
+		g.trade = map[int]string{11: "SBB", 12: "BSS"}
+	})
+	c.g.mu.Lock()
+	holo := c.g.scan("holo")
+	c.g.mu.Unlock()
+	c.g.waitAfter([]map[string]any{holo}, nil, nil)
+	rv := c.v.until(t, "the pair", func(v assist.View) bool { it, _ := textui.Pick(v, "1"); return it.ID != "trade" })
+	it, ok := textui.Pick(rv, "1")
+	if !ok || it.Label != "Pair ⇄ 12" || !strings.Contains(it.Detail, "warp back unknown") {
+		t.Fatalf("pair item %+v", it)
+	}
+	v := c.run(t, "1", "2")
+	if !strings.HasPrefix(v.Note, "Stopped: 11 ⇄ 12 has no warp back.") || v.Sector != 12 {
+		t.Fatalf("note %q in %d", v.Note, v.Sector)
+	}
+}
+
+// Probes after the first pick unseen sectors; with none left to pick it
+// stops. One destroyed on the way is counted and said.
+func TestProbeDestroyed(t *testing.T) {
+	c := play(t, &memStore{}, outside, func(g *fakeGame) { g.probes, g.probeDies = 3, map[int]bool{13: true} })
+	v := c.run(t, "E", "2", "14")
+	want := "No unknown sectors left to probe. 1 probe sent, 1 sector seen, 1 destroyed on the way. Probe destroyed entering 13."
+	if v.Note != want {
+		t.Fatalf("note %q", v.Note)
+	}
+	wantCommands(t, c.g, `probe {"sector":14}`)
+}

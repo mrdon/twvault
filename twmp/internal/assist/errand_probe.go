@@ -17,18 +17,18 @@ import (
 type probe struct {
 	running
 	want, fired int
-	to          int // the first probe's sector, 0 to pick
-	saw         int // sectors the probes reported
-	lost        int // probes destroyed short of where they were sent
-	dest        int // where the probe under way was sent
+	to          int          // the first probe's sector, 0 to pick
+	saw         map[int]bool // sectors the probes reported
+	lost        int          // probes destroyed short of where they were sent
+	dest        int          // where the probe under way was sent
 }
 
 func (e *probe) label() string { return "Probing" }
 func (e *probe) progress() string {
-	return fmt.Sprintf("%d of %d probes, %s", e.fired, e.want, plural(e.saw, "sector"))
+	return fmt.Sprintf("%d of %d probes, %s", e.fired, e.want, plural(len(e.saw), "sector"))
 }
 func (e *probe) summary() string {
-	s := fmt.Sprintf(" %s sent, %s seen", plural(e.fired, "probe"), plural(e.saw, "sector"))
+	s := fmt.Sprintf(" %s sent, %s seen", plural(e.fired, "probe"), plural(len(e.saw), "sector"))
 	if e.lost > 0 {
 		s += fmt.Sprintf(", %d destroyed on the way", e.lost)
 	}
@@ -45,7 +45,12 @@ func (e *probe) next(h *helper, d *events.Done) (step, end) {
 			return step{}, done("Out of probes." + e.summary())
 		}
 		e.fired++
-		e.saw += len(w.Probe.Route)
+		if e.saw == nil {
+			e.saw = map[int]bool{}
+		}
+		for _, s := range w.Probe.Route {
+			e.saw[s] = true
+		}
 		if r := w.Probe.Route; len(r) == 0 || r[len(r)-1] != e.dest {
 			e.lost++
 			if w.Probe.DiedIn != 0 {
