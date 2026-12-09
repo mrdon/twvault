@@ -121,7 +121,7 @@ type helper struct {
 	// Work done off this goroutine comes back through laters.
 	opts     Options
 	scripts  []*Script
-	draft    *Script
+	draft    *draft
 	drafting bool
 	saving   bool // a save is under way: one at a time, so no duplicates
 	ctx      context.Context

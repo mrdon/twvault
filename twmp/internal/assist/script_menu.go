@@ -26,11 +26,13 @@ type Options struct {
 }
 
 // Scripts keeps a player's scripts (they are the player's, in every
-// game). List returns the source of each; Save stores a new one and
-// returns its ID.
+// game). List returns the source of each. Save stores a script with the
+// conversation that wrote it: a new one (id ""), returning its ID, or
+// in place of script id's source. Session is a script's conversation.
 type Scripts interface {
 	List(ctx context.Context) ([]StoredScript, error)
-	Save(ctx context.Context, sc *Script) (string, error)
+	Save(ctx context.Context, sc *Script, id string, session []Exchange) (string, error)
+	Session(ctx context.Context, id string) ([]Exchange, error)
 }
 
 // StoredScript is a script as kept: its ID and source.
@@ -39,11 +41,14 @@ type StoredScript struct {
 	Source string
 }
 
-// Writer writes a script for a goal in the player's words. It gets the
-// goal and ScriptAPI only, never game state or game text, so nothing in
-// the game can steer it. The script it returns must parse.
+// Writer writes a script with the model. It gets the player's words and
+// ScriptAPI only, never game state or game text, so nothing in the game
+// can steer it. With no history it writes a new script for ask; else it
+// changes the last script in history as ask says, the conversation so
+// far sent along. The script it returns parses; Warnings are what Lint
+// still finds.
 type Writer interface {
-	Write(ctx context.Context, goal string) (string, error)
+	Write(ctx context.Context, history []Exchange, ask string) (Exchange, error)
 }
 
 const (
@@ -111,7 +116,7 @@ func (h *helper) planetReady() bool {
 	if h.errand != nil || !h.onOwnPlanet() {
 		return false
 	}
-	return slices.ContainsFunc(h.scripts, h.holds) || h.draft != nil && h.holds(h.draft)
+	return slices.ContainsFunc(h.scripts, h.holds) || h.draft != nil && h.holds(h.draft.sc)
 }
 
 // scriptItems are the Scripts section: the scripts whose condition
@@ -138,17 +143,32 @@ func (h *helper) scriptItems() []Item {
 	read := &Item{ID: "scriptsrc", Key: key(), Label: "Read a script", More: "Show a script's source.",
 		Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}}}
 	if d := h.draft; d != nil {
-		if h.holds(d) {
-			items = append(items, h.scriptItem("draft:run", "Run draft: "+d.Name, d, key()))
+		if h.holds(d.sc) {
+			items = append(items, h.scriptItem("draft:run", "Run draft: "+d.sc.Name, d.sc, key()))
+		}
+		save := Item{ID: "draft:save", Key: key(), Label: "Save draft", More: "Keep it with your scripts, in every game."}
+		if d.of != "" {
+			save.More = "Save it over the script it changes; the old version stays in its history."
 		}
 		items = append(items,
 			Item{ID: "draft:show", Key: askKey, Label: "Show draft", More: "The script the model wrote, to read before you run or save it."},
-			Item{ID: "draft:save", Key: key(), Label: "Save draft", More: "Keep it with your scripts, in every game."},
-			Item{ID: "draft:discard", Key: key(), Label: "Discard draft"})
+			Item{ID: "draft:change", Key: key(), Label: "Change draft", Detail: "Claude",
+				More: "Tell Claude what to change; it edits this draft, knowing what you asked before.",
+				Asks: []Ask{{Prompt: "Change", More: "What to change, in your words."}}},
+			save, Item{ID: "draft:discard", Key: key(), Label: "Discard draft"})
 	} else if h.opts.Writer != nil && h.prompt == events.PromptCommand {
 		items = append(items, Item{ID: "ask", Key: askKey, Label: "Ask for a script", Detail: "Claude",
 			More: "Describe what to automate; Claude writes a script with your API key. You read it before it runs.",
 			Asks: []Ask{{Prompt: "Goal", More: "What the script should do, in your words."}}})
+		if len(h.scripts) > 0 {
+			var names []string
+			for _, sc := range h.scripts {
+				names = append(names, sc.Name)
+			}
+			items = append(items, Item{ID: "change", Key: key(), Label: "Change a script", Detail: "Claude",
+				More: "Ask Claude to change one of your scripts; it sees what you asked before. You read the new version before it runs.",
+				Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}, {Prompt: "Change", More: "What to change, in your words."}}})
+		}
 	}
 	for _, sc := range h.scripts {
 		if h.holds(sc) {
@@ -173,6 +193,15 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 	switch {
 	case kind == "ask":
 		return nil, h.ask(answer(answers, 0))
+	case kind == "change":
+		name := answer(answers, 0)
+		i := slices.IndexFunc(h.scripts, func(s *Script) bool { return strings.EqualFold(s.Name, name) })
+		if i < 0 {
+			return nil, errors.New("No such script.")
+		}
+		return nil, h.change(h.scripts[i].ID, answer(answers, 1))
+	case kind == "draft" && rest == "change":
+		return nil, h.change("", answer(answers, 0))
 	case kind == "draft" && rest == "show":
 		if h.draft == nil {
 			return nil, errors.New("No draft.")
@@ -196,8 +225,8 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 		return nil, h.saveDraft()
 	}
 	var sc *Script
-	if kind == "draft" && rest == "run" {
-		sc = h.draft
+	if kind == "draft" && rest == "run" && h.draft != nil {
+		sc = h.draft.sc
 	} else if i := slices.IndexFunc(h.scripts, func(s *Script) bool { return s.ID == rest }); i >= 0 {
 		sc = h.scripts[i]
 	}
@@ -268,94 +297,6 @@ func whereWords(when string) string {
 		return "landed on one of your planets"
 	}
 	return "from the command prompt"
-}
-
-// ask has the model draft a script, off the helper's goroutine; the
-// draft comes back through later.
-func (h *helper) ask(goal string) error {
-	goal = strings.TrimSpace(goal)
-	switch {
-	case h.opts.Writer == nil:
-		return errors.New("Set your Claude API key on your account page first.")
-	case h.drafting:
-		return errors.New("Already writing one.")
-	case goal == "":
-		return errors.New("What should the script do?")
-	case len(goal) > maxGoal:
-		return fmt.Errorf("Keep the goal under %d characters.", maxGoal)
-	}
-	h.drafting = true
-	h.setNote(done("Writing a script…"))
-	w, ctx := h.opts.Writer, h.ctx
-	go func() {
-		ctx, cancel := context.WithTimeout(ctx, writeTimeout)
-		defer cancel()
-		src, err := w.Write(ctx, goal)
-		var sc *Script
-		if err == nil {
-			sc, err = ParseScript(src)
-		}
-		h.later(func(h *helper) {
-			h.drafting = false
-			if err != nil {
-				h.setNote(fail("No script: " + err.Error()))
-				return
-			}
-			h.draft = sc
-			// Shown at once: never run unseen.
-			h.report = draftReport(sc)
-			h.setNote(done("Draft ready: read it, then Run or Save it."))
-		})
-	}()
-	return nil
-}
-
-func (h *helper) saveDraft() error {
-	d := h.draft
-	switch {
-	case d == nil:
-		return errors.New("No draft.")
-	case h.opts.Scripts == nil:
-		return errors.New("Scripts can't be saved here.")
-	case h.saving:
-		return errors.New("Already saving it.")
-	}
-	h.saving = true
-	st, ctx := h.opts.Scripts, h.ctx
-	go func() {
-		ctx, cancel := context.WithTimeout(ctx, saveTimeout)
-		defer cancel()
-		id, err := st.Save(ctx, d)
-		h.later(func(h *helper) {
-			h.saving = false
-			if err != nil {
-				log.Error("assist: save script", "err", err)
-				h.setNote(fail("Couldn't save it. Try again."))
-				return
-			}
-			saved := *d
-			saved.ID = id
-			h.scripts = append(h.scripts, &saved)
-			if h.draft == d {
-				h.draft = nil
-			}
-			h.setNote(done("Saved " + d.Name + "."))
-		})
-	}()
-	return nil
-}
-
-// later runs f on the helper's goroutine: how work done elsewhere (the
-// model, the database) comes back without a lock.
-func (h *helper) later(f func(*helper)) {
-	select {
-	case h.laters <- f:
-	case <-h.ctx.Done():
-	}
-}
-
-func draftReport(sc *Script) *Report {
-	return sourceReport("Draft: "+sc.Name+" (Run it? Save it?)", sc)
 }
 
 // sourceReport shows a script's source, a line a row.

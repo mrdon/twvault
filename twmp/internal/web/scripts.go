@@ -33,6 +33,8 @@ func (s *Server) scriptRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /account/scripts/{id}", auth.RequireUser(http.HandlerFunc(s.scriptPage)))
 	mux.Handle("GET /account/scripts/builtin/{name}", auth.RequireUser(http.HandlerFunc(s.builtinPage)))
 	mux.Handle("POST /account/scripts/{id}/delete", auth.RequireUser(http.HandlerFunc(s.scriptDelete)))
+	mux.Handle("POST /account/scripts/{id}/ask", auth.RequireUser(http.HandlerFunc(s.scriptAsk)))
+	mux.Handle("POST /account/scripts/{id}/use", auth.RequireUser(http.HandlerFunc(s.scriptUse)))
 	mux.Handle("POST /account/claude-key", auth.RequireUser(http.HandlerFunc(s.keySet)))
 	mux.Handle("POST /account/claude-key/delete", auth.RequireUser(http.HandlerFunc(s.keyDelete)))
 }
@@ -69,31 +71,6 @@ func (s *Server) showScripts(w http.ResponseWriter, r *http.Request, status int,
 		return
 	}
 	s.render(w, r, status, "scripts", page{Title: "Helper scripts", Nav: "account", Error: problem, Data: d})
-}
-
-func (s *Server) scriptPage(w http.ResponseWriter, r *http.Request) {
-	if s.scripts == nil || !validID(r.PathValue("id")) {
-		http.NotFound(w, r)
-		return
-	}
-	row, err := s.scripts.Get(r.Context(), auth.From(r.Context()).User.ID, r.PathValue("id"))
-	if errors.Is(err, scripts.ErrNotFound) {
-		http.NotFound(w, r)
-		return
-	}
-	if err != nil {
-		log.Error("twmp: script page", "err", err)
-		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load that script. Please try again.")
-		return
-	}
-	s.render(w, r, http.StatusOK, "script", page{Title: row.Name, Nav: "account", Data: scriptView{Row: *row}})
-}
-
-// scriptView is a script's page: a player's, or one of the helper's own
-// (Builtin, read-only and not deletable).
-type scriptView struct {
-	scripts.Row
-	Builtin bool
 }
 
 // builtinPage shows one of the helper's own scripts.

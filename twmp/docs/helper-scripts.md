@@ -72,9 +72,25 @@ saving) and deletes them. No in-browser editor yet.
 With their own Claude API key on the scripts page, the helper's Scripts
 section offers "Ask for a script". `internal/scriptai` sends the API
 doc and the player's goal, never game state or game text (another
-player's text could steer the model), to `claude-sonnet-5-5`; a script
-that doesn't parse gets one repair turn. The draft is shown in full
-before it can run or be saved; a saved draft is an ordinary script.
+player's text could steer the model), to `claude-sonnet-5-5`. The draft
+is shown in full before it can run or be saved; a saved draft is an
+ordinary script.
+
+* Lint (`assist.Lint`, `script_lint.go`) checks a draft without running
+  it: it loads (meta a valid literal, `main(answers)`, every name
+  defined), each call to a builtin or the script's own function uses
+  arguments it has, and main reads only declared asks. Problems go back
+  to the model, up to 2 repairs; a draft that still doesn't load is
+  refused, other problems left show with it as warnings.
+* Conversation (`assist.Exchange`): each script keeps the player's asks
+  and each version of the script, never game text, the latest 10
+  (`helper_scripts.session`). A follow-up is sent with it, so the model
+  changes the current script instead of starting over; a script changed
+  outside the conversation (pasted, or saved from an older version)
+  joins it first. In the helper: "Change draft" while drafting, "Change
+  a script" for a saved one. On a script's page: the history and a box
+  to ask; the new version is shown in full and "Save this version"
+  replaces the source (the previous one stays in the history).
 
 Keys are sealed with AES-256-GCM under a key derived from
 `TWMP_SECRET_KEY` (at least 32 characters), with the user and provider

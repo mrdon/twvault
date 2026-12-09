@@ -3,6 +3,7 @@ package scripts_test
 import (
 	"context"
 	"errors"
+	"fmt"
 	"sync"
 	"testing"
 
@@ -39,6 +40,49 @@ func TestScriptCapUnderRace(t *testing.T) {
 	}
 	if _, err := s.Create(ctx, u.ID, src, scripts.OriginPlayer); !errors.Is(err, scripts.ErrTooMany) {
 		t.Fatalf("over the cap: %v", err)
+	}
+}
+
+// A script keeps its conversation: saved with it, its latest
+// exchanges only, and a new version replaces the source.
+func TestScriptSession(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	s := &scripts.Store{Pool: pool}
+	u, err := users.Create(ctx, pool, "scripts-"+testdb.Unique()+"@example.com", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	sc, _ := assist.ParseScript(src)
+	session := []assist.Exchange{{Ask: "hop", Source: src, Warnings: []string{"w"}}}
+	id, err := s.For(u.ID).Save(ctx, sc, "", session)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got, err := s.For(u.ID).Session(ctx, id)
+	if err != nil || len(got) != 1 || got[0].Ask != "hop" || got[0].Warnings[0] != "w" {
+		t.Fatalf("%+v %v", got, err)
+	}
+	two := "meta = {\"name\": \"Hop two\"}\ndef main(a):\n    move(3)\n"
+	for i := range assist.MaxSession + 2 {
+		session = append(session, assist.Exchange{Ask: fmt.Sprint(i), Source: two})
+	}
+	sc2, _ := assist.ParseScript(two)
+	if _, err := s.For(u.ID).Save(ctx, sc2, id, session); err != nil {
+		t.Fatal(err)
+	}
+	if r, _ := s.Get(ctx, u.ID, id); r.Source != two || r.Name != "Hop two" {
+		t.Fatalf("replaced: %+v", r)
+	}
+	if got, _ := s.Session(ctx, u.ID, id); len(got) != assist.MaxSession || got[len(got)-1].Ask != fmt.Sprint(assist.MaxSession+1) {
+		t.Fatalf("trimmed: %+v", got)
+	}
+	if rows, _ := s.List(ctx, u.ID); len(rows) != 1 {
+		t.Fatalf("%d scripts", len(rows))
+	}
+	other, _ := users.Create(ctx, pool, "scripts-"+testdb.Unique()+"@example.com", "", "")
+	if _, err := s.Session(ctx, other.ID, id); !errors.Is(err, scripts.ErrNotFound) {
+		t.Fatalf("someone else's session: %v", err)
 	}
 }
 
@@ -83,7 +127,7 @@ func TestScriptsBelongToTheirOwner(t *testing.T) {
 		t.Fatalf("after update: %+v", r)
 	}
 	sc, _ := assist.ParseScript(src)
-	if _, err := s.For(me).Save(ctx, sc); err != nil {
+	if _, err := s.For(me).Save(ctx, sc, "", nil); err != nil {
 		t.Fatal(err)
 	}
 	if rows, _ := s.List(ctx, me); len(rows) != 2 || rows[0].Origin != scripts.OriginAI {

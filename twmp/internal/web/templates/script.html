@@ -7,4 +7,31 @@
 	<pre class="script">{{.Data.Source}}</pre>
 	{{if not .Data.Builtin}}<form class="inline mt" method="post" action="/account/scripts/{{.Data.ID}}/delete" data-confirm="Delete {{.Data.Name}}?">{{template "csrf" $}}<button class="btn sm danger" type="submit">Delete</button></form>{{end}}
 </section>
+{{with .Data.Proposal}}
+<section class="panel mt" id="proposal">
+	<span class="ptitle">New version</span>
+	<p>{{if .Ask}}You asked: {{.Ask}}{{else}}An earlier version.{{end}} Read it before you save it: saving replaces the source above, which stays in the history.</p>
+	{{range .Warnings}}<p class="hint">Warning: {{.}}</p>{{end}}
+	<pre class="script">{{.Source}}</pre>
+	<form class="inline mt" method="post" action="/account/scripts/{{$.Data.ID}}/use">{{template "csrf" $}}
+		<input type="hidden" name="v" value="{{$.Data.Hash}}"><button class="btn primary" type="submit">Save this version</button></form>
+</section>
+{{end}}
+{{if not .Data.Builtin}}{{if or .Data.History .Data.CanAsk}}
+<section class="panel mt">
+	<span class="ptitle">Claude</span>
+	{{if .Data.History}}<ol class="listing">
+		{{range .Data.History}}<li>{{if .Ask}}{{.Ask}}{{else}}<span class="muted">(the script as it stood)</span>{{end}}
+			{{if .Current}}<span class="chip">current</span>{{else}}<a href="/account/scripts/{{$.Data.ID}}?v={{.Hash}}#proposal">show</a>{{end}}</li>{{end}}
+	</ol>{{end}}
+	{{if .Data.CanAsk}}
+	<form class="mt" method="post" action="/account/scripts/{{.Data.ID}}/ask">
+		{{template "csrf" $}}
+		<label class="field"><span>Ask for a change (Claude sees only your words and the script, never the game)</span>
+			<textarea name="ask" rows="3" maxlength="2000" required>{{.Data.Ask}}</textarea></label>
+		<button class="btn" type="submit">Ask Claude</button>
+	</form>
+	{{end}}
+</section>
+{{end}}{{end}}
 {{end}}

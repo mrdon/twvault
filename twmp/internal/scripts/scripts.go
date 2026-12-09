@@ -5,6 +5,7 @@ package scripts
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"time"
 
@@ -72,7 +73,16 @@ func (s *Store) Get(ctx context.Context, userID, id string) (*Row, error) {
 
 // Create saves a new script for a player, checked first.
 func (s *Store) Create(ctx context.Context, userID, source, origin string) (string, error) {
+	return s.CreateWith(ctx, userID, source, origin, nil)
+}
+
+// CreateWith is Create keeping the conversation that wrote the script.
+func (s *Store) CreateWith(ctx context.Context, userID, source, origin string, session []assist.Exchange) (string, error) {
 	sc, err := assist.ParseScript(source)
+	if err != nil {
+		return "", err
+	}
+	sj, err := sessionJSON(session)
 	if err != nil {
 		return "", err
 	}
@@ -85,11 +95,11 @@ func (s *Store) Create(ctx context.Context, userID, source, origin string) (stri
 			return err
 		}
 		err := tx.QueryRow(ctx, `INSERT INTO helper_scripts
-			(owner_kind, owner_id, name, description, when_cond, source, origin, created_by)
-			SELECT $1, $2, $3, $4, $5, $6, $7, $2
+			(owner_kind, owner_id, name, description, when_cond, source, origin, created_by, session)
+			SELECT $1, $2, $3, $4, $5, $6, $7, $2, $9
 			WHERE (SELECT count(*) FROM helper_scripts WHERE owner_kind = $1 AND owner_id = $2) < $8
 			RETURNING id`,
-			ownerUser, userID, sc.Name, sc.Description, sc.When, source, origin, MaxPerOwner).Scan(&id)
+			ownerUser, userID, sc.Name, sc.Description, sc.When, source, origin, MaxPerOwner, sj).Scan(&id)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return ErrTooMany
 		}
@@ -111,6 +121,65 @@ func (s *Store) Update(ctx context.Context, userID, id, source string) error {
 		return ErrNotFound
 	}
 	return err
+}
+
+// Replace puts a new version in place of a player's script, with the
+// conversation it came from (which keeps the previous version).
+func (s *Store) Replace(ctx context.Context, userID, id, source string, session []assist.Exchange) error {
+	sc, err := assist.ParseScript(source)
+	if err != nil {
+		return err
+	}
+	sj, err := sessionJSON(session)
+	if err != nil {
+		return err
+	}
+	tag, err := s.Pool.Exec(ctx, `UPDATE helper_scripts SET name = $4, description = $5, when_cond = $6,
+		source = $7, session = $8, updated_at = now() WHERE id = $1 AND owner_kind = $2 AND owner_id = $3`,
+		id, ownerUser, userID, sc.Name, sc.Description, sc.When, source, sj)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+// Session is a player's script's conversation with the model.
+func (s *Store) Session(ctx context.Context, userID, id string) ([]assist.Exchange, error) {
+	var b []byte
+	err := s.Pool.QueryRow(ctx, `SELECT session FROM helper_scripts WHERE id = $1 AND owner_kind = $2 AND owner_id = $3`,
+		id, ownerUser, userID).Scan(&b)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, ErrNotFound
+	}
+	if err != nil {
+		return nil, err
+	}
+	var out []assist.Exchange
+	return out, json.Unmarshal(b, &out)
+}
+
+// SetSession keeps a script's conversation: an ask whose new version
+// the player hasn't saved (yet) is kept with it too.
+func (s *Store) SetSession(ctx context.Context, userID, id string, session []assist.Exchange) error {
+	sj, err := sessionJSON(session)
+	if err != nil {
+		return err
+	}
+	tag, err := s.Pool.Exec(ctx, `UPDATE helper_scripts SET session = $4 WHERE id = $1 AND owner_kind = $2 AND owner_id = $3`,
+		id, ownerUser, userID, sj)
+	if err == nil && tag.RowsAffected() == 0 {
+		return ErrNotFound
+	}
+	return err
+}
+
+// sessionJSON is a conversation as stored: its latest exchanges only.
+func sessionJSON(session []assist.Exchange) ([]byte, error) {
+	session = assist.TrimSession(session)
+	if session == nil {
+		session = []assist.Exchange{}
+	}
+	return json.Marshal(session)
 }
 
 // Delete removes a player's script.
@@ -143,7 +212,15 @@ func (o *owned) List(ctx context.Context) ([]assist.StoredScript, error) {
 	return out, nil
 }
 
-// Save keeps a draft the model wrote and the player chose to save.
-func (o *owned) Save(ctx context.Context, sc *assist.Script) (string, error) {
-	return o.s.Create(ctx, o.user, sc.Source, OriginAI)
+// Save keeps a draft the model wrote and the player chose to save: a
+// new script, or a new version of script id.
+func (o *owned) Save(ctx context.Context, sc *assist.Script, id string, session []assist.Exchange) (string, error) {
+	if id == "" {
+		return o.s.CreateWith(ctx, o.user, sc.Source, OriginAI, session)
+	}
+	return id, o.s.Replace(ctx, o.user, id, sc.Source, session)
+}
+
+func (o *owned) Session(ctx context.Context, id string) ([]assist.Exchange, error) {
+	return o.s.Session(ctx, o.user, id)
 }

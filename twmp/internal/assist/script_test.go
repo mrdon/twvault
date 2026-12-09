@@ -19,6 +19,14 @@ type scriptStore struct {
 	list  []assist.StoredScript
 	saved []string
 	gate  chan struct{} // non-nil: Save waits for it
+	// sessions are the conversations kept with scripts, by ID.
+	sessions map[string][]assist.Exchange
+}
+
+func (s *scriptStore) Session(_ context.Context, id string) ([]assist.Exchange, error) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	return slices.Clone(s.sessions[id]), nil
 }
 
 func (s *scriptStore) List(context.Context) ([]assist.StoredScript, error) {
@@ -27,15 +35,24 @@ func (s *scriptStore) List(context.Context) ([]assist.StoredScript, error) {
 	return slices.Clone(s.list), nil
 }
 
-func (s *scriptStore) Save(_ context.Context, sc *assist.Script) (string, error) {
+func (s *scriptStore) Save(_ context.Context, sc *assist.Script, id string, session []assist.Exchange) (string, error) {
 	if s.gate != nil {
 		<-s.gate
 	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	id := fmt.Sprintf("s%d", len(s.list)+1)
-	s.list = append(s.list, assist.StoredScript{ID: id, Source: sc.Source})
+	if s.sessions == nil {
+		s.sessions = map[string][]assist.Exchange{}
+	}
 	s.saved = append(s.saved, sc.Name)
+	if i := slices.IndexFunc(s.list, func(x assist.StoredScript) bool { return x.ID == id }); i >= 0 {
+		s.list[i].Source = sc.Source
+		s.sessions[id] = session
+		return id, nil
+	}
+	id = fmt.Sprintf("s%d", len(s.list)+1)
+	s.list = append(s.list, assist.StoredScript{ID: id, Source: sc.Source})
+	s.sessions[id] = session
 	return id, nil
 }
 
@@ -237,11 +254,11 @@ def main(a):
 // fakeWriter is the model, faked: no API calls in tests.
 type fakeWriter struct{ src string }
 
-func (w fakeWriter) Write(_ context.Context, goal string) (string, error) {
+func (w fakeWriter) Write(_ context.Context, _ []assist.Exchange, goal string) (assist.Exchange, error) {
 	if goal == "fail" {
-		return "", errors.New("the model said no")
+		return assist.Exchange{}, errors.New("the model said no")
 	}
-	return w.src, nil
+	return assist.Exchange{Ask: goal, Source: w.src}, nil
 }
 
 // Ask shows only with a writer (the player's key); its draft is shown

@@ -16,7 +16,9 @@ const testSecret = "web-test-secret-0123456789abcdef0123"
 
 type nopWriter struct{}
 
-func (nopWriter) Write(context.Context, string) (string, error) { return "", nil }
+func (nopWriter) Write(context.Context, []assist.Exchange, string) (assist.Exchange, error) {
+	return assist.Exchange{}, nil
+}
 
 var scriptLinkRE = regexp.MustCompile(`href="/account/scripts/([0-9a-f-]{36})"`)
 

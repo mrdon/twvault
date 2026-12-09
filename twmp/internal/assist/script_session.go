@@ -1,0 +1,210 @@
+package assist
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"strings"
+	"time"
+
+	"github.com/mrdon/twvault/internal/log"
+)
+
+// A script the model writes keeps its conversation: the player's asks
+// and each version of the script, never game text. A follow-up ask
+// ("stop when 20 turns are left") is sent with it, so the model changes
+// the current script instead of starting over, and the conversation is
+// kept with the saved script so the player can come back and ask for
+// fixes later (docs/helper-scripts.md).
+
+// Exchange is one turn of a script's conversation: what the player
+// asked and the script that came of it. Ask "" is the script as it
+// stood (saved, or pasted) when the player next asked for a change.
+type Exchange struct {
+	Ask      string    `json:"ask,omitempty"`
+	Source   string    `json:"source"`
+	Warnings []string  `json:"warnings,omitempty"`
+	At       time.Time `json:"at"`
+}
+
+// MaxSession is how many exchanges a script keeps: the latest.
+const MaxSession = 10
+
+// TrimSession keeps a session's latest MaxSession exchanges.
+func TrimSession(s []Exchange) []Exchange {
+	if len(s) > MaxSession {
+		s = s[len(s)-MaxSession:]
+	}
+	return s
+}
+
+// WithCurrent is history ending in the script's current source: when
+// the script was changed outside the conversation (pasted, or saved
+// from an earlier version), its source is added, so the model changes
+// what the player has and the history keeps the previous source.
+func WithCurrent(history []Exchange, source string) []Exchange {
+	if n := len(history); n > 0 && history[n-1].Source == source {
+		return history
+	}
+	return append(history, Exchange{Source: source, At: time.Now()})
+}
+
+// draft is the script the model last wrote, until it is saved or
+// discarded: its conversation, and the saved script it changes ("" for
+// a new one).
+type draft struct {
+	sc      *Script
+	session []Exchange
+	of      string
+}
+
+func (d *draft) warnings() []string {
+	if d == nil || len(d.session) == 0 {
+		return nil
+	}
+	return d.session[len(d.session)-1].Warnings
+}
+
+// ask has the model write a new script, off the helper's goroutine.
+func (h *helper) ask(goal string) error {
+	return h.write(goal, "", nil)
+}
+
+// change has the model change the draft, or a saved script (id).
+func (h *helper) change(id, ask string) error {
+	if id == "" {
+		if h.draft == nil {
+			return errors.New("No draft.")
+		}
+		return h.write(ask, h.draft.of, h.draft.session)
+	}
+	for _, sc := range h.scripts {
+		if sc.ID == id {
+			return h.write(ask, id, nil, sc.Source)
+		}
+	}
+	return errors.New("No such script.")
+}
+
+// write runs the model on ask; the draft comes back through later. of
+// is the saved script it changes, whose session (and current source)
+// is read first.
+func (h *helper) write(ask, of string, history []Exchange, current ...string) error {
+	ask = strings.TrimSpace(ask)
+	switch {
+	case h.opts.Writer == nil:
+		return errors.New("Set your Claude API key on your account page first.")
+	case h.drafting:
+		return errors.New("Already writing one.")
+	case ask == "":
+		return errors.New("What should the script do?")
+	case len(ask) > maxGoal:
+		return fmt.Errorf("Keep it under %d characters.", maxGoal)
+	}
+	h.drafting = true
+	h.setNote(done("Writing a script…"))
+	w, st, ctx := h.opts.Writer, h.opts.Scripts, h.ctx
+	go func() {
+		ctx, cancel := context.WithTimeout(ctx, writeTimeout)
+		defer cancel()
+		var err error
+		if len(current) > 0 && st != nil {
+			if history, err = st.Session(ctx, of); err == nil {
+				history = WithCurrent(history, current[0])
+			}
+		}
+		var ex Exchange
+		var sc *Script
+		if err == nil {
+			ex, err = w.Write(ctx, history, ask)
+		}
+		if err == nil {
+			sc, err = ParseScript(ex.Source)
+		}
+		h.later(func(h *helper) {
+			h.drafting = false
+			if err != nil {
+				h.setNote(fail("No script: " + err.Error()))
+				return
+			}
+			h.draft = &draft{sc: sc, session: TrimSession(append(history, ex)), of: of}
+			// Shown at once: never run unseen.
+			h.report = draftReport(h.draft)
+			h.setNote(done("Draft ready: read it, then Run, Change or Save it."))
+		})
+	}()
+	return nil
+}
+
+func (h *helper) saveDraft() error {
+	d := h.draft
+	switch {
+	case d == nil:
+		return errors.New("No draft.")
+	case h.opts.Scripts == nil:
+		return errors.New("Scripts can't be saved here.")
+	case h.saving:
+		return errors.New("Already saving it.")
+	}
+	h.saving = true
+	st, ctx := h.opts.Scripts, h.ctx
+	go func() {
+		ctx, cancel := context.WithTimeout(ctx, saveTimeout)
+		defer cancel()
+		id, err := st.Save(ctx, d.sc, d.of, d.session)
+		h.later(func(h *helper) {
+			h.saving = false
+			if err != nil {
+				log.Error("assist: save script", "err", err)
+				h.setNote(fail("Couldn't save it. Try again."))
+				return
+			}
+			saved := *d.sc
+			saved.ID = id
+			replaced := false
+			for i, sc := range h.scripts {
+				if sc.ID == id {
+					h.scripts[i], replaced = &saved, true
+				}
+			}
+			if !replaced {
+				h.scripts = append(h.scripts, &saved)
+			}
+			if h.draft == d {
+				h.draft = nil
+			}
+			h.setNote(done("Saved " + saved.Name + "."))
+		})
+	}()
+	return nil
+}
+
+// later runs f on the helper's goroutine: how work done elsewhere (the
+// model, the database) comes back without a lock.
+func (h *helper) later(f func(*helper)) {
+	select {
+	case h.laters <- f:
+	case <-h.ctx.Done():
+	}
+}
+
+// draftReport shows a draft in full: the conversation that wrote it,
+// in a line an ask, what Lint still finds, then its source.
+func draftReport(d *draft) *Report {
+	r := sourceReport("Draft: "+d.sc.Name+" (Run it? Change it? Save it?)", d.sc)
+	var head []string
+	for i, ex := range d.session {
+		ask := ex.Ask
+		if ask == "" {
+			ask = "(your script as it stood)"
+		}
+		head = append(head, fmt.Sprintf("%d. %s", i+1, ask))
+	}
+	for _, w := range d.warnings() {
+		head = append(head, "Warning: "+w)
+	}
+	if len(head) > 0 {
+		r.Rows = append(append(head, ""), r.Rows...)
+	}
+	return r
+}
