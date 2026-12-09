@@ -69,6 +69,12 @@ func (s *Server) fastForward(w http.ResponseWriter, r *http.Request) {
 	case errors.Is(err, play.ErrBusy):
 		s.errorPage(w, r, http.StatusConflict, "Someone is on the game. Try again when they hang up.")
 		return
+	case errors.Is(err, play.ErrNotMember):
+		s.errorPage(w, r, http.StatusForbidden, "Join this game first.")
+		return
+	case errors.Is(err, play.ErrNotFound):
+		http.NotFound(w, r)
+		return
 	case errors.Is(err, play.ErrNoForward), errors.Is(err, play.ErrGameOver), errors.Is(err, play.ErrNotReady):
 		s.errorPage(w, r, http.StatusConflict, "The game can fast forward once every player has played today.")
 		return

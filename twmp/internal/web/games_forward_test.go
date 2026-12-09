@@ -105,6 +105,8 @@ func TestForwardButton(t *testing.T) {
 	}{
 		{play.ErrBusy, http.StatusConflict},
 		{play.ErrNoForward, http.StatusConflict},
+		{play.ErrNotMember, http.StatusForbidden},
+		{play.ErrNotFound, http.StatusNotFound},
 	} {
 		st.sessions.mu.Lock()
 		st.sessions.forwardErr = c.err
