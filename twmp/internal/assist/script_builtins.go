@@ -6,8 +6,8 @@ import (
 	"slices"
 	"sync"
 
-	"go.starlark.net/starlark"
-	"go.starlark.net/starlarkstruct"
+	"github.com/canonical/starlark/starlark"
+	"github.com/canonical/starlark/starlarkstruct"
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/rivals/world"
@@ -19,17 +19,29 @@ import (
 // attacking, deploying, Genesis, citadels and planet destruction, mail,
 // remaining in a citadel and buying ships.
 
+// scriptSafety is what a run demands of every function it calls, and
+// what the builtins declare: bounded steps and memory (the thread
+// counts both), no clock, no I/O. Universe functions that can't promise
+// it are refused at the call.
+const scriptSafety = starlark.CPUSafe | starlark.MemSafe | starlark.TimeSafe | starlark.IOSafe
+
 type builtinFn func(e *scriptErrand, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error)
 
 var builtins = sync.OnceValue(func() starlark.StringDict {
 	d := starlark.StringDict{}
 	add := func(name string, fn builtinFn) {
-		d[name] = starlark.NewBuiltin(name, func(th *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
+		d[name] = starlark.NewBuiltinWithSafety(name, scriptSafety, func(th *starlark.Thread, b *starlark.Builtin, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
 			e, _ := th.Local(runKey).(*scriptErrand)
 			if e == nil {
 				return nil, fmt.Errorf("%s: only inside main", name)
 			}
-			return fn(e, args, kw)
+			v, err := fn(e, args, kw)
+			if err == nil && v != nil {
+				// What a builtin hands back counts against the run's
+				// memory too: a script could keep every answer.
+				err = th.AddAllocs(starlark.EstimateSize(v))
+			}
+			return v, err
 		})
 	}
 	for name, q := range queries {

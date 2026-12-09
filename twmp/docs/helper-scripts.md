@@ -16,10 +16,21 @@ scripts page and the only thing the model is told when it drafts one.
   call runs a built-in errand as a sub-errand to its end.
 * Esc marks the errand stopped; the script's next builtin raises and it
   ends at a prompt. A library errand under way gets the stop itself.
-* Budgets: 2 million Starlark steps and 500 actions a run (the helper's
-  own scripts are exempt from the action cap: a 999-round pair trade is
-  one of them). No clock, randomness or I/O: Starlark has none and none
-  are given.
+* Budgets: 2 million Starlark steps, 64 MB allocated and 500 actions a
+  run (the helper's own scripts are exempt from the action cap: a
+  999-round pair trade is one of them). The interpreter is
+  `github.com/canonical/starlark`, a go.starlark.net fork that counts
+  allocations in bytes and charges steps by the work an operation does
+  (`[0] * (1 << 29)` is many steps, not one), so a script can't build a
+  value big enough to take the server down; values the builtins return
+  count too. The run requires every function it calls to declare
+  itself CPU, memory, time and I/O safe. The helper waits at most 5
+  seconds on a script between its calls (a backstop: the step budget
+  ends one far sooner). No clock, randomness or I/O.
+* Reading a script runs none of it (`script_parse.go`): it is compiled,
+  `meta` must be a literal and `main` is found in the syntax tree.
+  Compiled scripts are cached by hash. Its top level runs only when the
+  player runs it, under the run's budgets.
 * Fog of war: queries read only the player's own notebook (`world`).
 * Replays: actions go through the same action channel as any errand.
   The helper logs each run's script name and SHA-256.

@@ -6,8 +6,9 @@ import (
 	"slices"
 	"strings"
 	"sync"
+	"time"
 
-	"go.starlark.net/starlark"
+	"github.com/canonical/starlark/starlark"
 
 	"github.com/mrdon/twvault/internal/events"
 )
@@ -31,6 +32,7 @@ type scriptErrand struct {
 	quit    chan struct{} // closed when the errand is over, however it ended
 	once    sync.Once
 	started bool
+	th      *starlark.Thread
 	pend    *pending // the action under way
 	sub     errand   // the library errand under way
 	last    errand   // the library errand that ran last
@@ -195,6 +197,7 @@ func (e *scriptErrand) next(h *helper, d *events.Done) (step, end) {
 		}
 	case !e.started:
 		e.started = true
+		e.th = e.thread()
 		go e.run()
 	}
 	return e.serve(h)
@@ -247,6 +250,11 @@ func (e *scriptErrand) serve(h *helper) (step, end) {
 		case r = <-e.req:
 		case <-e.quit:
 			return step{}, fail("Stopped.")
+		case <-time.After(maxScriptCompute):
+			// The helper waits on a script that is only computing: the
+			// step budget bounds that, and this backstops it.
+			e.th.Cancel("too many steps")
+			continue
 		}
 		switch {
 		case r.end != nil:
@@ -316,11 +324,7 @@ func (e *scriptErrand) call(r scriptReq) (starlark.Value, error) {
 
 // run is the script's goroutine: main(answers), then how it ended.
 func (e *scriptErrand) run() {
-	th := &starlark.Thread{Name: e.sc.Name, Print: func(_ *starlark.Thread, msg string) {
-		e.call(scriptReq{status: &msg})
-	}}
-	th.SetLocal(runKey, e)
-	th.SetMaxExecutionSteps(maxScriptSteps)
+	th := e.th
 	go func() {
 		// Esc can't reach a script that is only computing (the helper
 		// waits on it), but the call ending can.
@@ -334,8 +338,27 @@ func (e *scriptErrand) run() {
 	}
 }
 
+func (e *scriptErrand) thread() *starlark.Thread {
+	th := &starlark.Thread{Name: e.sc.Name, Print: func(_ *starlark.Thread, msg string) {
+		e.call(scriptReq{status: &msg})
+	}}
+	th.SetLocal(runKey, e)
+	limit(th)
+	return th
+}
+
+// limit bounds a run: its steps and the memory it allocates (counted in
+// bytes, values the builtins return included), and every function it
+// calls must declare itself safe, so a script can't build a value big
+// enough to take the server down.
+func limit(th *starlark.Thread) {
+	th.SetMaxSteps(maxScriptSteps)
+	th.SetMaxAllocs(maxScriptAllocs)
+	th.RequireSafety(scriptSafety)
+}
+
 func (e *scriptErrand) exec(th *starlark.Thread) end {
-	g, err := starlark.ExecFileOptions(fileOptions, th, "script.star", e.sc.Source, builtins())
+	g, err := e.sc.prog.Init(th, builtins())
 	var v starlark.Value
 	if err == nil {
 		v, err = starlark.Call(th, g["main"], starlark.Tuple{e.answers}, nil)
@@ -356,8 +379,10 @@ func (e *scriptErrand) exec(th *starlark.Thread) end {
 		return stopped("Stopped " + e.sc.Name + "." + e.summary())
 	case errors.Is(err, errQuit):
 		return fail("Stopped.")
-	case strings.Contains(err.Error(), "too many steps"):
+	case errors.As(err, new(*starlark.StepsSafetyError)) || strings.Contains(err.Error(), "too many steps"):
 		return fail(fmt.Sprintf("Stopped: %s ran too long.", e.sc.Name) + e.summary())
+	case errors.As(err, new(*starlark.AllocsSafetyError)):
+		return fail(fmt.Sprintf("Stopped: %s used too much memory.", e.sc.Name) + e.summary())
 	}
 	return fail(fmt.Sprintf("%s: %s", e.sc.Name, scriptError(err)) + e.summary())
 }

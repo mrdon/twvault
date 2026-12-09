@@ -5,7 +5,7 @@ import (
 	"maps"
 	"strconv"
 
-	"go.starlark.net/starlark"
+	"github.com/canonical/starlark/starlark"
 )
 
 // Library calls run one of the helper's own errands to its end, as the

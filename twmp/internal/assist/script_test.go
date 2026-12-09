@@ -281,13 +281,24 @@ func TestParseScript(t *testing.T) {
 		"def main(a):\n    pass\n":                                          "meta",
 		"meta = {\"name\": \"x\"}\n":                                        "main",
 		"meta = {\"name\": \"x\", \"when\": \"soon\"}\ndef main(a): pass\n": "when",
-		"meta = {\"name\": \"x\"}\nhere()\ndef main(a): pass\n":             "only inside main",
+		"meta = {\"name\": \"x\" * 3}\ndef main(a): pass\n":                 "nothing computed",
+		"meta = {\"name\": here()}\ndef main(a): pass\n":                    "nothing computed",
+		"meta = {\"name\": \"x\"}\ndef main(a): mvoe(2)\n":                  "undefined: mvoe",
 		"meta = {\"name\": \"x\"\n":                                         "Script error",
 		"meta = {\"name\": \"x\"}\nfor i in []: pass\n":                     "Script error",
 	} {
 		if _, err := assist.ParseScript(src); err == nil || !strings.Contains(err.Error(), want) {
 			t.Errorf("%q: %v, want %q", src, err, want)
 		}
+	}
+}
+
+// Reading a script runs none of it: a top level that would take all
+// the server's memory reads in no time.
+func TestParseScriptRunsNothing(t *testing.T) {
+	src := "meta = {\"name\": \"Bomb\"}\nx = [0] * (1 << 40)\ndef main(a): pass\n"
+	if sc, err := assist.ParseScript(src); err != nil || sc.Name != "Bomb" {
+		t.Fatalf("%+v %v", sc, err)
 	}
 }
 

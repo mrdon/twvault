@@ -8,7 +8,7 @@ import (
 	"strings"
 	"sync"
 
-	"go.starlark.net/starlark"
+	"github.com/canonical/starlark/starlark"
 )
 
 // The helper's own actions are scripts too, shipped with the server

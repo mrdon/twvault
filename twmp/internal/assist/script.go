@@ -1,15 +1,13 @@
 package assist
 
 import (
-	"crypto/sha256"
-	"encoding/hex"
 	"errors"
 	"fmt"
 	"slices"
 	"strings"
+	"time"
 
-	"go.starlark.net/starlark"
-	"go.starlark.net/syntax"
+	"github.com/canonical/starlark/starlark"
 )
 
 // Players' own scripts: Starlark files that run as one more errand,
@@ -53,7 +51,11 @@ var Whens = []string{WhenCommand, WhenPort, WhenStardock, WhenPlanet}
 const (
 	MaxScriptSource  = 64 << 10
 	maxScriptSteps   = 2_000_000
+	maxScriptAllocs  = 64 << 20 // bytes a run may allocate, all told
 	maxScriptActions = 500
+	// maxScriptCompute is the longest the helper waits on a script
+	// between its calls; the step budget normally ends it far sooner.
+	maxScriptCompute = 5 * time.Second
 	maxScriptAsks    = 6
 	maxScriptName    = 40
 )
@@ -68,8 +70,9 @@ type Script struct {
 	Sectors     []int
 	Asks        []ScriptAsk
 	Source      string
-	Hash        string // sha256 of Source, hex: names exactly what ran
-	Builtin     bool   // one of the helper's own (bundled.go): read-only
+	Hash        string            // sha256 of Source, hex: names exactly what ran
+	Builtin     bool              // one of the helper's own (bundled.go): read-only
+	prog        *starlark.Program // compiled, never yet run (script_parse.go)
 }
 
 // ScriptAsk is a question a script puts before it runs; the answer is
@@ -84,67 +87,6 @@ type ScriptAsk struct {
 	// default). Off with "remember": False, and for "kind": "sector":
 	// a destination is new each time.
 	Remember bool
-}
-
-// fileOptions are the Starlark dialect scripts are written in: while
-// loops are allowed (until the hold is full...), recursion and
-// top-level loops are not.
-var fileOptions = &syntax.FileOptions{While: true}
-
-// ParseScript reads a script's source: it must parse, define meta with
-// a name and main, and declare a known condition. Running its top level
-// is cheap and harmless: the builtins refuse outside main.
-func ParseScript(src string) (*Script, error) {
-	if len(src) > MaxScriptSource {
-		return nil, fmt.Errorf("The script is over %d KB.", MaxScriptSource>>10)
-	}
-	th := &starlark.Thread{Name: "parse", Print: func(*starlark.Thread, string) {}}
-	th.SetMaxExecutionSteps(maxScriptSteps / 20)
-	g, err := starlark.ExecFileOptions(fileOptions, th, "script.star", src, builtins())
-	if err != nil {
-		return nil, fmt.Errorf("Script error: %s", scriptError(err))
-	}
-	if fn, ok := g["main"].(*starlark.Function); !ok || fn.NumParams() != 1 {
-		return nil, errors.New("The script needs a def main(answers).")
-	}
-	md, ok := g["meta"].(*starlark.Dict)
-	if !ok {
-		return nil, errors.New(`The script needs a meta = {"name": ...} dict.`)
-	}
-	sc := &Script{Source: src, When: WhenCommand}
-	sum := sha256.Sum256([]byte(src))
-	sc.Hash = hex.EncodeToString(sum[:])
-	if sc.Name, err = metaString(md, "name"); err != nil {
-		return nil, err
-	}
-	sc.Name = strings.TrimSpace(sc.Name)
-	if sc.Name == "" || len(sc.Name) > maxScriptName {
-		return nil, fmt.Errorf("meta's name: 1 to %d characters.", maxScriptName)
-	}
-	if sc.Description, err = metaString(md, "description"); err != nil {
-		return nil, err
-	}
-	if w, err := metaString(md, "when"); err != nil {
-		return nil, err
-	} else if w != "" {
-		if !slices.Contains(Whens, w) {
-			return nil, fmt.Errorf("meta's when: one of %s.", strings.Join(Whens, ", "))
-		}
-		sc.When = w
-	}
-	if v, ok, _ := md.Get(starlark.String("sectors")); ok {
-		for _, x := range iterable(v) {
-			n, err := starlark.AsInt32(x)
-			if err != nil || n < 1 {
-				return nil, errors.New("meta's sectors: a list of sector numbers.")
-			}
-			sc.Sectors = append(sc.Sectors, n)
-		}
-	}
-	if sc.Asks, err = metaAsks(md); err != nil {
-		return nil, err
-	}
-	return sc, nil
 }
 
 func metaString(md *starlark.Dict, key string) (string, error) {

@@ -4,11 +4,11 @@ go 1.26.8
 
 require (
 	github.com/anthropics/anthropic-sdk-go/v2 v2.19.0
+	github.com/canonical/starlark v0.0.0-20261013114702-d127486937f6
 	github.com/coder/websocket v1.8.15
 	github.com/jackc/pgx/v5 v5.9.1
 	github.com/pressly/goose/v3 v3.27.0
 	github.com/wneessen/go-mail v0.7.2
-	go.starlark.net v0.0.0-20261204002516-d911e04ae551
 	golang.org/x/arch v0.33.0
 	golang.org/x/oauth2 v0.35.0
 	golang.org/x/sys v0.44.0
