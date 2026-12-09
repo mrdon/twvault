@@ -5,6 +5,8 @@ import (
 	"io"
 	"testing"
 	"time"
+
+	"github.com/jackc/pgx/v5"
 )
 
 // fakeRivals is a Rivals hook that has rivals due or not, and counts
@@ -12,12 +14,14 @@ import (
 type fakeRivals struct {
 	due    bool
 	played int
+	last   RivalSlice
 }
 
 func (f *fakeRivals) Due(context.Context, string) (bool, error) { return f.due, nil }
 
-func (f *fakeRivals) Play(context.Context, RivalSlice) (RivalSave, error) {
+func (f *fakeRivals) Play(_ context.Context, s RivalSlice) (RivalSave, error) {
 	f.played++
+	f.last = s
 	return nil, nil
 }
 
@@ -70,5 +74,47 @@ func TestTurnKeptOnlyForRivals(t *testing.T) {
 	if err := svc.Pool.QueryRow(context.Background(), `SELECT count(*) FROM universe_turns WHERE universe_id = $1`,
 		id).Scan(&n); err != nil || n != 0 {
 		t.Errorf("turn still held at the end: %d %v", n, err)
+	}
+}
+
+// savingRivals always has rivals due, and their slice changes the game
+// (it has something to save).
+type savingRivals struct{}
+
+func (savingRivals) Due(context.Context, string) (bool, error) { return true, nil }
+
+func (savingRivals) Play(context.Context, RivalSlice) (RivalSave, error) {
+	return func(context.Context, pgx.Tx) error { return nil }, nil
+}
+
+// keptRecordings is a Recorder that keeps what it is told.
+type keptRecordings struct{ got []Recording }
+
+func (k *keptRecordings) Recorded(_ context.Context, r Recording) error {
+	k.got = append(k.got, r)
+	return nil
+}
+
+// The news reads the game as the call left it: after the rivals' slice,
+// not just the player's save.
+func TestRecordingLatestIsAfterRivals(t *testing.T) {
+	svc, key := realService(t)
+	owner, _ := newPlayer(t, svc.Pool)
+	id := newUniverse(t, svc.Pool, key, owner)
+	rec := &keptRecordings{}
+	svc.Rivals, svc.Recorder = savingRivals{}, rec
+	turn, err := svc.OpenTurn(context.Background(), id, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	scr := watchScreen(turn)
+	playToCommand(t, scr, turn)
+	endTurn(t, scr, turn)
+	if len(rec.got) != 1 {
+		t.Fatalf("recordings: %d", len(rec.got))
+	}
+	r := rec.got[0]
+	if r.SnapshotKey != turn.SavedKey() || r.LatestKey == "" || r.LatestKey != turn.RivalsKey() || r.LatestKey == r.SnapshotKey {
+		t.Errorf("snapshot %q latest %q; turn saved %q, rivals %q", r.SnapshotKey, r.LatestKey, turn.SavedKey(), turn.RivalsKey())
 	}
 }

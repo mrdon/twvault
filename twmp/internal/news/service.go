@@ -43,14 +43,18 @@ type Service struct {
 
 func (s *Service) init() { s.once.Do(func() { s.sem = make(chan struct{}, 1) }) }
 
-// Recorded reads the news of the state the turn saved, in the
-// background.
+// Recorded reads the news of the game as the call left it (the
+// rivals' moves after the turn included), in the background.
 func (s *Service) Recorded(_ context.Context, r turns.Recording) error {
 	s.init()
+	key := r.LatestKey
+	if key == "" {
+		key = r.SnapshotKey
+	}
 	s.wg.Add(1)
 	go func() {
 		defer s.wg.Done()
-		if err := s.Read(context.Background(), r.UniverseID, r.UserID, r.SnapshotKey); err != nil {
+		if err := s.Read(context.Background(), r.UniverseID, r.UserID, key); err != nil {
 			log.Error("twmp: reading the game's news", "universe", r.UniverseID, "err", err)
 		}
 	}()
