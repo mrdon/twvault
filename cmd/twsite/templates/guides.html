@@ -32,6 +32,6 @@
 {{range .Files}}
 <section class="gfile" id="{{.Anchor}}">
   <div class="st"><h2>{{.Name}}</h2><span class="rule"></span><a class="src" href="{{.Raw}}" download>original</a></div>
-  <pre class="dos{{if $.G.Write}} wrap{{end}}">{{.Text}}</pre>
+  <pre class="dos{{if $.G.Write}} wrap{{end}}">{{range .Sections}}<span id="{{.Anchor}}"></span>{{.Text}}{{end}}</pre>
 </section>{{end}}
 {{template "bottom" .}}{{end}}

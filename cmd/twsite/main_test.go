@@ -92,8 +92,20 @@ func TestPlayerGuides(t *testing.T) {
 		}
 	}
 	page, _ := os.ReadFile(filepath.Join(out, "guides/iago.html"))
-	if !strings.Contains(string(page), `<pre class="dos">`) || !strings.Contains(string(page), "╓──╥──┐") {
+	if !strings.Contains(string(page), `<pre class="dos"><span id="s-README-1"></span>`) || !strings.Contains(string(page), "╓──╥──┐") {
 		t.Error("iago page does not show the CP437 text")
+	}
+	// Every section's link lands on its anchor.
+	ix, err := guides.Default()
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, s := range ix.Sections() {
+		page, _ := os.ReadFile(filepath.Join(out, "guides", s.Guide+".html"))
+		if !strings.Contains(string(page), `<span id="`+s.Anchor()+`"></span>`) {
+			t.Errorf("%s page lacks anchor %s", s.Guide, s.Anchor())
+			break
+		}
 	}
 }
 

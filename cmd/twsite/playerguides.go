@@ -8,7 +8,9 @@ import (
 
 // The player guides (archives/guides): a list at /guides/, and a page
 // per guide that shows its files as text, each beside a link to its
-// original bytes at /guides/<id>/<name>.
+// original bytes at /guides/<id>/<name>. Each section of a file
+// (guides.Section) is marked with its anchor, so search hits and the
+// helper's answers can link to the passage.
 
 type guidesPage struct {
 	Page
@@ -16,7 +18,12 @@ type guidesPage struct {
 }
 
 type guideFile struct {
-	Name, Anchor, Raw, Text string
+	Name, Anchor, Raw string
+	Sections          []guideSection
+}
+
+type guideSection struct {
+	Anchor, Text string
 }
 
 type guidePage struct {
@@ -29,13 +36,13 @@ var notAnchor = regexp.MustCompile(`[^A-Za-z0-9]+`)
 
 func (g *generator) playerGuides() error {
 	for _, gd := range guides.All {
+		secs, err := gd.Sections()
+		if err != nil {
+			return err
+		}
 		p := guidePage{Page: Page{Title: gd.Title, Nav: "guides"}, G: gd}
 		for _, f := range gd.Files {
 			data, err := f.Read()
-			if err != nil {
-				return err
-			}
-			text, err := gd.Text(data)
 			if err != nil {
 				return err
 			}
@@ -43,8 +50,13 @@ func (g *generator) playerGuides() error {
 			if err := g.write(raw, data); err != nil {
 				return err
 			}
-			p.Files = append(p.Files, guideFile{Name: f.Base(), Anchor: "f-" + notAnchor.ReplaceAllString(f.Base(), "-"),
-				Raw: "/" + raw, Text: text})
+			gf := guideFile{Name: f.Base(), Anchor: "f-" + notAnchor.ReplaceAllString(f.Base(), "-"), Raw: "/" + raw}
+			for _, s := range secs {
+				if s.File == f.Base() {
+					gf.Sections = append(gf.Sections, guideSection{Anchor: s.Anchor(), Text: s.Text})
+				}
+			}
+			p.Files = append(p.Files, gf)
 		}
 		if err := g.render("guides/"+gd.ID+".html", "guide", p); err != nil {
 			return err
