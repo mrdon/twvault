@@ -125,6 +125,17 @@ func (h *helper) scriptItems() []Item {
 		return k
 	}
 	var items []Item
+	var read *Item
+	if len(h.scripts) > 0 {
+		// Every script can be read, here or not: the player should know
+		// what one does before it runs, and after.
+		var names []string
+		for _, sc := range h.scripts {
+			names = append(names, sc.Name)
+		}
+		read = &Item{ID: "scriptsrc", Key: key(), Label: "Read a script", More: "Show a script's source.",
+			Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}}}
+	}
 	if d := h.draft; d != nil {
 		if h.holds(d) {
 			items = append(items, h.scriptItem("draft:run", "Run draft: "+d.Name, d, key()))
@@ -143,6 +154,9 @@ func (h *helper) scriptItems() []Item {
 			items = append(items, h.scriptItem("script:"+sc.ID, sc.Name, sc, key()))
 		}
 	}
+	if read != nil {
+		items = append(items, *read)
+	}
 	return items
 }
 
@@ -151,7 +165,8 @@ func (h *helper) scriptItem(id, label string, sc *Script, key string) Item {
 	for _, a := range sc.Asks {
 		asks = append(asks, Ask{Prompt: a.Prompt, Default: h.askDefault(sc, a), Choices: a.Choices})
 	}
-	return Item{ID: id, Key: key, Label: label, More: sc.Description, Asks: append(asks, h.keepAsk())}
+	more := strings.TrimSpace(sc.Description + " Read a script shows its source.")
+	return Item{ID: id, Key: key, Label: label, More: more, Asks: append(asks, h.keepAsk())}
 }
 
 // chooseScript runs the Scripts section's items (choose's kinds
@@ -165,6 +180,14 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 			return nil, errors.New("No draft.")
 		}
 		h.report = draftReport(h.draft)
+		return nil, nil
+	case kind == "scriptsrc":
+		name := answer(answers, 0)
+		i := slices.IndexFunc(h.scripts, func(s *Script) bool { return strings.EqualFold(s.Name, name) })
+		if i < 0 {
+			return nil, errors.New("No such script.")
+		}
+		h.report = sourceReport("Script: "+h.scripts[i].Name, h.scripts[i])
 		return nil, nil
 	case kind == "draft" && rest == "discard":
 		h.draft = nil
@@ -316,5 +339,10 @@ func (h *helper) later(f func(*helper)) {
 }
 
 func draftReport(sc *Script) *Report {
-	return &Report{Title: "Draft: " + sc.Name + " (Run it? Save it?)", Rows: strings.Split(strings.TrimRight(sc.Source, "\n"), "\n")}
+	return sourceReport("Draft: "+sc.Name+" (Run it? Save it?)", sc)
+}
+
+// sourceReport shows a script's source, a line a row.
+func sourceReport(title string, sc *Script) *Report {
+	return &Report{Title: title, Rows: strings.Split(strings.TrimRight(sc.Source, "\n"), "\n")}
 }

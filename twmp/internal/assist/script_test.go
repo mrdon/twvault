@@ -290,3 +290,17 @@ func TestParseScript(t *testing.T) {
 		}
 	}
 }
+
+// Any script can be read, before or after it runs, here or not.
+func TestReadAScript(t *testing.T) {
+	src := "meta = {\"name\": \"Docked\", \"when\": \"at_stardock\"}\ndef main(a):\n    trade(sell = \"organics\")\n"
+	c := playWith(t, assist.Options{Scripts: scripts(src)})
+	it, ok := scriptItem(c.ready(t), "Read a script")
+	if !ok || it.Key == "" || len(it.Asks) != 1 || it.Asks[0].Choices[0] != "Docked" {
+		t.Fatalf("item %+v", it)
+	}
+	v := c.runID(t, "scriptsrc", "docked")
+	if v.Report == nil || v.Report.Title != "Script: Docked" || !slices.Contains(v.Report.Rows, `    trade(sell = "organics")`) {
+		t.Fatalf("report %+v", v.Report)
+	}
+}
