@@ -38,6 +38,9 @@ var builtins = sync.OnceValue(func() starlark.StringDict {
 	for name, a := range actions {
 		add(name, a)
 	}
+	for name, l := range libraries {
+		add(name, l)
+	}
 	add("status", func(e *scriptErrand, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
 		var text string
 		if err := starlark.UnpackArgs("status", args, kw, "text", &text); err != nil {
@@ -46,11 +49,14 @@ var builtins = sync.OnceValue(func() starlark.StringDict {
 		return e.call(scriptReq{status: &text})
 	})
 	add("stop", func(e *scriptErrand, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
-		note := "Stopped."
-		if err := starlark.UnpackArgs("stop", args, kw, "note?", &note); err != nil {
+		note, kind := "Stopped.", NoteDone
+		if err := starlark.UnpackArgs("stop", args, kw, "note?", &note, "kind?", &kind); err != nil {
 			return nil, err
 		}
-		return nil, stopNote{note}
+		if !slices.Contains([]string{NoteDone, NoteStopped, NoteFailed}, kind) {
+			return nil, errors.New("stop: kind is done, stopped or failed")
+		}
+		return nil, stopNote{note, kind}
 	})
 	return d
 })
@@ -78,8 +84,14 @@ var queries = map[string]builtinFn{
 	"credits": noArgs("credits", func(h *helper) starlark.Value { return starlark.MakeInt64(h.w.Credits()) }),
 	"probes":  noArgs("probes", func(h *helper) starlark.Value { return starlark.MakeInt(max(h.probesAboard(), 0)) }),
 	"prompt":  noArgs("prompt", func(h *helper) starlark.Value { return starlark.String(h.prompt) }),
-	"holds":   noArgs("holds", holdsValue),
-	"landed":  noArgs("landed", landedValue),
+	"scanner": noArgs("scanner", func(h *helper) starlark.Value {
+		if !h.gearKnown() {
+			return starlark.None // not known yet: a density scan finds out
+		}
+		return starlark.String(h.scanner())
+	}),
+	"holds":  noArgs("holds", holdsValue),
+	"landed": noArgs("landed", landedValue),
 	"nearest_unexplored": noArgs("nearest_unexplored", func(h *helper) starlark.Value {
 		if p := h.unexplored(); p != nil {
 			return starlark.MakeInt(p[len(p)-1])
@@ -95,10 +107,15 @@ var queries = map[string]builtinFn{
 	}),
 	"path_to": query(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
 		var n int
-		if err := starlark.UnpackArgs("path_to", args, kw, "n", &n); err != nil {
+		through := false
+		if err := starlark.UnpackArgs("path_to", args, kw, "n", &n, "through_suspects?", &through); err != nil {
 			return nil, err
 		}
-		if r := h.route(h.w.Here, n); r != nil {
+		r := h.route(h.w.Here, n)
+		if through {
+			r = h.routeThrough(h.w.Here, n, func(suspect) bool { return true })
+		}
+		if r != nil {
 			return ints(r), nil
 		}
 		return starlark.None, nil
@@ -145,7 +162,10 @@ func holdsValue(h *helper) starlark.Value {
 func sectorValue(h *helper, n int) starlark.Value {
 	r := map[string]starlark.Value{"number": starlark.MakeInt(n), "seen": starlark.Bool(h.w.Seen(n)),
 		"warps": ints(warpsOf(h.w, n)), "port": starlark.None, "planets": starlark.NewList(nil),
-		"hazard": starlark.Bool(h.unsafe(n)), "hops": starlark.None}
+		"hazard": starlark.Bool(h.unsafe(n)), "hops": starlark.None, "suspect": starlark.None}
+	if h.suspected(n) {
+		r["suspect"] = starlark.String(odd(h, n))
+	}
 	if n == h.w.StarDock() && n != 0 {
 		r["stardock"] = starlark.True
 	} else {
@@ -316,73 +336,6 @@ var actions = map[string]builtinFn{
 		}
 		return do("liftoff", nil), nil
 	}),
-	"explore": library(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (errand, end, error) {
-		n, blind := defaultExplore, false
-		if err := starlark.UnpackArgs("explore", args, kw, "n?", &n, "blind?", &blind); err != nil {
-			return nil, end{}, err
-		}
-		if h.noScannerKnown() && !blind {
-			return nil, fail(noScannerNote), nil
-		}
-		return &explore{want: max(n, 1), blind: blind}, end{}, nil
-	}),
-	"goto": library(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (errand, end, error) {
-		var n int
-		careful := false
-		if err := starlark.UnpackArgs("goto", args, kw, "n", &n, "careful?", &careful); err != nil {
-			return nil, end{}, err
-		}
-		if _, err := h.sector(fmt.Sprint(n)); err != nil {
-			return nil, end{}, fmt.Errorf("goto: no sector %d", n)
-		}
-		if h.hazard(n) {
-			return nil, fail(h.keepOut(n)), nil
-		}
-		if careful && h.noScannerKnown() {
-			return nil, fail("Smart move scans ahead: it needs a long range scanner."), nil
-		}
-		return &goTo{to: n, careful: careful}, end{}, nil
-	}),
-	"pair": library(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (errand, end, error) {
-		var a, b int
-		rounds := defaultRounds
-		var stopAt starlark.Value = starlark.None
-		if err := starlark.UnpackArgs("pair", args, kw, "a", &a, "b", &b, "rounds?", &rounds, "stop_at?", &stopAt); err != nil {
-			return nil, end{}, err
-		}
-		p, ok := h.pairOf(a, b)
-		if !ok {
-			return nil, fail(fmt.Sprintf("%d and %d are not a pair you know.", a, b)), nil
-		}
-		for _, s := range []int{p.Buy, p.Sell} {
-			if h.hazard(s) {
-				return nil, fail(h.keepOut(s)), nil
-			}
-		}
-		pct := h.nb.stopAt()
-		if stopAt != starlark.None {
-			n, err := starlark.AsInt32(stopAt)
-			if err != nil || n < 0 || n > 100 {
-				return nil, end{}, errors.New("pair: stop_at is a percent, 0 to 100")
-			}
-			pct = n
-		}
-		if err := h.pairLowStart(p, pct); err != nil {
-			return nil, fail(err.Error()), nil
-		}
-		mode := h.nb.haggleMode()
-		if mode == "best" && h.bestRefused {
-			mode = "auto"
-		}
-		return &pairTrade{p: p, rounds: min(max(rounds, 1), maxCount), credits: h.w.Credits(), haggle: mode, stopAt: pct}, end{}, nil
-	}),
-}
-
-// library makes a builtin that runs a built-in errand to its end.
-func library(build func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (errand, end, error)) builtinFn {
-	return func(e *scriptErrand, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
-		return e.call(scriptReq{sub: func(h *helper) (errand, end, error) { return build(h, args, kw) }})
-	}
 }
 
 // goods reads a trade's buy or sell: a product, a list of them (each

@@ -69,6 +69,7 @@ type Script struct {
 	Asks        []ScriptAsk
 	Source      string
 	Hash        string // sha256 of Source, hex: names exactly what ran
+	Builtin     bool   // one of the helper's own (bundled.go): read-only
 }
 
 // ScriptAsk is a question a script puts before it runs; the answer is

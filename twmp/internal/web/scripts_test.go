@@ -57,6 +57,16 @@ func TestScriptsPage(t *testing.T) {
 	if code, _, body := b.get("/account/scripts/" + m[1]); code != 200 || !strings.Contains(body, "    move(2)") || !strings.Contains(body, `&#34;Hop &lt;b&gt;&#34;`) {
 		t.Fatalf("read: %d\n%s", code, body)
 	}
+	// The helper's own scripts are listed and readable, not deletable.
+	if !strings.Contains(body, `href="/account/scripts/builtin/smart_move"`) {
+		t.Fatal("no built-in scripts listed")
+	}
+	if code, _, body := b.get("/account/scripts/builtin/smart_move"); code != 200 || !strings.Contains(body, "scan(&#34;density&#34;)") || strings.Contains(body, "/delete") {
+		t.Fatalf("built-in: %d\n%s", code, body)
+	}
+	if code, _, _ := b.get("/account/scripts/builtin/nope"); code != http.StatusNotFound {
+		t.Fatalf("no such built-in: %d", code)
+	}
 	// Someone else can't read it.
 	other := st.browser(t)
 	st.signInByEmail(t, other, uniqueEmail(), uniqueHandle())

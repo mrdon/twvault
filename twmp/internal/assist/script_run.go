@@ -3,6 +3,7 @@ package assist
 import (
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"sync"
 
@@ -32,8 +33,18 @@ type scriptErrand struct {
 	started bool
 	pend    *pending // the action under way
 	sub     errand   // the library errand under way
+	last    errand   // the library errand that ran last
+	over    *end     // how the script ended, once it has
 	status  string   // what the script last said of itself
 	acts    int
+	moved   bool // a warp was made, by the script or its library errand
+	goes    bool // its work is to go somewhere: refused before a warp, no Again
+	// A bundled script run for a menu item (bundled.go): what it is
+	// called while it runs, and the errand the menu built for its
+	// library call named preparedFor.
+	name        string
+	prepared    errand
+	preparedFor string
 }
 
 // scriptReq is a script's request of the helper: exactly one is set.
@@ -65,8 +76,9 @@ var (
 	errQuit    = errors.New("the errand ended")
 )
 
-// stopNote is how stop(note) ends a script: done, with its note.
-type stopNote struct{ note string }
+// stopNote is how stop(note, kind) ends a script: with its note, done
+// unless it says stopped or failed.
+type stopNote struct{ note, kind string }
 
 func (s stopNote) Error() string { return "stop: " + s.note }
 
@@ -78,8 +90,13 @@ func newScriptErrand(sc *Script, answers *starlark.Dict) *scriptErrand {
 }
 
 func (e *scriptErrand) label() string {
-	if e.sub != nil {
+	switch {
+	case e.sub != nil && e.sc.Builtin:
+		return e.sub.label()
+	case e.sub != nil:
 		return e.sc.Name + ": " + e.sub.label()
+	case e.name != "":
+		return e.name
 	}
 	return e.sc.Name
 }
@@ -92,6 +109,13 @@ func (e *scriptErrand) progress() string {
 }
 
 func (e *scriptErrand) summary() string {
+	if e.sc.Builtin {
+		// A menu item's: what its errand did, as the errand says it.
+		if s := cmpErrand(e.sub, e.last); s != nil {
+			return s.summary()
+		}
+		return ""
+	}
 	if e.acts == 0 {
 		return ""
 	}
@@ -123,6 +147,16 @@ func (e *scriptErrand) earned(exp int) {
 // the errand (the game exited, the reserve, harm) or the call ended.
 func (e *scriptErrand) close() { e.once.Do(func() { close(e.quit) }) }
 
+// cmpErrand is the first errand that isn't nil.
+func cmpErrand(es ...errand) errand {
+	for _, e := range es {
+		if e != nil {
+			return e
+		}
+	}
+	return nil
+}
+
 // inner is the errand doing the work: a script's library errand, else
 // the errand itself. Code that asks what kind of errand runs asks it.
 func inner(e errand) errand {
@@ -134,15 +168,26 @@ func inner(e errand) errand {
 
 func (e *scriptErrand) next(h *helper, d *events.Done) (step, end) {
 	switch {
+	case e.over != nil:
+		return step{}, *e.over // asked again after the end: it stays over
 	case e.sub != nil:
 		s, en := e.sub.next(h, d)
+		if hs, ok := h.holoFirst(en); ok {
+			// The errand is stuck at a suspect a holo scan can settle:
+			// scan, and the errand goes on, as when it runs alone.
+			h.scanning = "holo"
+			return hs, end{}
+		}
 		if en.note == "" && s.action != "" {
-			if h.steps >= maxScriptActions {
+			if h.steps >= maxScriptActions && !e.sc.Builtin {
 				return step{}, fail(fmt.Sprintf("Stopped: %s sent %d actions, the most a run may.", e.sc.Name, maxScriptActions))
 			}
 			return s, end{}
 		}
-		e.sub = nil
+		if g, ok := e.sub.(*goTo); ok && g.moved {
+			e.moved = true
+		}
+		e.sub, e.last = nil, e.sub
 		e.reply(subResult(en), nil)
 	case e.pend != nil:
 		if s, ok := e.advance(h, d); ok {
@@ -160,6 +205,14 @@ func (e *scriptErrand) next(h *helper, d *events.Done) (step, end) {
 // once the script has been answered.
 func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 	p := e.pend
+	if d != nil && d.OK && d.Action == "scan" && p.s.args["kind"] == "density" {
+		// The script's own look ahead: the warp it makes next needn't
+		// have the helper scan again (look).
+		h.scannedAt, h.hasScanner = h.w.Here, true
+	}
+	if d != nil && d.OK && d.Action == "move" {
+		e.moved = true
+	}
 	if d != nil && !(p.move && d.Action == "plot" && d.OK) {
 		e.pend = nil
 		e.reply(doneValue(d), nil)
@@ -197,6 +250,7 @@ func (e *scriptErrand) serve(h *helper) (step, end) {
 		}
 		switch {
 		case r.end != nil:
+			e.over = r.end
 			return step{}, *r.end
 		case r.status != nil:
 			e.status = *r.status
@@ -206,7 +260,7 @@ func (e *scriptErrand) serve(h *helper) (step, end) {
 			e.reply(nil, errStopped)
 		case r.query != nil:
 			e.reply(r.query(h))
-		case h.steps >= maxScriptActions:
+		case h.steps >= maxScriptActions && !e.sc.Builtin:
 			e.reply(nil, fmt.Errorf("the most actions a run may send is %d", maxScriptActions))
 		case r.act != nil:
 			p, err := r.act(h)
@@ -292,9 +346,12 @@ func (e *scriptErrand) exec(th *starlark.Thread) end {
 		if s, ok := starlark.AsString(v); ok && s != "" {
 			return done(s)
 		}
+		if en, ok := endOf(v); ok {
+			return en // a library call's result, returned: how it ended
+		}
 		return done(e.sc.Name + ": done." + e.summary())
 	case errors.As(err, &sn):
-		return done(sn.note + e.summary())
+		return end{sn.note + e.summary(), sn.kind}
 	case errors.Is(err, errStopped) || e.stopped:
 		return stopped("Stopped " + e.sc.Name + "." + e.summary())
 	case errors.Is(err, errQuit):
@@ -303,6 +360,24 @@ func (e *scriptErrand) exec(th *starlark.Thread) end {
 		return fail(fmt.Sprintf("Stopped: %s ran too long.", e.sc.Name) + e.summary())
 	}
 	return fail(fmt.Sprintf("%s: %s", e.sc.Name, scriptError(err)) + e.summary())
+}
+
+// endOf reads a library call's result back into how it ended.
+func endOf(v starlark.Value) (end, bool) {
+	r, ok := v.(interface {
+		Attr(string) (starlark.Value, error)
+	})
+	if !ok {
+		return end{}, false
+	}
+	k, _ := r.Attr("kind")
+	n, _ := r.Attr("note")
+	kind, ok1 := starlark.AsString(k)
+	note, ok2 := starlark.AsString(n)
+	if !ok1 || !ok2 || note == "" || !slices.Contains([]string{NoteDone, NoteStopped, NoteFailed}, kind) {
+		return end{}, false
+	}
+	return end{note, kind}, true
 }
 
 // subResult is what a library call returns: how its errand ended.

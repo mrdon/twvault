@@ -125,17 +125,14 @@ func (h *helper) scriptItems() []Item {
 		return k
 	}
 	var items []Item
-	var read *Item
-	if len(h.scripts) > 0 {
-		// Every script can be read, here or not: the player should know
-		// what one does before it runs, and after.
-		var names []string
-		for _, sc := range h.scripts {
-			names = append(names, sc.Name)
-		}
-		read = &Item{ID: "scriptsrc", Key: key(), Label: "Read a script", More: "Show a script's source.",
-			Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}}}
+	// Every script can be read, here or not, the helper's own too: the
+	// player should know what one does before it runs, and after.
+	var names []string
+	for _, sc := range h.readable() {
+		names = append(names, readName(sc))
 	}
+	read := &Item{ID: "scriptsrc", Key: key(), Label: "Read a script", More: "Show a script's source.",
+		Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}}}
 	if d := h.draft; d != nil {
 		if h.holds(d) {
 			items = append(items, h.scriptItem("draft:run", "Run draft: "+d.Name, d, key()))
@@ -154,10 +151,7 @@ func (h *helper) scriptItems() []Item {
 			items = append(items, h.scriptItem("script:"+sc.ID, sc.Name, sc, key()))
 		}
 	}
-	if read != nil {
-		items = append(items, *read)
-	}
-	return items
+	return append(items, *read)
 }
 
 func (h *helper) scriptItem(id, label string, sc *Script, key string) Item {
@@ -183,11 +177,12 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 		return nil, nil
 	case kind == "scriptsrc":
 		name := answer(answers, 0)
-		i := slices.IndexFunc(h.scripts, func(s *Script) bool { return strings.EqualFold(s.Name, name) })
+		all := h.readable()
+		i := slices.IndexFunc(all, func(s *Script) bool { return strings.EqualFold(readName(s), name) })
 		if i < 0 {
 			return nil, errors.New("No such script.")
 		}
-		h.report = sourceReport("Script: "+h.scripts[i].Name, h.scripts[i])
+		h.report = sourceReport("Script: "+readName(all[i]), all[i])
 		return nil, nil
 	case kind == "draft" && rest == "discard":
 		h.draft = nil
@@ -233,6 +228,19 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 	}
 	log.Info("assist: script", "name", sc.Name, "sha256", sc.Hash)
 	return e, nil
+}
+
+// readable is every script the player can read: theirs, then the
+// helper's own.
+func (h *helper) readable() []*Script { return append(slices.Clone(h.scripts), Bundled()...) }
+
+// readName is a script's name to pick it by: the helper's own are
+// marked, so a player's of the same name doesn't hide one.
+func readName(sc *Script) string {
+	if sc.Builtin {
+		return sc.Name + " (built in)"
+	}
+	return sc.Name
 }
 
 // askDefault is a script ask's default: the player's last answer, for

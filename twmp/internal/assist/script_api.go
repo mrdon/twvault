@@ -49,13 +49,18 @@ Queries (no turns; only what the player has seen):
   holds() -> .total .empty .fuel_ore .organics .equipment .colonists (None if unknown)
   probes() -> int               ether probes aboard
   prompt() -> str               "command", "planet", ...
+  scanner() -> "density", "holo", "" (none) or None (not known yet)
   sector(n) -> .number .seen (visited) .warps [int] .hops (from here, or None)
                .port (None or .name .class .trade like "BSS": buys/sells
                fuel ore, organics, equipment) .planets [names] .stardock
                .hazard (the helper keeps out of it)
+               .suspect (None, or why its density is more than its
+               known port and planets explain, from a density scan)
   pairs(include_unsure=False) -> [.buy .sell .product .back .unsure .hops]
                adjacent known ports where one sells what the other buys
-  path_to(n) -> [sectors from here to n] or None (known warps, around hazards)
+  path_to(n, through_suspects=False) -> [sectors from here to n] or None
+               (known warps, around hazards; through_suspects: through
+               sectors only a density scan doubts, never known hazards)
   nearest_unexplored() -> int or None
   landed() -> None, or the player's planet the ship is on: .name .number
                .sector .citadel .fighters .treasury .colonists {product: n}
@@ -82,20 +87,31 @@ Actions (each waits for the game; returns .ok .action .reason .error
                        production: {"colonists": {"organics": "all"}}
   liftoff()            leave the planet
 
-Errands (run the helper's own errand to its end; return .ok .kind
-("done", "stopped", "failed") .note):
+Errands (run the helper's own errand to its end, as its menu item does;
+return .ok .kind ("done", "stopped", "failed") .note; returning that
+result from main ends the script the same way):
   explore(n=5, blind=False)   the nearest unexplored sectors, n of them
-  goto(n, careful=False)      fly to n a warp at a time; careful stops when
-                              a density scan ahead looks wrong
+  goto(n)                     fly to n a warp at a time, around hazards
   pair(a, b, rounds=30, stop_at=None)
                               pair-trade two known adjacent ports
+  trade_here(buy=None)        sell what the port here buys, then buy a load
+                              (buy: a product, or "nothing"; default the
+                              dearest)
+  trade_to(sector)            trade here, then at the pair's other port
+  colonize(sector, planet, name="", trips=None, work_on=None)
+                              ferry colonists from Terra to your planet
+  send_probes(n=1, to=None)   launch ether probes, to a sector or unexplored
 
 Control:
   status(text)         show progress to the player
-  stop(note="Stopped.") end the script now, with a note
+  stop(note="Stopped.", kind="done")
+                       end the script now, with a note; kind "stopped" or
+                       "failed" says it didn't finish
 
 Not available: attacking, deploying fighters or mines, Genesis torpedoes,
 citadels, destroying planets, mail and announcements, buying ships.
+The helper's own menu items are scripts written with this API too
+(Smart move in full); any of them can be read with Read a script.
 Limits: 500 actions and about 2 million Starlark steps per run; no clock
 or randomness. A script must not choose strategy for the player beyond
 what they asked: it removes tedium.

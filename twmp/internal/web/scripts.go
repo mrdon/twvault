@@ -31,6 +31,7 @@ func (s *Server) scriptRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /account/scripts", auth.RequireUser(http.HandlerFunc(s.scriptsPage)))
 	mux.Handle("POST /account/scripts", auth.RequireUser(http.HandlerFunc(s.scriptAdd)))
 	mux.Handle("GET /account/scripts/{id}", auth.RequireUser(http.HandlerFunc(s.scriptPage)))
+	mux.Handle("GET /account/scripts/builtin/{name}", auth.RequireUser(http.HandlerFunc(s.builtinPage)))
 	mux.Handle("POST /account/scripts/{id}/delete", auth.RequireUser(http.HandlerFunc(s.scriptDelete)))
 	mux.Handle("POST /account/claude-key", auth.RequireUser(http.HandlerFunc(s.keySet)))
 	mux.Handle("POST /account/claude-key/delete", auth.RequireUser(http.HandlerFunc(s.keyDelete)))
@@ -41,6 +42,7 @@ type scriptsData struct {
 	Source  string // a pasted script that didn't save, to fix
 	Keys    bool   // keys can be stored (the server has a secret)
 	Hint    string // the last 4 of the player's key, "" with none
+	Builtin []*assist.Script
 	API     string
 	Whens   []string
 }
@@ -55,7 +57,8 @@ func (s *Server) showScripts(w http.ResponseWriter, r *http.Request, status int,
 		return
 	}
 	uid := auth.From(r.Context()).User.ID
-	d := scriptsData{Source: source, Keys: s.keys.Enabled(), API: assist.ScriptAPI, Whens: assist.Whens}
+	d := scriptsData{Source: source, Keys: s.keys.Enabled(), API: assist.ScriptAPI, Whens: assist.Whens,
+		Builtin: assist.Bundled()}
 	var err error
 	if d.Scripts, err = s.scripts.List(r.Context(), uid); err == nil {
 		d.Hint, err = s.keys.Hint(r.Context(), uid, apikeys.Anthropic)
@@ -83,7 +86,25 @@ func (s *Server) scriptPage(w http.ResponseWriter, r *http.Request) {
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load that script. Please try again.")
 		return
 	}
-	s.render(w, r, http.StatusOK, "script", page{Title: row.Name, Nav: "account", Data: row})
+	s.render(w, r, http.StatusOK, "script", page{Title: row.Name, Nav: "account", Data: scriptView{Row: *row}})
+}
+
+// scriptView is a script's page: a player's, or one of the helper's own
+// (Builtin, read-only and not deletable).
+type scriptView struct {
+	scripts.Row
+	Builtin bool
+}
+
+// builtinPage shows one of the helper's own scripts.
+func (s *Server) builtinPage(w http.ResponseWriter, r *http.Request) {
+	sc := assist.BundledScript(r.PathValue("name"))
+	if s.scripts == nil || sc == nil {
+		http.NotFound(w, r)
+		return
+	}
+	v := scriptView{Row: scripts.Row{Name: sc.Name, Description: sc.Description, When: sc.When, Source: sc.Source}, Builtin: true}
+	s.render(w, r, http.StatusOK, "script", page{Title: sc.Name, Nav: "account", Data: v})
 }
 
 func (s *Server) scriptAdd(w http.ResponseWriter, r *http.Request) {

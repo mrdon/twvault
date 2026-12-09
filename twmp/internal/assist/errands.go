@@ -84,7 +84,6 @@ func answer(answers []string, i int) string {
 // choose runs an item with the player's answers to its questions: an
 // errand to step through, or (nil) a report or setting done at once.
 func (h *helper) choose(id string, answers []string) (errand, error) {
-	w := h.w
 	kind, rest, _ := strings.Cut(id, ":")
 	var e errand
 	var redo string // what Again would do, in the player's words
@@ -174,43 +173,89 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			return nil, errors.New("Finish your answer (Enter) or erase it first.")
 		}
 	}
+	if kind == "smartmove" {
+		if h.noScannerKnown() {
+			return nil, errors.New("Smart move scans ahead: it needs a long range scanner.")
+		}
+		n, err := h.sector(answer(answers, 0))
+		if err != nil {
+			return nil, err
+		}
+		if h.hazard(n) {
+			return nil, errors.New(h.keepOut(n))
+		}
+		redo = fmt.Sprintf("Smart move to %d", n)
+		e = bundled("smart_move", redo, map[string]any{"to": n}, nil, "")
+		e.(*scriptErrand).goes = true
+	} else {
+		built, label, err := h.buildErrand(kind, rest, answers)
+		if err != nil {
+			return nil, err
+		}
+		e, redo = bundledFor(kind, "", built), label
+		if kind == "goto" {
+			e.(*scriptErrand).goes = true
+		}
+		if kind == "probe" {
+			// Probes spend no turns: no Keep turns asked.
+			h.again = &again{id: id, answers: answers, label: label}
+			return e, nil
+		}
+	}
+	// Every errand spends turns, and asks what to keep last.
+	keep, err := h.keepAnswer(answer(answers, h.keepAt(kind, answers)))
+	if err != nil {
+		return nil, err
+	}
+	h.nb.Keep = keep
+	e.setReserve(keep)
+	h.again = &again{id: id, answers: answers, label: redo}
+	return e, nil
+}
+
+// buildErrand builds and checks one of the helper's errands from an
+// item's answers (the menu's, or a script's library call's), and what
+// Again would call it.
+func (h *helper) buildErrand(kind, rest string, answers []string) (errand, string, error) {
+	var e errand
+	var redo string
 	switch kind {
 	case "pair":
 		var a, b int
 		if _, err := fmt.Sscanf(rest, "%d:%d", &a, &b); err != nil {
-			return nil, errors.New("No such pair.")
+			return nil, "", errors.New("No such pair.")
 		}
 		p, ok := h.pairOf(a, b)
 		if !ok {
-			return nil, fmt.Errorf("%d and %d are no longer a pair you know.", a, b)
+			return nil, "", fmt.Errorf("%d and %d are no longer a pair you know.", a, b)
 		}
 		for _, s := range []int{p.Buy, p.Sell} {
 			if h.hazard(s) {
-				return nil, errors.New(h.keepOut(s))
+				return nil, "", errors.New(h.keepOut(s))
 			}
 		}
 		n, err := count(answer(answers, 0), h.lastCount(lastRounds, defaultRounds), "rounds")
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		stopAt, err := h.stopAtAnswer(answer(answers, 1))
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		if err := h.pairLowStart(p, stopAt); err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		mode := h.nb.haggleMode()
 		if mode == "best" && h.bestRefused {
 			mode = "auto"
 		}
 		h.remember(lastRounds, n)
-		e = &pairTrade{p: p, rounds: n, credits: w.Credits(), haggle: mode, stopAt: stopAt}
+		e = &pairTrade{p: p, rounds: n, credits: h.w.Credits(), haggle: mode, stopAt: stopAt}
 		redo = fmt.Sprintf("Pair %d ⇄ %d, %s", p.Buy, p.Sell, plural(n, "round"))
 	case "trade", "tradeto":
 		t, label, err := h.tradeErrand(kind, rest, answers)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		e, redo = t, label
 	case "explore":
@@ -226,11 +271,11 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			}
 		}
 		if h.noScannerKnown() && !blind {
-			return nil, errors.New(noScannerNote)
+			return nil, "", errors.New(noScannerNote)
 		}
 		n, err := count(answer(answers, at), h.lastCount(lastExplore, defaultExplore), "sectors")
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		h.remember(lastExplore, n)
 		e = &explore{want: n, blind: blind}
@@ -238,53 +283,30 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 	case "goto":
 		n, err := h.sector(answer(answers, 0))
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		if h.hazard(n) {
-			return nil, errors.New(h.keepOut(n))
+			return nil, "", errors.New(h.keepOut(n))
 		}
 		e = &goTo{to: n}
 		redo = fmt.Sprintf("Go to %d", n)
-	case "smartmove":
-		if h.noScannerKnown() {
-			return nil, errors.New("Smart move scans ahead: it needs a long range scanner.")
-		}
-		n, err := h.sector(answer(answers, 0))
-		if err != nil {
-			return nil, err
-		}
-		if h.hazard(n) {
-			return nil, errors.New(h.keepOut(n))
-		}
-		e = &goTo{to: n, careful: true}
-		redo = fmt.Sprintf("Smart move to %d", n)
 	case "probe":
 		p, label, err := h.probeErrand(answers)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
-		// Probes spend no turns: no Keep turns asked.
-		h.again = &again{id: id, answers: answers, label: label}
-		return p, nil
+		e, redo = p, label
 	case "colonize":
 		c, err := h.colonize(rest, answers)
 		if err != nil {
-			return nil, err
+			return nil, "", err
 		}
 		e = c
 		redo = fmt.Sprintf("Colonize %s, %s", c.name, plural(c.trips, "trip"))
 	default:
-		return nil, errors.New("Unknown command.")
+		return nil, "", errors.New("Unknown command.")
 	}
-	// Every errand spends turns, and asks what to keep last.
-	keep, err := h.keepAnswer(answer(answers, h.keepAt(kind, answers)))
-	if err != nil {
-		return nil, err
-	}
-	h.nb.Keep = keep
-	e.setReserve(keep)
-	h.again = &again{id: id, answers: answers, label: redo}
-	return e, nil
+	return e, redo, nil
 }
 
 // keepAt is the index of an errand's "Keep turns" answer: its last

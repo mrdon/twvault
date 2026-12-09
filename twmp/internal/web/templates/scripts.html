@@ -28,6 +28,21 @@
 </section>
 
 <section class="panel mt">
+	<span class="ptitle">Built in</span>
+	<p class="dim">The helper's own menu items, as scripts. Read-only.</p>
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Name</th><th>Runs</th><th>What it does</th></tr></thead>
+		<tbody>
+		{{range .Data.Builtin}}
+		<tr><td><a href="/account/scripts/builtin/{{.File}}">{{.Name}}</a></td><td class="mono">{{.When}}</td><td>{{.Description}}</td></tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+</section>
+
+<section class="panel mt">
 	<span class="ptitle">Add a script</span>
 	<form method="post" action="/account/scripts">
 		{{template "csrf" $}}
