@@ -289,6 +289,7 @@
 				}
 				this.box.append(line);
 			});
+			if (a.item.note) this.box.append(el("div", "cm-note", a.item.note));
 			const q = a.asks[a.i];
 			const pick = Array.isArray(q.choices) && q.choices.length ? "a number to pick, " : "";
 			this.box.append(el("div", "cm-foot", pick + "Enter for the default, Esc to go back"));

@@ -211,6 +211,7 @@ body:has(.playarea.withhud) > .foot { display: none; }
 	background: var(--hs-field-bg, #000); color: var(--hs-field-fg, var(--vga-f));
 	border: var(--hs-field-border, 1px solid var(--vga-9)); box-shadow: var(--hs-sunken-shadow, none);
 }
+.assist-hud .hud-asknote { padding: 0 6px 4px; color: var(--hs-dim, var(--vga-8)); }
 .assist-hud .hud-askbtns { display: flex; justify-content: flex-end; gap: 6px; padding: 2px 6px 6px; }
 .assist-hud .hud-askbtns .hud-btn { min-width: 72px; text-align: center; }
 .assist-hud .hud-default { box-shadow: 0 0 0 1px var(--hs-default-ring, transparent), var(--hs-btn-shadow, 0 0 #0000); }

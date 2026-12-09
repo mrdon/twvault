@@ -390,7 +390,10 @@
 			cancel.type = "button";
 			cancel.addEventListener("click", () => h.cancel());
 			btns.append(ok, cancel);
-			f.append(fields, btns);
+			// A note goes with some items' questions (what goes to Claude).
+			f.append(fields);
+			if (it.note) f.append(el("div", "hud-asknote", it.note));
+			f.append(btns);
 			f.addEventListener("submit", (e) => {
 				e.preventDefault();
 				const answers = inputs.map((i) => i.value.trim());

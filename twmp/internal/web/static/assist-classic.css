@@ -91,6 +91,7 @@
 .cl-menu .cm-cols { color: var(--vga-a); white-space: pre; border-bottom: 1px solid var(--vga-8); }
 .cl-menu .cm-row { color: var(--vga-7); white-space: pre; }
 .cl-menu .cm-line { color: var(--vga-7); white-space: pre-wrap; }
+.cl-menu .cm-note { color: var(--vga-8); margin-top: 4px; }
 .cl-menu .cm-foot { color: var(--vga-8); margin-top: 8px; }
 /* an answer's sources, a link a line */
 .cl-menu .cm-links { margin-top: 6px; }
