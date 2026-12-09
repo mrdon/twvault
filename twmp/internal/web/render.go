@@ -94,6 +94,10 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, name
 // ?ok=key. Fixed strings, so a crafted link can't put words on the page.
 var notices = map[string]string{
 	"profile":    "Saved.",
+	"script":     "Script saved.",
+	"scriptgone": "Script deleted.",
+	"key":        "Key saved.",
+	"keygone":    "Key removed.",
 	"session":    "That session is signed out.",
 	"unlinked":   "Login removed.",
 	"linked":     "Login linked.",

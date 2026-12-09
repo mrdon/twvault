@@ -12,12 +12,15 @@ import (
 	"strings"
 
 	"github.com/mrdon/twvault/twmp/internal/admin"
+	"github.com/mrdon/twvault/twmp/internal/apikeys"
+	"github.com/mrdon/twvault/twmp/internal/assist"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/config"
 	"github.com/mrdon/twvault/twmp/internal/gameart"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/replays"
+	"github.com/mrdon/twvault/twmp/internal/scripts"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
@@ -36,6 +39,9 @@ type Server struct {
 	replays   *replays.Service // nil: What happened is off (SetReplays)
 	notebooks Notebooks        // nil: the built-in helper is off (SetNotebooks)
 	calls     calls            // live calls, for a reload to take over (play_takeover.go)
+	scripts   *scripts.Store   // nil: players have no scripts (SetScripts)
+	keys      *apikeys.Keys    // players' own API keys; nil or no secret: none
+	newWriter func(key string) assist.Writer
 }
 
 // New builds the site. Providers are the configured social logins (an
@@ -84,6 +90,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /art/{id}", gameArt)
 	s.signinRoutes(mux)
 	s.accountRoutes(mux)
+	s.scriptRoutes(mux)
 	s.gameRoutes(mux)
 	s.playRoutes(mux)
 	s.replayRoutes(mux)

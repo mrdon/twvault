@@ -1,0 +1,10 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>{{.Data.Name}}</h1>
+	<p class="sub">{{if .Data.Description}}{{.Data.Description}} · {{end}}runs <span class="mono">{{.Data.When}}</span>{{if eq .Data.Origin "ai"}} · written by Claude{{end}} · saved {{when .Data.UpdatedAt}}</p></div>
+	<div class="row"><a class="btn" href="/account/scripts">All scripts</a></div></div>
+<section class="panel">
+	<span class="ptitle">Source</span>
+	<pre class="script">{{.Data.Source}}</pre>
+	<form class="inline mt" method="post" action="/account/scripts/{{.Data.ID}}/delete" data-confirm="Delete {{.Data.Name}}?">{{template "csrf" $}}<button class="btn sm danger" type="submit">Delete</button></form>
+</section>
+{{end}}

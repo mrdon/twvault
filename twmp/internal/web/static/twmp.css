@@ -457,6 +457,9 @@ ul.wins { margin: 8px 0 0; padding-left: 20px; }
 .listing { display: grid; grid-template-columns: 320px 1fr; gap: 24px; align-items: start; }
 .listing .gameart.card { width: 320px; height: 200px; margin-bottom: 10px; }
 textarea { width: 100%; resize: vertical; font: inherit; }
+/* helper scripts: source shown read-only, and pasted in */
+pre.script { margin: 0; padding: 10px 12px; font: 14px/1.4 var(--mono); color: var(--vga-7); background: #000; border: 1px solid var(--line); overflow: auto; max-height: 48em; white-space: pre; tab-size: 4; }
+textarea.code { font: 14px/1.4 var(--mono); white-space: pre; tab-size: 4; }
 @media (max-width: 900px) { .listing { grid-template-columns: 1fr; } }
 
 /* ---------- what happened and replays: a Daily Log style list ---------- */

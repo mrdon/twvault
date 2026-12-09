@@ -14,6 +14,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mrdon/twvault/twmp/internal/apikeys"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/config"
@@ -21,6 +22,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/mods"
 	"github.com/mrdon/twvault/twmp/internal/replays"
+	"github.com/mrdon/twvault/twmp/internal/scripts"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/users"
@@ -52,6 +54,8 @@ type site struct {
 	games    *universes.Service
 	sessions *fakeSessions
 	replays  *replays.Service
+	srv      *Server
+	pool     *pgxpool.Pool
 }
 
 func newSite(t *testing.T, providers ...*auth.Provider) *site {
@@ -84,6 +88,12 @@ func newSiteOn(t *testing.T, pool *pgxpool.Pool, limits bool, providers ...*auth
 		t.Fatal(err)
 	}
 	st.replays = &replays.Service{Pool: pool, Blobs: st.games.Blobs, WorkDir: filepath.Join(data, "replays")}
+	st.srv, st.pool = srv, pool
+	keys, err := apikeys.New(pool, testSecret)
+	if err != nil {
+		t.Fatal(err)
+	}
+	srv.SetScripts(&scripts.Store{Pool: pool}, keys)
 	srv.SetReplays(st.replays)
 	st.Config.Handler = srv.Handler()
 	st.Start()

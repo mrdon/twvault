@@ -32,7 +32,7 @@ const helperSaveGrace = 30 * time.Second
 // no-op when the session has no stream). events, if not nil, keeps the
 // helper's recent events and Inputs for feedback (feedback.go). typed
 // tells the helper the player typed into the game (assist.Input.Typed).
-func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, notebook assist.Store, universe string, events *eventLog) (handle func(string) bool, typed func([]byte), wait func()) {
+func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, notebook assist.Store, opts assist.Options, universe string, events *eventLog) (handle func(string) bool, typed func([]byte), wait func()) {
 	st, ok := sess.(play.Streamer)
 	if !ok || notebook == nil {
 		return nil, nil, func() {}
@@ -57,7 +57,7 @@ func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, n
 		defer close(done)
 		// Not ctx's end: the helper ends with the stream, at the end of
 		// the turn, and must save after the page has gone.
-		err := assist.Run(context.WithoutCancel(ctx), assist.Link{Events: stream, Send: send}, notebook, show, inputs)
+		err := assist.RunWith(context.WithoutCancel(ctx), assist.Link{Events: stream, Send: send}, notebook, show, inputs, opts)
 		if err != nil {
 			log.Error("twmp: helper", "universe", universe, "err", err)
 		}

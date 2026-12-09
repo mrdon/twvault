@@ -35,6 +35,10 @@ type Config struct {
 	// Settings holds the admin-changeable settings (internal/sitecfg)
 	// whose environment variables are set; admins can override them.
 	Settings map[string]int
+	// SecretKey seals players' own API keys at rest (internal/apikeys).
+	// Optional: without it nobody can set a key, and the helper's Ask
+	// for a script is off.
+	SecretKey string
 }
 
 // SMTP configures outgoing mail. An empty Host means "log instead of
@@ -76,6 +80,7 @@ func LoadFor(lookup func(string) string, addr string) (*Config, error) {
 		GitHub:      OAuthClient{lookup("TWMP_GITHUB_CLIENT_ID"), lookup("TWMP_GITHUB_CLIENT_SECRET")},
 		MagicTTL:    15 * time.Minute,
 		SessionTTL:  30 * 24 * time.Hour,
+		SecretKey:   lookup("TWMP_SECRET_KEY"),
 	}
 	st, err := sitecfg.FromEnv(lookup)
 	if err != nil {

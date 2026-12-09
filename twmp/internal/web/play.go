@@ -189,7 +189,7 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 	if notebook != nil {
 		events = &eventLog{}
 	}
-	helperMsg, helperTyped, helperDone := startHelper(ctx, conn, sess, notebook, u.ID, events)
+	helperMsg, helperTyped, helperDone := startHelper(ctx, conn, sess, notebook, s.helperOptions(ctx, userID), u.ID, events)
 	if helperMsg == nil {
 		events = nil // no helper on this call: nothing to keep
 	} else if hm, ok := sess.(play.HelperMarker); ok {

@@ -27,6 +27,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/apikeys"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/config"
@@ -37,6 +38,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/notebooks"
 	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/rivalplay"
+	"github.com/mrdon/twvault/twmp/internal/scripts"
 	"github.com/mrdon/twvault/twmp/internal/sitecfg"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/turns"
@@ -161,6 +163,16 @@ func serve(args []string) error {
 	}
 	site.SetReplays(recs)
 	site.SetNotebooks(&notebooks.Store{Pool: pool, Blobs: blobs})
+	// Players' helper scripts; their own Claude keys only with a secret
+	// to seal them (TWMP_SECRET_KEY).
+	keys, err := apikeys.New(pool, cfg.SecretKey)
+	if err != nil {
+		return err
+	}
+	if !keys.Enabled() {
+		log.Warn("twmp: TWMP_SECRET_KEY is not set; players can't add Claude keys to draft helper scripts")
+	}
+	site.SetScripts(&scripts.Store{Pool: pool}, keys)
 	srv := &http.Server{Addr: *addr, Handler: site.Handler(), ReadHeaderTimeout: 10 * time.Second}
 	go func() {
 		<-ctx.Done()

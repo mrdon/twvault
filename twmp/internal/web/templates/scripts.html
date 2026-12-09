@@ -1,0 +1,61 @@
+{{define "content"}}
+<div class="pagehead"><div><h1>Helper scripts</h1><p class="sub">Your own errands for Kelvin Helper, in every game you play. Each shows in the helper's Scripts menu where it can run.</p></div>
+	<div class="row"><a class="btn" href="/account">Your account</a></div></div>
+
+<section class="panel">
+	<span class="ptitle">Your scripts</span>
+	{{if .Data.Scripts}}
+	<div class="tablewrap">
+	<table class="t">
+		<thead><tr><th>Name</th><th>Runs</th><th>What it does</th><th>Saved</th><th></th></tr></thead>
+		<tbody>
+		{{range .Data.Scripts}}
+		<tr>
+			<td><a href="/account/scripts/{{.ID}}">{{.Name}}</a>{{if eq .Origin "ai"}} <span class="chip">Claude</span>{{end}}</td>
+			<td class="mono">{{.When}}</td>
+			<td>{{.Description}}</td>
+			<td>{{when .UpdatedAt}}</td>
+			<td class="r"><a class="btn sm" href="/account/scripts/{{.ID}}">Read</a>
+				<form class="inline" method="post" action="/account/scripts/{{.ID}}/delete" data-confirm="Delete {{.Name}}?">{{template "csrf" $}}<button class="btn sm danger" type="submit">Delete</button></form></td>
+		</tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+	{{else}}
+	<p class="dim">None yet. Paste one below{{if .Data.Hint}}, or ask Claude for one from the helper's Scripts menu in a game{{end}}.</p>
+	{{end}}
+</section>
+
+<section class="panel mt">
+	<span class="ptitle">Add a script</span>
+	<form method="post" action="/account/scripts">
+		{{template "csrf" $}}
+		<label class="field"><span>Starlark source (it's checked before it's saved)</span>
+			<textarea class="code" name="source" rows="14" maxlength="65536" spellcheck="false" required>{{.Data.Source}}</textarea></label>
+		<button class="btn primary" type="submit">Save</button>
+	</form>
+</section>
+
+{{if .Data.Keys}}
+<section class="panel mt">
+	<span class="ptitle">Claude API key</span>
+	<p>With your own key, the helper's Scripts menu offers <b>Ask for a script</b>: describe an errand and Claude writes it. You read it before it runs or is saved. Claude sees only your words and the script API, never the game. Requests are billed to your key.</p>
+	{{if .Data.Hint}}
+	<p>Key set: <span class="mono">…{{.Data.Hint}}</span></p>
+	<form class="inline" method="post" action="/account/claude-key/delete" data-confirm="Remove your Claude key?">{{template "csrf" $}}<button class="btn sm danger" type="submit">Remove</button></form>
+	{{end}}
+	<form method="post" action="/account/claude-key">
+		{{template "csrf" $}}
+		<label class="field"><span>{{if .Data.Hint}}Replace with{{else}}Key{{end}} (sk-ant-…; stored encrypted)</span>
+			<input type="password" name="key" autocomplete="off" required></label>
+		<button class="btn" type="submit">Save key</button>
+	</form>
+</section>
+{{end}}
+
+<section class="panel mt">
+	<span class="ptitle">How scripts work</span>
+	<details><summary>The script API</summary><pre class="script">{{.Data.API}}</pre></details>
+</section>
+{{end}}

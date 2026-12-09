@@ -1,0 +1,94 @@
+package web
+
+import (
+	"context"
+	"net/http"
+	"net/url"
+	"regexp"
+	"strings"
+	"testing"
+
+	"github.com/mrdon/twvault/twmp/internal/assist"
+	"github.com/mrdon/twvault/twmp/internal/users"
+)
+
+const testSecret = "web-test-secret-0123456789abcdef0123"
+
+type nopWriter struct{}
+
+func (nopWriter) Write(context.Context, string) (string, error) { return "", nil }
+
+var scriptLinkRE = regexp.MustCompile(`href="/account/scripts/([0-9a-f-]{36})"`)
+
+func TestScriptsPage(t *testing.T) {
+	st := newSite(t)
+	st.srv.newWriter = func(string) assist.Writer { return nopWriter{} }
+	b := st.browser(t)
+	email := uniqueEmail()
+	st.signInByEmail(t, b, email, uniqueHandle())
+	u, err := users.ByEmail(context.Background(), st.pool, email)
+	if err != nil {
+		t.Fatal(err)
+	}
+
+	// No key: the helper gets the player's scripts but no Ask.
+	if o := st.srv.helperOptions(context.Background(), u.ID); o.Scripts == nil || o.Writer != nil {
+		t.Fatalf("options without a key: %+v", o)
+	}
+
+	// A script that doesn't parse is shown back with the problem.
+	if code, _, body := b.post("/account/scripts", url.Values{"source": {"def main(a): pass\n"}}); code != http.StatusBadRequest || !strings.Contains(body, "meta") {
+		t.Fatalf("bad script: %d", code)
+	}
+	src := "meta = {\"name\": \"Hop <b>\", \"description\": \"One warp.\"}\ndef main(a):\n    move(2)\n"
+	if code, loc, _ := b.post("/account/scripts", url.Values{"source": {src}}); code != http.StatusSeeOther || loc != "/account/scripts?ok=script" {
+		t.Fatalf("save: %d %s", code, loc)
+	}
+	// Without CSRF the save is refused.
+	if code, _, _ := b.post("/account/scripts", url.Values{"source": {src}, "csrf": {"nope"}}); code != http.StatusForbidden {
+		t.Fatalf("no csrf: %d", code)
+	}
+	_, _, body := b.get("/account/scripts")
+	m := scriptLinkRE.FindStringSubmatch(body)
+	if m == nil || !strings.Contains(body, "Hop &lt;b&gt;") {
+		t.Fatalf("list:\n%s", body)
+	}
+	// The source reads back whole, escaped.
+	if code, _, body := b.get("/account/scripts/" + m[1]); code != 200 || !strings.Contains(body, "    move(2)") || !strings.Contains(body, `&#34;Hop &lt;b&gt;&#34;`) {
+		t.Fatalf("read: %d\n%s", code, body)
+	}
+	// Someone else can't read it.
+	other := st.browser(t)
+	st.signInByEmail(t, other, uniqueEmail(), uniqueHandle())
+	if code, _, _ := other.get("/account/scripts/" + m[1]); code != http.StatusNotFound {
+		t.Fatalf("someone else read it: %d", code)
+	}
+
+	// A key turns on Ask; only its last 4 show, and it can be removed.
+	if code, _, _ := b.post("/account/claude-key", url.Values{"key": {"hello"}}); code != http.StatusBadRequest {
+		t.Fatalf("bad key: %d", code)
+	}
+	key := "sk-ant-api03-" + strings.Repeat("k", 40) + "Q9zZ"
+	if code, _, _ := b.post("/account/claude-key", url.Values{"key": {key}}); code != http.StatusSeeOther {
+		t.Fatalf("set key: %d", code)
+	}
+	if _, _, body := b.get("/account/scripts"); strings.Contains(body, key[:20]) || !strings.Contains(body, "…Q9zZ") {
+		t.Fatal("key shown, or no hint")
+	}
+	if o := st.srv.helperOptions(context.Background(), u.ID); o.Writer == nil {
+		t.Fatal("no Ask with a key")
+	}
+	if code, _, _ := b.post("/account/claude-key/delete", nil); code != http.StatusSeeOther {
+		t.Fatalf("remove key: %d", code)
+	}
+	if o := st.srv.helperOptions(context.Background(), u.ID); o.Writer != nil {
+		t.Fatal("Ask after the key was removed")
+	}
+
+	if code, _, _ := b.post("/account/scripts/"+m[1]+"/delete", nil); code != http.StatusSeeOther {
+		t.Fatalf("delete: %d", code)
+	}
+	if _, _, body := b.get("/account/scripts"); scriptLinkRE.MatchString(body) {
+		t.Fatal("still listed after delete")
+	}
+}
