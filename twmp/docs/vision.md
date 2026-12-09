@@ -146,7 +146,10 @@ are built: see `docs/helper.md`.
 * Clips are rendered to animated GIF or MP4 for sharing with old BBS
   buddies. Players choose their own: the viewer's scrub bar has start
   and end markers (I and O), at most 60 seconds apart, over one of their
-  own turns; a highlight opens with its window already marked. A saved
+  own turns; a highlight opens with its window already marked, else a
+  15-second span, and watching it stops at its end. In a long turn the
+  bar opens zoomed in on a few minutes, with an overview of the whole
+  turn under it (Z toggles). A saved
   clip is a highlight like any other (GIF, share link, publish), and
   shows only its own range. Seeking redraws the stored screen output in
   the browser; nothing runs the game again.

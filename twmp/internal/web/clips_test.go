@@ -85,7 +85,7 @@ func TestSaveClip(t *testing.T) {
 	// Opening a highlight starts the viewer on its window, ticks and all.
 	code, _, body := owner.get(loc + "/watch/" + recID + "?h=" + hlID)
 	for _, want := range []string{`data-start="500"`, `data-end="4500"`, `data-max="60000"`, `id="scrub"`,
-		`data-tick="2600"`, `action="/games/` + id + `/watch/` + recID + `/clip"`} {
+		`data-tick="2600"`, `id="scrub-all"`, `id="scrub-zoom"`, `action="/games/` + id + `/watch/` + recID + `/clip"`} {
 		if code != 200 || !strings.Contains(body, want) {
 			t.Fatalf("viewer lacks %s (%d)", want, code)
 		}
