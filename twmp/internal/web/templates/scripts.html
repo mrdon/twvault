@@ -59,6 +59,13 @@
 	{{if .Data.Hint}}
 	<p>Key set: <span class="mono">…{{.Data.Hint}}</span></p>
 	<form class="inline" method="post" action="/account/claude-key/delete" data-confirm="Remove your Claude key?">{{template "csrf" $}}<button class="btn sm danger" type="submit">Remove</button></form>
+	<form method="post" action="/account/claude-model">
+		{{template "csrf" $}}
+		<label class="field"><span>Model</span><select name="model">
+			{{range .Data.Models}}<option value="{{.ID}}"{{if eq .ID $.Data.Model}} selected{{end}}>{{.Name}}</option>{{end}}
+		</select></label>
+		<button class="btn" type="submit">Save model</button>
+	</form>
 	{{end}}
 	<form method="post" action="/account/claude-key">
 		{{template "csrf" $}}

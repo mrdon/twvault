@@ -116,26 +116,26 @@ func (s *Server) scriptAsk(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	var session []assist.Exchange
-	var key string
+	var writer assist.Writer
 	if err == nil {
 		session, err = s.scripts.Session(ctx, uid, id)
 	}
 	if err == nil {
-		key, err = s.keys.Get(ctx, uid, apikeys.Anthropic)
+		writer, err = s.writerFor(ctx, uid)
 	}
 	if err != nil {
 		log.Error("twmp: script ask", "err", err)
 		s.showScript(w, r, http.StatusInternalServerError, ask, "Couldn't ask. Please try again.")
 		return
 	}
-	if key == "" || s.newWriter == nil {
+	if writer == nil {
 		s.showScript(w, r, http.StatusBadRequest, ask, "Set your Claude API key on the scripts page first.")
 		return
 	}
 	history := assist.WithCurrent(session, row.Source)
 	wctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
-	ex, err := s.newWriter(key).Write(wctx, history, ask)
+	ex, err := writer.Write(wctx, history, ask)
 	if err != nil {
 		s.showScript(w, r, http.StatusBadGateway, ask, "No script: "+err.Error()+".")
 		return

@@ -98,6 +98,7 @@ var notices = map[string]string{
 	"scriptgone": "Script deleted.",
 	"key":        "Key saved.",
 	"keygone":    "Key removed.",
+	"model":      "Model saved.",
 	"session":    "That session is signed out.",
 	"unlinked":   "Login removed.",
 	"linked":     "Login linked.",

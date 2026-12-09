@@ -23,7 +23,7 @@ import (
 func (s *Server) SetScripts(st *scripts.Store, keys *apikeys.Keys) {
 	s.scripts, s.keys = st, keys
 	if s.newWriter == nil {
-		s.newWriter = func(key string) assist.Writer { return scriptai.New(key, "") }
+		s.newWriter = func(key, model string) assist.Writer { return scriptai.New(key, model) }
 	}
 }
 
@@ -37,6 +37,7 @@ func (s *Server) scriptRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /account/scripts/{id}/use", auth.RequireUser(http.HandlerFunc(s.scriptUse)))
 	mux.Handle("POST /account/claude-key", auth.RequireUser(http.HandlerFunc(s.keySet)))
 	mux.Handle("POST /account/claude-key/delete", auth.RequireUser(http.HandlerFunc(s.keyDelete)))
+	mux.Handle("POST /account/claude-model", auth.RequireUser(http.HandlerFunc(s.modelSet)))
 }
 
 type scriptsData struct {
@@ -44,6 +45,8 @@ type scriptsData struct {
 	Source  string // a pasted script that didn't save, to fix
 	Keys    bool   // keys can be stored (the server has a secret)
 	Hint    string // the last 4 of the player's key, "" with none
+	Models  []scriptai.ModelChoice
+	Model   string // the chosen model's ID
 	Builtin []*assist.Script
 	API     string
 	Whens   []string
@@ -60,11 +63,16 @@ func (s *Server) showScripts(w http.ResponseWriter, r *http.Request, status int,
 	}
 	uid := auth.From(r.Context()).User.ID
 	d := scriptsData{Source: source, Keys: s.keys.Enabled(), API: assist.ScriptAPI, Whens: assist.Whens,
-		Builtin: assist.Bundled()}
+		Builtin: assist.Bundled(), Models: scriptai.Models}
 	var err error
+	var model string
 	if d.Scripts, err = s.scripts.List(r.Context(), uid); err == nil {
 		d.Hint, err = s.keys.Hint(r.Context(), uid, apikeys.Anthropic)
 	}
+	if err == nil {
+		model, err = s.keys.Model(r.Context(), uid, apikeys.Anthropic)
+	}
+	d.Model = chosenModel(model).ID
 	if err != nil {
 		log.Error("twmp: scripts page", "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load your scripts. Please try again.")
@@ -144,6 +152,56 @@ func (s *Server) keyDelete(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/account/scripts?ok=keygone", http.StatusSeeOther)
 }
 
+// modelSet stores which model drafts the player's scripts: only one
+// scriptai offers, and only with a key.
+func (s *Server) modelSet(w http.ResponseWriter, r *http.Request) {
+	if s.scripts == nil {
+		http.NotFound(w, r)
+		return
+	}
+	id := r.PostFormValue("model")
+	m, ok := scriptai.Choice(id)
+	if !ok || id == "" {
+		s.showScripts(w, r, http.StatusBadRequest, "", "Choose one of the models listed.")
+		return
+	}
+	err := s.keys.SetModel(r.Context(), auth.From(r.Context()).User.ID, apikeys.Anthropic, m.ID)
+	switch {
+	case errors.Is(err, apikeys.ErrNoKey), errors.Is(err, apikeys.ErrNoSecret):
+		s.showScripts(w, r, http.StatusBadRequest, "", "Set your Claude API key first.")
+		return
+	case err != nil:
+		log.Error("twmp: set model", "err", err)
+		s.showScripts(w, r, http.StatusInternalServerError, "", "Couldn't save it. Please try again.")
+		return
+	}
+	http.Redirect(w, r, "/account/scripts?ok=model", http.StatusSeeOther)
+}
+
+// chosenModel is the stored choice if scriptai still offers it, else
+// the default.
+func chosenModel(id string) scriptai.ModelChoice {
+	if m, ok := scriptai.Choice(id); ok {
+		return m
+	}
+	m, _ := scriptai.Choice("")
+	return m
+}
+
+// writerFor is the player's Ask, on their key with their chosen
+// model; nil with no key.
+func (s *Server) writerFor(ctx context.Context, userID string) (assist.Writer, error) {
+	key, err := s.keys.Get(ctx, userID, apikeys.Anthropic)
+	if err != nil || key == "" || s.newWriter == nil {
+		return nil, err
+	}
+	model, err := s.keys.Model(ctx, userID, apikeys.Anthropic)
+	if err != nil {
+		return nil, err
+	}
+	return s.newWriter(key, chosenModel(model).ID), nil
+}
+
 // helperOptions is what the player's helper offers beyond its own
 // errands: their scripts, and Ask only when they have a key.
 func (s *Server) helperOptions(ctx context.Context, userID string) assist.Options {
@@ -152,12 +210,9 @@ func (s *Server) helperOptions(ctx context.Context, userID string) assist.Option
 		return o
 	}
 	o.Scripts = s.scripts.For(userID)
-	key, err := s.keys.Get(ctx, userID, apikeys.Anthropic)
-	if err != nil {
+	var err error
+	if o.Writer, err = s.writerFor(ctx, userID); err != nil {
 		log.Error("twmp: read API key", "err", err)
-	}
-	if key != "" && s.newWriter != nil {
-		o.Writer = s.newWriter(key)
 	}
 	return o
 }

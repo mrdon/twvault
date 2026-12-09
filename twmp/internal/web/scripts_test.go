@@ -24,7 +24,8 @@ var scriptLinkRE = regexp.MustCompile(`href="/account/scripts/([0-9a-f-]{36})"`)
 
 func TestScriptsPage(t *testing.T) {
 	st := newSite(t)
-	st.srv.newWriter = func(string) assist.Writer { return nopWriter{} }
+	var model string // the model the last writer was made with
+	st.srv.newWriter = func(_, m string) assist.Writer { model = m; return nopWriter{} }
 	b := st.browser(t)
 	email := uniqueEmail()
 	st.signInByEmail(t, b, email, uniqueHandle())
@@ -89,6 +90,13 @@ func TestScriptsPage(t *testing.T) {
 	if code, _, _ := b.post("/account/claude-key", url.Values{"key": {"hello"}}); code != http.StatusBadRequest {
 		t.Fatalf("bad key: %d", code)
 	}
+	// No model choice without a key, and none shown.
+	if _, _, body := b.get("/account/scripts"); strings.Contains(body, `name="model"`) {
+		t.Fatal("model choice shown with no key")
+	}
+	if code, _, _ := b.post("/account/claude-model", url.Values{"model": {"claude-opus-5-5"}}); code != http.StatusBadRequest {
+		t.Fatalf("model with no key: %d", code)
+	}
 	key := "sk-ant-api03-" + strings.Repeat("k", 40) + "Q9zZ"
 	if code, _, _ := b.post("/account/claude-key", url.Values{"key": {key}}); code != http.StatusSeeOther {
 		t.Fatalf("set key: %d", code)
@@ -96,8 +104,26 @@ func TestScriptsPage(t *testing.T) {
 	if _, _, body := b.get("/account/scripts"); strings.Contains(body, key[:20]) || !strings.Contains(body, "…Q9zZ") {
 		t.Fatal("key shown, or no hint")
 	}
-	if o := st.srv.helperOptions(context.Background(), u.ID); o.Writer == nil {
-		t.Fatal("no Ask with a key")
+	if o := st.srv.helperOptions(context.Background(), u.ID); o.Writer == nil || model != "claude-sonnet-5-5" {
+		t.Fatalf("no Ask with a key, or not Sonnet by default (%q)", model)
+	}
+	// The model is chosen from a fixed list beside the key.
+	if _, _, body := b.get("/account/scripts"); !strings.Contains(body, `<option value="claude-sonnet-5-5" selected>`) {
+		t.Fatalf("Sonnet not the default:\n%s", body)
+	}
+	for _, bad := range []string{"", "gpt-9", "claude-sonnet-4-6"} {
+		if code, _, _ := b.post("/account/claude-model", url.Values{"model": {bad}}); code != http.StatusBadRequest {
+			t.Fatalf("model %q: %d", bad, code)
+		}
+	}
+	if code, loc, _ := b.post("/account/claude-model", url.Values{"model": {"claude-haiku-5-5"}}); code != http.StatusSeeOther || loc != "/account/scripts?ok=model" {
+		t.Fatalf("set model: %d %s", code, loc)
+	}
+	if _, _, body := b.get("/account/scripts"); !strings.Contains(body, `<option value="claude-haiku-5-5" selected>`) {
+		t.Fatal("choice not shown")
+	}
+	if o := st.srv.helperOptions(context.Background(), u.ID); o.Writer == nil || model != "claude-haiku-5-5" {
+		t.Fatalf("Ask made with %q", model)
 	}
 	if code, _, _ := b.post("/account/claude-key/delete", nil); code != http.StatusSeeOther {
 		t.Fatalf("remove key: %d", code)

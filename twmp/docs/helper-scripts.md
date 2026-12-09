@@ -72,9 +72,12 @@ saving) and deletes them. No in-browser editor yet.
 With their own Claude API key on the scripts page, the helper's Scripts
 section offers "Ask for a script". `internal/scriptai` sends the API
 doc and the player's goal, never game state or game text (another
-player's text could steer the model), to `claude-sonnet-5-5`. The draft
-is shown in full before it can run or be saved; a saved draft is an
-ordinary script.
+player's text could steer the model), to the model the player chose
+beside their key: `claude-haiku-5-5`, `claude-sonnet-5-5` (the
+default) or `claude-opus-5-5` (`scriptai.Models`, checked on save;
+stored in `user_api_keys.model`, cleared when the key is removed). The
+draft is shown in full before it can run or be saved; a saved draft is
+an ordinary script.
 
 * Lint (`assist.Lint`, `script_lint.go`) checks a draft without running
   it: it loads (meta a valid literal, `main(answers)`, every name

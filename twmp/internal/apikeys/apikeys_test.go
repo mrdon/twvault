@@ -52,11 +52,34 @@ func TestKeyRoundTrip(t *testing.T) {
 	if _, err := other.Get(ctx, u.ID, apikeys.Anthropic); err == nil {
 		t.Fatal("opened under another secret")
 	}
+	// The model choice goes with the key: kept when it's replaced,
+	// cleared when it's removed.
+	if m, err := k.Model(ctx, u.ID, apikeys.Anthropic); err != nil || m != "" {
+		t.Fatalf("model before a choice: %q %v", m, err)
+	}
+	if err := k.SetModel(ctx, u.ID, apikeys.Anthropic, "claude-opus-5-5"); err != nil {
+		t.Fatal(err)
+	}
+	if err := k.Set(ctx, u.ID, apikeys.Anthropic, key); err != nil {
+		t.Fatal(err)
+	}
+	if m, _ := k.Model(ctx, u.ID, apikeys.Anthropic); m != "claude-opus-5-5" {
+		t.Fatalf("model after replacing the key: %q", m)
+	}
 	if err := k.Delete(ctx, u.ID, apikeys.Anthropic); err != nil {
 		t.Fatal(err)
 	}
 	if got, _ := k.Get(ctx, u.ID, apikeys.Anthropic); got != "" {
 		t.Fatalf("key after delete: %q", got)
+	}
+	if err := k.SetModel(ctx, u.ID, apikeys.Anthropic, "claude-opus-5-5"); err != apikeys.ErrNoKey {
+		t.Fatalf("model with no key: %v", err)
+	}
+	if err := k.Set(ctx, u.ID, apikeys.Anthropic, key); err != nil {
+		t.Fatal(err)
+	}
+	if m, _ := k.Model(ctx, u.ID, apikeys.Anthropic); m != "" {
+		t.Fatalf("model survived removing the key: %q", m)
 	}
 }
 

@@ -32,7 +32,7 @@ func (w *changeWriter) Write(_ context.Context, history []assist.Exchange, ask s
 func TestScriptPageConversation(t *testing.T) {
 	st := newSite(t)
 	w := &changeWriter{}
-	st.srv.newWriter = func(string) assist.Writer { return w }
+	st.srv.newWriter = func(string, string) assist.Writer { return w }
 	b := st.browser(t)
 	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
 	src := "meta = {\"name\": \"Hop\"}\ndef main(a):\n    move(2)\n"

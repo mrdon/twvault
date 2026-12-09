@@ -28,6 +28,7 @@ const MinSecret = 32
 var (
 	ErrNoSecret = errors.New("keys can't be stored: the server has no TWMP_SECRET_KEY")
 	ErrBadKey   = errors.New("that doesn't look like a Claude API key")
+	ErrNoKey    = errors.New("set your Claude API key first")
 	errSealed   = errors.New("the stored key can't be opened (was the server's secret changed?)")
 )
 
@@ -129,6 +130,36 @@ func (k *Keys) Get(ctx context.Context, userID, provider string) (string, error)
 		return "", err
 	}
 	return k.open(userID, provider, sealed)
+}
+
+// Model is the model a player chose to use with their key: "" with no
+// choice or no key. The caller checks it's still one it offers.
+func (k *Keys) Model(ctx context.Context, userID, provider string) (string, error) {
+	if !k.Enabled() {
+		return "", nil
+	}
+	var model string
+	err := k.Pool.QueryRow(ctx, `SELECT model FROM user_api_keys WHERE user_id = $1 AND provider = $2`,
+		userID, provider).Scan(&model)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return "", nil
+	}
+	return model, err
+}
+
+// SetModel stores the model a player chose, which the caller has
+// checked; it goes with their key, so with none it's ErrNoKey.
+// Replacing the key keeps it; removing the key clears it.
+func (k *Keys) SetModel(ctx context.Context, userID, provider, model string) error {
+	if !k.Enabled() {
+		return ErrNoSecret
+	}
+	tag, err := k.Pool.Exec(ctx, `UPDATE user_api_keys SET model = $3 WHERE user_id = $1 AND provider = $2`,
+		userID, provider, model)
+	if err == nil && tag.RowsAffected() == 0 {
+		err = ErrNoKey
+	}
+	return err
 }
 
 // Delete removes a player's key.
