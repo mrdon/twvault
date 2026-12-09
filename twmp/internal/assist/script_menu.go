@@ -149,7 +149,7 @@ func (h *helper) scriptItems() []Item {
 func (h *helper) scriptItem(id, label string, sc *Script, key string) Item {
 	var asks []Ask
 	for _, a := range sc.Asks {
-		asks = append(asks, Ask{Prompt: a.Prompt, Default: a.Default, Choices: a.Choices})
+		asks = append(asks, Ask{Prompt: a.Prompt, Default: h.askDefault(sc, a), Choices: a.Choices})
 	}
 	return Item{ID: id, Key: key, Label: label, More: sc.Description, Asks: append(asks, h.keepAsk())}
 }
@@ -189,7 +189,7 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 	case !h.holds(sc):
 		return nil, fmt.Errorf("%s runs %s.", sc.Name, whereWords(sc.When))
 	}
-	args, err := sc.answers(answers)
+	args, got, err := sc.answers(answers, func(a ScriptAsk) string { return h.askDefault(sc, a) })
 	if err != nil {
 		return nil, err
 	}
@@ -198,6 +198,11 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 		return nil, err
 	}
 	h.nb.Keep = keep
+	for i, a := range sc.Asks {
+		if a.Remember && sc.ID != "" {
+			h.remember(scriptAskKey(sc, a), got[i])
+		}
+	}
 	e := newScriptErrand(sc, args)
 	e.setReserve(keep)
 	if sc.ID != "" {
@@ -206,6 +211,17 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 	log.Info("assist: script", "name", sc.Name, "sha256", sc.Hash)
 	return e, nil
 }
+
+// askDefault is a script ask's default: the player's last answer, for
+// a saved script's remembered asks.
+func (h *helper) askDefault(sc *Script, a ScriptAsk) string {
+	if !a.Remember || sc.ID == "" {
+		return a.Default
+	}
+	return h.lastOr(scriptAskKey(sc, a), a.Default)
+}
+
+func scriptAskKey(sc *Script, a ScriptAsk) string { return "script:" + sc.ID + ":" + a.ID }
 
 func whereWords(when string) string {
 	switch when {

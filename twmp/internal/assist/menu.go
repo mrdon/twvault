@@ -204,7 +204,7 @@ func (h *helper) exploreAsks() []Ask {
 		asks = append(asks, Ask{Prompt: "No scanner. Go blind?", Default: "No", Choices: []string{"Yes", "No"},
 			Ends: []string{"No"}, More: "Warp into unseen sectors with no density scan first."})
 	}
-	return append(asks, Ask{Prompt: "Sectors", Default: fmt.Sprint(defaultExplore)}, h.keepAsk())
+	return append(asks, Ask{Prompt: "Sectors", Default: fmt.Sprint(h.lastCount(lastExplore, defaultExplore))}, h.keepAsk())
 }
 
 // scanMore says how errands look ahead, for a More.
@@ -264,7 +264,7 @@ func (h *helper) pairItem(p world.Pair, hops map[int]int, here bool) Item {
 		more += fmt.Sprintf(" Stops when a port drops below %d%% or can't fill a load.", h.nb.stopAt())
 	}
 	return Item{ID: fmt.Sprintf("pair:%d:%d", p.Buy, p.Sell), Label: label, Detail: detail, More: more,
-		Asks: []Ask{{Prompt: "Rounds", Default: fmt.Sprint(defaultRounds), More: "Round trips: a round is a sale at the far port."},
+		Asks: []Ask{{Prompt: "Rounds", Default: fmt.Sprint(h.lastCount(lastRounds, defaultRounds)), More: "Round trips: a round is a sale at the far port."},
 			{Prompt: "Stop at %", Default: fmt.Sprint(h.nb.stopAt()), More: "Stop when a port drops below this % of its most."},
 			h.keepAsk()}}
 }

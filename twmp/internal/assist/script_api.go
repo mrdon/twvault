@@ -36,6 +36,9 @@ A script has a top-level meta dict and a main function:
 it so. at_port: the command prompt in a sector with a trading port.
 on_planet: landed on one of the player's own planets (the planet prompt).
 An ask whose default is a whole number gives main a number; else a string.
+The player's last answer becomes an ask's next default, except for
+"remember": False, and for "kind": "sector" (a number, never remembered:
+use it for a destination).
 
 Products are "fuel_ore", "organics", "equipment".
 

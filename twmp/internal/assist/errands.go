@@ -189,7 +189,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 				return nil, errors.New(h.keepOut(s))
 			}
 		}
-		n, err := count(answer(answers, 0), defaultRounds, "rounds")
+		n, err := count(answer(answers, 0), h.lastCount(lastRounds, defaultRounds), "rounds")
 		if err != nil {
 			return nil, err
 		}
@@ -204,6 +204,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		if mode == "best" && h.bestRefused {
 			mode = "auto"
 		}
+		h.remember(lastRounds, n)
 		e = &pairTrade{p: p, rounds: n, credits: w.Credits(), haggle: mode, stopAt: stopAt}
 		redo = fmt.Sprintf("Pair %d ⇄ %d, %s", p.Buy, p.Sell, plural(n, "round"))
 	case "trade", "tradeto":
@@ -227,10 +228,11 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		if h.noScannerKnown() && !blind {
 			return nil, errors.New(noScannerNote)
 		}
-		n, err := count(answer(answers, at), defaultExplore, "sectors")
+		n, err := count(answer(answers, at), h.lastCount(lastExplore, defaultExplore), "sectors")
 		if err != nil {
 			return nil, err
 		}
+		h.remember(lastExplore, n)
 		e = &explore{want: n, blind: blind}
 		redo = "Explore " + plural(n, "sector")
 	case "goto":

@@ -43,6 +43,9 @@ type notes struct {
 	// Suspects is the sectors a scan made the helper keep out of, by
 	// the day of the scan: routes avoid that day's (scan.go).
 	Suspects map[int]suspect `json:"suspects,omitempty"`
+	// Last is the player's last answer to each remembered question:
+	// its next default (remember.go).
+	Last map[string]string `json:"last,omitempty"`
 }
 
 const (

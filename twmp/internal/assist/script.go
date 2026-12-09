@@ -79,6 +79,10 @@ type ScriptAsk struct {
 	Default string
 	Number  bool
 	Choices []string
+	// Remember: the player's last answer becomes the default (the
+	// default). Off with "remember": False, and for "kind": "sector":
+	// a destination is new each time.
+	Remember bool
 }
 
 // fileOptions are the Starlark dialect scripts are written in: while
@@ -165,7 +169,7 @@ func metaAsks(md *starlark.Dict) ([]ScriptAsk, error) {
 		if !ok {
 			return nil, errors.New(`meta's asks: a list of {"id": ..., "prompt": ...}.`)
 		}
-		var a ScriptAsk
+		a := ScriptAsk{Remember: true}
 		var err error
 		if a.ID, err = metaString(d, "id"); err != nil || a.ID == "" {
 			return nil, errors.New("Each ask needs an id.")
@@ -185,6 +189,16 @@ func metaAsks(md *starlark.Dict) ([]ScriptAsk, error) {
 			default:
 				return nil, fmt.Errorf("Ask %s: the default is a number or a string.", a.ID)
 			}
+		}
+		if r, ok, _ := d.Get(starlark.String("remember")); ok && r == starlark.False {
+			a.Remember = false
+		}
+		if k, err := metaString(d, "kind"); err != nil {
+			return nil, err
+		} else if k == "sector" {
+			a.Number, a.Remember = true, false
+		} else if k != "" {
+			return nil, fmt.Errorf("Ask %s: the only kind is sector.", a.ID)
 		}
 		if c, ok, _ := d.Get(starlark.String("choices")); ok {
 			for _, x := range iterable(c) {
@@ -233,18 +247,20 @@ func scriptError(err error) string {
 }
 
 // answers reads the player's answers to a script's asks into main's
-// dict: a number where the default is one, else the text.
-func (sc *Script) answers(given []string) (*starlark.Dict, error) {
+// dict: a number where the default is one, else the text. def is each
+// ask's default as offered (the last answer, when remembered).
+func (sc *Script) answers(given []string, def func(ScriptAsk) string) (*starlark.Dict, []string, error) {
 	d := starlark.NewDict(len(sc.Asks))
+	var got []string
 	for i, a := range sc.Asks {
 		s := answer(given, i)
 		if s == "" {
-			s = a.Default
+			s = def(a)
 		}
 		if len(a.Choices) > 0 && s != "" {
 			j := slices.IndexFunc(a.Choices, func(c string) bool { return strings.EqualFold(c, s) })
 			if j < 0 {
-				return nil, fmt.Errorf("%s: one of %s.", a.Prompt, strings.Join(a.Choices, ", "))
+				return nil, nil, fmt.Errorf("%s: one of %s.", a.Prompt, strings.Join(a.Choices, ", "))
 			}
 			s = a.Choices[j]
 		}
@@ -252,11 +268,12 @@ func (sc *Script) answers(given []string) (*starlark.Dict, error) {
 		if a.Number {
 			var n int
 			if _, err := fmt.Sscan(s, &n); err != nil {
-				return nil, fmt.Errorf("%s: a number.", a.Prompt)
+				return nil, nil, fmt.Errorf("%s: a number.", a.Prompt)
 			}
 			v = starlark.MakeInt(n)
 		}
 		d.SetKey(starlark.String(a.ID), v)
+		got = append(got, s)
 	}
-	return d, nil
+	return d, got, nil
 }

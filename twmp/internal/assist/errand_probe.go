@@ -95,7 +95,7 @@ func (h *helper) probeItem() (Item, bool) {
 	}
 	return Item{ID: "probe", Key: "E", Label: "Probe", Detail: plural(n, "probe") + " aboard",
 		More: "Send ether probes into sectors you haven't seen: each shows every sector on its way there. No turns.",
-		Asks: []Ask{{Prompt: "Probes", Default: "1", More: fmt.Sprintf("How many to send, of the %d aboard.", n)},
+		Asks: []Ask{{Prompt: "Probes", Default: fmt.Sprint(h.lastCount(lastProbes, 1)), More: fmt.Sprintf("How many to send, of the %d aboard.", n)},
 			{Prompt: "To sector", More: "Blank: a sector you haven't seen, at random."}}}, true
 }
 
@@ -105,10 +105,11 @@ func (h *helper) probeErrand(answers []string) (*probe, string, error) {
 	if n == 0 {
 		return nil, "", errors.New("No ether probes aboard.")
 	}
-	want, err := count(answer(answers, 0), 1, "probes")
+	want, err := count(answer(answers, 0), h.lastCount(lastProbes, 1), "probes")
 	if err != nil {
 		return nil, "", err
 	}
+	h.remember(lastProbes, want)
 	if n > 0 {
 		want = min(want, n)
 	}
