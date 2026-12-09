@@ -51,6 +51,10 @@
 		<button class="btn sm" type="submit">Save</button>
 	</form>
 	{{end}}
+	<form class="mt" method="post" action="/games/{{$u.ID}}/forwarding">{{template "csrf" $}}
+		{{template "allowforward" $u.AllowForward}}
+		<button class="btn sm" type="submit">Save</button>
+	</form>
 </section>
 <form class="mt" method="post" action="/games/{{$u.ID}}/delete" data-confirm="Delete {{$u.Name}} for every player, with its replays and clips? This can't be undone.">{{template "csrf" $}}
 	<button class="btn sm danger" type="submit">Delete game</button>

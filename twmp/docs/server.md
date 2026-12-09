@@ -200,9 +200,10 @@ is on). Until then the button is grayed out and names who it waits for.
   ending, or a fast forward, so after one everyone must play again
   before the next: no run of days with nobody playing, which would only
   feed the rivals.
-* A sysop can turn it off on Sysop → Settings (`fast_forward`,
-  `TWMP_FAST_FORWARD`, on by default): then there's no button and the
-  form is refused.
+* The game's creator, its sysop in the BBS sense, can turn it off when
+  making the game or on its Edit page (`universes.allow_forward`, on by
+  default, migration 00029), say to keep the game on real time. Then
+  nobody gets the button and the form is refused.
 
 What it does is what a server would have done in the day, in order:
 

@@ -48,6 +48,9 @@ document.addEventListener("click", function (e) {
 	if (f.elements.port_trades) {
 		u.searchParams.set("port_trades", f.elements.port_trades.checked ? "1" : "0");
 	}
+	if (f.elements.allow_forward) {
+		u.searchParams.set("allow_forward", f.elements.allow_forward.checked ? "1" : "0");
+	}
 	a.href = u.toString();
 });
 

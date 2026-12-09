@@ -116,8 +116,11 @@ type Universe struct {
 	// Turns is how the game hands out turns, fixed when it was made.
 	Turns TurnMode
 	// DayOffset is how many days the game's calendar ran ahead of the
-	// host's at its last save (HostToday).
+	// host's at its last save (GameToday).
 	DayOffset int
+	// AllowForward: the creator lets members fast forward a day
+	// (docs/server.md, "Fast forward").
+	AllowForward bool
 }
 
 // overSQL says whether universe u has ended: won, or past its end date.
@@ -161,6 +164,9 @@ type Spec struct {
 	AllowHelpers bool
 	// AllowAssist lets Kelvin Helper, the built-in helper, run.
 	AllowAssist bool
+	// NoForward turns fast forward off (Universe.AllowForward); a
+	// negative so a Spec's zero value keeps the default, on.
+	NoForward bool
 	// Preset is the presets key the settings started from, if any: kept
 	// so Browse games can say what the game is like.
 	Preset string
@@ -264,16 +270,16 @@ func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, e
 	}
 	err := db.QueryRow(ctx, `WITH u AS (
 			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset, fixes,
-				victory, ends_at, allow_assist, turn_mode, bank_days, grant_hours, day_ends, day_started_at)
+				victory, ends_at, allow_assist, turn_mode, bank_days, grant_hours, day_ends, day_started_at, allow_forward)
 			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10, $11,
 				$12, CASE WHEN $13::int > 0 THEN now() + make_interval(days => $13::int) END, $14,
-				$15, $16, $17, $18, CASE WHEN $18 = 'all_done' THEN now() END) RETURNING id)
+				$15, $16, $17, $18, CASE WHEN $18 = 'all_done' THEN now() END, $19) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
 		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset,
 		// The modes' patches go in with the fixes: Bang applies them all.
 		s.patches(),
-		s.Victory, days, s.AllowAssist, s.Turns.Mode, s.Turns.BankDays, s.Turns.GrantHours, dayEnds).Scan(&id)
+		s.Victory, days, s.AllowAssist, s.Turns.Mode, s.Turns.BankDays, s.Turns.GrantHours, dayEnds, !s.NoForward).Scan(&id)
 	return id, err
 }
 
@@ -291,7 +297,7 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 		u.victory, u.ends_at, u.ended_at, ` + overSQL + `,
 		u.day_ends, u.day_hours, u.game_day, u.day_started_at,
 		(SELECT done_day FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1),
-		u.turn_mode, u.bank_days, u.grant_hours, u.day_offset
+		u.turn_mode, u.bank_days, u.grant_hours, u.day_offset, u.allow_forward
 	FROM universes u LEFT JOIN users o ON u.owner_kind = 'user' AND o.id = u.owner_id
 	LEFT JOIN LATERAL (SELECT h.handle, m.last_played_at FROM universe_members m JOIN users h ON h.id = m.user_id
 		WHERE m.universe_id = u.id AND m.last_played_at IS NOT NULL
@@ -304,7 +310,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
 		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt, &u.over,
 		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay,
-		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours, &u.DayOffset)
+		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours, &u.DayOffset, &u.AllowForward)
 	return u, err
 }
 

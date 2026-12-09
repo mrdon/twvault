@@ -78,6 +78,15 @@ func TestForwardState(t *testing.T) {
 			t.Errorf("everyone played, %s: not due", mode)
 		}
 	}
+	if err := universes.SetForward(ctx, s.Pool, id, false); err != nil {
+		t.Fatal(err)
+	}
+	if f := state(); f.Due() || f.Open {
+		t.Errorf("creator turned it off: %+v", f)
+	}
+	if err := universes.SetForward(ctx, s.Pool, id, true); err != nil {
+		t.Fatal(err)
+	}
 	exec(`UPDATE universes SET ended_at = now() WHERE id = $1`, id)
 	if f := state(); f.Due() || f.Open {
 		t.Errorf("game over: %+v", f)

@@ -25,6 +25,7 @@ func newGameForm(name string) url.Values {
 	f := formFor(name, settings.Defaults())
 	f.Set("turns_per_day", "250")
 	f.Set("show_stardock", "1")
+	f.Set("allow_forward", "1") // the form starts with it on
 	return f
 }
 

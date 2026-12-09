@@ -40,6 +40,7 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /games/{id}/helpers", user(s.ownerOnly(s.setAllowHelpers)))
 	mux.Handle("POST /games/{id}/helper", user(s.chooseHelper))
 	mux.Handle("POST /games/{id}/dayends", user(s.ownerOnly(s.setDayEnds)))
+	mux.Handle("POST /games/{id}/forwarding", user(s.ownerOnly(s.setForward)))
 	mux.Handle("POST /games/{id}/done", user(s.doneForToday))
 	mux.Handle("POST /games/{id}/forward", user(s.fastForward))
 	mux.Handle("GET /games/{id}/edit", user(s.ownerOnly(s.editGame)))
@@ -153,6 +154,7 @@ type newGameData struct {
 	Victory      victory.Form // how the game is won
 	Turns        turnsForm    // classic or rolling (games_turns.go)
 	PortTrades   bool         // show ports' trades (universes.Spec)
+	AllowForward bool         // members may fast forward (universes.Spec.NoForward)
 	Rivals       rivalsForm   // computer rivals (games_rivals.go)
 }
 
@@ -173,7 +175,7 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	d := newGameData{Name: spec.Name, Description: spec.Description, Visibility: spec.Visibility, Presets: presets.List(), House: presets.HouseList(),
 		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName,
 		StatHeads: shipStatHeads(), AllowHelpers: spec.AllowHelpers, AllowAssist: spec.AllowAssist, Helpers: helpers.List(),
-		PortTrades: spec.PortTrades}
+		PortTrades: spec.PortTrades, AllowForward: !spec.NoForward}
 	if d.PricePercent == 0 {
 		d.PricePercent = 100
 	}
@@ -244,7 +246,8 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	q := r.URL.Query()
 	spec := universes.Spec{Name: q.Get("name"), Description: q.Get("description"), Visibility: universes.Invite, Settings: classicSettings(), Mods: q["mod"],
 		// Both helpers, and port trades, are on unless switched off.
-		AllowHelpers: q.Get("allow_helpers") != "0", AllowAssist: q.Get("allow_assist") != "0", PortTrades: q.Get("port_trades") != "0"}
+		AllowHelpers: q.Get("allow_helpers") != "0", AllowAssist: q.Get("allow_assist") != "0", PortTrades: q.Get("port_trades") != "0",
+		NoForward: q.Get("allow_forward") == "0"}
 	if q.Get("visibility") == universes.Public {
 		spec.Visibility = universes.Public
 	}
@@ -282,7 +285,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	spec := universes.Spec{Name: r.PostFormValue("name"), Description: r.PostFormValue("description"),
 		Visibility: r.PostFormValue("visibility"), Settings: settings.Values{},
 		AllowHelpers: r.PostFormValue("allow_helpers") != "", AllowAssist: r.PostFormValue("allow_assist") != "",
-		PortTrades: r.PostFormValue("port_trades") != ""}
+		PortTrades: r.PostFormValue("port_trades") != "", NoForward: r.PostFormValue("allow_forward") == ""}
 	var problem string
 	for _, f := range settings.Fields {
 		if f.Bool {
