@@ -103,23 +103,56 @@ func (h *helper) towards(to int, plotted *bool) (step, end) {
 	return step{}, fail(fmt.Sprintf("No safe route to %d.", to))
 }
 
-// goTo flies to a sector a warp at a time (towards).
+// goTo flies to a sector a warp at a time (towards). Careful (Smart
+// move) stops instead of going around when the density scan before a
+// warp makes the next sector suspect, so the player decides.
 type goTo struct {
 	running
 	to      int
 	plotted bool
 	moved   bool // a warp was made
+	careful bool
+	planned int // careful: the warp the scan under way came before
 }
 
-func (e *goTo) label() string  { return fmt.Sprintf("Going to %d", e.to) }
+func (e *goTo) label() string {
+	if e.careful {
+		return fmt.Sprintf("Smart move to %d", e.to)
+	}
+	return fmt.Sprintf("Going to %d", e.to)
+}
 func (*goTo) progress() string { return "" }
 
 func (e *goTo) next(h *helper, d *events.Done) (step, end) {
+	if e.careful && d == nil && e.planned != 0 {
+		// Asked again after the scan: the planned warp is still to make.
+		switch {
+		case h.noScanner:
+			return step{}, fail(fmt.Sprintf("Stopped in %d: no scanner to look ahead.", h.w.Here))
+		case h.suspected(e.planned):
+			// Said here, not as a skip: it didn't go round.
+			h.told = slices.DeleteFunc(h.told, func(t string) bool {
+				return strings.HasPrefix(t, fmt.Sprintf("Skipped %d:", e.planned))
+			})
+			return step{}, stopped(fmt.Sprintf("Stopped in %d: %s", h.w.Here, odd(h, e.planned)))
+		}
+	}
 	s, end := e.leg(h, d)
+	e.planned = 0
 	if s.action == "move" {
 		e.moved = true
+		e.planned, _ = s.args["sector"].(int)
 	}
 	return s, end
+}
+
+// odd says what about a suspected sector's density stopped Smart move.
+func odd(h *helper, s int) string {
+	z := h.nb.Suspects[s]
+	if z.Why != "" {
+		return fmt.Sprintf("%d shows %s.", s, z.Why)
+	}
+	return fmt.Sprintf("%d has density %s, %s expected.", s, num(z.Density), num(z.Expected))
 }
 
 func (e *goTo) leg(h *helper, d *events.Done) (step, end) {

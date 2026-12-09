@@ -14,6 +14,8 @@ type Pair struct {
 	Buy, Sell int
 	Product   string
 	Back      string
+	// Unsure: the warp back from Sell (or Buy) is not known (SeenPairs).
+	Unsure bool
 }
 
 // value ranks products: equipment pays best, then organics.
@@ -22,7 +24,14 @@ func value(p string) int { return slices.Index(Products, p) }
 // Pairs lists every pair of adjacent known ports, warps both ways, where
 // one sells what the other buys, best first: both ways loaded, then by
 // the product's value, then by sector.
-func (w *World) Pairs() []Pair {
+func (w *World) Pairs() []Pair { return w.pairs(false) }
+
+// SeenPairs is Pairs and also the pairs whose far port was seen only
+// from afar (a holo scan): a warp to it is known, but not whether one
+// comes back, since the scan doesn't list its warps. Those are Unsure.
+func (w *World) SeenPairs() []Pair { return w.pairs(true) }
+
+func (w *World) pairs(unsure bool) []Pair {
 	var out []Pair
 	for _, a := range w.SectorIDs() {
 		pa := w.Ports[a]
@@ -31,24 +40,27 @@ func (w *World) Pairs() []Pair {
 		}
 		for _, b := range w.Sectors[a].Warps {
 			pb := w.Ports[b]
-			if pb == nil || len(pb.Trade) != 3 || w.Busted[b] || w.Unsafe(b) || !slices.Contains(w.warps(b), a) {
+			if pb == nil || len(pb.Trade) != 3 || w.Busted[b] || w.Unsafe(b) {
 				continue
 			}
-			var p Pair
-			for i, prod := range Products {
-				if pa.Trade[i] == 'S' && pb.Trade[i] == 'B' && (p.Product == "" || value(prod) > value(p.Product)) {
-					p = Pair{Buy: a, Sell: b, Product: prod}
+			if slices.Contains(w.warps(b), a) {
+				if p, ok := pairBetween(a, pa, b, pb); ok {
+					out = append(out, p)
 				}
-			}
-			if p.Product == "" {
 				continue
 			}
-			for i, prod := range Products {
-				if pb.Trade[i] == 'S' && pa.Trade[i] == 'B' && (p.Back == "" || value(prod) > value(p.Back)) {
-					p.Back = prod
-				}
+			if !unsure || w.WarpsKnown(b) == WarpsAll {
+				continue // b's warps are known: one way only
 			}
-			out = append(out, p)
+			// Unknown back: b is never iterated itself, so either way round.
+			p, ok := pairBetween(a, pa, b, pb)
+			if !ok {
+				p, ok = pairBetween(b, pb, a, pa)
+			}
+			if ok {
+				p.Unsure = true
+				out = append(out, p)
+			}
 		}
 	}
 	slices.SortStableFunc(out, func(x, y Pair) int {
@@ -61,6 +73,46 @@ func (w *World) Pairs() []Pair {
 		return value(y.Product) - value(x.Product)
 	})
 	return out
+}
+
+// pairBetween is the pair buying at a and selling at b, ok false when
+// b buys nothing a sells.
+func pairBetween(a int, pa *PortInfo, b int, pb *PortInfo) (Pair, bool) {
+	var p Pair
+	for i, prod := range Products {
+		if pa.Trade[i] == 'S' && pb.Trade[i] == 'B' && (p.Product == "" || value(prod) > value(p.Product)) {
+			p = Pair{Buy: a, Sell: b, Product: prod}
+		}
+	}
+	if p.Product == "" {
+		return p, false
+	}
+	for i, prod := range Products {
+		if pb.Trade[i] == 'S' && pa.Trade[i] == 'B' && (p.Back == "" || value(prod) > value(p.Back)) {
+			p.Back = prod
+		}
+	}
+	return p, true
+}
+
+// WarpsKnown is how much of a sector's warps out are known.
+type WarpsKnown int
+
+const (
+	WarpsNone WarpsKnown = iota // none
+	WarpsSome                   // some, seen in passing: a holo scan, a probe's route, a course
+	WarpsAll                    // all: the sector was displayed with its warps
+)
+
+// WarpsKnown says how much of sector s's warps out are known.
+func (w *World) WarpsKnown(s int) WarpsKnown {
+	switch {
+	case w.Sectors[s] != nil && len(w.Sectors[s].Warps) > 0:
+		return WarpsAll
+	case len(w.Links[s]) > 0:
+		return WarpsSome
+	}
+	return WarpsNone
 }
 
 // warps are a sector's warps as displayed, or else those probes were

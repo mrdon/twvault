@@ -117,13 +117,20 @@ func (h *helper) view() View {
 	}
 	v.add(SectionPlanets, "Planets", items)
 
-	v.add(SectionCommands, "Commands", []Item{
+	commands := []Item{
 		{ID: "goto", Key: "G", Label: "Go to", More: "Fly to a sector a warp at a time, around hazards. " + h.scanMore(),
+			Asks: []Ask{{Prompt: "Sector"}, h.keepAsk()}},
+		{ID: "smartmove", Key: "M", Label: "Smart move", Detail: strings.TrimPrefix(h.blind(), " · "),
+			More: "Fly to a sector a warp at a time, density-scanning before each warp, and stop if the next sector's density isn't what its port and planets explain.",
 			Asks: []Ask{{Prompt: "Sector"}, h.keepAsk()}},
 		{ID: "explore", Key: "X", Label: "Explore", Detail: strings.TrimPrefix(h.blind(), " · "),
 			More: "The nearest unexplored sectors, one after another. " + h.scanMore(),
 			Asks: h.exploreAsks()},
-	})
+	}
+	if it, ok := h.probeItem(); ok {
+		commands = append(commands, it)
+	}
+	v.add(SectionCommands, "Commands", commands)
 	h.reportsAndSettings(&v)
 	return v
 }
@@ -234,6 +241,10 @@ func (h *helper) pairItem(p world.Pair, hops map[int]int, here bool) Item {
 		detail += " · no route" // the game's autopilot may still find one
 		more += " No known route there; the game's autopilot may find one."
 	default:
+		if p.Unsure {
+			detail += " · warp back unknown"
+			more += " Seen by holo scan: the warp back isn't known yet."
+		}
 		detail += h.lowTag(p)
 		if n > 0 {
 			more += " " + plural(n, "hop") + " away."
@@ -289,7 +300,7 @@ func (h *helper) colonizeItem(p world.Planet, hops map[int]int) Item {
 func (h *helper) knownPairs(hops map[int]int) []world.Pair {
 	seen := map[[2]int]bool{}
 	var out []world.Pair
-	for _, p := range h.w.Pairs() {
+	for _, p := range h.w.SeenPairs() {
 		k := [2]int{min(p.Buy, p.Sell), max(p.Buy, p.Sell)}
 		if seen[k] {
 			continue
@@ -306,7 +317,7 @@ func (h *helper) knownPairs(hops map[int]int) []world.Pair {
 
 // pairOf finds the known pair of two sectors, either way round.
 func (h *helper) pairOf(a, b int) (world.Pair, bool) {
-	for _, p := range h.w.Pairs() {
+	for _, p := range h.w.SeenPairs() {
 		if p.Buy == a && p.Sell == b || p.Buy == b && p.Sell == a {
 			return p, true
 		}

@@ -129,7 +129,7 @@ func TestTurnReserve(t *testing.T) {
 	c.g.reveal(3)
 	c.v.until(t, "pair known", func(v assist.View) bool { return len(section(t, v, assist.SectionPairs)) == 1 })
 	v := c.run(t, "1", "", "", "10")
-	if !strings.HasPrefix(v.Note, "Stopped: keep 10 turns, 11 left. 1 of 10 rounds") || v.NoteKind != assist.NoteDone {
+	if !strings.HasPrefix(v.Note, "Stopped: keep 10 turns, 11 left. 1 of 30 rounds") || v.NoteKind != assist.NoteDone {
 		t.Fatalf("note %q", v.Note)
 	}
 	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"best"}`, `move {"sector":3}`,

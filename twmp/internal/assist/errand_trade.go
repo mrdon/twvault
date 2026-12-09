@@ -254,11 +254,7 @@ func (h *helper) tradeItems() []Item {
 	}
 	if pl.load != "" {
 		did = append(did, "buy "+product(pl.load))
-		why := "the dearest it sells"
-		if len(h.pairsAt(s)) > 0 {
-			why = "what the pair next door buys"
-		}
-		more = append(more, "fill the holds with "+product(pl.load)+" ("+why+")")
+		more = append(more, "fill the holds with "+product(pl.load)+" (the dearest it sells)")
 	}
 	detail := strings.Join(did, ", ")
 	m := strings.Join(more, ", then ") + "."

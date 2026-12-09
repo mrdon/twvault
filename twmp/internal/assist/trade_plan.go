@@ -34,10 +34,9 @@ func (h *helper) planTrade(s int) tradePlan {
 		}
 	}
 	if pl.room != 0 && len(pl.buys) > 0 {
-		pl.load = h.haul(s)
-		if !slices.Contains(pl.buys, pl.load) {
-			pl.load = pl.buys[0]
-		}
+		// The dearest it sells that the credits reach: what pays most
+		// a hold (Trade → a pair's port carries what the pair wants).
+		pl.load = pl.buys[len(pl.buys)-1]
 	}
 	var stuck []string // aboard, not bought here
 	for _, p := range world.Products {

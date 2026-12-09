@@ -66,7 +66,7 @@ type again struct {
 }
 
 const (
-	defaultRounds  = 10
+	defaultRounds  = 30
 	defaultExplore = 5
 	defaultTrips   = 3
 	maxCount       = 999
@@ -161,7 +161,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			mode = "auto"
 		}
 		return &autoHaggle{mode: mode}, nil
-	case "pair", "explore", "goto", "colonize", "trade", "tradeto":
+	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe":
 		if h.wrecked {
 			return nil, errors.New("Ship destroyed: helper off till your next call.")
 		}
@@ -241,6 +241,27 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		}
 		e = &goTo{to: n}
 		redo = fmt.Sprintf("Go to %d", n)
+	case "smartmove":
+		if h.noScannerKnown() {
+			return nil, errors.New("Smart move scans ahead: it needs a long range scanner.")
+		}
+		n, err := h.sector(answer(answers, 0))
+		if err != nil {
+			return nil, err
+		}
+		if h.hazard(n) {
+			return nil, errors.New(h.keepOut(n))
+		}
+		e = &goTo{to: n, careful: true}
+		redo = fmt.Sprintf("Smart move to %d", n)
+	case "probe":
+		p, label, err := h.probeErrand(answers)
+		if err != nil {
+			return nil, err
+		}
+		// Probes spend no turns: no Keep turns asked.
+		h.again = &again{id: id, answers: answers, label: label}
+		return p, nil
 	case "colonize":
 		c, err := h.colonize(rest, answers)
 		if err != nil {

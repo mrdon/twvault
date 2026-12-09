@@ -116,7 +116,7 @@ func (h *helper) short(need int) bool {
 // errand may end before one and leave the player there.
 func atCommand(action string) bool {
 	switch action {
-	case "move", "trade", "land", "plot", "scan", "buy":
+	case "move", "trade", "land", "plot", "scan", "buy", "probe":
 		return true
 	}
 	return false

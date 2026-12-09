@@ -44,6 +44,11 @@ func (w *World) scan(s *events.Scan) {
 			pi := w.port(v.Sector)
 			pi.Name, pi.Class, pi.Trade = p.Name, p.Class, p.Trade
 		}
+		if s.Kind == "holo" && w.Here != 0 && v.Sector != w.Here {
+			// A holo scan shows the sectors next door: a warp there from
+			// here, though not their own warps.
+			w.link(w.Here, v.Sector)
+		}
 		if s.Kind == "probe" && prev != 0 {
 			// The probe warped from prev to here: a warp one way.
 			w.link(prev, v.Sector)

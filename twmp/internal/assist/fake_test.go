@@ -66,6 +66,7 @@ type fakeGame struct {
 	mass       map[int]int
 	holo       map[int]map[string]any
 	dock       int
+	probes     int // ether probes aboard, in the gear
 	writing    sync.WaitGroup
 	sent       []string // "action {args}" for each do
 }
@@ -120,7 +121,7 @@ func (g *fakeGame) waitAfter(before []map[string]any, l2 []map[string]any, done 
 		"ship": "Lucky", "ship_type": "Merchant Cruiser", "cargo": map[string]any{
 			"fuel_ore": g.cargo["fuel_ore"], "organics": g.cargo["organics"], "equipment": g.cargo["equipment"]}})
 	if g.gear {
-		gear := map[string]any{"mines": 0}
+		gear := map[string]any{"mines": 0, "ether_probes": g.probes}
 		if g.scanner != "" {
 			gear["scanner"] = g.scanner
 		}
@@ -289,6 +290,22 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave
 			break
 		}
 		l2 = append(l2, g.scan(kind))
+	case "probe":
+		path := g.route(g.here, sector)
+		if g.probes == 0 || path == nil {
+			fail(events.ReasonRefused)
+			break
+		}
+		g.probes--
+		var ss []map[string]any
+		for _, s := range path[1:] {
+			v := g.sector(s)
+			delete(v, "type")
+			delete(v, "warps")
+			ss = append(ss, v)
+		}
+		done["sector"] = sector
+		l2 = append(l2, map[string]any{"type": events.TypeScan, "kind": "probe", "sectors": ss})
 	case "buy":
 		g.scanner, g.credits = "density", g.credits-2000
 		done["bought"] = []map[string]any{{"item": "density_scanner", "count": 1}}
