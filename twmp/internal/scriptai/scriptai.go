@@ -1,5 +1,6 @@
-// Package scriptai drafts helper scripts with Claude, on the player's
-// own API key: it implements assist.Writer.
+// Package scriptai is the helper's Claude, on the player's own API
+// key: it drafts helper scripts (Writer, assist.Writer) and answers
+// questions about the game from the period guides (Answerer, help.go).
 //
 // The model is told the scripts' API (assist.ScriptAPI) and the
 // player's goal, nothing else: no game state and no game text, which
@@ -200,23 +201,11 @@ func (c *claude) prime(turns []turn) {
 
 func (c *claude) say(ctx context.Context, text string) (string, error) {
 	c.msgs = append(c.msgs, anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(text)))
-	params := anthropic.BetaMessageNewParams{
-		Model:     anthropic.Model(c.model.ID),
-		MaxTokens: MaxTokens,
-		System:    systemBlocks(),
-		Messages:  c.msgs,
-	}
-	if c.model.fallback {
-		// A policy decline is re-run on a fallback model in the same call.
-		params.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
-		params.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
-	}
-	resp, err := c.client.Beta.Messages.New(ctx, params)
+	resp, err := c.client.Beta.Messages.New(ctx, c.model.params(systemBlocks(), c.msgs))
 	if err != nil {
 		return "", apiError(err)
 	}
-	u := resp.Usage
-	c.used(int(u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens + u.OutputTokens))
+	c.used(tokens(resp))
 	if resp.StopReason == anthropic.BetaStopReasonRefusal {
 		return "", errors.New("Claude declined to write it")
 	}
@@ -232,6 +221,29 @@ func (c *claude) say(ctx context.Context, text string) (string, error) {
 		}
 	}
 	return b.String(), nil
+}
+
+// params is a request to the model with the given system blocks.
+func (m ModelChoice) params(system []anthropic.BetaTextBlockParam, msgs []anthropic.BetaMessageParam) anthropic.BetaMessageNewParams {
+	p := anthropic.BetaMessageNewParams{
+		Model:     anthropic.Model(m.ID),
+		MaxTokens: MaxTokens,
+		System:    system,
+		Messages:  msgs,
+	}
+	if m.fallback {
+		// A policy decline is re-run on a fallback model in the same call.
+		p.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
+		p.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
+	}
+	return p
+}
+
+// tokens is what a call used, as the daily limit counts it: input,
+// cached and output.
+func tokens(resp *anthropic.BetaMessage) int {
+	u := resp.Usage
+	return int(u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens + u.OutputTokens)
 }
 
 // apiError says what went wrong in the player's words; never the key.
