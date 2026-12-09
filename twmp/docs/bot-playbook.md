@@ -11,13 +11,13 @@ The 1.03d-era guides worth reading, best first:
 
 | Guide | Who | When | Where |
 |---|---|---|---|
-| Iago's War Manual v1.1 | Jim Bianchi, collecting FIDO echo posts by Joel Downer, Stephen Whitis, Albin Gersich, Leonard Adolph and others | c. 1993 | Cave archive `iagowm11.zip`; <https://wiki.classictw.com/index.php?curid=103229> |
-| 1.03D NP INFO #1-4 (with Downer's Top 14 Bugs) | Stephen Whitis | Mar 1994 | <http://textfiles.com/messages/103dbugs.txt> (and `103dbug2..4.txt`) |
-| The TradeWars 2002 Bible | Justin Curry ("Psycho") | 1993-94 | Cave archive `twbible1.zip`; classictw wiki |
-| TWTIPS / TWINTRO | Frederick Polli | 1991-92 | Cave archive `twinfo.arj` |
-| Short FIDO echo answers (5POINTS, ROB-SELL, ATTKFTRS ...) | Hung, Downer, Lewis, Gersich, Boyd | 1992-93 | Cave archive `twtips12.zip`, `twinfo10.arj` |
-| Home-base finders (cut and head sectors) | Weaver; Gustafson | 1993 | `compupgr.zip`, `twkiller.zip` |
-| Official instructions and README.103 | Martech | 1990-92 | `archives/tw2002/2002V103.EXE` (TWSUPP.EXE: TWINSTR.DOC) |
+| Iago's War Manual v1.1 | Jim Bianchi, collecting FIDO echo posts by Joel Downer, Stephen Whitis, Albin Gersich, Leonard Adolph and others | Apr 1994 | <https://twvault.twdata.org/guides/iago.html> (`archives/guides/iagowm11/`); from Cave archive `iagowm11.zip`; <https://wiki.classictw.com/index.php?curid=103229> |
+| 1.03D NP INFO #1-4 (with Downer's Top 14 Bugs) | Stephen Whitis | Mar 1994 | <https://twvault.twdata.org/guides/103d-np-info.html> (`archives/guides/103dbugs/`); from <http://textfiles.com/messages/103dbugs.txt> (and `103dbug2..4.txt`) |
+| The TradeWars 2002 Bible | Justin Curry ("Psycho") | 1993-94 | <https://twvault.twdata.org/guides/tw-bible.html> (`archives/guides/twbible1/`); from Cave archive `twbible1.zip`; classictw wiki |
+| TWTIPS / TWINTRO | Frederick Polli | 1992 | <https://twvault.twdata.org/guides/twinfo.html> (`archives/guides/twinfo/`); from Cave archive `twinfo.arj` |
+| Short FIDO echo answers (5POINTS, ROB-SELL, ATTKFTRS ...) | Hung, Downer, Lewis, Gersich, Hebert | 1992 | <https://twvault.twdata.org/guides/twtips12.html> (`archives/guides/twtips12/`); from Cave archive `twtips12.zip` (supersedes `twinfo10.arj`) |
+| Home-base finders (cut and head sectors) | Weaver; Gustafson | 1993 | <https://twvault.twdata.org/guides/compupgr.html>, <https://twvault.twdata.org/guides/twkiller.html>; from `compupgr.zip`, `twkiller.zip` |
+| Official instructions, README.103 and the 1.03d note | Martech; Dan Roseen | 1991-92 | <https://twvault.twdata.org/guides/martech.html>; from `archives/tw2002/2002V103.EXE` (TWSUPP.EXE: TWINSTR.DOC) and `2002103D.ZIP` (103DNOTE.TXT) |
 
 Cave archive: <http://cd.textfiles.com/cavebbsfiles/tw2002/>. Later
 guides (Slice, Xeulian, Someguy, Guardian, Trahern) target 2.x, MBBS or
