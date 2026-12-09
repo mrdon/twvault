@@ -9,6 +9,8 @@ import (
 	"unicode/utf8"
 
 	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/mrdon/twvault/internal/clip"
 )
 
 // A clip is a range of one of a player's own turns that they chose in
@@ -69,8 +71,10 @@ func CheckRange(rec *Recording, startMS, endMS int64) error {
 
 // NewClip saves a clip of rec for userID, who must be rec's player: a
 // player clips only their own turns (fog of war). An empty text gets a
-// plain title from the range.
-func NewClip(ctx context.Context, db *pgxpool.Pool, rec *Recording, userID string, startMS, endMS int64, text string) (*Highlight, error) {
+// plain title from the range. filters restyle its GIF (filters.go); the
+// caller checks how long they make it (Service.ExportLength).
+func NewClip(ctx context.Context, db *pgxpool.Pool, rec *Recording, userID string, startMS, endMS int64, text string,
+	filters clip.Filters) (*Highlight, error) {
 	if rec.UserID != userID {
 		return nil, ErrNotFound
 	}
@@ -88,10 +92,10 @@ func NewClip(ctx context.Context, db *pgxpool.Pool, rec *Recording, userID strin
 	var id string
 	// Listed with the highlights by when it happened in the game.
 	err := db.QueryRow(ctx, `INSERT INTO highlights
-		(recording_id, universe_id, user_id, kind, text, seq, start_ms, at_ms, end_ms, created_at)
-		VALUES ($1, $2, $3, $4, $5, nextval('highlight_clip_seq'), $6, $6, $7, $8) RETURNING id::text`,
+		(recording_id, universe_id, user_id, kind, text, seq, start_ms, at_ms, end_ms, created_at, filters)
+		VALUES ($1, $2, $3, $4, $5, nextval('highlight_clip_seq'), $6, $6, $7, $8, $9) RETURNING id::text`,
 		rec.ID, rec.UniverseID, rec.UserID, KindClip, text, startMS, endMS,
-		rec.StartedAt.Add(ms(startMS))).Scan(&id)
+		rec.StartedAt.Add(ms(startMS)), filters.String()).Scan(&id)
 	if err != nil {
 		return nil, err
 	}

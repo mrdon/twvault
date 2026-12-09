@@ -4,6 +4,7 @@ import (
 	"errors"
 	"net/http"
 	"strconv"
+	"time"
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/replays"
@@ -26,7 +27,8 @@ func moment(gameID, id, ok string) string {
 }
 
 // saveClip saves the start..end range (ms) of one of the player's own
-// turns as a clip.
+// turns as a clip, with the export filters the player picked, and makes
+// its GIF so sharing it is quick.
 func (s *Server) saveClip(w http.ResponseWriter, r *http.Request) {
 	u, rec := s.recording(w, r) // the player's own turns only
 	if rec == nil {
@@ -38,7 +40,24 @@ func (s *Server) saveClip(w http.ResponseWriter, r *http.Request) {
 		s.errorPage(w, r, http.StatusBadRequest, "Choose where the clip starts and ends.")
 		return
 	}
-	h, err := replays.NewClip(r.Context(), s.auth.Pool, rec, rec.UserID, start, end, r.PostFormValue("title"))
+	f, err := formFilters(r)
+	if err != nil {
+		s.errorPage(w, r, http.StatusBadRequest, "Choose the clip's filters from the list.")
+		return
+	}
+	if err := replays.CheckRange(rec, start, end); err == nil {
+		var n time.Duration
+		n, err = s.replays.ExportLength(r.Context(), rec, start, end, f)
+		if errors.Is(err, replays.ErrTooLong) {
+			s.errorPage(w, r, http.StatusBadRequest, "With those filters the clip would run "+runTime(n)+
+				". The longest is "+runTime(replays.MaxExport)+": shorten it, or pick a faster speed or a time-lapse.")
+			return
+		}
+	}
+	var h *replays.Highlight
+	if err == nil {
+		h, err = replays.NewClip(r.Context(), s.auth.Pool, rec, rec.UserID, start, end, r.PostFormValue("title"), f)
+	}
 	switch {
 	case errors.Is(err, replays.ErrRange):
 		s.errorPage(w, r, http.StatusBadRequest, "A clip must be part of the call, from 1 to "+
@@ -48,6 +67,9 @@ func (s *Server) saveClip(w http.ResponseWriter, r *http.Request) {
 		log.Error("twmp: save clip", "recording", rec.ID, "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't save the clip. Please try again.")
 		return
+	}
+	if _, err := s.replays.GIF(r.Context(), h); err != nil {
+		log.Error("twmp: render clip", "highlight", h.ID, "err", err) // made again when asked for
 	}
 	http.Redirect(w, r, moment(u.ID, h.ID, "clipped"), http.StatusSeeOther)
 }

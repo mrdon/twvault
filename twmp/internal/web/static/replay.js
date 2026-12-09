@@ -102,8 +102,12 @@
 		}
 		els.scrub.setAttribute("aria-valuenow", Math.round(pos / 1000));
 		els.label.textContent = clock(start) + " to " + clock(end) + " (" + ((end - start) / 1000).toFixed(1) + "s)";
-		els.fStart.value = start;
-		els.fEnd.value = end;
+		if (els.fStart.value !== String(start) || els.fEnd.value !== String(end)) {
+			els.fStart.value = start;
+			els.fEnd.value = end;
+			// The filter picker (clip-filters.js) previews the new range.
+			els.fStart.form.dispatchEvent(new Event("cliprange"));
+		}
 	}
 
 	function decode(b64) {

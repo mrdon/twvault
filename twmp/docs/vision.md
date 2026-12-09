@@ -152,7 +152,13 @@ are built: see `docs/helper.md`.
   turn under it (Z toggles). A saved
   clip is a highlight like any other (GIF, share link, publish), and
   shows only its own range. Seeking redraws the stored screen output in
-  the browser; nothing runs the game again.
+  the browser; nothing runs the game again. When saving, the clip's
+  maker picks export filters for its GIF, as when posting a picture: a
+  modem speed (14.4k, 9600, 2400), a 2x or 4x time-lapse, cutting dead
+  time, an amber or green screen, and CRT scanlines, with a still and
+  the GIF's length to preview (at most 2 minutes). They are stored with
+  the clip; viewers can't change them, and the replay itself is never
+  filtered.
 * Play from here: fork any moment into a private copy and play on. It
   never affects the real game.
 * Shared savepoints, "can you do better?": a player bookmarks a moment

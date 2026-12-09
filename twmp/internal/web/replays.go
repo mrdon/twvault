@@ -7,7 +7,9 @@ import (
 	"net/http"
 	"regexp"
 	"strconv"
+	"time"
 
+	"github.com/mrdon/twvault/internal/clip"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/replays"
@@ -32,6 +34,8 @@ func (s *Server) replayRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /games/{id}/watch/{rec}", user(s.watchPage))
 	mux.Handle("GET /games/{id}/watch/{rec}/screen", user(s.watchScreen))
 	mux.Handle("POST /games/{id}/watch/{rec}/clip", user(s.saveClip))
+	mux.Handle("GET /games/{id}/watch/{rec}/clip/look.png", user(s.clipLook))
+	mux.Handle("GET /games/{id}/watch/{rec}/clip/length", user(s.clipLength))
 	mux.Handle("POST /games/{id}/highlights/{hl}/share", user(s.shareClip))
 	mux.Handle("POST /games/{id}/highlights/{hl}/unshare", user(s.unshareClip))
 	// Share links work signed out: they are how a clip leaves the site.
@@ -170,6 +174,7 @@ type watchData struct {
 	Start, End int64
 	Max        int64 // the longest clip, ms
 	Default    int64 // the span I and O open, ms (replays.DefaultClip)
+	Picker     pickerData
 }
 
 func (s *Server) watchPage(w http.ResponseWriter, r *http.Request) {
@@ -193,6 +198,11 @@ func (s *Server) watchPage(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 	d.Start, d.End = replays.StartRange(rec, d.Highlight)
+	var plain time.Duration
+	if rec.Tagged && d.End > d.Start {
+		plain, _ = s.replays.ExportLength(r.Context(), rec, d.Start, d.End, clip.Filters{})
+	}
+	d.Picker = picker(plain)
 	s.render(w, r, http.StatusOK, "watch", page{Title: "Replay: " + u.Name, Nav: "games", Data: d})
 }
 
