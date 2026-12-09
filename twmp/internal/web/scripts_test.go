@@ -40,6 +40,15 @@ func TestScriptsPage(t *testing.T) {
 	if code, _, body := b.post("/account/scripts", url.Values{"source": {"def main(a): pass\n"}}); code != http.StatusBadRequest || !strings.Contains(body, "meta") {
 		t.Fatalf("bad script: %d", code)
 	}
+	// A form past the cap is refused before anything reads it; one just
+	// over a script's length is refused without echoing it back.
+	if code, _, _ := b.post("/account/scripts", url.Values{"source": {strings.Repeat("x", scriptFormLimit)}}); code != http.StatusRequestEntityTooLarge {
+		t.Fatalf("huge form: %d", code)
+	}
+	long := strings.Repeat("#", assist.MaxScriptSource+1)
+	if code, _, body := b.post("/account/scripts", url.Values{"source": {long}}); code != http.StatusBadRequest || strings.Contains(body, long[:1000]) {
+		t.Fatalf("long script: %d", code)
+	}
 	src := "meta = {\"name\": \"Hop <b>\", \"description\": \"One warp.\"}\ndef main(a):\n    move(2)\n"
 	if code, loc, _ := b.post("/account/scripts", url.Values{"source": {src}}); code != http.StatusSeeOther || loc != "/account/scripts?ok=script" {
 		t.Fatalf("save: %d %s", code, loc)

@@ -132,17 +132,34 @@ func handleExempt(path string) bool {
 		strings.HasPrefix(path, "/auth/") || strings.HasPrefix(path, "/signin")
 }
 
-// limitBody caps request bodies: every form here is tiny. Feedback (a
+// limitBody caps request bodies, before anything (CSRF's check) parses
+// them: every form here is tiny. A pasted script may be as long as a
+// script may be, form-encoded (up to three bytes a byte). Feedback (a
 // screen, a transcript, a picture) is the one exception; postFeedback
 // caps it itself (feedbackReadLimit), and only for a signed-in player.
 func limitBody(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if !(r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/feedback")) {
-			r.Body = http.MaxBytesReader(w, r.Body, 64<<10)
+		if r.Method == http.MethodPost && strings.HasSuffix(r.URL.Path, "/feedback") {
+			next.ServeHTTP(w, r)
+			return
 		}
+		limit := int64(formLimit)
+		if r.Method == http.MethodPost && strings.HasPrefix(r.URL.Path, "/account/scripts") {
+			limit = scriptFormLimit
+		}
+		if r.ContentLength > limit {
+			http.Error(w, "That's too long.", http.StatusRequestEntityTooLarge)
+			return
+		}
+		r.Body = http.MaxBytesReader(w, r.Body, limit)
 		next.ServeHTTP(w, r)
 	})
 }
+
+const (
+	formLimit       = 64 << 10
+	scriptFormLimit = 3*assist.MaxScriptSource + 4<<10
+)
 
 // csp allows only this site's own stylesheet, script, font and images,
 // plus https avatars from Google and GitHub. No inline script or style:

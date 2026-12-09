@@ -112,8 +112,7 @@ func (s *Server) scriptAdd(w http.ResponseWriter, r *http.Request) {
 		http.NotFound(w, r)
 		return
 	}
-	r.Body = http.MaxBytesReader(w, r.Body, assist.MaxScriptSource+4096)
-	src := r.PostFormValue("source")
+	src := r.PostFormValue("source") // limitBody caps the form
 	_, err := s.scripts.Create(r.Context(), auth.From(r.Context()).User.ID, src, scripts.OriginPlayer)
 	if err != nil {
 		if !errors.Is(err, scripts.ErrTooMany) {
@@ -121,6 +120,9 @@ func (s *Server) scriptAdd(w http.ResponseWriter, r *http.Request) {
 				log.Error("twmp: save script", "err", err)
 				err = errors.New("Couldn't save it. Please try again.")
 			}
+		}
+		if len(src) > assist.MaxScriptSource {
+			src = "" // too long to keep: not echoed back
 		}
 		s.showScripts(w, r, http.StatusBadRequest, src, err.Error())
 		return
