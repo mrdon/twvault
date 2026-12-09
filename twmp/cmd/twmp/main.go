@@ -183,6 +183,10 @@ func serve(args []string) error {
 		if err := plays.Shutdown(shut); err != nil {
 			log.Error("twmp: hanging up turns", "err", err)
 		}
+		// A fast forward the turns finished still records how it ended.
+		if err := site.WaitForwards(shut); err != nil {
+			log.Error("twmp: fast forwards", "err", err)
+		}
 		_ = srv.Shutdown(shut)
 		if err := recs.Wait(shut); err != nil {
 			log.Error("twmp: tagging turns", "err", err)

@@ -86,7 +86,7 @@ func TestForwardButton(t *testing.T) {
 	if code, _, _ := stranger.post(loc+"/forward", nil); code != http.StatusForbidden {
 		t.Errorf("a stranger's fast forward: %d", code)
 	}
-	if code, l, _ := player.post(loc+"/forward", nil); code != http.StatusSeeOther || !strings.Contains(l, "ok=forward") {
+	if code, l, _ := player.post(loc+"/forward", nil); code != http.StatusSeeOther || l != loc+"#forward" {
 		t.Errorf("fast forward: %d %s", code, l)
 	}
 	st.sessions.mu.Lock()

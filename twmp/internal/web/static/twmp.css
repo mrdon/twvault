@@ -551,9 +551,14 @@ table.shipstats input[type=text] { width: 12em; }
 .defaultsubmit { position: absolute; left: -9999px; width: 1px; height: 1px; overflow: hidden; }
 ul.rivals { margin: 0; padding: 0; list-style: none; }
 
-/* The Big Bang's progress bar on a game's page while it's made. */
-.bang progress { display: block; width: 100%; height: 10px; margin: 10px 0 6px;
+/* The Big Bang's progress bar on a game's page while it's made, and a
+   fast forward's. */
+.bang progress, .forward progress { display: block; width: 100%; height: 10px; margin: 10px 0 6px;
 	appearance: none; border: 1px solid var(--line-hi); background: var(--line); }
-.bang progress::-webkit-progress-bar { background: var(--line); }
-.bang progress::-webkit-progress-value { background: var(--accent); transition: width .4s; }
-.bang progress::-moz-progress-bar { background: var(--accent); }
+.bang progress::-webkit-progress-bar, .forward progress::-webkit-progress-bar { background: var(--line); }
+.bang progress::-webkit-progress-value, .forward progress::-webkit-progress-value { background: var(--accent); transition: width .4s; }
+.bang progress::-moz-progress-bar, .forward progress::-moz-progress-bar { background: var(--accent); }
+/* The fast forward's log of steps. */
+.forwardlog { margin: 8px 0; padding-left: 20px; color: var(--text-2); }
+.forwardlog li.active { color: var(--text); }
+.forwardlog li.failed { color: var(--bad); }

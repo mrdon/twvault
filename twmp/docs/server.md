@@ -205,6 +205,23 @@ is on). Until then the button is grayed out and names who it waits for.
   default, migration 00029), say to keep the game on real time. Then
   nobody gets the button and the form is refused.
 
+Pressing the button starts a background job (`internal/forwards`), one
+per game at a time (its `forward_jobs` row; a second press is
+refused). It runs on its own context, so a closed tab or a proxy's
+timeout doesn't stop it, and the server waits for it as it shuts down.
+The request waits only for the first step, so a refusal (someone on,
+someone yet to play) is still an error page. The game page then shows
+its progress instead of the button, reload or not: a bar and a log of
+the steps (each rival playing, then with turns used of owed and why it
+stopped or what went wrong; moving the calendar; the night; granting
+turns; done), polled by `app.js`, then how it ended, with Play. The bar
+weighs rivals by the turns they are owed, and the other steps a little
+each. A job left running that the server stopped touching for a minute
+was cut off by a restart; the page says so. The work is all or nothing
+(one transaction saves it), so a failed or cut-off fast forward leaves
+the game as it was, but for a failed rival's record; the page says
+which.
+
 What it does is what a server would have done in the day, in order:
 
 1. The rivals play the day they are owed in one go (`RivalSlice.Rest`,

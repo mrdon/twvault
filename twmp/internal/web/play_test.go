@@ -33,7 +33,12 @@ type fakeSessions struct {
 	one        bool
 	last       *fakeSession
 	forwards   []string // "universe user" for each FastForward
-	forwardErr error    // what FastForward fails with, if set
+	forwardErr error    // what FastForward refuses with, if set
+	// forwardSteps, forwardGate and forwardLate shape a fast forward
+	// that runs (FastForward).
+	forwardSteps []play.ForwardStep
+	forwardGate  chan struct{}
+	forwardLate  error
 }
 
 func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error) {
@@ -49,15 +54,31 @@ func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error
 }
 
 // FastForward records who fast forwarded a game (games_forward_test.go).
-func (f *fakeSessions) FastForward(_ context.Context, universeID, userID string, _ func(play.ForwardStep)) error {
+// It refuses with forwardErr before any step, reports forwardSteps,
+// waits for forwardGate (if set), then fails with forwardLate, if set.
+func (f *fakeSessions) FastForward(_ context.Context, universeID, userID string, report func(play.ForwardStep)) error {
 	f.mu.Lock()
-	defer f.mu.Unlock()
 	if f.busy {
+		f.mu.Unlock()
 		return play.ErrBusy
 	}
 	if f.forwardErr != nil {
+		f.mu.Unlock()
 		return f.forwardErr
 	}
+	steps, gate, late := f.forwardSteps, f.forwardGate, f.forwardLate
+	f.mu.Unlock()
+	for _, s := range steps {
+		report(s)
+	}
+	if gate != nil {
+		<-gate
+	}
+	if late != nil {
+		return late
+	}
+	f.mu.Lock()
+	defer f.mu.Unlock()
 	f.forwards = append(f.forwards, universeID+" "+userID)
 	return nil
 }

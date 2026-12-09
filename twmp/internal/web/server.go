@@ -16,6 +16,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/assist"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/config"
+	"github.com/mrdon/twvault/twmp/internal/forwards"
 	"github.com/mrdon/twvault/twmp/internal/gameart"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/play"
@@ -39,6 +40,7 @@ type Server struct {
 	replays   *replays.Service // nil: What happened is off (SetReplays)
 	notebooks Notebooks        // nil: the built-in helper is off (SetNotebooks)
 	calls     calls            // live calls, for a reload to take over (play_takeover.go)
+	forwards  *forwards.Runner // fast forwards under way (games_forward.go)
 	scripts   *scripts.Store   // nil: players have no scripts (SetScripts)
 	keys      *apikeys.Keys    // players' own API keys; nil or no secret: none
 	newWriter func(key, model string, used func(tokens int)) assist.Writer
@@ -54,9 +56,11 @@ func New(cfg *config.Config, a *auth.Service, m mail.Sender, providers []*auth.P
 	if err != nil {
 		return nil, err
 	}
-	return &Server{cfg: cfg, auth: a, admin: &admin.Admin{Pool: a.Pool}, mail: m,
+	s := &Server{cfg: cfg, auth: a, admin: &admin.Admin{Pool: a.Pool}, mail: m,
 		providers: providers, tmpl: t, games: games, play: sessions,
-		site: &sitecfg.Store{DB: a.Pool, Env: cfg.Settings}}, nil
+		site: &sitecfg.Store{DB: a.Pool, Env: cfg.Settings}}
+	s.forwards = &forwards.Runner{DB: a.Pool, Message: forwardMessage, Result: s.forwardResult}
+	return s, nil
 }
 
 // Providers builds the social logins configured in cfg.

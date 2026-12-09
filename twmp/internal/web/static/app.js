@@ -146,3 +146,42 @@ document.addEventListener("click", function (e) {
 	};
 	setTimeout(poll, 1500);
 })();
+
+// A fast forward's progress on the game page: poll its JSON, move the
+// bar and the log, and reload once it ends to show how (the head's
+// noscript refresh does that without script).
+(function () {
+	var el = document.querySelector("[data-forward]");
+	if (!el) {
+		return;
+	}
+	var url = el.getAttribute("data-forward");
+	var bar = el.querySelector("progress");
+	var list = el.querySelector("[data-forward-log]");
+	var poll = function () {
+		fetch(url, {credentials: "same-origin", cache: "no-store"}).then(function (r) {
+			return r.ok ? r.json() : null;
+		}).then(function (j) {
+			if (j && j.state !== "running") {
+				window.location.reload();
+				return;
+			}
+			if (j) {
+				if (j.max > 0) {
+					bar.max = j.max;
+					bar.value = j.value;
+				}
+				list.replaceChildren.apply(list, (j.lines || []).map(function (l) {
+					var li = document.createElement("li");
+					li.className = l.state;
+					li.textContent = l.text;
+					return li;
+				}));
+			}
+			setTimeout(poll, 1000);
+		}, function () {
+			setTimeout(poll, 5000);
+		});
+	};
+	setTimeout(poll, 1000);
+})();

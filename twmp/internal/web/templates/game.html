@@ -1,4 +1,4 @@
-{{define "head"}}{{if or (eq .Data.U.Status "new") (eq .Data.U.Status "banging")}}<noscript><meta http-equiv="refresh" content="3"></noscript>{{end}}{{if .Data.Feedback}}
+{{define "head"}}{{if or (eq .Data.U.Status "new") (eq .Data.U.Status "banging") .Data.Forward.Running}}<noscript><meta http-equiv="refresh" content="3"></noscript>{{end}}{{if .Data.Feedback}}
 <link rel="stylesheet" href="{{static "assist.css"}}">
 <script src="{{static "feedback.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
@@ -14,6 +14,7 @@
 	{{else}}
 	<section class="panel">
 		{{if $u.Over}}
+		{{else if .Data.Forward.Running}}<p class="lede">Fast forwarding the game a day.</p>
 		{{else if $u.OnNow}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>
 		{{with .Data.Wait}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="back" value="game">
 			{{if .Asked}}<input type="hidden" name="cancel" value="1"><span class="waitnote">We'll email you when it's free.</span> <button class="btn sm" type="submit">Cancel</button>
@@ -24,6 +25,19 @@
 		<p class="hint">Fast forward waits for {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}} to play today.</p>
 		{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/forward">{{template "csrf" $}}<button class="btn big" type="submit">Fast forward 24 hours</button></form>{{end}}{{end}}{{end}}
 	</section>
+	{{with .Data.Forward.Job}}
+	<section class="panel mt forward" id="forward"{{if not .Over}} data-forward="/games/{{$u.ID}}/forward"{{end}}>
+		<span class="ptitle">Fast forward</span>
+		{{if .Progress.Max}}<progress max="{{.Progress.Max}}" value="{{.Progress.Value}}">{{.Progress.Percent}}%</progress>{{else}}<progress>Starting</progress>{{end}}
+		<ol class="forwardlog" data-forward-log>{{range .Progress.Lines}}<li class="{{.State}}">{{.Text}}</li>{{end}}</ol>
+		{{if eq .State "done"}}<p class="lede">{{.Progress.Result}}</p>
+		{{if $.Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
+		{{else if eq .State "failed"}}<p class="lede">{{.Progress.Error}}</p>
+		<p class="hint">{{if .Progress.Saved}}The new day was saved.{{else}}Nothing changed: the game is as it was.{{end}}</p>
+		{{else if eq .State "stopped"}}<p class="lede">The server restarted during the fast forward.</p>
+		<p class="hint">{{if .Progress.Saved}}The new day was saved.{{else}}Nothing changed: the game is as it was.{{end}}</p>{{end}}
+	</section>
+	{{end}}
 	{{with .Data.Day}}{{if .On}}
 	<section class="panel mt">
 		<span class="ptitle">Today</span>
