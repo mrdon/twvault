@@ -21,6 +21,7 @@
 <script src="{{static "dosterm.js"}}" defer></script>
 <script src="{{static "termscroll.js"}}" defer></script>
 <script src="{{static "tip.js"}}" defer></script>
+<script src="{{static "assist-prefs.js"}}" defer></script>
 <script src="{{static "assist.js"}}" defer></script>
 <script src="{{static "assist-hud-data.js"}}" defer></script>
 <script src="{{static "assist-hud-menu.js"}}" defer></script>
@@ -37,7 +38,7 @@
 	<span class="spacer"></span>
 	{{if not (or .Data.Problem .Data.Wait)}}<span class="playturns" id="play-turns" hidden></span>
 	<span class="playstatus" id="play-status" role="status"></span>
-	<span class="helperpicks" hidden id="helper-picks"><label class="helperpick">Helper <select id="helper-layout"></select></label>
+	<span class="helperpicks" hidden id="helper-picks" data-prefs-url="/account/helper" data-csrf="{{.CSRF}}" data-layout="{{.Data.HelperLayout}}" data-skins="{{.Data.HelperSkins}}"><label class="helperpick">Helper <select id="helper-layout"></select></label>
 	<label class="helperpick" id="helper-skin-label">Skin <select id="helper-skin"></select></label></span>
 	<button class="btn sm danger" id="play-hangup" type="button" disabled>Hang up</button>{{end}}
 </div>

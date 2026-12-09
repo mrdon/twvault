@@ -44,8 +44,16 @@ has no Kelvin Helper. What it does, item by item: `helper-features.md`.
 
 ## Layouts and skins
 
-How it looks is two choices on the play page, kept in the browser
-(`localStorage`); the server never knows them.
+How it looks is two choices on the play page, kept on the player's
+account so they follow the player to any computer (player feedback:
+a new computer showed a different skin). The play page hands the
+saved layout and each layout's skin to the page in data- attributes
+on the pickers; `assist-prefs.js` puts them over the browser's copy
+on load, and POSTs each change to `/account/helper` (JSON, CSRF token
+in the header; the server refuses names it doesn't know). The browser
+keeps a copy in `localStorage`, for when the server can't be reached;
+an account with nothing saved learns the browser's old choice the
+first time.
 
 * **Layout** is what it shows and how it is driven:
   * **Classic** (`classic`, default; the old command and minimal
