@@ -52,13 +52,17 @@ func (h *helper) midAnswer() bool {
 	return h.typing != "" && (h.prompt == events.PromptCommand || h.prompt == events.PromptPortHaggle)
 }
 
-// sends says whether an item sends the game anything; reports and
-// settings don't (Path may plot: it checks for itself).
+// sends says whether an item sends the game anything; reports,
+// settings and writing scripts don't (Path may plot: it checks for
+// itself). Those run wherever the player is, errand or not.
 func sends(id string) bool {
-	kind, _, _ := strings.Cut(id, ":")
+	kind, rest, _ := strings.Cut(id, ":")
 	switch kind {
-	case "hazards", "ports", "deadends", "stopat", "haggle", "forget", "path":
+	case "hazards", "ports", "deadends", "stopat", "haggle", "forget", "path",
+		"scriptsrc", "ask", "change", "question":
 		return false
+	case "draft":
+		return rest == "run"
 	}
 	return true
 }

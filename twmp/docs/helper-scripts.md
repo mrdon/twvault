@@ -58,8 +58,9 @@ written out with the primitives (`scan`, `sector(n).suspect`,
 same `buildErrand`, so menu and scripts can't differ, without changing
 the menu's remembered answers.
 
-Players read any script, theirs or built in, from the helper's "Read a
-script" item and on the scripts page (`/account/scripts`).
+Players read any script, theirs or built in, from the helper's
+Reports › Scripts item (key S) and on the scripts page
+(`/account/scripts`).
 
 ## Players' scripts
 
@@ -71,7 +72,9 @@ saving) and deletes them. No in-browser editor yet.
 ## Ask (Claude)
 
 With their own Claude API key on the scripts page, the helper's Scripts
-section offers "Ask for a script". `internal/scriptai` sends the API
+section offers "New script" wherever the player is: writing sends the
+game nothing, so it is an `anytime` item, usable when the helper isn't
+Ready (reports and settings are too). `internal/scriptai` sends the API
 doc and the player's goal, never game text (another player's text
 could steer the model), to the model the player chose
 beside their key: `claude-haiku-5-5`, `claude-sonnet-5-5` (the

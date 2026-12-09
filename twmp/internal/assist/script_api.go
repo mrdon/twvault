@@ -111,7 +111,7 @@ Control:
 Not available: attacking, deploying fighters or mines, Genesis torpedoes,
 citadels, destroying planets, mail and announcements, buying ships.
 The helper's own menu items are scripts written with this API too
-(Smart move in full); any of them can be read with Read a script.
+(Smart move in full); any of them can be read under Reports › Scripts.
 Limits: 500 actions and about 2 million Starlark steps per run; no clock
 or randomness. A script must not choose strategy for the player beyond
 what they asked: it removes tedium.

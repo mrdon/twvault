@@ -147,7 +147,7 @@ func TestViewShape(t *testing.T) {
 	for _, s := range v.Sections {
 		ids = append(ids, s.ID)
 	}
-	if want := []string{"here", "commands", "scripts", "reports", "settings"}; !slices.Equal(ids, want) {
+	if want := []string{"here", "commands", "reports", "settings"}; !slices.Equal(ids, want) {
 		t.Fatalf("sections %q, want %q", ids, want)
 	}
 	if got := textui.Ship(v); got != "sector 1, turns 100, credits 10000, holds 20, cargo 0/0/0, colonists 0, fighters 30, Merchant Cruiser" {

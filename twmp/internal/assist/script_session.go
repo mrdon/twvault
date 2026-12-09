@@ -206,5 +206,6 @@ func draftReport(d *draft) *Report {
 	if len(head) > 0 {
 		r.Rows = append(append(head, ""), r.Rows...)
 	}
+	r.Items = []string{"draft:run", "draft:save", "draft:change", "draft:discard"}
 	return r
 }

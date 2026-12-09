@@ -22,7 +22,7 @@
 // game's.
 (function () {
 	"use strict";
-	const { el, sectionsOf, section, items, reportCells, reportLinks, statusText } = window.TwHelperKit;
+	const { el, sectionsOf, section, items, usable, anyUsable, reportCells, reportLinks, statusText } = window.TwHelperKit;
 	const ESC = "\x1b";
 	const SEGMENTS = 12; // blocks in the bar's progress meter
 	// What xterm.js sends for the keys that scroll the menu or a report.
@@ -73,7 +73,7 @@
 				else {
 					// "$" goes straight to the menu: the next keys are
 					// surely meant for the helper, not the game.
-					this.open = data === "$" && !!v.ready;
+					this.open = data === "$" && anyUsable(v);
 					h.closeReport();
 				}
 				return true;
@@ -83,11 +83,11 @@
 				if (data === ESC || data === "$") { this.open = false; h.render(); return true; }
 				if (data in SCROLL) { this.scroll(data); return true; }
 				const k = data.toLowerCase();
-				const it = items(v).find((i) => i.key && i.key.toLowerCase() === k);
+				const it = items(v).find((i) => i.key && i.key.toLowerCase() === k && usable(v, i));
 				if (it) this.choose(it);
 				return true;
 			}
-			if (data === "$" && v && v.ready) {
+			if (data === "$" && anyUsable(v)) {
 				this.toggleMenu(true);
 				return true;
 			}
@@ -96,7 +96,7 @@
 		}
 
 		toggleMenu(open) {
-			this.open = open && !!(this.h.view && this.h.view.ready);
+			this.open = open && anyUsable(this.h.view);
 			this.h.render();
 			this.h.focusTerm();
 		}
@@ -196,7 +196,7 @@
 
 		renderBox() {
 			const h = this.h, v = h.view;
-			const ready = !!(v && v.ready);
+			const ready = anyUsable(v);
 			if (!ready) this.open = false;
 			const report = h.reportOpen && v && v.report;
 			const show = !!report || (ready && (this.open || !!h.asking));
@@ -239,9 +239,11 @@
 		drawMenu(v) {
 			const foot = el("div", "cm-foot", "Main> pick a key, Esc to close");
 			for (const s of sectionsOf(v)) {
-				if (!s.items || !s.items.length) continue;
+				// Not Ready: only what sends the game nothing.
+				const its = (s.items || []).filter((it) => usable(v, it));
+				if (!its.length) continue;
 				this.box.append(el("div", "cm-head", s.title));
-				for (const it of s.items) {
+				for (const it of its) {
 					const row = el("div", "cm-item");
 					row.append(el("span", "cm-key", "<" + it.key + ">"), el("span", "cm-label", " " + it.label));
 					if (it.detail) row.append(el("span", "cm-detail", "  " + it.detail));

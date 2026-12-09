@@ -38,7 +38,8 @@ type View struct {
 	// only "here" (the one item Auto-haggle, key 1), reports and
 	// settings, so a front end draws what it is given as always (the
 	// command layout opens its menu there too). An Input's Run sent when
-	// not Ready is ignored, so a front end offers items only then.
+	// not Ready is ignored unless its Item is Anytime, so a front end
+	// offers only those then.
 	Ready   bool     `json:"ready"`
 	Sector  int      `json:"sector,omitempty"` // where the ship is, 0 if not yet known
 	Running *Running `json:"running,omitempty"`
@@ -98,6 +99,12 @@ type Report struct {
 	Columns []string     `json:"columns,omitempty"`
 	Rows    []string     `json:"rows"`
 	Links   []SourceLink `json:"links,omitempty"`
+	// Code: Rows are a script's source, a long read: a front end shows
+	// them whole and large (a dialog), in a fixed-width font.
+	Code bool `json:"code,omitempty"`
+	// Items are the IDs of the View's items that act on what the report
+	// shows (a draft's Run, Save...), for buttons beside it.
+	Items []string `json:"items,omitempty"`
 }
 
 // Settings are the player's choices that outlast an errand, kept in
@@ -142,7 +149,7 @@ const (
 	SectionPlanets  = "planets"  // the player's own planets, to colonize
 	SectionCommands = "commands" // G go to, X explore
 	SectionScripts  = "scripts"  // the player's scripts that can run here, the model's draft, Y ask for one
-	SectionReports  = "reports"  // P path, R ports, D dead ends, Z hazards
+	SectionReports  = "reports"  // P path, R ports, D dead ends, Z hazards, S scripts
 	SectionSettings = "settings" // H haggle, U forget a hazard
 )
 
@@ -192,6 +199,9 @@ type Item struct {
 	// Asks are the questions to put before it runs, in order; the
 	// answers go back in Input.Answers, one each.
 	Asks []Ask `json:"asks,omitempty"`
+	// Anytime: it sends the game nothing (a report, a setting, writing
+	// a script), so it runs even when the View is not Ready.
+	Anytime bool `json:"anytime,omitempty"`
 }
 
 // Ask is one question before an item runs. An empty answer takes
@@ -207,12 +217,16 @@ type Ask struct {
 	// and runs the item with the answers so far (the helper refuses it,
 	// saying why). Optional.
 	Ends []string `json:"ends,omitempty"`
+	// Long: the answer is a sentence or more in the player's words
+	// (what Claude should write): a front end gives it a large box.
+	Long bool `json:"long,omitempty"`
 }
 
 // Input is what the player chose in a front end.
 type Input struct {
 	// Run is an Item's ID; Answers its Asks' answers, in order (missing
-	// or "" takes the default). Ignored unless the View is Ready.
+	// or "" takes the default). Ignored unless the View is Ready or the
+	// Item is Anytime.
 	Run     string   `json:"run,omitempty"`
 	Answers []string `json:"answers,omitempty"`
 	// Stop ends the running errand once the action under way is done.
@@ -230,7 +244,7 @@ type Input struct {
 
 // fixedKeys are reserved before any list key is handed out, so a list
 // growing never takes a command's key.
-const fixedKeys = "123456789GXPRDHCZUMEYQ"
+const fixedKeys = "123456789GXPRDHCZUMEYQS"
 
 // listKeys are the letters lists take, in order, skipping fixed ones.
 func listKeys() []string {

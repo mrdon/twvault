@@ -206,6 +206,7 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .assist-hud .hud-fields { display: flex; flex-wrap: wrap; gap: 6px 14px; padding: 7px 6px 4px; }
 .assist-hud .hud-field { display: flex; align-items: center; gap: 6px; }
 .assist-hud .hud-field input,
+.assist-hud .hud-field textarea,
 .assist-hud .hud-field select {
 	font: inherit; padding: 2px 4px; min-width: 0;
 	background: var(--hs-field-bg, #000); color: var(--hs-field-fg, var(--vga-f));
@@ -282,3 +283,24 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .assist-hud .hud-port .hud-pname { margin: 2px 0 0; }
 .assist-hud .hud-port .hud-pclass { text-align: center; font-size: .9em; color: var(--hs-dim, var(--vga-8)); margin-bottom: 2px; }
 .assist-hud .hud-field[hidden] { display: none; }
+
+/* The large dialog (hud-big): a script's source, or what Claude should
+   write, over the play area. Skins style it as .hud-dialog. */
+.hud-veil { position: fixed; inset: 0; z-index: 49; background: #000a; }
+.hud-veil[hidden] { display: none; }
+.hud-dialog.hud-big {
+	display: flex; flex-direction: column;
+	width: min(960px, 94vw); max-width: none; max-height: 88vh;
+}
+.hud-big .hud-dbody { flex: 1; min-height: 0; }
+.hud-big .hud-code { margin: 0; font: 16px/1.3 var(--vga, monospace); white-space: pre; tab-size: 4; text-transform: none; }
+/* Typed words keep their case too (LCARS capitalizes its labels). */
+.hud-big .hud-long { text-transform: none; }
+.hud-big .hud-dfoot { gap: 8px; padding-top: 10px; }
+.hud-big .hud-ask { margin: 0; border: 0; background: none; }
+.hud-big .hud-asktitle { display: none; }
+.hud-big .hud-bigmore { margin: 0 0 8px; }
+.hud-big .hud-asknote { padding: 8px 0 0; }
+.hud-big .hud-fields { display: block; padding: 0; }
+.hud-big .hud-field { display: flex; flex-direction: column; align-items: stretch; }
+.hud-big .hud-long { width: 100%; box-sizing: border-box; min-height: 9em; resize: vertical; font: inherit; }

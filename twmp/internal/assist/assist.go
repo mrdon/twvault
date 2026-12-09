@@ -322,7 +322,7 @@ func (h *helper) input(in Input) {
 			h.setNote(fail("Finish your answer (Enter) or erase it first."))
 			break
 		}
-		if !h.ready() {
+		if !h.ready() && (sends(in.Run) || !h.start) {
 			return
 		}
 		h.setNote(end{})

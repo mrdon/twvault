@@ -143,6 +143,9 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			return nil, err
 		}
 		e := h.path(to)
+		if e != nil && h.errand != nil {
+			return nil, fmt.Errorf("No route to %d; plot it after this errand.", to)
+		}
 		if e != nil && (h.prompt != events.PromptCommand || h.typing != "") {
 			// The computer can't plot from the middle of a trade.
 			return nil, fmt.Errorf("No route to %d; finish trading to plot.", to)

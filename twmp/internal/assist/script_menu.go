@@ -141,14 +141,6 @@ func (h *helper) scriptItems() []Item {
 		return k
 	}
 	var items []Item
-	// Every script can be read, here or not, the helper's own too: the
-	// player should know what one does before it runs, and after.
-	var names []string
-	for _, sc := range h.readable() {
-		names = append(names, readName(sc))
-	}
-	read := &Item{ID: "scriptsrc", Key: key(), Label: "Read a script", More: "Show a script's source.",
-		Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}}}
 	if d := h.draft; d != nil {
 		if h.holds(d.sc) {
 			items = append(items, h.scriptItem("draft:run", "Run draft: "+d.sc.Name, d.sc, key()))
@@ -161,12 +153,13 @@ func (h *helper) scriptItems() []Item {
 			Item{ID: "draft:show", Key: askKey, Label: "Show draft", More: "The script the model wrote, to read before you run or save it."},
 			Item{ID: "draft:change", Key: key(), Label: "Change draft", Detail: "Claude",
 				More: "Tell Claude what to change; it edits this draft, knowing what you asked before.", Note: sentNote,
-				Asks: []Ask{{Prompt: "Change", More: "What to change, in your words."}}},
+				Asks: []Ask{{Prompt: "Change", More: "What to change, in your words.", Long: true}}},
 			save, Item{ID: "draft:discard", Key: key(), Label: "Discard draft"})
-	} else if h.opts.Writer != nil && h.prompt == events.PromptCommand {
-		items = append(items, Item{ID: "ask", Key: askKey, Label: "Ask for a script", Detail: "Claude",
+	} else if h.opts.Writer != nil {
+		// Writing sends the game nothing: offered wherever the player is.
+		items = append(items, Item{ID: "ask", Key: askKey, Label: "New script", Detail: "Claude",
 			More: "Describe what to automate; Claude writes a script with your API key. You read it before it runs.", Note: sentNote,
-			Asks: []Ask{{Prompt: "Goal", More: "What the script should do, in your words."}}})
+			Asks: []Ask{{Prompt: "Goal", More: "What the script should do, in your words.", Long: true}}})
 		if len(h.scripts) > 0 {
 			var names []string
 			for _, sc := range h.scripts {
@@ -174,7 +167,7 @@ func (h *helper) scriptItems() []Item {
 			}
 			items = append(items, Item{ID: "change", Key: key(), Label: "Change a script", Detail: "Claude",
 				More: "Ask Claude to change one of your scripts; it sees what you asked before. You read the new version before it runs.", Note: sentNote,
-				Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}, {Prompt: "Change", More: "What to change, in your words."}}})
+				Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}, {Prompt: "Change", More: "What to change, in your words.", Long: true}}})
 		}
 	}
 	items = append(items, h.questionItem()...)
@@ -183,7 +176,26 @@ func (h *helper) scriptItems() []Item {
 			items = append(items, h.scriptItem("script:"+sc.ID, sc.Name, sc, key()))
 		}
 	}
-	return append(items, *read)
+	return items
+}
+
+// writeItems are the Scripts section's items that send the game
+// nothing (Ask, Change, the draft but Run), for where nothing may run.
+func (h *helper) writeItems() []Item {
+	return slices.DeleteFunc(h.scriptItems(), func(it Item) bool {
+		return it.ID == "draft:run" || strings.HasPrefix(it.ID, "script:")
+	})
+}
+
+// readItem is Reports' Scripts: any script's source, here or not, the
+// helper's own too, so the player knows what one does before it runs.
+func (h *helper) readItem() Item {
+	var names []string
+	for _, sc := range h.readable() {
+		names = append(names, readName(sc))
+	}
+	return Item{ID: "scriptsrc", Key: "S", Label: "Scripts", More: "Show a script's source.",
+		Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}}}
 }
 
 func (h *helper) scriptItem(id, label string, sc *Script, key string) Item {
@@ -191,7 +203,7 @@ func (h *helper) scriptItem(id, label string, sc *Script, key string) Item {
 	for _, a := range sc.Asks {
 		asks = append(asks, Ask{Prompt: a.Prompt, Default: h.askDefault(sc, a), Choices: a.Choices})
 	}
-	more := strings.TrimSpace(sc.Description + " Read a script shows its source.")
+	more := strings.TrimSpace(sc.Description + " Reports › Scripts shows its source.")
 	return Item{ID: id, Key: key, Label: label, More: more, Asks: append(asks, h.keepAsk())}
 }
 
@@ -311,5 +323,5 @@ func whereWords(when string) string {
 
 // sourceReport shows a script's source, a line a row.
 func sourceReport(title string, sc *Script) *Report {
-	return &Report{Title: title, Rows: strings.Split(strings.TrimRight(sc.Source, "\n"), "\n")}
+	return &Report{Title: title, Rows: strings.Split(strings.TrimRight(sc.Source, "\n"), "\n"), Code: true}
 }

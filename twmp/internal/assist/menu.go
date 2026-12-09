@@ -38,13 +38,16 @@ func (h *helper) view() View {
 	if h.atQuestion() {
 		// Trading by hand at a port: only what runs there.
 		v.add(SectionHere, "From here", []Item{h.haggleItem()})
+		v.add(SectionScripts, "Scripts", h.writeItems())
 		h.reportsAndSettings(&v)
 		return v
 	}
 	if h.errand == nil && (h.prompt == events.PromptPortHaggle || h.midAnswer()) {
 		// Mid-answer at a port's question or the command prompt: nothing
 		// runs from here until the answer is in or erased (QA D2; QA:
-		// "5" then Explore sent "5M"); reports and settings send nothing.
+		// "5" then Explore sent "5M"); writing a script, reports and
+		// settings send nothing.
+		v.add(SectionScripts, "Scripts", h.writeItems())
 		h.reportsAndSettings(&v)
 		return v
 	}
@@ -156,6 +159,7 @@ func (h *helper) reportsAndSettings(v *View) {
 		{ID: "ports", Key: "R", Label: "Ports", More: "Ports you know: what they trade, how full, how far."},
 		{ID: "deadends", Key: "D", Label: "Dead ends", More: "Dead ends and tunnels you know: good places to hide or guard."},
 		{ID: "hazards", Key: "Z", Label: "Hazards", More: "Sectors the helper keeps out of, and why."},
+		h.readItem(),
 	})
 	v.add(SectionSettings, "Settings", []Item{
 		{ID: "haggle", Key: "H", Label: "Haggle: " + h.nb.haggle(),
@@ -170,6 +174,9 @@ func (h *helper) reportsAndSettings(v *View) {
 }
 
 func (v *View) add(id, title string, items []Item) {
+	for i := range items {
+		items[i].Anytime = !sends(items[i].ID)
+	}
 	if len(items) > 0 {
 		v.Sections = append(v.Sections, Section{ID: id, Title: title, Items: items})
 	}

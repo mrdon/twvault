@@ -89,6 +89,17 @@
 		return sectionsOf(v).flatMap((s) => s.items || []);
 	}
 
+	// usable: an item can run now: the View is Ready, or the item sends
+	// the game nothing (anytime: reports, settings, writing a script).
+	function usable(v, it) {
+		return !!(v && !v.offline && (v.ready || (it && it.anytime)));
+	}
+
+	// anyUsable: some item can run now, so a menu may open.
+	function anyUsable(v) {
+		return !!(v && !v.offline && (v.ready || items(v).some((it) => it.anytime)));
+	}
+
 	// section finds a section by id; before ids, "here" was the section
 	// titled "From here".
 	function section(v, id) {
@@ -327,7 +338,7 @@
 			const p = this.pending;
 			if (p && (v.running || (v.note || "") !== p.note || JSON.stringify(v.report || null) !== p.report)) this.endPending();
 			this.view = v;
-			if (!v.ready) this.asking = null;
+			if (this.asking && !usable(v, this.asking.item)) this.asking = null;
 			// A report is new when it differs from the last one: the core
 			// clears it on the next Input.
 			const r = v.report ? JSON.stringify(v.report) : "";
@@ -362,7 +373,7 @@
 
 		// choose puts an item's questions, or runs it if it has none.
 		choose(item) {
-			if (!this.view || !this.view.ready || this.busy()) return;
+			if (!usable(this.view, item) || this.busy()) return;
 			const asks = asksOf(item);
 			if (!asks.length) { this.run(item, []); return; }
 			this.asking = { item, asks, i: 0, answers: [], answer: "" };
@@ -373,6 +384,9 @@
 		// run sends an item with one answer per question ("" takes the
 		// default).
 		run(item, answers) {
+			// Whatever report this Run brings opens, even one the same as
+			// the last (the same script read again, Ports twice).
+			this.lastReport = "";
 			this.send({ run: item.id, answers: answers || [] });
 			// Keys are the helper's from now, not from the first running
 			// View: one typed in between would reach the game or the menu.
@@ -459,5 +473,5 @@
 
 	window.TwHelper = Helper;
 	// What layout files share.
-	window.TwHelperKit = { el, statusText, settingsText, items, asksOf, sectionsOf, section, reportCells, reportLinks, endsOn };
+	window.TwHelperKit = { el, statusText, settingsText, items, usable, anyUsable, asksOf, sectionsOf, section, reportCells, reportLinks, endsOn };
 })();

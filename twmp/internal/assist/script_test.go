@@ -9,6 +9,7 @@ import (
 	"sync"
 	"testing"
 
+	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/assist"
 	"github.com/mrdon/twvault/twmp/internal/assist/textui"
 )
@@ -352,12 +353,49 @@ func TestParseScriptRunsNothing(t *testing.T) {
 func TestReadAScript(t *testing.T) {
 	src := "meta = {\"name\": \"Docked\", \"when\": \"at_stardock\"}\ndef main(a):\n    trade(sell = \"organics\")\n"
 	c := playWith(t, assist.Options{Scripts: scripts(src)})
-	it, ok := scriptItem(c.ready(t), "Read a script")
-	if !ok || it.Key == "" || len(it.Asks) != 1 || it.Asks[0].Choices[0] != "Docked" {
+	s, _ := textui.Section(c.ready(t), assist.SectionReports)
+	i := slices.IndexFunc(s.Items, func(it assist.Item) bool { return it.ID == "scriptsrc" })
+	if i < 0 {
+		t.Fatalf("no Scripts report: %+v", s.Items)
+	}
+	it := s.Items[i]
+	if it.Label != "Scripts" || it.Key != "S" || len(it.Asks) != 1 || it.Asks[0].Choices[0] != "Docked" {
 		t.Fatalf("item %+v", it)
 	}
 	v := c.runID(t, "scriptsrc", "docked")
 	if v.Report == nil || v.Report.Title != "Script: Docked" || !slices.Contains(v.Report.Rows, `    trade(sell = "organics")`) {
 		t.Fatalf("report %+v", v.Report)
+	}
+}
+
+// New script sends the game nothing, so it is offered and runs away
+// from the command prompt too, where errands don't.
+func TestNewScriptAnywhere(t *testing.T) {
+	draft := "meta = {\"name\": \"Hop\"}\ndef main(a):\n    move(2)\n"
+	c := playWith(t, assist.Options{Scripts: scripts(), Writer: fakeWriter{draft}})
+	c.ready(t)
+	g := c.g
+	g.mu.Lock()
+	g.seq++
+	seq := g.seq
+	g.mu.Unlock()
+	g.emit(map[string]any{"type": events.TypeTurn, "seq": seq, "prompt": map[string]any{"kind": events.PromptPortHaggle}})
+	g.emit(map[string]any{"type": events.TypeTurnEnd, "seq": seq})
+	v := c.v.until(t, "not ready", func(v assist.View) bool { return !v.Ready })
+	ask, ok := scriptItem(v, "New script")
+	if !ok || !ask.Anytime {
+		t.Fatalf("no New script away from the command prompt: %+v", v.Sections)
+	}
+	if it, ok := textui.Pick(v, "X"); ok && it.Anytime {
+		t.Fatal("Explore marked anytime")
+	}
+	n := c.quiet()
+	c.in <- assist.Input{Run: "ask", Answers: []string{"go to 2"}}
+	v = c.v.after(t, n, "draft", func(v assist.View) bool { return v.Report != nil })
+	if !strings.HasPrefix(v.Report.Title, "Draft: Hop") {
+		t.Fatalf("report %+v", v.Report)
+	}
+	if len(g.commands()) != 0 {
+		t.Fatal("writing a script sent the game something")
 	}
 }

@@ -10,7 +10,7 @@
 // bar while it is open, so no key reaches the game.
 (function () {
 	"use strict";
-	const { el, sectionsOf } = window.TwHelperKit;
+	const { el, sectionsOf, usable } = window.TwHelperKit;
 	const { menuOf } = window.TwHud;
 	const F10 = "\x1b[21~";
 	const MENUS = [["game", "Game"], ["reports", "Reports"], ["settings", "Settings"], ["help", "Help"]];
@@ -85,14 +85,13 @@
 		// items as {label, keys, disabled, run, checked, sub}.
 		menus(v) {
 			const h = this.h;
-			const live = !!(v && v.ready) && !h.busy();
 			const fromView = (id) => {
 				const out = [];
 				for (const s of sectionsOf(v)) {
 					if (menuOf(s) !== id) continue;
 					for (const it of s.items || []) {
 						out.push({ label: it.label, keys: it.key ? "Alt+" + it.key : "", mn: it.key, title: it.detail || "", more: it.more || "",
-							disabled: !live, run: () => h.choose(it) });
+							disabled: !usable(v, it) || h.busy(), run: () => h.choose(it) });
 					}
 				}
 				return out;
