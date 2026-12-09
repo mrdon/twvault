@@ -60,6 +60,14 @@ func TestWriteSendsTheChosenModel(t *testing.T) {
 		if _, ok := body["thinking"]; ok {
 			t.Errorf("%q: thinking set", tc.choice)
 		}
+		if body["max_tokens"] != float64(MaxTokens) {
+			t.Errorf("%q: max_tokens %v", tc.choice, body["max_tokens"])
+		}
+		// The API doc and facts are one cached block, after the rules.
+		sys, _ := body["system"].([]any)
+		if len(sys) != 2 || sys[1].(map[string]any)["cache_control"] == nil {
+			t.Errorf("%q: system %v", tc.choice, sys)
+		}
 	}
 }
 

@@ -79,6 +79,16 @@ stored in `user_api_keys.model`, cleared when the key is removed). The
 draft is shown in full before it can run or be saved; a saved draft is
 an ordinary script.
 
+* Prompt (`scriptai/prompt.go`): a rules block, then one cached block
+  with the API doc and general 1.03d facts
+  (`scriptai/game_facts.md`, the one copy; `bot-playbook.md` links to
+  it), framed as background. The player's words go inside
+  `<request>` tags as data. Anything but a script to write or change
+  gets the reply `NOT_A_SCRIPT`; that, or any reply with no code block,
+  is `scriptai.ErrNotScript` ("Ask only writes scripts."), never
+  repaired or shown. Each reply is capped at `scriptai.MaxTokens`, each
+  goal or change at `scriptai.MaxAsk` characters.
+
 * Lint (`assist.Lint`, `script_lint.go`) checks a draft without running
   it: it loads (meta a valid literal, `main(answers)`, every name
   defined), each call to a builtin or the script's own function uses

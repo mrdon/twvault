@@ -14,6 +14,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/apikeys"
 	"github.com/mrdon/twvault/twmp/internal/assist"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/scriptai"
 	"github.com/mrdon/twvault/twmp/internal/scripts"
 )
 
@@ -23,7 +24,7 @@ import (
 // docs/helper-scripts.md).
 
 const (
-	maxScriptAsk = 2000
+	maxScriptAsk = scriptai.MaxAsk
 	writeTimeout = 3 * time.Minute
 )
 
@@ -136,7 +137,11 @@ func (s *Server) scriptAsk(w http.ResponseWriter, r *http.Request) {
 	wctx, cancel := context.WithTimeout(ctx, writeTimeout)
 	defer cancel()
 	ex, err := writer.Write(wctx, history, ask)
-	if err != nil {
+	switch {
+	case errors.Is(err, scriptai.ErrNotScript):
+		s.showScript(w, r, http.StatusBadRequest, ask, "Ask only writes scripts.")
+		return
+	case err != nil:
 		s.showScript(w, r, http.StatusBadGateway, ask, "No script: "+err.Error()+".")
 		return
 	}

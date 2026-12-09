@@ -34,152 +34,45 @@ misleading". The guides also disagree with each other. Anything marked
 
 ## Facts rivals can rely on
 
-These are the facts that go into the rival's knowledge. Every rival has
-the same facts; skill decides what it does with them.
+The game facts (ports, haggling, holds, prices, alignment and tax,
+crime, combat, Ferrengi, space lanes, cloaks, ships, planets and
+citadels) are in
+[internal/scriptai/game_facts.md](../internal/scriptai/game_facts.md),
+the one copy: the script writer's prompt embeds it, so it holds only
+general 1.03d facts. Every rival has the same facts; skill decides what
+it does with them. Rival notes and measurements that aren't in it:
 
-**Ports.** Classes by what they buy (B) or sell (S), in the order fuel
-ore, organics, equipment: 1 BBS, 2 BSB, 3 SBB, 4 SSB, 5 SBS, 6 BSS,
-7 SSS, 8 BBB. Class 0 (Sol, Alpha Centauri, Rylos) sells holds,
-fighters and shields; class 9 is StarDock. Good adjacent pairs: 1-2,
-1-3, 1-4, 2-3, 2-5, 3-6, 4-6, 5-6. Equipment and organics pay best;
-a class 1 next to a class 4 trades all three. Ports regenerate about 5%
-a day, but only for 10 days after the last visit (**verify**). Stop
-working a port once a product falls to about 30%.
-
-**Haggling.** The best price earns 5 experience, 99% earns 2 and 98%
-earns 1. Prices move in steps of the hold count. A refused overbid
-moves the port's best price 30% of the way toward the bid, so
-overbidding is safer than underbidding. Whitis: "Double their
-difference plus a bit."
-
-**Holds.** Holds a to b cost `(194 + 10(a+b)) * (b-a+1)`. They get
-dearer as you buy, so buy in bulk.
-
-**Fighters and shields.** Prices swing daily between about 110 and 234,
-inversely: when fighters are cheap, shields are dear. The schedule
-follows the calendar (**verify**). Ferrengi size their attacks to your
-fighters, so a ship with few fighters and plenty of shields loses
-little to them.
-
-**FedSpace protection.** Alignment 0 or more, experience under 1000, and
-50 fighters or fewer on the ship.
-
-**Alignment thresholds.** -100 or lower to rob or steal. +500 to apply
-for a Federal commission (it sets alignment to +1000). +1000 to buy an
-Imperial StarShip; it is repossessed at -1. A good trader carrying
-50,000 credits or more at login pays a 10% tax.
-
-**Crime.** Safe stealing is about experience / 20 holds (/ 15 is
-riskier). Safe robbing is about experience x 7 credits (sources say x 6
-to x 10). A bust costs 10% of experience and some holds. The port then
-remembers you for its 14-day cycle, or until someone else is busted
-there. In 1.03d you can sell equipment to a port and steal it back
-without moving; 2.x removed that.
-
-**Measured on the emulator (December 2026).** The thievery menu (Rob,
-Steal) opens at alignment -100. Each steal costs a turn, takes about 3
-alignment and gives 1-3 experience; sell-steal of equipment earns about
-120 credits a hold every two turns, and leaves the port's buying amount
-where it was. Bust odds a steal (a few dozen ports each): experience/20
-holds or fewer about 1-3%, /15 about 4%, /10 8-27%, /5 about 13%+. A
-bust takes 10% of experience, 1-7 holds, all cargo and 1-7 alignment;
-the port then busts every steal there, and sometimes a plain docking,
-for at least 3 days. A port remembers only its last bust, until another
-trader is busted there (a veteran player); 1.03d shows nobody else's
-bust, so rivals never work a port that busted them again. Jettisoning colonists (free at Terra) outside
-FedSpace costs one alignment a hold, only for the first jettison of the
-trader's first session of a day. A planet bust (Genesis 25,000, Atomic
-Detonator 15,000, no turns: make the planet, land, `Z`, `D`) gives 25 +
-50 experience and +10 - 50 alignment, and next day's news says `who
-DESTROYED the planet name`: not a kill. A trader below 0 alignment pays no login tax
-(seasons: none at -28, 10% at +21), the evil path's largest gain;
-alignment drifts back one point a day. Paying the login tax raises
-alignment by about 1 per 1,500 credits paid (seasons: 176,000 paid,
-+118), so a good trader carrying millions drifts ever better; and
-destroying a ship moves it against the victim's alignment (+186 for a
-thief at -210, -146 for a merchant at +258). In 1.03d a trader has one ship:
-the Shipyards only trade in, `W` tows another trader's fighterless ship
-(4 turns a sector), and there is no transporter, so SST (two ships) is
-not possible for one trader. The StarDock's Underground (`U`) asks for
-a password at any alignment.
-
-**Combat.** Fighters needed is about his fighters x his odds / your
-odds. Ship odds: Merchant Cruiser 1.0, Scout 2.0, StarMaster 1.4,
-Imperial StarShip 1.5. Ferrengi Assault Trader 1.0, BattleCruiser 1.2,
-DreadNaught 1.4. Planet defenders fight at 3:1 (**verify**: the Bible
-says 4:1).
-
-**Ferrengi.** Attacking a Ferrengi ship creates a grudge. One tester
-found that fleeing or attacking their sector fighters does not
-(**verify**). When they demand tribute, paying is cheapest.
-
-**Planets.** A dead end with one warp in and out is the classic site;
-check for one-way back doors. A planet is easy prey until it has a
-level 2 citadel; fighters left on a planet below level 2 can be taken
-by anyone who lands. The citadel treasury earns 4% a day (README.103).
-About 1000 colonist holds on each product is the optimum (**verify**
-the fighters a day: 34 or 55).
-
-**Ships** (cost, moves a day, max holds; full table in the Iago
-manual):
-
-| Ship | Cost | Moves | Holds | Use |
-|---|---|---|---|---|
-| Merchant Cruiser | 26,300 | 60 | 75 | start ship; Iago calls it underrated |
-| Scout Marauder | 13,200 | 120 | 25 | twice the moves; the expert opening |
-| StarMaster | 48,000 | 80 | 70 | best all-rounder |
-| Taurean Mule | 53,600 | 50 | 150 | hauling and colonists |
-| Imperial StarShip | 128,600 | 50 | 150 | needs a commission; TransWarp |
-
-Downer's buying rule: only switch ships when you can also afford max
-holds, a scanner and a cloak.
-
-**Probed in the emulator (1.03d registered, December 2026):**
-
-- Space lanes: each night the Federation destroys fighters and mines
-  on the plotter's shortest courses, both ways, between the StarDock
-  and each class 0 port (Sol included) and between class 0 ports other
-  than Sol; Sol's courses to the others are not lanes. The owner gets
-  mail (`lane_cleared`). Rivals chart these with one `plot` per course
-  and never park or guard on them.
-- FedSpace overnight: governed by the sysop's squatter limit
-  (`fedspace_ship_limit`, 0 by default: "FS-32.4b limits squatters to
-  0 per sector", shown at quit). At 0 every ship is towed out; at 5 a
-  0-experience ship with 30 fighters stayed, one with 130 was towed
-  ("limited armaments").
-- Photon missiles are off unless the sysop sets a wave
-  (`game.photon_wave`). With them on, a photon (40,000; Missile Frigate
-  and Imperial StarShip only) fired next door puts every guard out of
-  action for the wave: a hunter walked past 2,500 guards. The ship's
-  own fighters still fight.
-- A cloak (25,000, one night) hides the ship completely in 1.03d: not
-  in the sector display, the holo scan or the density reading (a lone
-  cloaked ship reads 0; 1.03d's density scan has no anomaly column),
-  and a photon doesn't uncover it: a hunter that fired one and moved in
-  within the wave, and again after it, was told "There are no other
-  ships in this sector". A ship carries 5. Any rival with enough
-  credits aboard sleeps cloaked (goals/cloak.go): the line falls with
-  Caution (squared) and a hunter seen, and an evil trader always
-  counts itself hunted; rich and hunted, it also flies a StarMaster
-  with an army aboard.
-- Planets: a Genesis torpedo (25,000; a Merchant Cruiser carries 5)
-  always makes a class M planet, +25 experience and +10 alignment.
-  Terra's colonists are free, 1,000 a hold. Per 1,000 colonists a class
-  M planet makes a day about 1/3 fuel ore, 1/7 organics, 1/13
-  equipment; fighters about colonists/70; growth about 1% a day.
-- Citadels take no credits: level 1 500k colonists and 300/200/250 of
-  fuel ore, organics, equipment, 4 days; level 2 (combat control
-  computer) 1M and 200/50/250, 4 days; level 3 (quasar cannon) 2M and
-  500/250/500, 5 days. The treasury pays 4% a night, compounded,
-  untaxed, with no limit measured (45.5M grew to 51.18M in 3 nights).
-  On level 1 anyone can land, claim the planet (no notice to the owner)
-  and empty the treasury; a trader parked on it blocks landing. From
-  level 2 the planet's fighters stop them.
-- A Federal commission (the police at the StarDock) is granted from
-  alignment 500 and sets it to 1,000; it unlocks the Imperial StarShip
-  (128,600). TransWarp (50,000, ISS only) costs 3 fuel a hop and a turn
-  a jump, and needs the player's own fighters at the target (else a
-  blind jump is offered).
+* Space lanes: rivals chart them with one `plot` per course and never
+  park or guard on them. The owner of cleared fighters gets mail
+  (`lane_cleared`).
+* FedSpace overnight follows `fedspace_ship_limit` ("FS-32.4b limits
+  squatters to 0 per sector", shown at quit). At 5, a 0-experience ship
+  with 30 fighters stayed; one with 130 was towed ("limited
+  armaments").
+* Photons need `game.photon_wave`. After one, a hunter walked past
+  2,500 guards. A hunter that fired one at a cloaked ship's sector and
+  moved in within the wave, and again after it, was told "There are no
+  other ships in this sector".
+* Cloaks: any rival with enough credits aboard sleeps cloaked
+  (goals/cloak.go). The line falls with Caution (squared) and a hunter
+  seen, and an evil trader always counts itself hunted; rich and
+  hunted, it also flies a StarMaster with an army aboard.
+* Busts: a port remembers only its last bust, until another trader is
+  busted there (a veteran player). 1.03d shows nobody else's bust, so
+  rivals never work a port that busted them again. (2.x removed
+  sell-steal; 1.03d has it.)
+* A planet bust (Genesis 25,000, Atomic Detonator 15,000, no turns: make
+  the planet, land, `Z`, `D`) gives 25 + 50 experience and +10 - 50
+  alignment, and next day's news says `who DESTROYED the planet name`:
+  not a kill.
+* Seasons measurements: no login tax at -28 alignment, 10% at +21;
+  176,000 credits of tax paid gave +118 alignment; destroying a ship
+  gave +186 to a thief at -210 and -146 to a merchant at +258; a
+  citadel treasury of 45.5M grew to 51.18M in 3 nights.
+* The StarDock's Underground (`U`) asks for a password at any
+  alignment.
+* Planets: about 1000 colonist holds on each product is the optimum
+  (**verify** the fighters a day: 34 or 55).
 
 ## Skill, not omniscience
 

@@ -57,19 +57,16 @@ func Choice(id string) (ModelChoice, bool) {
 	return ModelChoice{}, false
 }
 
-const maxTokens = 16000
+// MaxTokens caps each reply: room for adaptive thinking and a script
+// the player can read, not for long essays.
+const MaxTokens = 8192
 
-const system = `You write helper scripts for a player of TW Kelvin, a turn-based TradeWars 2002 (v1.03d) game.
-Write one complete script in Starlark that does what the player asks, using only the API below.
-Reply with the script alone in a single ` + "```starlark" + ` code block, no other text.
-Keep it short and readable: the player reads it before it runs. Comment anything not obvious.
-Check each action's .ok and stop() with a clear note when something goes wrong.
-Do what was asked and no more: automations remove tedium, they never choose strategy for the player.
-Set meta "when" to where the script must start (at_command unless it needs a port, the StarDock or a planet).
-Use asks for numbers the player may want to change (counts, sectors). Ask for a sector with "kind": "sector".
-If the goal needs something the API can't do, write the nearest script that is safe and say what is missing in a comment.
+// MaxAsk is the longest goal or change sent to the model.
+const MaxAsk = 2000
 
-`
+// ErrNotScript is a request that isn't for a script, or a reply that
+// isn't one.
+var ErrNotScript = errors.New("Ask only writes scripts")
 
 // chat is a conversation with the model: prime starts it with turns
 // already had, and each say adds the player's side and returns the
@@ -109,25 +106,35 @@ const wholeScript = "\nReply with the whole script in one ```starlark block."
 // script in it changed as ask says. A script Lint finds problems in
 // goes back with them, up to maxRepairs times; one that still doesn't
 // load is an error, other problems left are the exchange's Warnings.
+// A reply with no code block (the refusal marker, or prose) is
+// ErrNotScript and isn't repaired or shown.
 func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask string) (assist.Exchange, error) {
+	if len(ask) > MaxAsk {
+		return assist.Exchange{}, fmt.Errorf("keep it under %d characters", MaxAsk)
+	}
 	c := w.newChat()
 	c.prime(turns(history))
-	msg := "Goal: " + ask
+	msg := goal(ask)
 	if len(history) > 0 {
-		msg = "Change the script: " + ask + wholeScript
+		msg = change(ask) + wholeScript
 	}
 	reply, err := c.say(ctx, msg)
 	if err != nil {
 		return assist.Exchange{}, err
 	}
-	src := extract(reply)
+	src, ok := extract(reply)
+	if !ok {
+		return assist.Exchange{}, ErrNotScript
+	}
 	problems := assist.Lint(src)
 	for i := 0; i < maxRepairs && len(problems) > 0; i++ {
 		// The model sees only its own script's problems.
 		if reply, err = c.say(ctx, "That script has problems:\n- "+strings.Join(problems, "\n- ")+wholeScript); err != nil {
 			return assist.Exchange{}, err
 		}
-		src = extract(reply)
+		if src, ok = extract(reply); !ok {
+			return assist.Exchange{}, ErrNotScript
+		}
 		problems = assist.Lint(src)
 	}
 	if _, err := assist.ParseScript(src); err != nil {
@@ -141,28 +148,33 @@ func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask strin
 func turns(history []assist.Exchange) []turn {
 	var out []turn
 	for i, ex := range history {
-		user := "Change the script: " + ex.Ask
+		user := change(ex.Ask)
 		switch {
 		case ex.Ask == "":
 			user = "This is the script as it stands now (I may have edited it)."
 		case i == 0:
-			user = "Goal: " + ex.Ask
+			user = goal(ex.Ask)
 		}
 		out = append(out, turn{user, "```starlark\n" + ex.Source + "```"})
 	}
 	return out
 }
 
-// extract is the code block of a reply, or the reply.
-func extract(reply string) string {
-	if _, rest, ok := strings.Cut(reply, "```"); ok {
-		if nl := strings.IndexByte(rest, '\n'); nl >= 0 {
-			rest = rest[nl+1:] // past the fence's language
-		}
-		code, _, _ := strings.Cut(rest, "```")
-		return strings.TrimRight(code, " \n") + "\n"
+// extract is the code block of a reply; false with none, or with the
+// refusal marker in it.
+func extract(reply string) (string, bool) {
+	_, rest, ok := strings.Cut(reply, "```")
+	if !ok {
+		return "", false
 	}
-	return strings.TrimSpace(reply) + "\n"
+	if nl := strings.IndexByte(rest, '\n'); nl >= 0 {
+		rest = rest[nl+1:] // past the fence's language
+	}
+	code, _, _ := strings.Cut(rest, "```")
+	if strings.TrimSpace(code) == notScript {
+		return "", false
+	}
+	return strings.TrimRight(code, " \n") + "\n", true
 }
 
 // claude is a chat with the Messages API.
@@ -184,8 +196,8 @@ func (c *claude) say(ctx context.Context, text string) (string, error) {
 	c.msgs = append(c.msgs, anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(text)))
 	params := anthropic.BetaMessageNewParams{
 		Model:     anthropic.Model(c.model.ID),
-		MaxTokens: maxTokens,
-		System:    []anthropic.BetaTextBlockParam{{Text: system + assist.ScriptAPI}},
+		MaxTokens: MaxTokens,
+		System:    systemBlocks(),
 		Messages:  c.msgs,
 	}
 	if c.model.fallback {

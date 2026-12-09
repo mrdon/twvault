@@ -9,6 +9,7 @@ import (
 	"testing"
 
 	"github.com/mrdon/twvault/twmp/internal/assist"
+	"github.com/mrdon/twvault/twmp/internal/scriptai"
 )
 
 // changeWriter is the model, faked: it moves one sector further than
@@ -22,6 +23,9 @@ func (w *changeWriter) Write(_ context.Context, history []assist.Exchange, ask s
 	w.mu.Lock()
 	defer w.mu.Unlock()
 	w.sent = append(w.sent, history)
+	if ask == "do my homework" {
+		return assist.Exchange{}, scriptai.ErrNotScript
+	}
 	src := strings.Replace(history[len(history)-1].Source, "move(2)", "move(3)", 1)
 	return assist.Exchange{Ask: ask, Source: src, Warnings: []string{"check <this>"}}, nil
 }
@@ -79,6 +83,10 @@ func TestScriptPageConversation(t *testing.T) {
 	b.post(page+"/ask", url.Values{"ask": {"and back"}})
 	if len(w.sent) != 2 || len(w.sent[1]) != 2 || w.sent[1][1].Ask != "go to 3" {
 		t.Fatalf("follow-up sent %+v", w.sent)
+	}
+	// Anything but a script gets a short note, nothing of the reply.
+	if code, _, body := b.post(page+"/ask", url.Values{"ask": {"do my homework"}}); code != http.StatusBadRequest || !strings.Contains(body, "Ask only writes scripts.") {
+		t.Fatalf("not a script: %d", code)
 	}
 
 	// Someone else can't ask about it or save a version.
