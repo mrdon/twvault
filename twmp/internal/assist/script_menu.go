@@ -317,13 +317,17 @@ func (h *helper) saveDraft() error {
 		return errors.New("No draft.")
 	case h.opts.Scripts == nil:
 		return errors.New("Scripts can't be saved here.")
+	case h.saving:
+		return errors.New("Already saving it.")
 	}
+	h.saving = true
 	st, ctx := h.opts.Scripts, h.ctx
 	go func() {
 		ctx, cancel := context.WithTimeout(ctx, saveTimeout)
 		defer cancel()
 		id, err := st.Save(ctx, d)
 		h.later(func(h *helper) {
+			h.saving = false
 			if err != nil {
 				log.Error("assist: save script", "err", err)
 				h.setNote(fail("Couldn't save it. Try again."))

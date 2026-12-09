@@ -123,6 +123,7 @@ type helper struct {
 	scripts  []*Script
 	draft    *Script
 	drafting bool
+	saving   bool // a save is under way: one at a time, so no duplicates
 	ctx      context.Context
 	laters   chan func(*helper)
 }

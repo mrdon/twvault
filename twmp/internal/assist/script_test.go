@@ -18,6 +18,7 @@ type scriptStore struct {
 	mu    sync.Mutex
 	list  []assist.StoredScript
 	saved []string
+	gate  chan struct{} // non-nil: Save waits for it
 }
 
 func (s *scriptStore) List(context.Context) ([]assist.StoredScript, error) {
@@ -27,6 +28,9 @@ func (s *scriptStore) List(context.Context) ([]assist.StoredScript, error) {
 }
 
 func (s *scriptStore) Save(_ context.Context, sc *assist.Script) (string, error) {
+	if s.gate != nil {
+		<-s.gate
+	}
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	id := fmt.Sprintf("s%d", len(s.list)+1)
@@ -274,6 +278,26 @@ func TestAskWritesADraft(t *testing.T) {
 	}
 	if _, ok := scriptItem(c.ready(t), "Hop"); !ok {
 		t.Fatal("the saved script is not listed")
+	}
+}
+
+// Save pressed twice while the first save is under way keeps one copy.
+func TestDraftSavedOnce(t *testing.T) {
+	store := &scriptStore{gate: make(chan struct{})}
+	draft := "meta = {\"name\": \"Hop\"}\ndef main(a):\n    move(2)\n"
+	c := playWith(t, assist.Options{Scripts: store, Writer: fakeWriter{draft}})
+	n := c.quiet()
+	c.in <- assist.Input{Run: "ask", Answers: []string{"go to 2"}}
+	c.v.after(t, n, "draft", func(v assist.View) bool { return v.Report != nil })
+	n = c.quiet()
+	c.in <- assist.Input{Run: "draft:save"}
+	c.in <- assist.Input{Run: "draft:save"}
+	c.v.after(t, n, "refused", func(v assist.View) bool { return v.Note == "Already saving it." })
+	n = c.quiet()
+	close(store.gate)
+	c.v.after(t, n, "saved", func(v assist.View) bool { return v.Note == "Saved Hop." })
+	if !slices.Equal(store.saved, []string{"Hop"}) {
+		t.Fatalf("saved %q", store.saved)
 	}
 }
 

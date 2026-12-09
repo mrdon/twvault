@@ -76,19 +76,25 @@ func (s *Store) Create(ctx context.Context, userID, source, origin string) (stri
 	if err != nil {
 		return "", err
 	}
-	var n int
-	if err := s.Pool.QueryRow(ctx, `SELECT count(*) FROM helper_scripts WHERE owner_kind = $1 AND owner_id = $2`,
-		ownerUser, userID).Scan(&n); err != nil {
-		return "", err
-	}
-	if n >= MaxPerOwner {
-		return "", ErrTooMany
-	}
+	// Count and insert under the owner's lock, so two saves at once
+	// can't both see room for one more.
 	var id string
-	err = s.Pool.QueryRow(ctx, `INSERT INTO helper_scripts
-		(owner_kind, owner_id, name, description, when_cond, source, origin, created_by)
-		VALUES ($1, $2, $3, $4, $5, $6, $7, $2) RETURNING id`,
-		ownerUser, userID, sc.Name, sc.Description, sc.When, source, origin).Scan(&id)
+	err = pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `SELECT pg_advisory_xact_lock(hashtextextended('helper_scripts:' || $1 || ':' || $2, 0))`,
+			ownerUser, userID); err != nil {
+			return err
+		}
+		err := tx.QueryRow(ctx, `INSERT INTO helper_scripts
+			(owner_kind, owner_id, name, description, when_cond, source, origin, created_by)
+			SELECT $1, $2, $3, $4, $5, $6, $7, $2
+			WHERE (SELECT count(*) FROM helper_scripts WHERE owner_kind = $1 AND owner_id = $2) < $8
+			RETURNING id`,
+			ownerUser, userID, sc.Name, sc.Description, sc.When, source, origin, MaxPerOwner).Scan(&id)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return ErrTooMany
+		}
+		return err
+	})
 	return id, err
 }
 

@@ -3,6 +3,7 @@ package scripts_test
 import (
 	"context"
 	"errors"
+	"sync"
 	"testing"
 
 	"github.com/mrdon/twvault/twmp/internal/assist"
@@ -12,6 +13,34 @@ import (
 )
 
 const src = "meta = {\"name\": \"Hop\", \"when\": \"at_port\", \"description\": \"One warp.\"}\ndef main(a):\n    move(2)\n"
+
+// The cap holds when saves race: many at once never make more than
+// MaxPerOwner.
+func TestScriptCapUnderRace(t *testing.T) {
+	pool := testdb.Open(t)
+	ctx := context.Background()
+	s := &scripts.Store{Pool: pool}
+	u, err := users.Create(ctx, pool, "scripts-"+testdb.Unique()+"@example.com", "", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	for range scripts.MaxPerOwner - 2 {
+		if _, err := s.Create(ctx, u.ID, src, scripts.OriginPlayer); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var wg sync.WaitGroup
+	for range 10 {
+		wg.Go(func() { s.Create(ctx, u.ID, src, scripts.OriginPlayer) })
+	}
+	wg.Wait()
+	if rows, _ := s.List(ctx, u.ID); len(rows) != scripts.MaxPerOwner {
+		t.Fatalf("%d scripts", len(rows))
+	}
+	if _, err := s.Create(ctx, u.ID, src, scripts.OriginPlayer); !errors.Is(err, scripts.ErrTooMany) {
+		t.Fatalf("over the cap: %v", err)
+	}
+}
 
 func TestScriptsBelongToTheirOwner(t *testing.T) {
 	pool := testdb.Open(t)
