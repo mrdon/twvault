@@ -187,6 +187,15 @@ body:has(.playarea.withhud.skin-win95) { background: #008080; }
 	box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
 }
 .page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) .btn:disabled { opacity: 1; color: #808080; text-shadow: 1px 1px #fff; }
+/* The site bar's tab (sitebar.css) as a small raised Windows button. */
+.page:has(> .playarea.withhud.skin-win95) > .sitebar-tab {
+	width: 40px; height: 16px; font: 8px/1 Tahoma, sans-serif; color: #000; background: #c0c0c0; border: 0;
+	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
+}
+.page:has(> .playarea.withhud.skin-win95) > .sitebar-tab:active {
+	box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
+}
+.page:has(> .playarea.withhud.skin-win95) > .sitebar-tab:focus-visible { outline: 1px dotted #000; outline-offset: -4px; }
 
 /* Classic's bar: a failed errand's note in dark red, as a dialog's warning. */
 .cl-bar.skin-win95 .cb-note.failed { color: #800000; }

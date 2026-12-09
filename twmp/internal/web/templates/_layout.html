@@ -10,7 +10,7 @@
 <script src="{{static "app.js"}}" defer></script>
 </head>
 <body>
-<header class="topbar">
+<header class="topbar" id="topbar">
 	<a class="logo" href="/">TW <b>Kelvin</b> <span class="beta">beta</span></a>
 	<nav class="nav">
 		{{if .P}}<a href="/games"{{if eq .Nav "games"}} aria-current="page"{{end}}>My games</a>{{end}}
