@@ -6,7 +6,8 @@
 <script src="{{static "dosterm.js"}}" defer></script>
 <script src="{{static "termscroll.js"}}" defer></script>
 <script src="{{static "replay-scrub.js"}}" defer></script>
-<script src="{{static "replay.js"}}" defer></script>{{end}}
+<script src="{{static "replay.js"}}" defer></script>
+<script src="{{static "clip-filters.js"}}" defer></script>{{end}}
 {{define "content"}}
 {{$u := .Data.U}}{{$r := .Data.Rec}}
 <div class="playbar">
@@ -35,8 +36,10 @@
 	</div>
 	<button class="btn sm" id="scrub-zoom" type="button">Whole call <kbd>Z</kbd></button>
 </div>
-<form class="cliprow" method="post" action="/games/{{$u.ID}}/watch/{{$r.ID}}/clip">
+<form id="clip-form" method="post" action="/games/{{$u.ID}}/watch/{{$r.ID}}/clip"
+	data-look="/games/{{$u.ID}}/watch/{{$r.ID}}/clip/look.png" data-length="/games/{{$u.ID}}/watch/{{$r.ID}}/clip/length">
 	{{template "csrf" $}}
+	<div class="cliprow">
 	<input type="hidden" name="start" id="clip-start" value="{{.Data.Start}}">
 	<input type="hidden" name="end" id="clip-end" value="{{.Data.End}}">
 	<button class="btn sm" id="clip-in" type="button" disabled>Start here <kbd>I</kbd></button>
@@ -46,6 +49,25 @@
 	<input class="cliptitle" type="text" name="title" maxlength="80" placeholder="Name the clip"
 		value="{{with .Data.Highlight}}{{.Text}}{{end}}" aria-label="Clip name">
 	<button class="btn sm primary" id="clip-save" type="submit" disabled>Save clip</button>
+	</div>
+	{{with .Data.Picker}}
+	<div class="clipfilters">
+		<div class="cfrows">
+			<div class="cfrow"><span class="cflabel">Speed</span>
+				{{range $i, $c := .Speeds}}<label><input type="radio" name="speed" value="{{$c.Value}}"{{if eq $i 0}} checked{{end}}> {{$c.Label}}</label>{{end}}</div>
+			<div class="cfrow"><span class="cflabel">Time-lapse</span>
+				{{range $i, $c := .Timelapses}}<label><input type="radio" name="timelapse" value="{{$c.Value}}"{{if eq $i 0}} checked{{end}}> {{$c.Label}}</label>{{end}}</div>
+			<label class="cfrow"><span class="cflabel">Cut dead time</span><input type="checkbox" name="cut" value="1"></label>
+			<div class="cfrow"><span class="cflabel">Screen</span>
+				{{range $i, $c := .Screens}}<label><input type="radio" name="screen" value="{{$c.Value}}"{{if eq $i 0}} checked{{end}}> {{$c.Label}}</label>{{end}}</div>
+			<label class="cfrow"><span class="cflabel">CRT</span><input type="checkbox" name="crt" value="1"></label>
+			<p class="hint">For the GIF only. The GIF runs <b id="clip-length">{{.Length}}</b>; the longest is {{.MaxExport}}.
+				<span class="cftoolong" id="clip-toolong" hidden>Too long: shorten the clip, or pick a faster speed or a time-lapse.</span></p>
+		</div>
+		{{if $r.Tagged}}<img class="cflook" id="clip-look" alt="How the GIF looks at the clip's end" width="360" height="200"
+			src="/games/{{$u.ID}}/watch/{{$r.ID}}/clip/look.png?start={{$.Data.Start}}&amp;end={{$.Data.End}}">{{end}}
+	</div>
+	{{end}}
 </form>
 <p class="hint">Click or drag the bar to move through the call. Drag the markers, or press I and O, to choose a clip of up to {{clock .Data.Max}}. In a long call the bar shows a few minutes: press Z for the whole call.</p>
 {{if .Data.Highlights}}

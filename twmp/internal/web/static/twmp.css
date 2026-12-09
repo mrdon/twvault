@@ -518,6 +518,14 @@ ul.moves { list-style: none; padding: 0; margin: 0 0 12px; font: 17px var(--vga)
 .scrub-view { position: absolute; top: -3px; bottom: -3px; pointer-events: none; border: 1px solid var(--vga-b); }
 .cliprow { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
 .cliprow .cliptitle { flex: 1; min-width: 14em; }
+/* The export filter picker under Save clip: plain rows, the GIF's look beside them. */
+.clipfilters { display: flex; gap: 16px; align-items: flex-start; flex-wrap: wrap; margin-top: 10px; }
+.cfrows { flex: 1; min-width: 22em; }
+.cfrow { display: flex; align-items: center; gap: 14px; padding: 3px 0; }
+.cfrow label { display: inline-flex; align-items: center; gap: 5px; }
+.cflabel { width: 9em; color: var(--text-2); }
+.cflook { border: 1px solid var(--line-hi); background: #000; image-rendering: pixelated; }
+.cftoolong { display: block; color: var(--bad); }
 kbd { font: 14px var(--vga); color: var(--vga-e); border: 1px solid var(--line-hi); padding: 0 4px; margin-left: 4px; }
 .sharelink { display: flex; gap: 8px; margin-top: 6px; }
 .sharelink input { flex: 1; font: 15px var(--mono); }
