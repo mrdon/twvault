@@ -19,6 +19,10 @@ type Options struct {
 	// Writer drafts a script from a goal, with the player's own model
 	// key; nil (no key) hides the Ask item.
 	Writer Writer
+	// Today is the game's date when the call starts: the host's plus
+	// the universe's day offset (fast forward runs its calendar ahead).
+	// Zero: the host's.
+	Today time.Time
 }
 
 // Scripts keeps a player's scripts (they are the player's, in every

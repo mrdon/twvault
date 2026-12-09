@@ -127,6 +127,14 @@ type helper struct {
 	laters   chan func(*helper)
 }
 
+// today0 is the game's date as the call starts.
+func (h *helper) today0() time.Time {
+	if !h.opts.Today.IsZero() {
+		return h.opts.Today
+	}
+	return time.Now()
+}
+
 // Run plays the helper over link until the stream ends or ctx does,
 // showing each new View with show and taking the player's input from
 // inputs. The notebook is loaded from store first and saved at the end
@@ -148,15 +156,16 @@ func RunWith(ctx context.Context, link Link, store Store, show func(View), input
 			c.close()
 		}
 	}()
-	// The game's date is the host's in 1.03d; the world dates the port
-	// reports it keeps with it.
-	h.w.Date = time.Now()
+	// The game's date: the host's in 1.03d, run ahead by any fast
+	// forward. The helper's ages (port reports, scars, suspects' days)
+	// count in it, as the game and the rivals do.
+	h.w.Date = h.today0()
 	if b, err := store.Load(ctx); err != nil {
 		return fmt.Errorf("load notebook: %w", err)
 	} else if b != nil {
 		if err := h.recall(b); err != nil {
 			h.w, h.nb = world.New(), notes{}
-			h.w.Date = time.Now()
+			h.w.Date = h.today0()
 			// A notebook it can't read is started afresh, not fatal: the
 			// player can still play, and the helper relearns.
 			log.Error("assist: notebook unreadable; starting a new one", "err", err)

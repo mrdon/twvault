@@ -15,6 +15,7 @@ import (
 	"github.com/coder/websocket"
 
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/assist"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/play"
@@ -189,7 +190,11 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 	if notebook != nil {
 		events = &eventLog{}
 	}
-	helperMsg, helperTyped, helperDone := startHelper(ctx, conn, sess, notebook, s.helperOptions(ctx, userID), u.ID, events)
+	helperMsg, helperTyped, helperDone := startHelper(ctx, conn, sess, notebook, func() assist.Options {
+		o := s.helperOptions(ctx, userID)
+		o.Today = u.GameToday(time.Now())
+		return o
+	}, u.ID, events)
 	if helperMsg == nil {
 		events = nil // no helper on this call: nothing to keep
 	} else if hm, ok := sess.(play.HelperMarker); ok {

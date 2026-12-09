@@ -45,6 +45,11 @@ func scripts(src ...string) *scriptStore {
 
 // playWith starts a call with options, ready in sector 1.
 func playWith(t *testing.T, opts assist.Options, setup ...func(*fakeGame)) *call {
+	return playStore(t, &memStore{}, opts, setup...)
+}
+
+// playStore is playWith keeping the notebook in store.
+func playStore(t *testing.T, store *memStore, opts assist.Options, setup ...func(*fakeGame)) *call {
 	g, link := newFakeGame(t)
 	for _, f := range setup {
 		f(g)
@@ -53,7 +58,7 @@ func playWith(t *testing.T, opts assist.Options, setup ...func(*fakeGame)) *call
 	ctx, cancel := context.WithCancel(context.Background())
 	c.cancel = cancel
 	t.Cleanup(cancel)
-	go func() { c.ended <- assist.RunWith(ctx, link, &memStore{}, c.v.show, c.in, opts) }()
+	go func() { c.ended <- assist.RunWith(ctx, link, store, c.v.show, c.in, opts) }()
 	g.start()
 	c.ready(t)
 	return c
