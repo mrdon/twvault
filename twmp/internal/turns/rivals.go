@@ -42,6 +42,13 @@ type RivalSlice struct {
 	Version    game.Version
 	// MaxBusy is the share of a core each program may use, as a turn's.
 	MaxBusy float64
+	// Rest asks for the day the rivals are owed, without the per-play
+	// turn limit, before a fast forward (forward.go): the players have
+	// spent theirs, and turns left at the night are lost.
+	Rest bool
+	// Ahead is how far a fast forward moves a rolling game's clock:
+	// the rivals' grants count it as time that has passed.
+	Ahead time.Duration
 }
 
 // RivalSave records a slice in the transaction that saves its

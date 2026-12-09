@@ -365,3 +365,31 @@ func TestFailingRivalDoesNotBlock(t *testing.T) {
 	}
 	free(t, svc.Pool, id)
 }
+
+// A fast forward gives a rolling game's rival the day that passed (a
+// Merchant Cruiser's 60 at BIGBANG's defaults), not one slice of it,
+// however recently it ran.
+func TestRollingRivalFastForward(t *testing.T) {
+	svc, id, owner := rivalGame(t, true, "Krell Varn", "merchant")
+	ctx := context.Background()
+	hangUp(t, svc, id, owner) // makes its trader
+	var held, limit int
+	playDay = func(ctx context.Context, d rivals.Day) (rivals.Report, error) {
+		limit = d.MaxTurns
+		if _, err := rolling.Update(d.GameDir, d.Name, func(tr rolling.Trader) int { held = tr.Turns; return held }); err != nil {
+			t.Error(err)
+		}
+		return rivals.PlayDay(ctx, d)
+	}
+	t.Cleanup(func() { playDay = rivals.PlayDay })
+	if _, err := svc.Pool.Exec(ctx, `UPDATE universe_members SET out_day = current_date WHERE universe_id = $1`,
+		id); err != nil {
+		t.Fatal(err)
+	}
+	if err := svc.FastForward(ctx, id, owner); err != nil {
+		t.Fatal(err)
+	}
+	if held != 60 || limit != rolling.MaxTurns {
+		t.Errorf("the rival started its day with %d turns, limit %d; want 60, no slice limit", held, limit)
+	}
+}

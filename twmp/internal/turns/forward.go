@@ -1,0 +1,221 @@
+package turns
+
+import (
+	"context"
+	"errors"
+	"os"
+	"path/filepath"
+	"time"
+
+	"github.com/jackc/pgx/v5"
+
+	"github.com/mrdon/twvault/internal/dos"
+	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/audit"
+	"github.com/mrdon/twvault/twmp/internal/universes"
+)
+
+// Fast forward (docs/server.md, "Fast forward"). When every player has
+// spent their turns (universes.ForwardDue), any of them may move the
+// game on a day instead of waiting: what a server would have done had
+// 24 hours passed, under the turn lease like a call.
+//
+//  1. The rivals play out the day they are owed: in a classic game the
+//     rest of today, before the night throws their unused turns away;
+//     in a rolling game a day's grant on top of what time already gave
+//     them. Either way the players' whole day, not one slice of it.
+//  2. The game's calendar moves on a day (its day offset; the game and
+//     its maintenance read the date through it, so recordings replay)
+//     and that night's maintenance runs: EXTERN, then the add-ons.
+//  3. A rolling game's players' grant clocks move back a day, so their
+//     next call grants a day's turns, up to their bank.
+//
+// The next call finds a new day: a classic game refills its traders as
+// on any new day.
+
+// forwardBy is the one step a fast forward takes. Partial days would
+// only let the rivals play part of theirs.
+const forwardBy = 24 * time.Hour
+
+// ErrNoForward: the game can't fast forward now (someone has turns, or
+// the game doesn't offer it).
+var ErrNoForward = errors.New("the game can fast forward once every player is out of turns")
+
+// FastForward moves the game on a day for userID, a member, and saves
+// it. ErrBusy if someone holds the game.
+func (s *Service) FastForward(ctx context.Context, universeID, userID string) error {
+	s.once.Do(s.defaults)
+	// Shutdown waits for it, as for a live turn.
+	s.mu.Lock()
+	if s.closing {
+		s.mu.Unlock()
+		return ErrShuttingDown
+	}
+	s.wg.Add(1)
+	s.mu.Unlock()
+	defer s.wg.Done()
+	u, err := lookup(ctx, s.Pool, universeID, userID)
+	if err != nil {
+		return err
+	}
+	v, err := universes.GameVersion(u.version)
+	if err != nil {
+		return err
+	}
+	l, err := take(ctx, s.Pool, universeID, userID, s.LeaseTTL)
+	if err != nil {
+		return err
+	}
+	// Once started it finishes, even if the player's browser gives up.
+	ctx = context.WithoutCancel(ctx)
+	dir := filepath.Join(s.WorkDir, universeID, "forward-"+l.token)
+	defer func() {
+		if rerr := os.RemoveAll(dir); rerr != nil {
+			log.Error("twmp: remove fast-forward dir", "dir", dir, "err", rerr)
+		}
+		_ = os.Remove(filepath.Dir(dir))
+	}()
+	gs := &game.Session{Version: v, GameDir: dir}
+	err = s.forward(ctx, l, u.version, gs, userID, u.turns.Rolling())
+	// Released whatever happened; a no-op if the turn was lost.
+	err = errors.Join(err, l.release(context.Background(), s.Pool))
+	if s.Freed != nil {
+		s.Freed(universeID, userID)
+	}
+	return err
+}
+
+func (s *Service) forward(ctx context.Context, l *lease, version string, gs *game.Session, userID string, rolling bool) error {
+	id := l.universeID
+	key, err := s.blobKey(ctx, id)
+	if err != nil {
+		return err
+	}
+	if err := s.restore(ctx, key, gs.GameDir); err != nil {
+		return err
+	}
+	if _, err := setCalendar(ctx, s, id, gs.GameDir); err != nil {
+		return err
+	}
+	// Checked against the game's own date, under the lease: the page's
+	// view may be stale, and midnight may have turned the day already.
+	ok, err := universes.ForwardDue(ctx, s.Pool, id, game.GameNow(gs.GameDir))
+	if err != nil {
+		return err
+	}
+	if !ok {
+		return ErrNoForward
+	}
+	release, err := gs.Lock()
+	if err != nil {
+		return err
+	}
+	defer release()
+	gs.Started = func(m *dos.Machine) { m.MaxBusy = s.MaxBusy }
+	quiet := func(string) {}
+	// The night before today's normally ran at the call that spent the
+	// turns; this only covers a game restored from older state.
+	if _, err := gs.CatchUp(s.maxCatchUp(ctx), quiet); err != nil {
+		return err
+	}
+	var ahead time.Duration
+	if rolling {
+		ahead = forwardBy
+	}
+	save, err := s.rivalsDay(ctx, id, gs, ahead)
+	if err != nil {
+		return err
+	}
+	if err := gs.NextDay(quiet); err != nil {
+		return err
+	}
+	newKey, _, err := s.putSnapshot(ctx, l, version, gs.GameDir)
+	if err != nil {
+		return err
+	}
+	err = s.saveForward(ctx, l, newKey, game.DayOffset(gs.GameDir), save, userID, game.GameNow(gs.GameDir), ahead)
+	if err != nil {
+		if errors.Is(err, errLostTurn) {
+			s.Blobs.Delete(ctx, newKey)
+		}
+		return err
+	}
+	log.Info("twmp: fast forwarded a day", "universe", id, "by", userID, "key", newKey)
+	// As after any save, while the game is still held.
+	if s.Referee != nil {
+		if j := s.Referee.Look(gs.GameDir, id, "", time.Now()); j != nil {
+			if err := j(ctx); err != nil {
+				log.Error("twmp: judging the game after a fast forward", "universe", id, "err", err)
+			}
+		}
+	}
+	return nil
+}
+
+// rivalsDay has the rivals, if the game has any due, play the day they
+// are owed (Rest, with a rolling game's clock ahead). A failed rival
+// stops the fast forward: the failure is kept (it sits out next time, as
+// after a call) and the player can try again.
+func (s *Service) rivalsDay(ctx context.Context, id string, gs *game.Session, ahead time.Duration) (RivalSave, error) {
+	if s.Rivals == nil {
+		return nil, nil
+	}
+	due, err := s.Rivals.Due(ctx, id)
+	if err != nil || !due {
+		return nil, err
+	}
+	save, err := s.Rivals.Play(ctx, RivalSlice{UniverseID: id, GameDir: gs.GameDir, Version: gs.Version,
+		MaxBusy: s.MaxBusy, Rest: true, Ahead: ahead})
+	if err != nil && save != nil {
+		if serr := pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error { return save(ctx, tx) }); serr != nil {
+			err = errors.Join(err, serr)
+		}
+	}
+	return save, err
+}
+
+// saveForward records key as the game's latest state, with the rivals'
+// records, the players' clocks and an audit row, together, only if l
+// still holds the turn. The turn stays held: the referee looks next,
+// then FastForward releases it.
+func (s *Service) saveForward(ctx context.Context, l *lease, key string, offset int, rivals RivalSave,
+	userID string, day time.Time, ahead time.Duration) error {
+	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
+		var one int
+		err := tx.QueryRow(ctx, `SELECT 1 FROM universe_turns WHERE universe_id = $1 AND token = $2 FOR UPDATE`,
+			l.universeID, l.token).Scan(&one)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errLostTurn
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, day_offset = $3, last_active_at = now()
+			WHERE id = $1`, l.universeID, key, offset); err != nil {
+			return err
+		}
+		// Nobody is out of the new day yet: a player must call (and run
+		// out) before the next one. A rolling grant clock moves back by
+		// the day, so the next call grants it.
+		if _, err := tx.Exec(ctx, `UPDATE universe_members SET out_day = NULL,
+				turns_granted_at = turns_granted_at - make_interval(secs => $2)
+			WHERE universe_id = $1`, l.universeID, ahead.Seconds()); err != nil {
+			return err
+		}
+		if rivals != nil {
+			if err := rivals(ctx, tx); err != nil {
+				return err
+			}
+		}
+		return audit.Record(ctx, tx, &userID, audit.GameForward, nil,
+			map[string]any{"id": l.universeID, "day": day.Format("2006-01-02")})
+	})
+}
+
+// blobKey is the universe's latest saved state.
+func (s *Service) blobKey(ctx context.Context, id string) (string, error) {
+	var key string
+	err := s.Pool.QueryRow(ctx, `SELECT coalesce(latest_blob, initial_blob) FROM universes WHERE id = $1`, id).Scan(&key)
+	return key, err
+}

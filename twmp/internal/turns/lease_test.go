@@ -51,7 +51,7 @@ func TestLease(t *testing.T) {
 	if _, err := la.nextSnapshotKey(ctx, pool); !errors.Is(err, errLostTurn) {
 		t.Errorf("old holder got a snapshot key: %v", err)
 	}
-	if err := la.finish(ctx, pool, "universes/x/stale.zip", nil, nil, nil, false, callLog{}); !errors.Is(err, errLostTurn) {
+	if err := la.finish(ctx, pool, "universes/x/stale.zip", nil, nil, nil, false, callLog{}, dayRecord{}); !errors.Is(err, errLostTurn) {
 		t.Errorf("old holder recorded a save: %v", err)
 	}
 	if err := la.release(ctx, pool); err != nil {
@@ -67,7 +67,7 @@ func TestLease(t *testing.T) {
 		t.Errorf("snapshot keys %q, %q", k1, k2)
 	}
 	used := 7
-	if err := lb.finish(ctx, pool, k2, nil, nil, nil, false, callLog{turnsUsed: &used, helper: "kelvin"}); err != nil {
+	if err := lb.finish(ctx, pool, k2, nil, nil, nil, false, callLog{turnsUsed: &used, helper: "kelvin"}, dayRecord{}); err != nil {
 		t.Fatal(err)
 	}
 	// The call's log row: who, from when the turn was taken, what it used.
