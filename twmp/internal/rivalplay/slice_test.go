@@ -382,8 +382,12 @@ func TestRollingRivalFastForward(t *testing.T) {
 		return rivals.PlayDay(ctx, d)
 	}
 	t.Cleanup(func() { playDay = rivals.PlayDay })
-	if _, err := svc.Pool.Exec(ctx, `UPDATE universe_members SET out_day = current_date WHERE universe_id = $1`,
-		id); err != nil {
+	// The host's date, not the database's current_date: the game's day
+	// is the host's, and the database may be on UTC past midnight.
+	now := time.Now()
+	today := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, time.UTC)
+	if _, err := svc.Pool.Exec(ctx, `UPDATE universe_members SET out_day = $2 WHERE universe_id = $1`,
+		id, today); err != nil {
 		t.Fatal(err)
 	}
 	if err := svc.FastForward(ctx, id, owner); err != nil {
