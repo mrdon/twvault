@@ -26,6 +26,7 @@ const (
 	RivalSliceSeconds = "rival_slice_seconds"
 	AsksPerDay        = "script_asks_per_day"
 	AskTokensPerDay   = "script_ask_tokens_per_day"
+	QuestionsPerDay   = "game_questions_per_day"
 )
 
 // Def describes one whole-number setting.
@@ -65,8 +66,11 @@ var Defs = []Def{
 		Help:    "How many times a day one player can ask Claude to write or change a script. Days are UTC. 0 means no limit.",
 		Default: 30, Min: 0, Max: 10000},
 	{Key: AskTokensPerDay, Name: "Script tokens per player a day", Unit: "tokens", Env: "TWMP_ASK_TOKENS_PER_DAY",
-		Help:    "No new script asks once a player's asks today have used this many tokens (input and output, as Claude reports them). 0 means no limit.",
+		Help:    "No new script asks or game questions once a player's asks and questions today have used this many tokens (input and output, as Claude reports them). 0 means no limit.",
 		Default: 1000000, Min: 0, Max: 100000000},
+	{Key: QuestionsPerDay, Name: "Game questions per player a day", Unit: "questions", Env: "TWMP_QUESTIONS_PER_DAY",
+		Help:    "How many times a day one player can ask Claude about the game (the helper's Ask about the game). Days are UTC. 0 means no limit.",
+		Default: 50, Min: 0, Max: 10000},
 }
 
 // ErrUnknown means no setting has that key.

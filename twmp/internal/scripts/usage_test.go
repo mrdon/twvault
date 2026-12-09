@@ -56,6 +56,39 @@ func TestAskLimitCount(t *testing.T) {
 	}
 }
 
+// Questions have their own daily count, apart from Ask's, and stop at
+// the tokens asks and questions used together.
+func TestQuestionLimit(t *testing.T) {
+	s, uid := usageUser(t)
+	ctx := context.Background()
+	for range 2 {
+		if err := s.StartQuestion(ctx, uid, 2, 0); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if err := s.StartQuestion(ctx, uid, 2, 0); err != scripts.ErrQuestionLimit {
+		t.Fatalf("over the count: %v", err)
+	}
+	if err := s.StartAsk(ctx, uid, 1, 0); err != nil {
+		t.Fatalf("questions used up an ask: %v", err)
+	}
+	if n, _ := s.QuestionUse(ctx, uid); n != 2 {
+		t.Fatalf("%d questions", n)
+	}
+	if asks, _, _ := s.AskUse(ctx, uid); asks != 1 {
+		t.Fatalf("%d asks", asks)
+	}
+	if err := s.AddAskTokens(ctx, uid, 500); err != nil {
+		t.Fatal(err)
+	}
+	if err := s.StartQuestion(ctx, uid, 0, 500); err != scripts.ErrQuestionLimit {
+		t.Fatalf("over the tokens: %v", err)
+	}
+	if err := s.StartQuestion(ctx, uid, 0, 501); err != nil {
+		t.Fatal(err)
+	}
+}
+
 // Once today's tokens reach the limit, no new Ask starts.
 func TestAskLimitTokens(t *testing.T) {
 	s, uid := usageUser(t)

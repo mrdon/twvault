@@ -74,3 +74,68 @@ func TestAskDailyLimits(t *testing.T) {
 		t.Fatal("asked past the token limit")
 	}
 }
+
+// tokenAnswerer is the model, faked: each question takes rounds calls
+// of n tokens, and it keeps the questions it was given.
+type tokenAnswerer struct {
+	used      func(int)
+	n, rounds int
+	got       []string
+}
+
+func (a *tokenAnswerer) Answer(_ context.Context, q string) (assist.GameAnswer, error) {
+	a.got = append(a.got, q)
+	for range a.rounds {
+		a.used(a.n)
+	}
+	return assist.GameAnswer{Lines: []string{"yes"}}, nil
+}
+
+// Ask about the game is offered only with a key, counts each question
+// once whatever its tool rounds, stops at its own daily count, and its
+// tokens count toward the day's token limit with Ask's.
+func TestQuestionDailyLimits(t *testing.T) {
+	st := newSite(t)
+	ta := &tokenAnswerer{n: 100, rounds: 3}
+	st.srv.newAnswerer = func(_, _ string, used func(int)) assist.Answerer { ta.used = used; return ta }
+	st.srv.site.Env[sitecfg.QuestionsPerDay] = 2
+	st.srv.site.Env[sitecfg.AskTokensPerDay] = 0
+	b := st.browser(t)
+	email := uniqueEmail()
+	st.signInByEmail(t, b, email, uniqueHandle())
+	u, err := users.ByEmail(context.Background(), st.pool, email)
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx := context.Background()
+	if o := st.srv.helperOptions(ctx, u.ID); o.Answerer != nil {
+		t.Fatal("Ask about the game without a key")
+	}
+	b.post("/account/claude-key", url.Values{"key": {"sk-ant-api03-" + strings.Repeat("k", 40) + "Q9zZ"}})
+	o := st.srv.helperOptions(ctx, u.ID)
+	if o.Answerer == nil {
+		t.Fatal("no Ask about the game with a key")
+	}
+	for i := range 2 {
+		if _, err := o.Answerer.Answer(ctx, "how do I rob?"); err != nil {
+			t.Fatalf("question %d: %v", i, err)
+		}
+	}
+	if _, err := o.Answerer.Answer(ctx, "and steal?"); err == nil || !strings.Contains(err.Error(), "question limit") {
+		t.Fatalf("third question: %v", err)
+	}
+	n, _ := st.srv.scripts.QuestionUse(ctx, u.ID)
+	asks, tokens, _ := st.srv.scripts.AskUse(ctx, u.ID)
+	if n != 2 || asks != 0 || tokens != 600 || len(ta.got) != 2 {
+		t.Fatalf("%d questions, %d asks, %d tokens, %d sent", n, asks, tokens, len(ta.got))
+	}
+	// The tokens are the day's, Ask's and questions' together.
+	st.srv.site.Env[sitecfg.QuestionsPerDay] = 0
+	st.srv.site.Env[sitecfg.AskTokensPerDay] = 600
+	if _, err := o.Answerer.Answer(ctx, "x"); err == nil {
+		t.Fatal("asked past the token limit")
+	}
+	if _, err := o.Writer.Write(ctx, []assist.Exchange{{Source: "meta = {\"name\": \"x\"}\ndef main(a):\n    pass\n"}}, "x"); err == nil {
+		t.Fatal("a script ask passed the token limit questions used")
+	}
+}

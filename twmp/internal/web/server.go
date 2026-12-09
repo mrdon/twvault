@@ -42,6 +42,8 @@ type Server struct {
 	scripts   *scripts.Store   // nil: players have no scripts (SetScripts)
 	keys      *apikeys.Keys    // players' own API keys; nil or no secret: none
 	newWriter func(key, model string, used func(tokens int)) assist.Writer
+	// newAnswerer answers game questions; nil: no Ask about the game.
+	newAnswerer func(key, model string, used func(tokens int)) assist.Answerer
 }
 
 // New builds the site. Providers are the configured social logins (an

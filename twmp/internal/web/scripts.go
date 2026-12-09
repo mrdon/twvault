@@ -5,6 +5,7 @@ import (
 	"errors"
 	"net/http"
 
+	"github.com/mrdon/twvault/archives/guides"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/apikeys"
 	"github.com/mrdon/twvault/twmp/internal/assist"
@@ -24,6 +25,17 @@ func (s *Server) SetScripts(st *scripts.Store, keys *apikeys.Keys) {
 	s.scripts, s.keys = st, keys
 	if s.newWriter == nil {
 		s.newWriter = func(key, model string, used func(int)) assist.Writer { return scriptai.New(key, model, used) }
+	}
+	if s.newAnswerer == nil {
+		// The guides' index is built once, here at startup.
+		ix, err := guides.Default()
+		if err != nil {
+			log.Error("twmp: guide index; no Ask about the game", "err", err)
+			return
+		}
+		s.newAnswerer = func(key, model string, used func(int)) assist.Answerer {
+			return scriptai.NewAnswerer(key, model, ix, used)
+		}
 	}
 }
 
@@ -204,6 +216,25 @@ func (s *Server) writerFor(ctx context.Context, userID string) (assist.Writer, e
 	return l, nil
 }
 
+// answererFor is the player's Ask about the game, on their key and
+// chosen model within the daily limits; nil with no key.
+func (s *Server) answererFor(ctx context.Context, userID string) (assist.Answerer, error) {
+	if s.newAnswerer == nil {
+		return nil, nil
+	}
+	key, err := s.keys.Get(ctx, userID, apikeys.Anthropic)
+	if err != nil || key == "" {
+		return nil, err
+	}
+	model, err := s.keys.Model(ctx, userID, apikeys.Anthropic)
+	if err != nil {
+		return nil, err
+	}
+	l := &limitedAnswerer{s: s, userID: userID}
+	l.a = s.newAnswerer(key, chosenModel(model).ID, l.used)
+	return l, nil
+}
+
 // helperOptions is what the player's helper offers beyond its own
 // errands: their scripts, and Ask only when they have a key.
 func (s *Server) helperOptions(ctx context.Context, userID string) assist.Options {
@@ -215,6 +246,11 @@ func (s *Server) helperOptions(ctx context.Context, userID string) assist.Option
 	var err error
 	if o.Writer, err = s.writerFor(ctx, userID); err != nil {
 		log.Error("twmp: read API key", "err", err)
+	}
+	if o.Writer != nil {
+		if o.Answerer, err = s.answererFor(ctx, userID); err != nil {
+			log.Error("twmp: read API key", "err", err)
+		}
 	}
 	return o
 }
