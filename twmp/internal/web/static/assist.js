@@ -135,6 +135,22 @@
 		});
 	}
 
+	// reportLinks is a Report's links (an answer's sources) as a list
+	// of links opening in a new tab, or null with none. Only http(s).
+	function reportLinks(r, cls) {
+		const links = (Array.isArray(r.links) ? r.links : []).filter((l) => /^https?:\/\//.test(String(l.url || "")));
+		if (!links.length) return null;
+		const box = el("div", cls);
+		for (const l of links) {
+			const a = el("a", "", l.label || l.url);
+			a.href = l.url;
+			a.target = "_blank";
+			a.rel = "noopener noreferrer";
+			box.append(a);
+		}
+		return box;
+	}
+
 	function load(key) {
 		try { return localStorage.getItem(key); } catch { return null; } // private mode
 	}
@@ -443,5 +459,5 @@
 
 	window.TwHelper = Helper;
 	// What layout files share.
-	window.TwHelperKit = { el, statusText, settingsText, items, asksOf, sectionsOf, section, reportCells, endsOn };
+	window.TwHelperKit = { el, statusText, settingsText, items, asksOf, sectionsOf, section, reportCells, reportLinks, endsOn };
 })();

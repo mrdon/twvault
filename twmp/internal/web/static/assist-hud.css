@@ -255,6 +255,8 @@ body:has(.playarea.withhud) > .foot { display: none; }
 	border: var(--hs-sunken-border, 0 none); box-shadow: var(--hs-sunken-shadow, none); padding: 3px;
 }
 .assist-hud .hud-rline { margin: 0; white-space: pre-wrap; }
+.assist-hud .hud-rlinks { margin-top: 4px; }
+.assist-hud .hud-rlinks a { display: block; color: inherit; }
 .assist-hud .hud-table { border-collapse: collapse; width: 100%; }
 .assist-hud .hud-table th {
 	position: sticky; top: 0; text-align: left; font-weight: normal; padding: 1px 6px;

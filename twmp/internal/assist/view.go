@@ -91,11 +91,13 @@ type Running struct {
 // Report is a read-only result. Without Columns each row is a line of
 // text. With Columns it is a table: each row holds one cell per column,
 // the cells joined by a tab ("\t"), so a front end without tables can
-// still print a row as a line.
+// still print a row as a line. Links follow the rows (an answer's
+// sources), each opened in a new tab.
 type Report struct {
-	Title   string   `json:"title"`
-	Columns []string `json:"columns,omitempty"`
-	Rows    []string `json:"rows"`
+	Title   string       `json:"title"`
+	Columns []string     `json:"columns,omitempty"`
+	Rows    []string     `json:"rows"`
+	Links   []SourceLink `json:"links,omitempty"`
 }
 
 // Settings are the player's choices that outlast an errand, kept in
@@ -224,7 +226,7 @@ type Input struct {
 
 // fixedKeys are reserved before any list key is handed out, so a list
 // growing never takes a command's key.
-const fixedKeys = "123456789GXPRDHCZUMEY"
+const fixedKeys = "123456789GXPRDHCZUMEYQ"
 
 // listKeys are the letters lists take, in order, skipping fixed ones.
 func listKeys() []string {

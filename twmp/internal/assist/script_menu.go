@@ -19,6 +19,9 @@ type Options struct {
 	// Writer drafts a script from a goal, with the player's own model
 	// key; nil (no key) hides the Ask item.
 	Writer Writer
+	// Answerer answers questions about the game on the same key; nil
+	// hides "Ask about the game".
+	Answerer Answerer
 	// Today is the game's date when the call starts: the host's plus
 	// the universe's day offset (fast forward runs its calendar ahead).
 	// Zero: the host's.
@@ -170,6 +173,7 @@ func (h *helper) scriptItems() []Item {
 				Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}, {Prompt: "Change", More: "What to change, in your words."}}})
 		}
 	}
+	items = append(items, h.questionItem()...)
 	for _, sc := range h.scripts {
 		if h.holds(sc) {
 			items = append(items, h.scriptItem("script:"+sc.ID, sc.Name, sc, key()))
@@ -193,6 +197,8 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 	switch {
 	case kind == "ask":
 		return nil, h.ask(answer(answers, 0))
+	case kind == "question":
+		return nil, h.askGame(answer(answers, 0))
 	case kind == "change":
 		name := answer(answers, 0)
 		i := slices.IndexFunc(h.scripts, func(s *Script) bool { return strings.EqualFold(s.Name, name) })

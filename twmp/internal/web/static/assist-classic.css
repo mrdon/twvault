@@ -92,6 +92,9 @@
 .cl-menu .cm-row { color: var(--vga-7); white-space: pre; }
 .cl-menu .cm-line { color: var(--vga-7); white-space: pre-wrap; }
 .cl-menu .cm-foot { color: var(--vga-8); margin-top: 8px; }
+/* an answer's sources, a link a line */
+.cl-menu .cm-links { margin-top: 6px; }
+.cl-menu .cm-links a { display: block; color: var(--vga-b); }
 @keyframes cm-blink { 50% { opacity: 0; } }
 /* The highlighted entry's longer explanation in the foot line. */
 .cl-menu .cm-foot.cm-more { color: var(--vga-e); white-space: normal; }

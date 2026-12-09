@@ -22,7 +22,7 @@
 // game's.
 (function () {
 	"use strict";
-	const { el, sectionsOf, section, items, reportCells, statusText } = window.TwHelperKit;
+	const { el, sectionsOf, section, items, reportCells, reportLinks, statusText } = window.TwHelperKit;
 	const ESC = "\x1b";
 	const SEGMENTS = 12; // blocks in the bar's progress meter
 	// What xterm.js sends for the keys that scroll the menu or a report.
@@ -309,6 +309,8 @@
 			if (cols.length) this.box.append(el("div", "cm-cols", table ? line(cols) : cols.join("  ")));
 			for (const row of rows) this.box.append(el("div", table ? "cm-row" : "cm-line", table ? line(row) : row.join("")));
 			if (!rows.length) this.box.append(el("div", "cm-row", "Nothing to show."));
+			const links = reportLinks(r, "cm-links");
+			if (links) this.box.append(links);
 			this.box.append(el("div", "cm-foot", "any key to close"));
 		}
 	}

@@ -119,13 +119,14 @@ type helper struct {
 	// offers, scripts the ones that parse, draft the one the model
 	// wrote until it is saved or discarded, drafting while it writes.
 	// Work done off this goroutine comes back through laters.
-	opts     Options
-	scripts  []*Script
-	draft    *draft
-	drafting bool
-	saving   bool // a save is under way: one at a time, so no duplicates
-	ctx      context.Context
-	laters   chan func(*helper)
+	opts      Options
+	scripts   []*Script
+	draft     *draft
+	drafting  bool
+	saving    bool // a save is under way: one at a time, so no duplicates
+	inquiring bool // a game question is out
+	ctx       context.Context
+	laters    chan func(*helper)
 }
 
 // today0 is the game's date as the call starts.

@@ -11,7 +11,7 @@
 // menu's accelerator did.
 (function () {
 	"use strict";
-	const { el, asksOf, sectionsOf, reportCells, endsOn } = window.TwHelperKit;
+	const { el, asksOf, sectionsOf, reportCells, reportLinks, endsOn } = window.TwHelperKit;
 	const { ESC, SEGMENTS, sectionID, menuOf, num, SIDE, progressOf, message, settings, refit } = window.TwHud;
 
 	class HudLayout {
@@ -440,6 +440,8 @@
 			} else {
 				for (const [line] of rows) box.append(el("div", "hud-rline", line));
 			}
+			const links = reportLinks(r, "hud-rlinks");
+			if (links) box.append(links);
 			g.append(box);
 			return g;
 		}
