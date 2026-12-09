@@ -11,6 +11,10 @@
 // Clips stay small: the image is 720x400 (80x25 cells of 9x16), only the
 // changed rectangle of the screen is stored per frame, writes close
 // together share a frame, and long pauses are shortened.
+//
+// Filters (filter.go) restyle a clip for export: modem speeds, a
+// timelapse and cutting dead time change its timeline (timeline.go); a
+// monochrome phosphor and CRT scanlines change each frame (look.go).
 package clip
 
 import (
@@ -43,6 +47,21 @@ type Options struct {
 	MinFrame time.Duration
 	// Hold is how long the last frame shows before the GIF loops.
 	Hold time.Duration
+	// Filters restyle the clip; none is the session as played.
+	Filters Filters
+}
+
+func (o Options) withDefaults() Options {
+	if o.MaxIdle <= 0 {
+		o.MaxIdle = DefaultMaxIdle
+	}
+	if o.MinFrame <= 0 {
+		o.MinFrame = DefaultMinFrame
+	}
+	if o.Hold <= 0 {
+		o.Hold = DefaultHold
+	}
+	return o
 }
 
 // Palette is the VGA text-mode palette, by VGA colour number.
@@ -64,29 +83,24 @@ type cell struct {
 // Clip collects a session's output and renders the frames.
 type Clip struct {
 	opt   Options
+	tl    *timeline
+	pal   color.Palette
 	scr   *screen.Screen
 	w, h  int           // in cells
 	shown []cell        // the cells as the last frame left them
 	dirty bool          // output since the last frame
-	at    time.Duration // when the pending output began
+	at    time.Duration // when the pending output began, on the clip's clock
 	ended bool          // output past To arrived
 	anim  gif.GIF
-	times []time.Duration // each frame's time
+	times []time.Duration // each frame's time, on the clip's clock
 }
 
 // New starts a clip of an 80x25 screen.
 func New(opt Options) *Clip {
-	if opt.MaxIdle <= 0 {
-		opt.MaxIdle = DefaultMaxIdle
-	}
-	if opt.MinFrame <= 0 {
-		opt.MinFrame = DefaultMinFrame
-	}
-	if opt.Hold <= 0 {
-		opt.Hold = DefaultHold
-	}
-	c := &Clip{opt: opt, scr: screen.New(screen.Width, screen.Height), w: screen.Width, h: screen.Height}
-	c.anim.Config = image.Config{ColorModel: Palette, Width: c.w * cellW, Height: c.h * cellH}
+	opt = opt.withDefaults()
+	c := &Clip{opt: opt, tl: newTimeline(opt), pal: palette(opt.Filters),
+		scr: screen.New(screen.Width, screen.Height), w: screen.Width, h: screen.Height}
+	c.anim.Config = image.Config{ColorModel: c.pal, Width: c.w * cellW, Height: c.h * cellH}
 	return c
 }
 
@@ -101,15 +115,23 @@ func (c *Clip) Write(at time.Duration, p []byte) {
 		c.ended = true
 		return
 	}
-	if at >= c.opt.From {
-		if c.shown == nil {
-			c.frame(c.opt.From) // the screen as the clip opens
-		} else if c.dirty && at-c.at >= c.opt.MinFrame {
-			c.flush()
-		}
-		if !c.dirty {
-			c.dirty, c.at = true, at
-		}
+	if at < c.opt.From {
+		c.scr.Write(p) // the screen the clip opens on: not paced
+		return
+	}
+	if c.shown == nil {
+		c.frame(0) // the screen as the clip opens
+	}
+	c.tl.place(at, p, c.put)
+}
+
+// put draws output at time at on the clip's clock.
+func (c *Clip) put(at time.Duration, p []byte) {
+	if c.dirty && at-c.at >= c.opt.MinFrame {
+		c.flush()
+	}
+	if !c.dirty {
+		c.dirty, c.at = true, at
 	}
 	c.scr.Write(p)
 }
@@ -124,6 +146,12 @@ func (c *Clip) flush() {
 
 // Frames is how many frames the clip has so far.
 func (c *Clip) Frames() int { return len(c.anim.Image) }
+
+// Length is how long the clip runs so far, the last frame's hold
+// included: its filters' timeline, without making the GIF. The GIF's
+// frames come to at most this, and less only by joining writes less
+// than MinFrame apart.
+func (c *Clip) Length() time.Duration { return c.tl.end + c.opt.Hold }
 
 // frame adds the screen as it is now as a frame at time at: the
 // rectangle of cells that changed since the last frame, or the whole
@@ -150,7 +178,7 @@ func (c *Clip) frame(at time.Duration) {
 		}
 	}
 	c.shown = now
-	img := image.NewPaletted(image.Rect(x0*cellW, y0*cellH, x1*cellW, y1*cellH), Palette)
+	img := image.NewPaletted(image.Rect(x0*cellW, y0*cellH, x1*cellW, y1*cellH), c.pal)
 	for y := y0; y < y1; y++ {
 		for x := x0; x < x1; x++ {
 			c.draw(img, x, y, now[y*c.w+x])
@@ -167,8 +195,11 @@ func (c *Clip) draw(img *image.Paletted, x, y int, ce cell) {
 	if !ok {
 		ch = '?'
 	}
-	fg, bg := ce.attr&0x0F, ce.attr>>4
 	for gy := 0; gy < cellH; gy++ {
+		fg, bg := ce.attr&0x0F, ce.attr>>4
+		if c.opt.Filters.CRT && gy%2 == 1 {
+			fg, bg = fg+scanline, bg+scanline
+		}
 		row := glyphRow(ch, gy)
 		off := img.PixOffset(x*cellW, y*cellH+gy)
 		for gx := 0; gx < cellW; gx++ {
@@ -185,7 +216,7 @@ func (c *Clip) draw(img *image.Paletted, x, y int, ce cell) {
 // range held no output is the screen as it was at From.
 func (c *Clip) Encode(w io.Writer) error {
 	if c.shown == nil {
-		c.frame(c.opt.From)
+		c.frame(0)
 	}
 	c.flush()
 	if len(c.anim.Image) == 0 {
