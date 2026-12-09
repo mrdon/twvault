@@ -6,8 +6,6 @@ import (
 	"net/http"
 	"net/http/httptest"
 	"testing"
-
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
 )
 
 // fakeAPI is the Messages API, faked: it answers every request with
@@ -47,7 +45,7 @@ func TestWriteSendsTheChosenModel(t *testing.T) {
 	} {
 		srv, got := fakeAPI(t, good)
 		var used int
-		w := New("sk-ant-test", tc.choice, func(n int) { used += n }, option.WithBaseURL(srv.URL))
+		w := New("sk-ant-test", tc.choice, func(n int) { used += n }, WithBaseURL(srv.URL))
 		if _, err := w.Write(context.Background(), nil, "go to 2"); err != nil {
 			t.Fatalf("%q: %v", tc.choice, err)
 		}

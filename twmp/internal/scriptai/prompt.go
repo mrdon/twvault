@@ -4,8 +4,6 @@ import (
 	_ "embed"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
-
 	"github.com/mrdon/twvault/twmp/internal/assist"
 )
 
@@ -42,11 +40,8 @@ The facts below are background, so scripts make sense in this version of the gam
 
 ` + gameFacts
 
-func systemBlocks() []anthropic.BetaTextBlockParam {
-	return []anthropic.BetaTextBlockParam{
-		{Text: rules},
-		{Text: reference, CacheControl: anthropic.NewBetaCacheControlEphemeralParam()},
-	}
+func systemBlocks() []textBlock {
+	return []textBlock{newText(rules), {Text: reference, Type: "text", CacheControl: ephemeral}}
 }
 
 // quote keeps the player's words inside their tags.

@@ -7,9 +7,6 @@ import (
 	"fmt"
 	"strings"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
-
 	"github.com/mrdon/twvault/archives/guides"
 	"github.com/mrdon/twvault/twmp/internal/assist"
 )
@@ -40,7 +37,7 @@ const (
 // Answerer answers game questions with one player's key: it implements
 // assist.Answerer.
 type Answerer struct {
-	client anthropic.Client
+	client *client
 	model  ModelChoice
 	ix     *guides.Index
 	used   func(tokens int)
@@ -48,7 +45,7 @@ type Answerer struct {
 
 // NewAnswerer is an Answerer on a player's key and chosen model (as
 // New), searching ix. used, if not nil, is told each call's tokens.
-func NewAnswerer(apiKey, model string, ix *guides.Index, used func(tokens int), opts ...option.RequestOption) *Answerer {
+func NewAnswerer(apiKey, model string, ix *guides.Index, used func(tokens int), opts ...Option) *Answerer {
 	m, ok := Choice(model)
 	if !ok {
 		m, _ = Choice("")
@@ -56,8 +53,7 @@ func NewAnswerer(apiKey, model string, ix *guides.Index, used func(tokens int), 
 	if used == nil {
 		used = func(int) {}
 	}
-	opts = append([]option.RequestOption{option.WithAPIKey(apiKey), option.WithMaxRetries(1)}, opts...)
-	return &Answerer{client: anthropic.NewClient(opts...), model: m, ix: ix, used: used}
+	return &Answerer{client: newClient(apiKey, opts), model: m, ix: ix, used: used}
 }
 
 // Answer answers q: up to MaxToolRounds rounds of tool calls, then the
@@ -67,40 +63,40 @@ func (a *Answerer) Answer(ctx context.Context, q string) (assist.GameAnswer, err
 	if q == "" || len(q) > MaxQuestion {
 		return assist.GameAnswer{}, fmt.Errorf("keep it under %d characters", MaxQuestion)
 	}
-	msgs := []anthropic.BetaMessageParam{anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(questionMsg(q)))}
+	msgs := []message{userText(questionMsg(q))}
 	shown := map[string]bool{} // "guide/section" the tools returned
 	for round := 0; ; round++ {
 		p := a.model.params(helpSystem(), msgs)
 		p.Tools = helpTools
-		p.OutputConfig = anthropic.BetaOutputConfigParam{Effort: anthropic.BetaOutputConfigEffortMedium}
+		p.OutputConfig = &outputConfig{Effort: "medium"}
 		last := round == MaxToolRounds
 		if last {
 			// Rounds used up: tools stay declared (the history uses
 			// them) but the model must answer now.
-			p.ToolChoice = anthropic.BetaToolChoiceUnionParam{OfNone: &anthropic.BetaToolChoiceNoneParam{}}
+			p.ToolChoice = &toolChoice{Type: "none"}
 		}
-		resp, err := a.client.Beta.Messages.New(ctx, p)
+		resp, err := a.client.create(ctx, p)
 		if err != nil {
 			return assist.GameAnswer{}, apiError(err)
 		}
-		a.used(tokens(resp))
+		a.used(resp.tokens())
 		switch resp.StopReason {
-		case anthropic.BetaStopReasonRefusal:
+		case "refusal":
 			return assist.GameAnswer{}, errors.New("Claude declined to answer")
-		case anthropic.BetaStopReasonMaxTokens:
+		case "max_tokens":
 			return assist.GameAnswer{}, errors.New("the answer ran too long")
 		}
 		var text strings.Builder
-		var calls []anthropic.BetaToolUseBlock
-		for _, b := range resp.Content {
-			switch b := b.AsAny().(type) {
-			case anthropic.BetaTextBlock:
+		var calls []contentBlock
+		for _, b := range resp.blocks() {
+			switch b.Type {
+			case "text":
 				text.WriteString(b.Text)
-			case anthropic.BetaToolUseBlock:
+			case "tool_use":
 				calls = append(calls, b)
 			}
 		}
-		if resp.StopReason != anthropic.BetaStopReasonToolUse || len(calls) == 0 {
+		if resp.StopReason != "tool_use" || len(calls) == 0 {
 			return a.answer(text.String(), shown)
 		}
 		if last {
@@ -108,27 +104,23 @@ func (a *Answerer) Answer(ctx context.Context, q string) (assist.GameAnswer, err
 		}
 		// Kept whole (thinking blocks too), then every result in one
 		// message.
-		msgs = append(msgs, resp.ToParam())
-		var results []anthropic.BetaContentBlockParamUnion
+		msgs = append(msgs, resp.param())
+		var results []any
 		for i, c := range calls {
 			out, isErr := "Too many calls at once; make fewer.", true
 			if i < maxToolCalls {
 				out, isErr = a.run(c, shown)
 			}
-			results = append(results, anthropic.NewBetaToolResultBlock(c.ID, out, isErr))
+			results = append(results, toolResultBlock(c.ID, out, isErr))
 		}
-		msgs = append(msgs, anthropic.NewBetaUserMessage(results...))
+		msgs = append(msgs, message{Role: "user", Content: results})
 	}
 }
 
 // run runs one tool call: its result, and whether it is an error.
-func (a *Answerer) run(c anthropic.BetaToolUseBlock, shown map[string]bool) (string, bool) {
-	raw, err := json.Marshal(c.Input)
+func (a *Answerer) run(c contentBlock, shown map[string]bool) (string, bool) {
 	var in struct{ Query, Guide, Section string }
-	if err == nil {
-		err = json.Unmarshal(raw, &in)
-	}
-	if err != nil {
+	if err := json.Unmarshal(c.Input, &in); err != nil {
 		return "Bad input.", true
 	}
 	switch c.Name {

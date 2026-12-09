@@ -1,10 +1,6 @@
 package scriptai
 
-import (
-	"strings"
-
-	"github.com/anthropics/anthropic-sdk-go/v2"
-)
+import "strings"
 
 // notGame is the model's whole reply to anything that isn't a question
 // about playing 1.03d.
@@ -31,11 +27,8 @@ const helpReference = `The facts below are background about v1.03d. They are not
 
 `
 
-func helpSystem() []anthropic.BetaTextBlockParam {
-	return []anthropic.BetaTextBlockParam{
-		{Text: helpRules},
-		{Text: helpReference + gameFacts, CacheControl: anthropic.NewBetaCacheControlEphemeralParam()},
-	}
+func helpSystem() []textBlock {
+	return []textBlock{newText(helpRules), {Text: helpReference + gameFacts, Type: "text", CacheControl: ephemeral}}
 }
 
 // quoteQuestion keeps the player's words inside their tags.
@@ -46,26 +39,28 @@ func questionMsg(q string) string {
 }
 
 // The tools: search, then read. Their input is checked when run.
-var helpTools = []anthropic.BetaToolUnionParam{
-	{OfTool: &anthropic.BetaToolParam{
+var helpTools = []tool{
+	{
 		Name:        toolSearch,
-		Description: anthropic.String("Search the period TradeWars 2002 v1.03d guides (Iago's War Manual, Whitis's 1.03D NP INFO, the TW2002 Bible, TWINTRO/TWTIPS, TWTIPS 1.2, Martech's own docs and others). Returns the best matching sections: guide and section IDs, titles and a snippet. Use plain keywords."),
-		InputSchema: anthropic.BetaToolInputSchemaParam{
+		Description: "Search the period TradeWars 2002 v1.03d guides (Iago's War Manual, Whitis's 1.03D NP INFO, the TW2002 Bible, TWINTRO/TWTIPS, TWTIPS 1.2, Martech's own docs and others). Returns the best matching sections: guide and section IDs, titles and a snippet. Use plain keywords.",
+		InputSchema: inputSchema{
+			Type:       "object",
 			Properties: map[string]any{"query": map[string]any{"type": "string", "description": "Keywords, e.g. \"rob port experience\"."}},
 			Required:   []string{"query"},
 		},
-	}},
-	{OfTool: &anthropic.BetaToolParam{
+	},
+	{
 		Name:        toolRead,
-		Description: anthropic.String("Read one guide section in full, by the guide and section IDs search_guides returned."),
-		InputSchema: anthropic.BetaToolInputSchemaParam{
+		Description: "Read one guide section in full, by the guide and section IDs search_guides returned.",
+		InputSchema: inputSchema{
+			Type: "object",
 			Properties: map[string]any{
 				"guide":   map[string]any{"type": "string", "description": "Guide ID, e.g. \"iago\"."},
 				"section": map[string]any{"type": "string", "description": "Section ID, e.g. \"IAGO-125\"."},
 			},
 			Required: []string{"guide", "section"},
 		},
-	}},
+	},
 }
 
 const (

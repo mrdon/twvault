@@ -10,8 +10,6 @@ import (
 	"sync"
 	"testing"
 
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
-
 	"github.com/mrdon/twvault/archives/guides"
 )
 
@@ -58,7 +56,7 @@ func answerer(t *testing.T, srv *httptest.Server, used *int) *Answerer {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return NewAnswerer("sk-ant-test", "", ix, func(n int) { *used += n }, option.WithBaseURL(srv.URL))
+	return NewAnswerer("sk-ant-test", "", ix, func(n int) { *used += n }, WithBaseURL(srv.URL))
 }
 
 // messages are a request's messages, as JSON text.

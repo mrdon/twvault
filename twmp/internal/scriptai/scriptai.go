@@ -18,9 +18,6 @@ import (
 	"strings"
 	"time"
 
-	"github.com/anthropics/anthropic-sdk-go/v2"
-	"github.com/anthropics/anthropic-sdk-go/v2/option"
-
 	"github.com/mrdon/twvault/twmp/internal/assist"
 )
 
@@ -90,7 +87,7 @@ type Writer struct {
 // chose; one not in Models (or "") is the default. used, if not nil,
 // is told the tokens each call took (input, cached and output), for
 // the daily limits. opts are for tests.
-func New(apiKey, model string, used func(tokens int), opts ...option.RequestOption) *Writer {
+func New(apiKey, model string, used func(tokens int), opts ...Option) *Writer {
 	m, ok := Choice(model)
 	if !ok {
 		m, _ = Choice("")
@@ -98,8 +95,7 @@ func New(apiKey, model string, used func(tokens int), opts ...option.RequestOpti
 	if used == nil {
 		used = func(int) {}
 	}
-	opts = append([]option.RequestOption{option.WithAPIKey(apiKey), option.WithMaxRetries(1)}, opts...)
-	c := anthropic.NewClient(opts...)
+	c := newClient(apiKey, opts)
 	return &Writer{newChat: func() chat { return &claude{client: c, model: m, used: used} }}
 }
 
@@ -185,70 +181,56 @@ func extract(reply string) (string, bool) {
 
 // claude is a chat with the Messages API.
 type claude struct {
-	client anthropic.Client
+	client *client
 	model  ModelChoice
 	used   func(tokens int)
-	msgs   []anthropic.BetaMessageParam
+	msgs   []message
 }
 
 func (c *claude) prime(turns []turn) {
 	for _, t := range turns {
-		c.msgs = append(c.msgs, anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(t.user)),
-			anthropic.BetaMessageParam{OfAssistant: &anthropic.BetaAssistantMessageParam{
-				Content: []anthropic.BetaContentBlockParamUnion{anthropic.NewBetaTextBlock(t.model)}}})
+		c.msgs = append(c.msgs, userText(t.user), message{Role: "assistant", Content: []any{newText(t.model)}})
 	}
 }
 
 func (c *claude) say(ctx context.Context, text string) (string, error) {
-	c.msgs = append(c.msgs, anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(text)))
-	resp, err := c.client.Beta.Messages.New(ctx, c.model.params(systemBlocks(), c.msgs))
+	c.msgs = append(c.msgs, userText(text))
+	resp, err := c.client.create(ctx, c.model.params(systemBlocks(), c.msgs))
 	if err != nil {
 		return "", apiError(err)
 	}
-	c.used(tokens(resp))
-	if resp.StopReason == anthropic.BetaStopReasonRefusal {
+	c.used(resp.tokens())
+	if resp.StopReason == "refusal" {
 		return "", errors.New("Claude declined to write it")
 	}
-	if resp.StopReason == anthropic.BetaStopReasonMaxTokens {
+	if resp.StopReason == "max_tokens" {
 		return "", errors.New("the script ran too long")
 	}
 	// Kept whole (thinking blocks too) for a repair turn.
-	c.msgs = append(c.msgs, resp.ToParam())
-	var b strings.Builder
-	for _, block := range resp.Content {
-		if t, ok := block.AsAny().(anthropic.BetaTextBlock); ok {
-			b.WriteString(t.Text)
-		}
-	}
-	return b.String(), nil
+	c.msgs = append(c.msgs, resp.param())
+	return resp.text(), nil
 }
 
 // params is a request to the model with the given system blocks.
-func (m ModelChoice) params(system []anthropic.BetaTextBlockParam, msgs []anthropic.BetaMessageParam) anthropic.BetaMessageNewParams {
-	p := anthropic.BetaMessageNewParams{
-		Model:     anthropic.Model(m.ID),
+func (m ModelChoice) params(system []textBlock, msgs []message) *request {
+	p := &request{
+		Model:     m.ID,
 		MaxTokens: MaxTokens,
 		System:    system,
 		Messages:  msgs,
 	}
 	if m.fallback {
-		// A policy decline is re-run on a fallback model in the same call.
-		p.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
-		p.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
+		// A policy decline is re-run on a fallback model in the same
+		// call; "default" routes by the decline's category.
+		p.betas = []string{fallbackBeta}
+		p.Fallbacks = "default"
 	}
 	return p
 }
 
-// tokens is what a call used, as the daily limit counts it: input,
-// cached and output.
-func tokens(resp *anthropic.BetaMessage) int {
-	u := resp.Usage
-	return int(u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens + u.OutputTokens)
-}
-
 // apiError says what went wrong in the player's words; never the key.
 func apiError(err error) error {
-	var apierr *anthropic.Error
+	var apierr *APIError
 	if errors.As(err, &apierr) {
 		switch apierr.StatusCode {
 		case 401, 403:
