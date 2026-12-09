@@ -30,7 +30,7 @@ var templateFS embed.FS
 
 // outDirs are the directories under -out that twsite owns: it empties
 // them before writing, so a page for a removed history file goes away.
-var outDirs = []string{"versions", "helpers", "guide"}
+var outDirs = []string{"versions", "helpers", "guide", "guides"}
 
 func main() {
 	hist := flag.String("history", "history", "the history directory")
@@ -86,7 +86,7 @@ func generate(histDir, out string) error {
 			return err
 		}
 	}
-	steps := []func() error{g.versionPages, g.helperPages, g.guides, g.gameHistories}
+	steps := []func() error{g.versionPages, g.helperPages, g.guides, g.gameHistories, g.playerGuides}
 	for _, step := range steps {
 		if err := step(); err != nil {
 			return err

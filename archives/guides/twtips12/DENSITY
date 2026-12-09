@@ -1,0 +1,8 @@
+* Originally by Kris Lewis
+
+0  - Nothing          40  - per Trader, Alien, or Ferrengi
+1  - Beacon           50  - Destroyed Starport
+5  - per Fighter      100 - Starport/Stardock
+10 - per Mine         500 - per Planet
+
+Any density not ending in a 0, 1, 5, or 6 is a Federal.

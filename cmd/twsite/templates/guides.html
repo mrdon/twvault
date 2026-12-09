@@ -1,0 +1,37 @@
+{{define "guides"}}{{template "top" .}}
+<div class="head"><div>
+  <h1>1.03d guides</h1>
+  <p class="lede">Guides players wrote for TradeWars 2002 v1.03 and v1.03d, passed around BBSes and FidoNet for free. Each is kept here as it was distributed.</p>
+</div></div>
+
+<section>
+  <table class="vtable dir guides">
+    <thead><tr><th>Guide</th><th>Date</th><th>By</th></tr></thead>
+    <tbody>{{range .Guides}}
+      <tr><td class="vga"><a href="/guides/{{.ID}}.html">{{.Title}}</a></td><td>{{.Date}}</td>
+        <td>{{.Authors}}<br><span class="dim">{{.Summary}}</span></td></tr>{{end}}
+    </tbody>
+  </table>
+  <p class="sm dim">Later guides (Slice, Xeulian, Someguy, Guardian, Trahern) were written for 2.x, MBBS or TWGS and are not here.</p>
+</section>
+{{template "bottom" .}}{{end}}
+
+{{define "guide"}}{{template "top" .}}
+<div class="crumb"><a href="/guides/">1.03d guides</a> &rsaquo; {{.G.Title}}</div>
+<div class="head"><div>
+  <h1>{{.G.Title}}</h1>
+  <p class="lede">{{.G.Authors}} · {{.G.Date}}</p>
+</div></div>
+
+<div class="tool">
+  <p class="sm dim">A freely distributed BBS file, kept byte for byte and shown here as a DOS screen showed it{{if .G.Write}} (a Windows Write document: its text only){{end}}.
+  {{if .G.Archive}}From <code>{{.G.Archive}}</code>{{with .G.ArchiveSHA256}} (sha256 <code>{{.}}</code>){{end}}.{{end}}
+  Source: {{range $i, $s := .G.Sources}}{{if $i}}, {{end}}<a href="{{$s}}">{{$s}}</a>{{end}}.</p>
+  {{if gt (len .Files) 1}}<nav class="subnav files">{{range .Files}}<a href="#{{.Anchor}}">{{.Name}}</a>{{end}}</nav>{{end}}
+</div>
+{{range .Files}}
+<section class="gfile" id="{{.Anchor}}">
+  <div class="st"><h2>{{.Name}}</h2><span class="rule"></span><a class="src" href="{{.Raw}}" download>original</a></div>
+  <pre class="dos{{if $.G.Write}} wrap{{end}}">{{.Text}}</pre>
+</section>{{end}}
+{{template "bottom" .}}{{end}}

@@ -1,0 +1,39 @@
+* Originally by David White
+
+To get and KEEP the hold bug of 32 additional holds;
+
+1)  Get busted robbing 365 holds of equ. to lose -32 holds, leaving the
+    ISS with 182 holds.
+2)  Go to Earth and get a load of 182 colonists.  Your inventory should
+    show 150 total holds - 182 colonists.  (The bug we'll be taking
+    advantage of is, if you were to port NOW, you wouldn't technically
+    lose any holds; instead, you'd be ask if you want to buy -32 of
+    whatever product was being sold.)
+3)  Before taking your colonists to your planet, stop at a sector with a
+    port that sells a product you DON'T PLAN ON USING ANYTIME SOON (I
+    usually choose Org., since I'll want Equ. for steal/selling, and Ore
+    for T-warping).
+4)  Port, choose S)teal product, and choose the product you don't plan on
+    using. (I'll use Org. in my examples).  It'll ask "How many holds to
+    want to swipe [-32]?"  Just steal 1 unit of Org.  You'll get the usual
+    "Success!" message, though the Org. won't show up on your inventory.
+5)  Continue to your planet and drop the colonists off.
+
+At this point, you can safely port and deal with Ore and Equ. using 182
+holds.  The one unit of Org. you stole earlier will keep your extra 32
+holds from being lost.  Especially useful, you can now steal/sell 182
+holds of Equ. or Ore. (You can also continue to steal credits from
+ports, transport colonists, etc. without losing the 32 holds.)
+
+However, do NOT try to buy or steal Org. (or pick it up off your
+planet) or you'll drop back to 150 holds.  (Always answer 0 when it
+asks "How many holds of Organics do you want to buy? [-32]? ")
+I don't know why, except TW thinks you have -32 holds of Org after you
+stole 1 unit, and that will be ruined if you try to get more Org.  If
+you really want to be dealing in Org, choose another product for step #4.
+
+Also, do NOT try jettisoning anything.  This seems to also clear out the
+-32 holds of Org., leaving you with 150 empty holds.
+
+Unfortunately, you can't rob 365 equ. and get an ADDITIONAL 32 holds. :)
+

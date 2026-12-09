@@ -96,3 +96,28 @@ for a sysop who wants to run one deliberately.
 | `artifacts/yt34b10.zip` | `47df9daea97d2f0685f8e1bf5c706106b8c952132be33e3305efa1cb08c89712` | Yankee Trader v3.4 beta 10, 1993 (breakintochat). Not playable: YT.EXE exits with "ONLY REGISTERED SYSOPS CAN RUN BETA TEST COPIES!" without a registered sysop's YT.REG |
 | `artifacts/YT36B2.ZIP` | `7e932a9e24c961dbdbd7abc8efa98c95d152a015198ca3282d080a96f7949f34` | Yankee Trader v3.6 beta 2, 1993 (breakintochat; its zip comment is a Synchronet BBS ad, and the Mad Hatter copy has identical files). Not playable, as above |
 | `artifacts/YT36B14.ZIP` | `8372d11db74bfc684fffad4aac5566a15267570db7baa23d0bd8fc51522c4c3b` | Yankee Trader v3.6 beta 14, 1994 (breakintochat), an upgrade over beta 2 with no BRUN30.EXE. Not playable, as above |
+
+## Player guides (`guides/`)
+
+Guides written by players of TradeWars 2002 v1.03 and v1.03d, freely
+distributed on BBSes and FidoNet, kept so the site can show them
+(`/guides/`) instead of linking away. Package `archives/guides` lists
+them with authors, dates and the SHA-256 of every file, and its tests
+check each one. Only their text and documents are kept, as loose files
+byte-for-byte as unpacked (some archives are ARJ, and some ship
+programs); each archive's own SHA-256 is below. The Cave files are from
+<http://cd.textfiles.com/cavebbsfiles/tw2002/> (same names).
+
+| Files | From | Notes |
+|---|---|---|
+| `guides/iagowm11/` | `iagowm11.zip` (sha256 `685cf203d26f900193a04b4ab0d839e1e513debacdcda6a9f91fb5941f71806c`), Cave | Iago's War Manual v1.1, Jim Bianchi, Apr 1994, "for TradeWars 2002 v1.03 and v1.03d" |
+| `guides/103dbugs/` | <http://textfiles.com/messages/103dbugs.txt>, `103dbug2.txt` to `103dbug4.txt` | 1.03D NP INFO #1-4, Stephen Whitis's FIDO echo posts of Mar 1994, #1 quoting Joel Downer's Top 14 Bugs |
+| `guides/twbible1/` | `twbible1.zip` (sha256 `45f45390f3aff2da4d7b6d7d48bd268a0de59629117d4d7e1fcf749d316e8824`), Cave | The TradeWars 2002 Bible, Justin Curry, Oct 1993, "updated (103d only!) March 1994". A Windows Write file |
+| `guides/twinfo/` | `twinfo.arj` (sha256 `cfa3fa7035ee1c9ef62b40ae77c4577f858db96dfb702ae8b8199bd1cb9ea083`), Cave | TWINTRO and TWTIPS, Frederick R. Polli, Jan 1992 |
+| `guides/twtips12/` | `twtips12.zip` (sha256 `d370ed15fbf0862c09faa2311ff43d7e628c49a7cf5af658fe31229833e1c73b`), Cave | FIDO TradeWars echo answers, 1992. Supersedes `twinfo10.arj` (May 1992, sha256 `9083477ad91a03fb1144467b9072a7a3f9e489d0a368d56d46d39631ef6dd6de`), not kept: its files are all here, four of them revised, and its SHIPNAME member is damaged |
+| `guides/compupgr/` | `compupgr.zip` (sha256 `269d80d42268c3ae62cfa6daa804b0f69da2028746973a2a8f5621ae6a6f601b`), Cave | COMPUPGR.DOC only (not the program or its Pascal source), Woody Weaver, Aug 1993 |
+| `guides/twkiller/` | `twkiller.zip` (sha256 `d3877ac6e4e5fa6cf92fc2b1c5c42b353f4fdcfb52e54542b0f166259b651f63`), Cave | TWKILLER.TXT only (not the program or its sample universe), Ryan Gustafson, Aug 1993 |
+
+Martech's own documents (TWINSTR.DOC, README.103 and the 1.03d patch's
+103DNOTE.TXT) are read from `tw2002/2002V103.EXE` and
+`tw2002/2002103D.ZIP`, not copied.

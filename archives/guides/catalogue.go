@@ -1,0 +1,145 @@
+package guides
+
+// cave is The Cave BBS's TW2002 file area, as archived on CD.
+const cave = "http://cd.textfiles.com/cavebbsfiles/tw2002/"
+
+// tf is textfiles.com's collection of BBS messages.
+const tf = "http://textfiles.com/messages/"
+
+// All lists the guides, best first. Dates and authors are as the files
+// give them.
+var All = []Guide{
+	{
+		ID:      "iago",
+		Title:   "Iago's War Manual v1.1",
+		Authors: "Jim Bianchi (Iago), sysop of Eclectic Garbanzo BBS, from FIDO and RIME echo posts by Joel Downer, Albin Gersich, Fred Polli, Stephen Whitis, Kris Lewis and others",
+		Date:    "April 30, 1994",
+		Summary: "The fullest 1.03/1.03d manual: history, bugs, Ferrengi, evil ISS, mapping, tactics, ship choice and a reference section.",
+		Sources: []string{cave + "iagowm11.zip", "https://wiki.classictw.com/index.php?curid=103229"},
+		Archive: "iagowm11.zip", ArchiveSHA256: "685cf203d26f900193a04b4ab0d839e1e513debacdcda6a9f91fb5941f71806c",
+		Files: []File{
+			{"iagowm11/README", "2d112a77e35eb5c2d884cdecaee63f33d62e39d1afd3cc6ba7b87d41c0b4f331"},
+			{"iagowm11/IAGO", "3b35aa6eeb868d26b84b943606a129d520e07fdbaeebf52f032b65a1b4b107ff"},
+		},
+	},
+	{
+		ID:      "103d-np-info",
+		Title:   "1.03D NP INFO #1-4",
+		Authors: "Stephen Whitis, on the FIDO TradeWars echo; #1 quotes Joel Downer's Top 14 Bugs",
+		Date:    "March 4, 1994",
+		Summary: "Downer's list of the bugs that matter most in 1.03d, then Whitis's advice for new players.",
+		Sources: []string{tf + "103dbugs.txt", tf + "103dbug2.txt", tf + "103dbug3.txt", tf + "103dbug4.txt"},
+		Files: []File{
+			{"103dbugs/103dbugs.txt", "11569c5283335c6d148e4527202a0c49abb8445939e93ae9883d4cbb9bdc158e"},
+			{"103dbugs/103dbug2.txt", "154eda192f6e41234971f0391bec3153be9d93cbf0483147ee31317931123d10"},
+			{"103dbugs/103dbug3.txt", "1df8d28c1dc0f430cb4169dca63a4451258219554b38aa98e64890a2a37794a4"},
+			{"103dbugs/103dbug4.txt", "2508feb44cb89b9464685f8f52e449d238aeadf4e080fccf015583d3db0b4306"},
+		},
+	},
+	{
+		ID:      "tw-bible",
+		Title:   "The TradeWars 2002 Bible",
+		Authors: "Justin Curry, from his FIDO TradeWars echo posts, with comments from Blackfist (CEO of OCTOGON) and a section from The Lord of The House of God BBS",
+		Date:    "October 21, 1993; updated for 1.03d March 1994",
+		Summary: "Good and evil play, corporations and backstabbing, planets, StarDock, and an addendum on the known bugs.",
+		Sources: []string{cave + "twbible1.zip"},
+		Archive: "twbible1.zip", ArchiveSHA256: "45f45390f3aff2da4d7b6d7d48bd268a0de59629117d4d7e1fcf749d316e8824",
+		Write: true,
+		Files: []File{
+			{"twbible1/TWBIBLE.WRI", "a36499a092c210d1809ef993a9f68ab569bd195ee73d29e7063822d59fe259a8"},
+		},
+	},
+	{
+		ID:      "twinfo",
+		Title:   "TWINTRO and TWTIPS",
+		Authors: "Frederick R. Polli (signs TWTIPS; TWINTRO is unsigned)",
+		Date:    "January 1992",
+		Summary: "An introduction for new players, then strategy: good or evil, ships, survival, corporations, planets, money.",
+		Sources: []string{cave + "twinfo.arj"},
+		Archive: "twinfo.arj", ArchiveSHA256: "cfa3fa7035ee1c9ef62b40ae77c4577f858db96dfb702ae8b8199bd1cb9ea083",
+		Files: []File{
+			{"twinfo/READ.TW", "40a267a85ed65011cce6470d8d6b2097bd1d62a061efc81a2f4028c8f95613b8"},
+			{"twinfo/TWINTRO.TXT", "9905691bc83d5a3cd6b84ade6c9284fd518f5a7cdc8d4dadd183b5b639ff2930"},
+			{"twinfo/TWTIPS.TXT", "3909ca457c7e42ddcc4f5bd26d220894c4cb65c1dac99198e39b4f9cbb80b8bc"},
+		},
+	},
+	{
+		ID:      "twtips12",
+		Title:   "TWTIPS 1.2: FIDO echo answers",
+		Authors: "FIDO TradeWars echo posts by Kris Lewis, Joel Downer, Eugene Hung, Albin Gersich, Quentin Hebert and others",
+		Date:    "1992",
+		Summary: "Short answers to the echo's common questions: the 5-point trade, rob and sell, megaholds, Ferrengi, TransWarp.",
+		Sources: []string{cave + "twtips12.zip"},
+		Archive: "twtips12.zip", ArchiveSHA256: "d370ed15fbf0862c09faa2311ff43d7e628c49a7cf5af658fe31229833e1c73b",
+		Files: []File{
+			{"twtips12/STARTUP", "6def25fc5b23829d98550f695cb5a48ebe994896c8c6d7ce048f8034c125b4d4"},
+			{"twtips12/ECHOTIP", "63de5fed837b0916ff6b1d1200648b2637bdee971827469c08673a720b4d292b"},
+			{"twtips12/COMQUEST", "b9392d336e9b06331ded658daad1967eba398e9f277f42a316d8c1f49ddcd162"},
+			{"twtips12/5POINTS", "e3c0b489d4d3bd34da3fbcc167fa315fd82114714ec8640fd6cfab038076f1ed"},
+			{"twtips12/6666", "8b090c59550fe4a9d437602f6e996979e14de99dc6ef9c5cd2e63b5519ef1113"},
+			{"twtips12/ATTKFTRS", "ae546e95756e62fee0b5943285beafd39b9ed900325bd3018d64867f6918c0c3"},
+			{"twtips12/BESTSHIP", "7eb70257593da06f682a3ddda54a9d260d4fc514f645237f5ca74b08f8da61a6"},
+			{"twtips12/CEO&STRA", "ed7ac8212c745112d1b0daa13dafeef8b5836d9a5d66f4b6dc2b773c3848c67d"},
+			{"twtips12/CMEGHOLD", "6b17c1afd20d3b4b3269bd6c28e6baecd6c8010663e39776d5d90074230cb43e"},
+			{"twtips12/COMPUPG", "d5724ea1478a4d3fd7c3078a9c9e03b070a632788a2ed3de85ad993a3537da04"},
+			{"twtips12/DENSITY", "12313a46db7921864e450e2c99655b624dd34ba44ba96ca9ef5e14be724b3068"},
+			{"twtips12/EVILSTAR", "2fe5a47531c8687c6fe5babc7d9dce3cbdc815fe3cdfaac80ba416971921f699"},
+			{"twtips12/FERR", "e4f20606f1f90f220eb21a91a899ca4e2852ff28003d559f2688e9fca8cba7ab"},
+			{"twtips12/KILLFED", "b85fed7dca8dc939b1ecf34999ab42bfc8902e3fb4b1b4383e86cd02c5d0dc34"},
+			{"twtips12/LIBRARY", "0d7306a68d7e67e8b8f6f7bc5b60c2fe7ba63470e7b00c18d5777c307d940d65"},
+			{"twtips12/MEGAHOLD", "7b735e5f6f62cadbdb0009c28edb186e126da7a9524c9d4a679ef65747272eaf"},
+			{"twtips12/MEGASCO", "758efe4a225a6734f14924e32e8b4f4820389536a046fc05b4cdb2b05a9bc872"},
+			{"twtips12/QCANNON", "572c57243c551e4e1d1f4e84bb383d7bbdb1d63629049473881e8cba5b5ae9ee"},
+			{"twtips12/ROB-SELL", "ebc3be16a800e0cfe84507f7d71f0c1ba30ce838fd28ddc4c04a54343e3a3d23"},
+			{"twtips12/SECTATTK", "a53be1303df2635f1b86b08c7aa7c422a20582ad1970542266ef8ef519af9285"},
+			{"twtips12/SHIPHLDS", "50cd3d59fd8030f3b20fca065f4e8fbc3a4f90a0a87320f53d1c26daa7d2ab49"},
+			{"twtips12/SHIPNAME", "d234282761720fa3314035523f46e03c7705e7c32cfeff294a3dd4287ba13411"},
+			{"twtips12/SHIPSHLD", "074f32ab3883b7e4634a38fe2e919f018449290b029b70ebbea1783198b30607"},
+			{"twtips12/SHIPSUM", "053a1f0f31b2ee2c99069e742bfc1abef4ad02e6043b6cc2bd82aa63f6284359"},
+			{"twtips12/STEALROB", "e19364180c434a731a23c06a6f53f6dca55fda2d6087413421d6f610f658f01d"},
+			{"twtips12/SUM4NONE", "c91c08f5b29faf135bf5b97a86461d994d32241cd39f88955a264eab49c70ee7"},
+			{"twtips12/THOLIAN", "0fa569de238507c7ab6126d9af2648089e28a84aa2d6688cfc9e5e98102a3baa"},
+			{"twtips12/TWARP", "3c6de4c2b0570a9483b90fdad2b45a5f84a1ffc5260a366193d0443390b7e474"},
+			{"twtips12/UNDERGND", "575bf3be3eb38e03aca3cbe2145d5cd5f86de9bfbdc038afcb88f660b716e492"},
+			{"twtips12/YOURNAME", "2d74a39dca0ae45091b5dd2cd6809901b09412e40b418ed9d31f95070f7eec55"},
+			{"twtips12/TWFILE", "7efa581ed3a0c25e98e12218650dd8dc623f6c9e96b0911159a53528bfc3e5ea"},
+		},
+	},
+	{
+		ID:      "compupgr",
+		Title:   "The Computer Upgrade (COMPUPGR)",
+		Authors: "Woody Weaver",
+		Date:    "August 12, 1993",
+		Summary: "Docs for a cutpoint finder: sectors that wall off part of the map from sector 1, for a defensible home base.",
+		Sources: []string{cave + "compupgr.zip"},
+		Archive: "compupgr.zip", ArchiveSHA256: "269d80d42268c3ae62cfa6daa804b0f69da2028746973a2a8f5621ae6a6f601b",
+		Files: []File{
+			{"compupgr/COMPUPGR.DOC", "9061d714987cf300bfe9d6b362cc68d0bb38b5cf11d38bd9f5a7ac2282d00a2d"},
+		},
+	},
+	{
+		ID:      "twkiller",
+		Title:   "TradeWars 2002 Killer (TWKILLER)",
+		Authors: "Ryan Gustafson",
+		Date:    "August 14, 1993",
+		Summary: "Docs for a home-base finder: single and double head (dead-end) sectors in a captured universe.",
+		Sources: []string{cave + "twkiller.zip"},
+		Archive: "twkiller.zip", ArchiveSHA256: "d3877ac6e4e5fa6cf92fc2b1c5c42b353f4fdcfb52e54542b0f166259b651f63",
+		Files: []File{
+			{"twkiller/TWKILLER.TXT", "eb351ff437c407e2b7d25fe7cc7867347c6fb042a3a43a9c1cb3ee1687846e0a"},
+		},
+	},
+	{
+		ID:      "martech",
+		Title:   "Official instructions and release notes",
+		Authors: "Martech Software (Gary and Mary Ann Martin); the 1.03d note by Dan Roseen, approved by Gary Martin",
+		Date:    "July 1991; 1.03d note August 1992",
+		Summary: "The player instructions and README shipped with 1.03, and the note that came with the 1.03d bug-fix patch.",
+		Sources: []string{"https://breakintochat.com/files/doors/Martech/TW2002/distributions/"},
+		Files: []File{
+			{"tw2002/2002V103.EXE!TWSUPP.EXE!TWINSTR.DOC", "4dc43755bc84ff4cb26b2d11b53bd36b9de962b9b04da89ab330239a0eca3240"},
+			{"tw2002/2002V103.EXE!README.103", "1c1f55239fb76d10acc2643fe49f1759b5721226bc0671fcebcf9791f2748417"},
+			{"tw2002/2002103D.ZIP!103DNOTE.TXT", "af53e5b375c082682fcb10c4df81b4b9858b2ec2ae4b71512e267b20ae8b0c26"},
+		},
+	},
+}

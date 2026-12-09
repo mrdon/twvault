@@ -1,11 +1,15 @@
 package main
 
 import (
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/mrdon/twvault/archives/guides"
 )
 
 // TestGenerate runs the generator over the real history/ folder, so a
@@ -50,6 +54,46 @@ func TestGenerate(t *testing.T) {
 	page, _ := os.ReadFile(filepath.Join(out, "versions/2ba.html"))
 	if !strings.Contains(string(page), `href="/archives/tw2002/2002V2BA.ZIP"`) {
 		t.Error("2ba page does not link its archive")
+	}
+}
+
+// TestPlayerGuides checks the guides list names every guide, and each
+// reader page shows its files as text beside their original bytes.
+func TestPlayerGuides(t *testing.T) {
+	out := t.TempDir()
+	if err := generate("../../history", out); err != nil {
+		t.Fatal(err)
+	}
+	idx, err := os.ReadFile(filepath.Join(out, "guides/index.html"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, g := range guides.All {
+		if !strings.Contains(string(idx), `href="/guides/`+g.ID+`.html"`) {
+			t.Errorf("guides list lacks %s", g.ID)
+		}
+		page, err := os.ReadFile(filepath.Join(out, "guides", g.ID+".html"))
+		if err != nil {
+			t.Error(err)
+			continue
+		}
+		for _, f := range g.Files {
+			raw, err := os.ReadFile(filepath.Join(out, "guides", g.ID, f.Base()))
+			if err != nil {
+				t.Error(err)
+				continue
+			}
+			if sum := sha256.Sum256(raw); hex.EncodeToString(sum[:]) != f.SHA256 {
+				t.Errorf("%s/%s: original bytes changed", g.ID, f.Base())
+			}
+		}
+		if !strings.Contains(string(page), g.Sources[0]) {
+			t.Errorf("%s page does not cite %s", g.ID, g.Sources[0])
+		}
+	}
+	page, _ := os.ReadFile(filepath.Join(out, "guides/iago.html"))
+	if !strings.Contains(string(page), `<pre class="dos">`) || !strings.Contains(string(page), "╓──╥──┐") {
+		t.Error("iago page does not show the CP437 text")
 	}
 }
 
