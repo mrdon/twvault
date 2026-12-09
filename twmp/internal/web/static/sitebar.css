@@ -1,0 +1,18 @@
+/* The site's top bar on the Play page (sitebar.js): folded away unless
+   the player opened it, and a tab hanging from the top edge, centred, to
+   bring it back. The tab floats in the page's top padding, so folded the
+   bar takes no height at all. This is its look on the site's own colours
+   (the top bar's blue); a skin draws its own (skin-*.css). */
+html:not(.sitebar-open) .topbar { display: none; }
+.page:has(> .sitebar-tab) { position: relative; }
+.sitebar-tab {
+	/* Over the HUD's menu bar (z-index 20), which starts at the top. */
+	position: absolute; top: 0; left: 50%; z-index: 21; transform: translateX(-50%);
+	width: 64px; height: 18px; padding: 0; cursor: pointer;
+	font: 14px/1 var(--vga); color: var(--vga-b);
+	background: var(--vga-1); border: 1px solid var(--vga-9); border-top: 0;
+}
+.sitebar-tab::before { content: "\25BC"; }
+.sitebar-tab[aria-expanded="true"]::before { content: "\25B2"; }
+.sitebar-tab:hover { color: var(--vga-f); background: var(--vga-9); }
+.sitebar-tab:focus-visible { outline: 2px solid var(--vga-e); outline-offset: 1px; }

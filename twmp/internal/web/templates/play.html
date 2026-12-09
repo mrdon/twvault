@@ -12,10 +12,12 @@
 <link rel="stylesheet" href="{{static "assist-hud.css"}}">
 <link rel="stylesheet" href="{{static "assist-hud-menu.css"}}">
 <link rel="stylesheet" href="{{static "assist-classic.css"}}">
+<link rel="stylesheet" href="{{static "sitebar.css"}}">
 <link rel="stylesheet" href="{{static "skin-win95.css"}}">
 <link rel="stylesheet" href="{{static "skin-bbs.css"}}">
 <link rel="stylesheet" href="{{static "portpanel.css"}}">
 <link rel="stylesheet" href="{{static "skin-lcars.css"}}">
+<script src="{{static "sitebar.js"}}" defer></script>
 <script src="{{static "dosterm.js"}}" defer></script>
 <script src="{{static "termscroll.js"}}" defer></script>
 <script src="{{static "tip.js"}}" defer></script>
@@ -29,6 +31,7 @@
 {{end}}<script src="{{static "play.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
+{{if not (or .Data.Problem .Data.Wait)}}<button class="sitebar-tab" id="sitebar-tab" type="button" aria-controls="topbar" aria-expanded="false" aria-label="Site menu" title="Site menu (Ctrl+Alt+M)"></button>{{end}}
 <div class="playbar">
 	<h1>{{$u.Name}}</h1>
 	<span class="spacer"></span>

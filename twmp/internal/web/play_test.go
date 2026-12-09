@@ -180,6 +180,11 @@ func TestPlayRoundTrip(t *testing.T) {
 	if code != 200 || !strings.Contains(body, `data-ws="`+game+`/play/ws"`) || !strings.Contains(body, "/static/play.js") {
 		t.Fatalf("play page: %d", code)
 	}
+	// The site bar folds away while playing; its tab brings it back.
+	if !strings.Contains(body, `id="sitebar-tab"`) || !strings.Contains(body, `aria-controls="topbar"`) ||
+		!strings.Contains(body, `id="topbar"`) || !strings.Contains(body, "/static/sitebar.js") {
+		t.Error("play page: no site bar tab")
+	}
 	c, _, err := owner.dial(game+"/play/ws", st.URL)
 	if err != nil {
 		t.Fatal(err)
