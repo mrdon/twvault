@@ -227,6 +227,28 @@ last frame holds 3 s before the GIF loops. 20 seconds of play is
 typically 100-300 KB. GIF and the standard library's `image/gif` only:
 no ffmpeg, so the server and the vault build need nothing extra.
 
+`--filters` restyles an exported clip (`clip.Filters`); a replay itself
+never uses them. Each filter is named at most once, comma-separated:
+
+| Filter | Values | Effect |
+|---|---|---|
+| `cut_dead_time` | on | pauses are cut to 100 ms instead of 1.5 s |
+| `baud` | 14400, 9600, 2400 | text arrives at that modem speed (baud/10 characters a second), a frame's worth at a time |
+| `timelapse` | 2, 4 | the clip plays that many times faster |
+| `phosphor` | amber, green | a monochrome monitor: each VGA colour becomes a shade of the phosphor |
+| `crt` | on | scanlines: every other row of pixels is dimmed |
+
+The timeline filters apply in that order: pauses are capped first, a
+modem then sends the squeezed session (a write starts when it was written
+or when the one before has arrived, whichever is later, and pieces may
+split escape sequences, as the screen model reads bytes one at a time),
+and a timelapse divides the result. 2400 baud makes a clip about four
+times as long as play. The visual filters change only the palette, so
+frames still store just the cells that changed: a phosphor costs nothing
+and scanlines about a quarter more. A barrel warp was left out: it made
+text jagged and the GIF far bigger. `Options.GIFKey` names a rendered
+GIF (range, pacing, filters and `clip.RendererVersion`) for caching.
+
 ## Verifying
 
 `go test ./internal/dos -run Journal` records a small program that

@@ -8,6 +8,7 @@ package main
 //	twvault replay --events ev.jsonl game.twrec write its event stream
 //	twvault replay --to-turn 40 --fork game.twrec  play on from turn 40
 //	twvault replay --gif clip.gif --from 1m --to 1m20s game.twrec  a clip
+//	twvault replay --gif clip.gif --filters baud=2400,crt game.twrec  restyled
 
 import (
 	"errors"
@@ -53,6 +54,7 @@ func runReplay(args []string) error {
 	gifPath := fs.String("gif", "", "render the session (or --from to --to) as an animated GIF in this file")
 	from := fs.Duration("from", 0, "with --gif: where the clip starts, as time into the session (e.g. 1m30s)")
 	to := fs.Duration("to", 0, "with --gif: where the clip ends (default: the end)")
+	filters := fs.String("filters", "", "with --gif: restyle the clip, e.g. cut_dead_time,baud=2400,timelapse=2,phosphor=amber,crt")
 	logPath := fs.String("log", os.Getenv("TW_LOG"), "write a debug log to this file")
 	var rest []string
 	for {
@@ -74,8 +76,12 @@ func runReplay(args []string) error {
 	if *toTurn > 0 && *eventsPath == "" {
 		return errors.New("replay: --to-turn counts the event stream's turns; give --events too")
 	}
-	if *gifPath == "" && (*from != 0 || *to != 0) {
-		return errors.New("replay: --from and --to bound a clip; give --gif too")
+	if *gifPath == "" && (*from != 0 || *to != 0 || *filters != "") {
+		return errors.New("replay: --from, --to and --filters are for a clip; give --gif too")
+	}
+	clipFilters, err := clip.ParseFilters(*filters)
+	if err != nil {
+		return err
 	}
 	if *gifPath != "" && *fork {
 		return errors.New("replay: --gif and --fork don't mix")
@@ -142,7 +148,7 @@ func runReplay(args []string) error {
 	opt := game.ReplayOptions{Speed: *speed, ToTurn: *toTurn, Fork: *fork, Live: func() { live = true }}
 	var c *clip.Clip
 	if *gifPath != "" {
-		c = clip.New(clip.Options{From: *from, To: *to})
+		c = clip.New(clip.Options{From: *from, To: *to, Filters: clipFilters})
 		opt.Output = c.Write
 	}
 	err = game.Replay(s, r, opt)
