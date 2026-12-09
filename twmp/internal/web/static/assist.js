@@ -2,8 +2,9 @@
 // assist) is a client of the game: it sends a View (what can be run and
 // with which keys) as "assist:" text frames and takes an Input back.
 // This file is the controller every layout shares; it only turns views,
-// keys and clicks into inputs. How it looks is two choices, both the
-// browser's (localStorage), never the server's:
+// keys and clicks into inputs. How it looks is two choices, kept on the
+// player's account so they follow the player to any computer, with a
+// copy in the browser (assist-prefs.js):
 //
 //   layout  classic  the terminal as it is, a thin bar under it (the
 //                    "here" items, the Note, the errand and Stop), and
@@ -59,13 +60,11 @@
 (function () {
 	"use strict";
 
-	const LAYOUTS = ["classic", "hud", "off"];
+	const Prefs = window.TwHelperPrefs;
+	const LAYOUTS = Prefs.LAYOUTS;
 	const LABELS = { classic: "Classic", hud: "HUD", off: "Off" };
-	const SKINS = ["win95", "bbs", "lcars"];
+	const SKINS = Prefs.SKINS;
 	const SKIN_LABELS = { win95: "Win95", bbs: "BBS", lcars: "LCARS" };
-	const KEY_LAYOUT = "twmp.helperLayout";
-	const KEY_SKIN = "twmp.helperSkin."; // + layout: each keeps its own
-	const KEY_OLD = "twmp.helperTheme"; // before layouts and skins
 	const ESC = "\x1b";
 
 	function el(tag, cls, text) {
@@ -162,48 +161,6 @@
 		return box;
 	}
 
-	function load(key) {
-		try { return localStorage.getItem(key); } catch { return null; } // private mode
-	}
-	function save(key, value) {
-		try { localStorage.setItem(key, value); } catch { /* private mode */ }
-	}
-
-	function drop(key) {
-		try { localStorage.removeItem(key); } catch { /* private mode */ }
-	}
-
-	// migrate renames choices older pages kept. First there was one
-	// theme: menu became command, window the hud (in the win95 skin),
-	// buttons minimal. Then the hud was "panel" (and its skin "windows"
-	// is now "win95"). Then command and minimal became classic, which
-	// keeps minimal's skin. A saved skin carries over each time.
-	function migrate() {
-		const old = load(KEY_OLD);
-		if (old !== null) {
-			const to = { menu: "classic", window: "hud", buttons: "classic", off: "off" }[old];
-			if (to && load(KEY_LAYOUT) === null) save(KEY_LAYOUT, to);
-			if (old === "window" && load(KEY_SKIN + "hud") === null) save(KEY_SKIN + "hud", "win95");
-			drop(KEY_OLD);
-		}
-		const layout = load(KEY_LAYOUT);
-		if (layout === "panel" || layout === "window") save(KEY_LAYOUT, "hud");
-		const panelSkin = load(KEY_SKIN + "panel");
-		if (panelSkin !== null) {
-			if (load(KEY_SKIN + "hud") === null) save(KEY_SKIN + "hud", panelSkin);
-			drop(KEY_SKIN + "panel");
-		}
-		if (layout === "window" && load(KEY_SKIN + "hud") === null) save(KEY_SKIN + "hud", "win95");
-		if (["command", "minimal", "menu", "buttons"].includes(layout)) save(KEY_LAYOUT, "classic");
-		const minSkin = load(KEY_SKIN + "minimal");
-		if (minSkin !== null && load(KEY_SKIN + "classic") === null) save(KEY_SKIN + "classic", minSkin);
-		drop(KEY_SKIN + "minimal");
-		drop(KEY_SKIN + "command");
-		for (const name of LAYOUTS) {
-			if (load(KEY_SKIN + name) === "windows") save(KEY_SKIN + name, "win95");
-		}
-	}
-
 	// guard runs a layout's step, logging what throws instead of letting
 	// it stop the rest (switching layout or skin).
 	function guard(f, what) {
@@ -219,7 +176,9 @@
 	}
 
 	class Helper {
-		constructor({ send, area, crt, bar, layoutPicker, skinPicker, skinLabel, focusTerm }) {
+		// prefsBox carries the account's saved layout and skins
+		// (assist-prefs.js); null keeps them in the browser alone.
+		constructor({ send, area, crt, bar, layoutPicker, skinPicker, skinLabel, focusTerm, prefsBox = null }) {
 			this.send = send;
 			this.focusTerm = focusTerm;
 			this.area = area;
@@ -252,9 +211,13 @@
 			}
 			layoutPicker.addEventListener("change", () => { layoutPicker.blur(); this.setLayout(layoutPicker.value); });
 			skinPicker.addEventListener("change", () => { skinPicker.blur(); this.setSkin(skinPicker.value); });
-			migrate();
-			const saved = load(KEY_LAYOUT);
+			this.prefs = new Prefs(prefsBox);
+			// Putting back the saved look isn't a change to save.
+			this.restoring = true;
+			const saved = this.prefs.layout();
 			this.setLayout(saved in this.layouts ? saved : ("classic" in this.layouts ? "classic" : "off"));
+			this.restoring = false;
+			if (this.prefs.teach) this.remember();
 		}
 
 		// skins is what the current layout can wear, its default first.
@@ -271,7 +234,7 @@
 			if (this.layoutName) this.area.classList.remove("helper-" + this.layoutName);
 			this.layoutName = name;
 			this.layoutPicker.value = name;
-			save(KEY_LAYOUT, name);
+			this.prefs.setLayout(name);
 			this.layout = this.layouts[name];
 			this.area.classList.add("helper-" + name);
 			this.asking = null;
@@ -287,19 +250,26 @@
 			this.skin = null;
 			if (this.layout) guard(() => this.layout.mount(), "mount " + name);
 			if (skins.length) {
-				const saved = load(KEY_SKIN + name);
+				const saved = this.prefs.skin(name);
 				this.setSkin(skins.includes(saved) ? saved : skins[0]);
 			}
 			const L = this.layout && this.layout.constructor;
 			this.bar.hidden = !!(L && L.statusLine === false);
 			guard(() => this.render(), "render " + name);
+			if (!this.restoring) this.remember();
 			this.focusTerm();
+		}
+
+		// remember saves the look in use to the player's account.
+		remember() {
+			this.prefs.remember(this.layoutName, this.skin);
 		}
 
 		setSkin(name) {
 			this.skin = name;
 			this.skinPicker.value = name;
-			save(KEY_SKIN + this.layoutName, name);
+			this.prefs.setSkin(this.layoutName, name);
+			if (!this.restoring) this.remember();
 			const roots = this.layout && this.layout.roots ? this.layout.roots() : [];
 			for (const r of roots) {
 				for (const s of SKINS) r.classList.toggle("skin-" + s, s === name);

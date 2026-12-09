@@ -14,9 +14,11 @@ read; **page** = `web/static/assist*.js` on the play page.
 ## Layouts and skins
 
 The look is two separate choices, each made on the play page and kept
-in the browser (`localStorage`: `twmp.helperLayout`, and
-`twmp.helperSkin.<layout>` for each layout's own skin); the server
-never knows them.
+on the player's account (`helper_prefs`, `POST /account/helper`), so
+they follow the player to any computer, with a copy in the browser
+(`localStorage`: `twmp.helperLayout`, and `twmp.helperSkin.<layout>`
+for each layout's own skin) for when the server can't be reached
+(`assist-prefs.js`).
 
 | Layout | Drives by | Shows | Skins |
 |--------|-----------|-------|-------|

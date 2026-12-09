@@ -327,6 +327,7 @@
 			area: els.area, crt: root, bar: els.helperBar,
 			layoutPicker: els.helperLayout, skinPicker: els.helperSkin, skinLabel: els.helperSkinLabel,
 			focusTerm: () => term.focus(),
+			prefsBox: els.helperPicks,
 		});
 	}
 

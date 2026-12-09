@@ -96,6 +96,7 @@ func (s *Server) Handler() http.Handler {
 	mux.HandleFunc("GET /art/{id}", gameArt)
 	s.signinRoutes(mux)
 	s.accountRoutes(mux)
+	s.helperPrefsRoutes(mux)
 	s.scriptRoutes(mux)
 	s.gameRoutes(mux)
 	s.playRoutes(mux)

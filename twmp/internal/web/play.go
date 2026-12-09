@@ -74,6 +74,9 @@ type playData struct {
 	// Feedback shows the feedback box under the terminal: to anyone
 	// signed in (feedback.go).
 	Feedback bool
+	// The player's saved helper layout ("" for none) and each layout's
+	// skin as JSON, for assist.js (helper_prefs.go).
+	HelperLayout, HelperSkins string
 }
 
 func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
@@ -82,6 +85,7 @@ func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	d := playData{U: u, Feedback: signedIn(r)}
+	d.HelperLayout, d.HelperSkins = s.helperPrefsAttrs(r)
 	if h, ok := helpers.Lookup(u.PlayHelper()); ok {
 		d.Helper = &h
 	}
