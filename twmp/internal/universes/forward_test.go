@@ -2,18 +2,20 @@ package universes_test
 
 import (
 	"context"
+	"errors"
+	"slices"
 	"testing"
 	"time"
 
 	"github.com/mrdon/twvault/internal/tw103d/settings"
+	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
 // A game may fast forward once it is ready and not over and every
-// member ran out of turns: on the game's date in a classic, midnight
-// game, at their last call in a rolling one; never in a game whose day
-// ends when everyone's done.
-func TestForwardDue(t *testing.T) {
+// member has played on the game's date, whatever turns they have left,
+// in any turn mode or day mode; until then it names who it waits for.
+func TestForwardState(t *testing.T) {
 	ctx := context.Background()
 	s := newService(t, fakeBang)
 	owner, player := newUser(t, s), newUser(t, s)
@@ -22,14 +24,20 @@ func TestForwardDue(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitDone(t, s, id, 10*time.Second)
+	ownerHandle, playerHandle := "ff-"+testdb.Unique(), "ff-"+testdb.Unique()
+	for who, h := range map[string]string{owner: ownerHandle, player: playerHandle} {
+		if _, err := s.Pool.Exec(ctx, `UPDATE users SET handle = $2 WHERE id = $1`, who, h); err != nil {
+			t.Fatal(err)
+		}
+	}
 	today := time.Date(2026, 12, 8, 23, 0, 0, 0, time.Local)
-	due := func() bool {
+	state := func() universes.Forward {
 		t.Helper()
-		ok, err := universes.ForwardDue(ctx, s.Pool, id, today)
+		f, err := universes.ForwardState(ctx, s.Pool, id, today)
 		if err != nil {
 			t.Fatal(err)
 		}
-		return ok
+		return f
 	}
 	exec := func(q string, args ...any) {
 		t.Helper()
@@ -37,63 +45,59 @@ func TestForwardDue(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	out := func(who string, day time.Time) {
+	played := func(who string, day time.Time) {
 		exec(`UPDATE universe_members SET out_day = $3 WHERE universe_id = $1 AND user_id = $2`, id, who,
 			time.Date(day.Year(), day.Month(), day.Day(), 0, 0, 0, 0, time.UTC))
 	}
 
-	if due() {
-		t.Error("due before anyone ran out")
+	if f := state(); f.Due() || !f.Open || !slices.Equal(f.Waiting, []string{ownerHandle}) {
+		t.Errorf("before anyone played: %+v", f)
 	}
-	out(owner, today.AddDate(0, 0, -1))
-	if due() {
-		t.Error("due for yesterday's turns")
+	played(owner, today.AddDate(0, 0, -1))
+	if state().Due() {
+		t.Error("due for yesterday's call")
 	}
-	out(owner, today)
-	if !due() {
-		t.Fatal("solo player out of turns: not due")
+	played(owner, today)
+	if !state().Due() {
+		t.Fatal("solo player played today: not due")
 	}
 
-	// Every member must be out.
+	// Every member must have played.
 	if err := universes.Join(ctx, s.Pool, id, player); err != nil {
 		t.Fatal(err)
 	}
-	if due() {
-		t.Error("due with a player who hasn't played today")
+	if f := state(); f.Due() || !slices.Equal(f.Waiting, []string{playerHandle}) {
+		t.Errorf("a player who hasn't played today: %+v", f)
 	}
-	out(player, today)
-	if !due() {
-		t.Error("everyone out: not due")
+	played(player, today)
+	for _, mode := range []string{
+		`day_ends = 'all_done'`, `day_ends = 'midnight', turn_mode = 'rolling'`, `turn_mode = 'classic'`,
+	} {
+		exec(`UPDATE universes SET `+mode+` WHERE id = $1`, id)
+		if !state().Due() {
+			t.Errorf("everyone played, %s: not due", mode)
+		}
 	}
-
-	// Not in a game whose day ends when everyone's done: it already has.
-	exec(`UPDATE universes SET day_ends = 'all_done' WHERE id = $1`, id)
-	if due() {
-		t.Error("due in an all-done game")
+	exec(`UPDATE universes SET ended_at = now() WHERE id = $1`, id)
+	if f := state(); f.Due() || f.Open {
+		t.Errorf("game over: %+v", f)
 	}
-	// Rolling: out at the last call, on any day; not once a fast
-	// forward has cleared it.
-	exec(`UPDATE universes SET day_ends = 'midnight', turn_mode = 'rolling' WHERE id = $1`, id)
-	out(owner, today.AddDate(0, 0, -3))
-	if !due() {
-		t.Error("rolling, everyone out: not due")
-	}
-	exec(`UPDATE universe_members SET out_day = NULL WHERE universe_id = $1 AND user_id = $2`, id, player)
-	if due() {
-		t.Error("rolling, a player not out: due")
-	}
-	out(player, today)
-	exec(`UPDATE universes SET turn_mode = 'classic', ended_at = now() WHERE id = $1`, id)
-	if due() {
-		t.Error("due in a game that's over")
+	if _, err := universes.ForwardState(ctx, s.Pool, "00000000-0000-0000-0000-000000000000", today); !errors.Is(err, universes.ErrNotFound) {
+		t.Errorf("no such game: %v", err)
 	}
 }
 
-// The page's idea of the game's date: the host's plus the saved offset.
-func TestHostToday(t *testing.T) {
-	u := &universes.Universe{DayOffset: 2}
+// The page's idea of the game's date: the host's plus the saved offset,
+// or a hot seat game's own day.
+func TestGameToday(t *testing.T) {
 	now := time.Date(2026, 12, 8, 10, 0, 0, 0, time.Local)
-	if got := u.HostToday(now); got.Format("2006-01-02") != "2026-12-10" {
-		t.Errorf("HostToday %v", got)
+	u := &universes.Universe{DayOffset: 2}
+	if got := u.GameToday(now); got.Format("2006-01-02") != "2026-12-10" {
+		t.Errorf("midnight game: %v", got)
+	}
+	day, started := time.Date(2027, 3, 1, 0, 0, 0, 0, time.UTC), now.Add(-time.Hour)
+	u = &universes.Universe{DayEnds: universes.DayAllDone, DayHours: 24, GameDay: &day, DayStartedAt: &started, DayOffset: 2}
+	if got := u.GameToday(now); got.Format("2006-01-02") != "2027-03-01" {
+		t.Errorf("hot seat game: %v", got)
 	}
 }

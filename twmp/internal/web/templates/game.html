@@ -18,10 +18,11 @@
 		{{with .Data.Wait}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="back" value="game">
 			{{if .Asked}}<input type="hidden" name="cancel" value="1"><span class="waitnote">We'll email you when it's free.</span> <button class="btn sm" type="submit">Cancel</button>
 			{{else}}<button class="btn primary big" type="submit">Email me when it's free</button>{{end}}</form>{{end}}
-		{{else if .Data.Forward}}<form class="inline" method="post" action="/games/{{$u.ID}}/forward">{{template "csrf" $}}<button class="btn primary big" type="submit">&#9658; Fast forward 24 hours</button></form>
-		<a class="btn big" href="/games/{{$u.ID}}/play">Play</a>
 		{{else if .Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
 		<a class="btn big" href="/games/{{$u.ID}}/happened">Game log</a>
+		{{with .Data.Forward}}{{if .Show}}{{if .Waiting}}<button class="btn big" type="button" disabled>Fast forward 24 hours</button>
+		<p class="hint">Fast forward waits for {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}} to play today.</p>
+		{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/forward">{{template "csrf" $}}<button class="btn big" type="submit">Fast forward 24 hours</button></form>{{end}}{{end}}{{end}}
 	</section>
 	{{with .Data.Day}}{{if .On}}
 	<section class="panel mt">

@@ -397,7 +397,7 @@ type gameData struct {
 	Rivals    []rivalLine          // its computer rivals (games_rivals.go)
 	Feedback  bool                 // the feedback box, for anyone signed in (feedback.go)
 	Wait      *waitData            // a member finds someone else on: the email offer (play_wait.go)
-	Forward   bool                 // everyone's out of turns: the member may fast forward a day (games_forward.go)
+	Forward   forwardInfo          // the fast forward button (games_forward.go)
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -484,7 +484,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())
 	d.Wait = s.gameWait(r, u)
 	d.Bang = progressOf(u)
-	d.Forward = s.forwardDue(r, u)
+	d.Forward = s.gameForward(r, u)
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
 }
 

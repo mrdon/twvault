@@ -134,9 +134,9 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 	}
 	if _, err := tx.Exec(ctx, `UPDATE universe_members SET last_played_at = now(),
 			turns_left = coalesce($3, turns_left), turns_granted_at = coalesce($4, turns_granted_at),
-			out_day = CASE WHEN $5 THEN $6::date ELSE out_day END
+			out_day = coalesce($5::date, out_day)
 		WHERE universe_id = $1 AND user_id = $2`,
-		l.universeID, userID, turnsLeft, grantedAt, day.known, day.out); err != nil {
+		l.universeID, userID, turnsLeft, grantedAt, day.played); err != nil {
 		return err
 	}
 	helper := c.helper

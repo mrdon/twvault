@@ -24,6 +24,7 @@ const (
 	MaxGames          = "max_games"
 	RivalTurns        = "rival_turns_per_slice"
 	RivalSliceSeconds = "rival_slice_seconds"
+	FastForward       = "fast_forward"
 )
 
 // Def describes one whole-number setting.
@@ -36,6 +37,8 @@ type Def struct {
 	Default int
 	Min     int
 	Max     int
+	// Bool settings are on (1) or off (0), shown as a choice.
+	Bool bool
 }
 
 // Defs lists every setting, in the order the console shows them.
@@ -57,6 +60,11 @@ var Defs = []Def{
 	{Key: RivalSliceSeconds, Name: "Time for rivals per play", Unit: "seconds", Env: "TWMP_RIVAL_SLICE_SECONDS",
 		Help:    "How long all of a game's rivals may play after a player's turn, while the game stays busy. Rivals that don't fit wait for the next turn.",
 		Default: 15, Min: 1, Max: 300},
+	// Players move a game on a day themselves (docs/server.md, "Fast
+	// forward"); some servers may want every game to keep real time.
+	{Key: FastForward, Name: "Fast forward", Env: "TWMP_FAST_FORWARD", Bool: true,
+		Help:    "Lets players move a game on 24 hours once everyone in it has played since the day began.",
+		Default: 1, Min: 0, Max: 1},
 }
 
 // ErrUnknown means no setting has that key.

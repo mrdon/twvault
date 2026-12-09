@@ -30,9 +30,10 @@ type fakeSessions struct {
 	pc   bool // sessions are played through a helper's PC
 	// one: the turn is held while the last session is open, as the
 	// real lease is (play_takeover_test.go).
-	one      bool
-	last     *fakeSession
-	forwards []string // "universe user" for each FastForward
+	one        bool
+	last       *fakeSession
+	forwards   []string // "universe user" for each FastForward
+	forwardErr error    // what FastForward fails with, if set
 }
 
 func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error) {
@@ -53,6 +54,9 @@ func (f *fakeSessions) FastForward(_ context.Context, universeID, userID string)
 	defer f.mu.Unlock()
 	if f.busy {
 		return play.ErrBusy
+	}
+	if f.forwardErr != nil {
+		return f.forwardErr
 	}
 	f.forwards = append(f.forwards, universeID+" "+userID)
 	return nil

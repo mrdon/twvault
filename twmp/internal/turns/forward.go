@@ -16,18 +16,19 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
-// Fast forward (docs/server.md, "Fast forward"). When every player has
-// spent their turns (universes.ForwardDue), any of them may move the
-// game on a day instead of waiting: what a server would have done had
-// 24 hours passed, under the turn lease like a call.
+// Fast forward (docs/server.md, "Fast forward"). Once every member has
+// played since the game's day began (universes.ForwardState), any of
+// them may move the game on a day instead of waiting: what a server
+// would have done had 24 hours passed, under the turn lease like a call.
 //
 //  1. The rivals play out the day they are owed: in a classic game the
 //     rest of today, before the night throws their unused turns away;
 //     in a rolling game a day's grant on top of what time already gave
 //     them. Either way the players' whole day, not one slice of it.
-//  2. The game's calendar moves on a day (its day offset; the game and
-//     its maintenance read the date through it, so recordings replay)
-//     and that night's maintenance runs: EXTERN, then the add-ons.
+//  2. The game's calendar moves on a day (its day offset, or a hot
+//     seat game's pinned day with universes.game_day; the game and its
+//     maintenance read the date through it, so recordings replay) and
+//     that night's maintenance runs: EXTERN, then the add-ons.
 //  3. A rolling game's players' grant clocks move back a day, so their
 //     next call grants a day's turns, up to their bank.
 //
@@ -38,9 +39,9 @@ import (
 // only let the rivals play part of theirs.
 const forwardBy = 24 * time.Hour
 
-// ErrNoForward: the game can't fast forward now (someone has turns, or
-// the game doesn't offer it).
-var ErrNoForward = errors.New("the game can fast forward once every player is out of turns")
+// ErrNoForward: the game can't fast forward now (someone hasn't played
+// today, or the game is over).
+var ErrNoForward = errors.New("the game can fast forward once every player has played today")
 
 // FastForward moves the game on a day for userID, a member, and saves
 // it. ErrBusy if someone holds the game.
@@ -100,11 +101,11 @@ func (s *Service) forward(ctx context.Context, l *lease, version string, gs *gam
 	}
 	// Checked against the game's own date, under the lease: the page's
 	// view may be stale, and midnight may have turned the day already.
-	ok, err := universes.ForwardDue(ctx, s.Pool, id, game.GameNow(gs.GameDir))
+	f, err := universes.ForwardState(ctx, s.Pool, id, game.GameNow(gs.GameDir))
 	if err != nil {
 		return err
 	}
-	if !ok {
+	if !f.Due() {
 		return ErrNoForward
 	}
 	release, err := gs.Lock()
@@ -195,12 +196,17 @@ func (s *Service) saveForward(ctx context.Context, l *lease, key string, offset 
 			WHERE id = $1`, l.universeID, key, offset); err != nil {
 			return err
 		}
-		// Nobody is out of the new day yet: a player must call (and run
-		// out) before the next one. A rolling grant clock moves back by
-		// the day, so the next call grants it.
-		if _, err := tx.Exec(ctx, `UPDATE universe_members SET out_day = NULL,
-				turns_granted_at = turns_granted_at - make_interval(secs => $2)
+		// Nobody has played the new day yet, so everyone must before the
+		// next. A rolling grant clock moves back by the day, so the next
+		// call grants it.
+		if _, err := tx.Exec(ctx, `UPDATE universe_members
+				SET turns_granted_at = turns_granted_at - make_interval(secs => $2)
 			WHERE universe_id = $1`, l.universeID, ahead.Seconds()); err != nil {
+			return err
+		}
+		// A hot seat game keeps its day here too: its new day starts now.
+		if _, err := tx.Exec(ctx, `UPDATE universes SET game_day = game_day + 1, day_started_at = now()
+			WHERE id = $1 AND day_ends = 'all_done' AND game_day IS NOT NULL`, l.universeID); err != nil {
 			return err
 		}
 		if rivals != nil {

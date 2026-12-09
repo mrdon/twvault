@@ -46,22 +46,17 @@ func (t *Turn) doneDay() *time.Time {
 // dayRecord is what a save writes down about the game's calendar, for
 // fast forwarding (forward.go) without unpacking the game.
 type dayRecord struct {
-	offset int  // game.DayOffset
-	known  bool // the call showed whether the player has turns left
-	// out is the game date the player ran out of turns or was
-	// destroyed on, nil if they ended with turns to spare.
-	out *time.Time
+	offset int // game.DayOffset
+	// played is the game date the call was on: the member has played
+	// since that day's night ran. Kept in universe_members.out_day
+	// (migration 00027).
+	played *time.Time
 }
 
 func (t *Turn) dayRecord() dayRecord {
 	dir := t.gs.GameDir
-	e := t.Ending()
-	r := dayRecord{offset: game.DayOffset(dir), known: e.HasTurns || e.Destroyed}
-	if e.Destroyed || e.HasTurns && e.TurnsLeft <= 0 {
-		d := calendarDate(game.GameNow(dir))
-		r.out = &d
-	}
-	return r
+	d := calendarDate(game.GameNow(dir))
+	return dayRecord{offset: game.DayOffset(dir), played: &d}
 }
 
 // calendarDate is t's date as Postgres's date type takes it.

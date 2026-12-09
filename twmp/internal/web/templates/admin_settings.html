@@ -2,7 +2,7 @@
 <div class="pagehead"><div><h1>Settings</h1><p class="sub">Server-wide limits. Changes apply at once and are written to the audit log.</p></div></div>
 {{template "adminnav" .}}
 <section class="panel">
-	<span class="ptitle">Limits</span>
+	<span class="ptitle">Settings</span>
 	<div class="tablewrap">
 	<table class="t">
 		<thead><tr><th>Setting</th><th>Value</th><th>Comes from</th><th></th></tr></thead>
@@ -13,18 +13,19 @@
 			<td>
 				<form class="inline" method="post" action="/admin/settings/{{.Key}}">
 					{{template "csrf" $}}
-					<input type="number" name="value" value="{{.Value}}" min="{{.Min}}" max="{{.Max}}" required aria-label="{{.Name}}"> {{.Unit}}
+					{{if .Bool}}<select name="value" aria-label="{{.Name}}"><option value="1"{{if eq .Value 1}} selected{{end}}>On</option><option value="0"{{if eq .Value 0}} selected{{end}}>Off</option></select>
+					{{else}}<input type="number" name="value" value="{{.Value}}" min="{{.Min}}" max="{{.Max}}" required aria-label="{{.Name}}"> {{.Unit}}{{end}}
 					<button class="btn sm" type="submit">Save</button>
 				</form>
 			</td>
 			<td>
-				{{if eq .Source "admin"}}set by {{or .UpdatedBy "an admin"}} {{when .UpdatedAt}}<br><span class="dim">otherwise {{.Fallback}}</span>
+				{{if eq .Source "admin"}}set by {{or .UpdatedBy "an admin"}} {{when .UpdatedAt}}<br><span class="dim">otherwise {{if .Bool}}{{if eq .Fallback 1}}on{{else}}off{{end}}{{else}}{{.Fallback}}{{end}}</span>
 				{{else if eq .Source "environment"}}<span class="mono">{{.Env}}</span>
 				{{else}}built-in default <span class="dim">(<span class="mono">{{.Env}}</span> overrides)</span>{{end}}
 			</td>
 			<td class="r">
 				{{if eq .Source "admin"}}
-				<form class="inline" method="post" action="/admin/settings/{{.Key}}" data-confirm="Go back to {{.Fallback}} {{.Unit}}?">
+				<form class="inline" method="post" action="/admin/settings/{{.Key}}" data-confirm="Go back to {{if .Bool}}{{if eq .Fallback 1}}on{{else}}off{{end}}{{else}}{{.Fallback}} {{.Unit}}{{end}}?">
 					{{template "csrf" $}}<input type="hidden" name="action" value="reset"><button class="btn sm" type="submit">Reset</button>
 				</form>
 				{{end}}

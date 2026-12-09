@@ -11,8 +11,8 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
-// setOut records that the member ran out of turns on the game date day.
-func setOut(t *testing.T, svc *Service, universeID, userID string, day time.Time) {
+// setPlayed records that the member last played on the game date day.
+func setPlayed(t *testing.T, svc *Service, universeID, userID string, day time.Time) {
 	t.Helper()
 	if _, err := svc.Pool.Exec(context.Background(), `UPDATE universe_members SET out_day = $3
 		WHERE universe_id = $1 AND user_id = $2`, universeID, userID, calendarDate(day)); err != nil {
@@ -20,16 +20,15 @@ func setOut(t *testing.T, svc *Service, universeID, userID string, day time.Time
 	}
 }
 
-// A call's save writes down the game's day offset, and the day the
-// player ran out on when the call showed whether they had turns; a call
-// that showed nothing keeps what was there.
-func TestSaveRecordsOutDay(t *testing.T) {
+// A call's save writes down the game's day offset and the game date the
+// player played on; a save that doesn't know it keeps what was there.
+func TestSaveRecordsPlayedDay(t *testing.T) {
 	ctx := context.Background()
 	pool := testdb.Open(t)
 	owner, _ := newPlayer(t, pool)
 	id := newUniverse(t, pool, "universes/x/initial.zip", owner)
 	day := calendarDate(time.Date(2026, 12, 8, 15, 0, 0, 0, time.Local))
-	save := func(d dayRecord) (out *time.Time, offset int) {
+	save := func(d dayRecord) (played *time.Time, offset int) {
 		t.Helper()
 		l, err := take(ctx, pool, id, owner, time.Minute)
 		if err != nil {
@@ -43,24 +42,21 @@ func TestSaveRecordsOutDay(t *testing.T) {
 			t.Fatal(err)
 		}
 		if err := pool.QueryRow(ctx, `SELECT m.out_day, u.day_offset FROM universe_members m
-			JOIN universes u ON u.id = m.universe_id WHERE m.universe_id = $1`, id).Scan(&out, &offset); err != nil {
+			JOIN universes u ON u.id = m.universe_id WHERE m.universe_id = $1`, id).Scan(&played, &offset); err != nil {
 			t.Fatal(err)
 		}
-		return out, offset
+		return played, offset
 	}
-	if out, offset := save(dayRecord{offset: 2, known: true, out: &day}); out == nil || !out.Equal(day) || offset != 2 {
-		t.Errorf("out of turns: %v, offset %d", out, offset)
+	if played, offset := save(dayRecord{offset: 2, played: &day}); played == nil || !played.Equal(day) || offset != 2 {
+		t.Errorf("played: %v, offset %d", played, offset)
 	}
-	if out, _ := save(dayRecord{offset: 2}); out == nil {
-		t.Error("a call that showed nothing cleared the out day")
-	}
-	if out, _ := save(dayRecord{offset: 2, known: true}); out != nil {
-		t.Errorf("ended with turns, still out on %v", out)
+	if played, _ := save(dayRecord{offset: 2}); played == nil || !played.Equal(day) {
+		t.Errorf("a save without the date changed it to %v", played)
 	}
 }
 
-// A classic game fast forwards only once every member is out of turns on
-// the game's date and nobody holds the game; it plays the rivals' rest
+// A classic game fast forwards only once every member has played on the
+// game's date (turns left don't matter) and nobody holds the game; it plays the rivals' rest
 // of the day, runs the night on the next date, saves, audits and
 // releases the turn.
 func TestFastForward(t *testing.T) {
@@ -73,16 +69,16 @@ func TestFastForward(t *testing.T) {
 	svc.Rivals = hook
 	today := time.Now()
 
-	// A stranger can't; nor can a member while another still has turns.
+	// A stranger can't; nor can a member while another hasn't played.
 	stranger, _ := newPlayer(t, svc.Pool)
 	if err := svc.FastForward(ctx, id, stranger); !errors.Is(err, ErrNotMember) {
 		t.Errorf("stranger: %v", err)
 	}
-	setOut(t, svc, id, owner, today)
+	setPlayed(t, svc, id, owner, today)
 	if err := svc.FastForward(ctx, id, owner); !errors.Is(err, ErrNoForward) {
-		t.Errorf("player still has turns: %v", err)
+		t.Errorf("a player hasn't played today: %v", err)
 	}
-	setOut(t, svc, id, player, today)
+	setPlayed(t, svc, id, player, today)
 
 	// Not while someone holds the game.
 	l, err := take(ctx, svc.Pool, id, player, time.Minute)
@@ -129,14 +125,14 @@ func TestFastForward(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if ok, _ := universes.ForwardDue(ctx, svc.Pool, id, u.HostToday(time.Now())); ok {
+	if f, _ := universes.ForwardState(ctx, svc.Pool, id, u.GameToday(time.Now())); f.Due() || len(f.Waiting) != 2 {
 		t.Error("the page would offer another fast forward")
 	}
 }
 
-// A rolling game fast forwards once everyone's last call ran out, on any
-// day: the rivals get a day's grant, the players' grant clocks move back
-// a day, and nobody is out of the new day.
+// A rolling game fast forwards the same way: the rivals get a day's
+// grant, the players' grant clocks move back a day, and nobody has
+// played the new day.
 func TestFastForwardRolling(t *testing.T) {
 	svc, key := realService(t)
 	ctx := context.Background()
@@ -152,7 +148,7 @@ func TestFastForwardRolling(t *testing.T) {
 		id, granted); err != nil {
 		t.Fatal(err)
 	}
-	setOut(t, svc, id, owner, time.Now().AddDate(0, 0, -2))
+	setPlayed(t, svc, id, owner, time.Now())
 	if err := svc.FastForward(ctx, id, owner); err != nil {
 		t.Fatal(err)
 	}
@@ -160,15 +156,51 @@ func TestFastForwardRolling(t *testing.T) {
 		t.Errorf("rivals: rest %v, ahead %v; want a day's grant", hook.last.Rest, hook.last.Ahead)
 	}
 	var at time.Time
-	var out *time.Time
-	if err := svc.Pool.QueryRow(ctx, `SELECT turns_granted_at, out_day FROM universe_members WHERE universe_id = $1`,
-		id).Scan(&at, &out); err != nil {
+	if err := svc.Pool.QueryRow(ctx, `SELECT turns_granted_at FROM universe_members WHERE universe_id = $1`,
+		id).Scan(&at); err != nil {
 		t.Fatal(err)
 	}
-	if !at.Equal(granted.Add(-24*time.Hour)) || out != nil {
-		t.Errorf("grant clock %v (want a day before %v), out %v", at, granted, out)
+	if !at.Equal(granted.Add(-24 * time.Hour)) {
+		t.Errorf("grant clock %v (want a day before %v)", at, granted)
 	}
 	if err := svc.FastForward(ctx, id, owner); !errors.Is(err, ErrNoForward) {
 		t.Errorf("a second fast forward without a call: %v", err)
+	}
+}
+
+// A hot seat game fast forwards the same way, and moves its own day on
+// with its pinned calendar.
+func TestFastForwardHotSeat(t *testing.T) {
+	svc, key := realService(t)
+	ctx := context.Background()
+	owner, _ := newPlayer(t, svc.Pool)
+	id := newUniverse(t, svc.Pool, key, owner)
+	svc.Rivals = &fakeRivals{due: true}
+	day := calendarDate(time.Now().AddDate(0, 0, 3))
+	if _, err := svc.Pool.Exec(ctx, `UPDATE universes SET day_ends = 'all_done', game_day = $2, day_started_at = now()
+		WHERE id = $1`, id, day); err != nil {
+		t.Fatal(err)
+	}
+	setPlayed(t, svc, id, owner, time.Now())
+	if err := svc.FastForward(ctx, id, owner); !errors.Is(err, ErrNoForward) {
+		t.Errorf("played on the host's date, not the game's: %v", err)
+	}
+	setPlayed(t, svc, id, owner, day)
+	if err := svc.FastForward(ctx, id, owner); err != nil {
+		t.Fatal(err)
+	}
+	var gameDay time.Time
+	var latest string
+	if err := svc.Pool.QueryRow(ctx, `SELECT game_day, latest_blob FROM universes WHERE id = $1`, id).
+		Scan(&gameDay, &latest); err != nil {
+		t.Fatal(err)
+	}
+	next := day.AddDate(0, 0, 1)
+	if !gameDay.Equal(next) {
+		t.Errorf("game day %v, want %v", gameDay, next)
+	}
+	pinned, ok := game.PinnedDay(restored(t, svc, latest))
+	if !ok || calendarDate(pinned) != next {
+		t.Errorf("saved calendar pinned %v %v, want %v", pinned, ok, next)
 	}
 }

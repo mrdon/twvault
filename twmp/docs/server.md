@@ -182,21 +182,27 @@ waiting players).
 
 ## Fast forward (December 2026)
 
-A player out of turns needn't wait for the next day when nobody else
-would lose by it. The game page offers **Fast forward 24 hours** to any
-member when nobody holds the game and every member is out of turns
-(`universes.ForwardDue`; `turns.Service.FastForward`, behind the lease):
+Nobody need wait for the next day once everyone has had this one. The
+game page shows members **Fast forward 24 hours**; any member may press
+it once every member has played at least one call since the game's day
+began, whatever turns they have left (`universes.ForwardState`;
+`turns.Service.FastForward`, behind the lease, so never while someone
+is on). Until then the button is grayed out and names who it waits for.
 
-* **Classic, day at midnight:** every member's last call ended out of
-  turns (or destroyed) on the game's date (`universe_members.out_day`,
-  written by each call's save when it showed which).
-* **Rolling:** every member's last call ended out of turns, on any
-  day: turns come by the hour, and a member may have banked a few since.
-* **When everyone's done:** not offered; the day has already ended,
-  and Play starts the new one.
-* After a fast forward nobody is out (`out_day` is cleared), so someone
-  must call and run out before the next one: no run of days with nobody
-  playing, which would only feed the rivals.
+* "Played today" is `universe_members.out_day`: the game date of the
+  member's last saved call, written by every call's save (migration
+  00027 only records the column's new meaning). The page compares it
+  with the game's date: the host's plus `universes.day_offset`, or a
+  hot seat game's `game_day`.
+* The same rule in every mode: classic, rolling and hot seat. A hot
+  seat game's `game_day` moves on with its calendar.
+* A day begins with any rollover, the host's midnight, a hot seat day
+  ending, or a fast forward, so after one everyone must play again
+  before the next: no run of days with nobody playing, which would only
+  feed the rivals.
+* A sysop can turn it off on Sysop → Settings (`fast_forward`,
+  `TWMP_FAST_FORWARD`, on by default): then there's no button and the
+  form is refused.
 
 What it does is what a server would have done in the day, in order:
 
