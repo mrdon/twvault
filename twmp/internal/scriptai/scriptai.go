@@ -23,8 +23,39 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/assist"
 )
 
-// Model drafts the scripts.
+// Model drafts the scripts unless the player chose another of Models.
 const Model = "claude-sonnet-5-5"
+
+// A ModelChoice is a model a player may choose to draft their scripts.
+type ModelChoice struct {
+	ID, Name string
+	// fallback: a policy decline is re-run on another model in the same
+	// call. Haiku has no server-side fallback (a fallbacks list 400s).
+	fallback bool
+}
+
+// Models are the choices, cheapest first. Each runs with the API's
+// default thinking (adaptive) and effort: none of them accepts thinking
+// turned off, so the request sets neither.
+var Models = []ModelChoice{
+	{ID: "claude-haiku-5-5", Name: "Haiku 5.5 (cheapest)"},
+	{ID: "claude-sonnet-5-5", Name: "Sonnet 5.5 (default)", fallback: true},
+	{ID: "claude-opus-5-5", Name: "Opus 5.5 (most capable)", fallback: true},
+}
+
+// Choice is the model with id, and whether it's one of Models; "" is
+// the default.
+func Choice(id string) (ModelChoice, bool) {
+	if id == "" {
+		id = Model
+	}
+	for _, m := range Models {
+		if m.ID == id {
+			return m, true
+		}
+	}
+	return ModelChoice{}, false
+}
 
 const maxTokens = 16000
 
@@ -57,10 +88,16 @@ type Writer struct {
 	newChat func() chat
 }
 
-// New is a Writer on a player's key.
-func New(apiKey string) *Writer {
-	c := anthropic.NewClient(option.WithAPIKey(apiKey), option.WithMaxRetries(1))
-	return &Writer{newChat: func() chat { return &claude{client: c} }}
+// New is a Writer on a player's key, drafting with the model they
+// chose; one not in Models (or "") is the default. opts are for tests.
+func New(apiKey, model string, opts ...option.RequestOption) *Writer {
+	m, ok := Choice(model)
+	if !ok {
+		m, _ = Choice("")
+	}
+	opts = append([]option.RequestOption{option.WithAPIKey(apiKey), option.WithMaxRetries(1)}, opts...)
+	c := anthropic.NewClient(opts...)
+	return &Writer{newChat: func() chat { return &claude{client: c, model: m} }}
 }
 
 // maxRepairs is how many times a draft with problems goes back.
@@ -131,6 +168,7 @@ func extract(reply string) string {
 // claude is a chat with the Messages API.
 type claude struct {
 	client anthropic.Client
+	model  ModelChoice
 	msgs   []anthropic.BetaMessageParam
 }
 
@@ -144,15 +182,18 @@ func (c *claude) prime(turns []turn) {
 
 func (c *claude) say(ctx context.Context, text string) (string, error) {
 	c.msgs = append(c.msgs, anthropic.NewBetaUserMessage(anthropic.NewBetaTextBlock(text)))
-	resp, err := c.client.Beta.Messages.New(ctx, anthropic.BetaMessageNewParams{
-		Model:     Model,
+	params := anthropic.BetaMessageNewParams{
+		Model:     anthropic.Model(c.model.ID),
 		MaxTokens: maxTokens,
 		System:    []anthropic.BetaTextBlockParam{{Text: system + assist.ScriptAPI}},
 		Messages:  c.msgs,
+	}
+	if c.model.fallback {
 		// A policy decline is re-run on a fallback model in the same call.
-		Betas:     []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01},
-		Fallbacks: anthropic.BetaFallbacksParamOfDefault(),
-	})
+		params.Betas = []anthropic.AnthropicBeta{anthropic.AnthropicBetaServerSideFallback2026_07_01}
+		params.Fallbacks = anthropic.BetaFallbacksParamOfDefault()
+	}
+	resp, err := c.client.Beta.Messages.New(ctx, params)
 	if err != nil {
 		return "", apiError(err)
 	}

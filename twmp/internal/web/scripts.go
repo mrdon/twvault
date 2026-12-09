@@ -23,7 +23,7 @@ import (
 func (s *Server) SetScripts(st *scripts.Store, keys *apikeys.Keys) {
 	s.scripts, s.keys = st, keys
 	if s.newWriter == nil {
-		s.newWriter = func(key string) assist.Writer { return scriptai.New(key) }
+		s.newWriter = func(key string) assist.Writer { return scriptai.New(key, "") }
 	}
 }
 
