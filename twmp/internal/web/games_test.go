@@ -84,10 +84,13 @@ func TestCreateShareAndJoinGame(t *testing.T) {
 	}
 	st.waitReady(t, id)
 	_, _, body := owner.get(loc)
-	for _, want := range []string{"Ready", "250", "Romulan", "Make an invite link"} {
+	for _, want := range []string{"Ready", "250", "Romulan"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("game page lacks %q", want)
 		}
+	}
+	if _, _, edit := owner.get(loc + "/edit"); !strings.Contains(edit, "Make an invite link") {
+		t.Error("edit page lacks the invite button")
 	}
 	if _, _, body := owner.get("/games"); !strings.Contains(body, name) {
 		t.Error("My games lacks the new game")
@@ -110,14 +113,14 @@ func TestCreateShareAndJoinGame(t *testing.T) {
 	}
 
 	owner.post(loc+"/invite", nil)
-	_, _, body = owner.get(loc)
+	_, _, body = owner.get(loc + "/edit")
 	m := inviteRE.FindStringSubmatch(body)
 	if m == nil {
 		t.Fatal("no invite link shown")
 	}
 	// The link stays on the owner's page, like a Discord invite, and
 	// only the owner sees it.
-	if _, _, again := owner.get(loc); !strings.Contains(again, m[0]) {
+	if _, _, again := owner.get(loc + "/edit"); !strings.Contains(again, m[0]) {
 		t.Error("invite link not shown again")
 	}
 	// Following the invite while signed out goes to sign-in and back.
@@ -302,7 +305,7 @@ func TestInviteRevokeAndReplace(t *testing.T) {
 	}
 	st.waitReady(t, strings.TrimPrefix(loc, "/games/"))
 	link := func() string {
-		_, _, body := owner.get(loc)
+		_, _, body := owner.get(loc + "/edit")
 		if m := inviteRE.FindString(body); m != "" {
 			return m
 		}

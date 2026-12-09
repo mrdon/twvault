@@ -22,7 +22,7 @@ func TestOwnerDeletesGame(t *testing.T) {
 	}
 	id := strings.TrimPrefix(loc, "/games/")
 	st.waitReady(t, id)
-	if _, _, body := owner.get(loc); !strings.Contains(body, `action="/games/`+id+`/delete"`) {
+	if _, _, body := owner.get(loc + "/edit"); !strings.Contains(body, `action="/games/`+id+`/delete"`) {
 		t.Error("owner sees no Delete game button")
 	}
 

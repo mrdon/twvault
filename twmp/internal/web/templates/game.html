@@ -3,7 +3,7 @@
 <script src="{{static "feedback.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
-<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div></div>
+<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div>{{if .Data.Owner}}<a class="btn sm gameedit" href="/games/{{$u.ID}}/edit">Edit</a>{{end}}</div>
 
 {{if eq $u.Status "ready"}}
 	{{if not $u.Role}}
@@ -107,40 +107,6 @@
 </section>
 {{end}}
 
-{{if .Data.Owner}}
-<section class="panel mt" id="listing">
-	<span class="ptitle">Listing</span>
-	<div class="listing">
-		<div>
-			<img class="gameart card" src="{{$u.ArtPath}}" alt="" width="320" height="200">
-			<form method="post" action="/games/{{$u.ID}}/art">{{template "csrf" $}}<button class="btn sm" type="submit">Another picture</button></form>
-		</div>
-		<form method="post" action="/games/{{$u.ID}}/listing">{{template "csrf" $}}
-			<label class="field"><span>Name</span><input type="text" name="name" value="{{$u.Name}}" maxlength="40" required></label>
-			<label class="field"><span>Description</span><textarea name="description" rows="4" maxlength="300" placeholder="What makes this game worth joining: the edit, the pace, who's playing.">{{$u.Description}}</textarea></label>
-			<button class="btn sm" type="submit">Save</button>
-		</form>
-	</div>
-</section>
-<section class="panel mt">
-	<span class="ptitle">Share the game</span>
-	{{if .Data.InviteURL}}
-	<label class="field"><span>Invite link</span>
-		<input type="text" readonly value="{{.Data.InviteURL}}"></label>
-	<div class="row">
-		<form class="inline" method="post" action="/games/{{$u.ID}}/invite">{{template "csrf" $}}<button class="btn sm" type="submit">New link</button></form>
-		<form class="inline" method="post" action="/games/{{$u.ID}}/invite/revoke">{{template "csrf" $}}<button class="btn sm" type="submit">Revoke</button></form>
-	</div>
-	{{else}}
-	<form method="post" action="/games/{{$u.ID}}/invite">{{template "csrf" $}}<button class="btn" type="submit">Make an invite link</button></form>
-	{{end}}
-	<form class="mt" method="post" action="/games/{{$u.ID}}/visibility">{{template "csrf" $}}
-		<label class="field"><span>Who can join</span>{{template "visibilitypick" $u.Visibility}}</label>
-		<button class="btn sm" type="submit">Save</button>
-	</form>
-</section>
-{{end}}
-
 <details class="advanced mt"{{if not $u.Role}} open{{end}}>
 	<summary>Settings</summary>
 	<section class="panel">
@@ -155,24 +121,6 @@
 			<dt>Day ends</dt><dd>{{if eq $u.DayEnds "all_done"}}When every player is done, or after {{$u.DayHours}} hours{{else}}At midnight{{end}}</dd>
 			<dt>Bug fixes</dt><dd>{{range $i, $f := .Data.Fixes}}{{if $i}}, {{end}}<span title="{{$f.About}}">{{$f.Name}}</span>{{else}}None: 1.03d as it shipped{{end}}</dd>
 		</dl>
-		{{if .Data.Owner}}
-		<form class="mt" method="post" action="/games/{{$u.ID}}/helpers">{{template "csrf" $}}
-			{{template "allowhelpers" .Data.HelperSwitch}}
-			<button class="btn sm" type="submit">Save</button>
-		</form>
-		{{if not $u.Turns.Rolling}}
-		<form class="mt" method="post" action="/games/{{$u.ID}}/dayends">{{template "csrf" $}}
-			<label class="field"><span>The day ends</span><select name="day_ends">
-				<option value="midnight"{{if ne $u.DayEnds "all_done"}} selected{{end}}>At midnight, like a BBS</option>
-				<option value="all_done"{{if eq $u.DayEnds "all_done"}} selected{{end}}>When every player is done</option>
-			</select></label>
-			<label class="field"><span>If someone isn't done, end it after (hours)</span>
-				<input type="number" name="day_hours" min="1" max="168" value="{{$u.DayHours}}"></label>
-			<p class="hint">A new day gives everyone fresh turns. Ending it when every player is out of turns (or says they're done) lets a group that plays quickly skip the wait for midnight.</p>
-			<button class="btn sm" type="submit">Save</button>
-		</form>
-		{{end}}
-		{{end}}
 		{{if .Data.Renamed}}<h3 class="mt">Renamed ships</h3>
 		<ul>{{range .Data.Renamed}}<li>{{.Stock}}: <b>{{.Name}}</b></li>{{end}}</ul>
 		{{end}}
@@ -181,10 +129,5 @@
 		{{end}}
 	</section>
 </details>
-{{if .Data.Owner}}
-<form class="mt" method="post" action="/games/{{$u.ID}}/delete" data-confirm="Delete {{$u.Name}} for every player, with its replays and clips? This can't be undone.">{{template "csrf" $}}
-	<button class="btn sm danger" type="submit">Delete game</button>
-</form>
-{{end}}
 {{if .Data.Feedback}}{{template "feedbackbox" .}}{{end}}
 {{end}}

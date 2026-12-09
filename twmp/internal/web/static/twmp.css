@@ -441,6 +441,7 @@ ul.wins { margin: 8px 0 0; padding-left: 20px; }
 .gameart { display: block; border: 1px solid var(--line); image-rendering: pixelated; }
 .gamename { display: inline-flex; align-items: center; gap: 12px; }
 .gamehead { display: flex; align-items: center; justify-content: flex-start; gap: 20px; }
+.gamehead .gameedit { margin-left: auto; }
 
 /* Browse games: cards that sell each game, as video thumbnails do:
    picture, name, pitch, then how alive it is. */

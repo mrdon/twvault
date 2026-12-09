@@ -71,7 +71,7 @@ func TestCreateRollingGame(t *testing.T) {
 		t.Error("Browse games lacks the turns line")
 	}
 	owner.post(loc+"/invite", nil)
-	_, _, body = owner.get(loc)
+	_, _, body = owner.get(loc + "/edit")
 	m := inviteRE.FindStringSubmatch(body)
 	if m == nil {
 		t.Fatal("no invite link")

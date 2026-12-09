@@ -42,6 +42,7 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /games/{id}/dayends", user(s.ownerOnly(s.setDayEnds)))
 	mux.Handle("POST /games/{id}/done", user(s.doneForToday))
 	mux.Handle("POST /games/{id}/forward", user(s.fastForward))
+	mux.Handle("GET /games/{id}/edit", user(s.ownerOnly(s.editGame)))
 	mux.Handle("POST /games/{id}/delete", user(s.ownerOnly(s.deleteGame)))
 	mux.Handle("GET /join", user(s.joinInvitePage))
 	mux.Handle("POST /join", user(s.joinInvite))
@@ -446,9 +447,6 @@ func (s *Server) gamePage(w http.ResponseWriter, r *http.Request) {
 func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
 	d := gameData{U: u, Owner: u.OwnedBy(auth.From(r.Context()).User.ID), CanPlay: s.play != nil, Feedback: signedIn(r),
 		Helpers: helpers.List()}
-	if d.Owner {
-		d.InviteURL = s.inviteURL(r, u.ID)
-	}
 	players, err := universes.Players(r.Context(), s.auth.Pool, u.ID)
 	if err != nil {
 		log.Error("twmp: players", "err", err)
@@ -488,31 +486,6 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	d.Bang = progressOf(u)
 	d.Forward = s.forwardDue(r, u)
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
-}
-
-func (s *Server) setVisibility(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
-	if err := universes.SetVisibility(r.Context(), s.auth.Pool, u.ID, r.PostFormValue("visibility")); err != nil {
-		s.errorPage(w, r, http.StatusBadRequest, "Choose public or private.")
-		return
-	}
-	http.Redirect(w, r, "/games/"+u.ID+"?ok=visibility", http.StatusSeeOther)
-}
-
-func (s *Server) setListing(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
-	err := universes.SetListing(r.Context(), s.auth.Pool, u.ID, r.PostFormValue("name"), r.PostFormValue("description"))
-	if err != nil {
-		s.errorPage(w, r, http.StatusBadRequest, sentence(err.Error()))
-		return
-	}
-	http.Redirect(w, r, "/games/"+u.ID+"?ok=listing", http.StatusSeeOther)
-}
-
-func (s *Server) nextArt(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
-	if err := universes.NextArt(r.Context(), s.auth.Pool, u.ID); err != nil {
-		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't change the picture.")
-		return
-	}
-	http.Redirect(w, r, "/games/"+u.ID+"?ok=listing#listing", http.StatusSeeOther)
 }
 
 func (s *Server) retryBang(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
