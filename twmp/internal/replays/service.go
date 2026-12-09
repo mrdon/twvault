@@ -10,7 +10,8 @@
 //
 //	universes/<id>/rec-<seq>.twrec         the recording
 //	universes/<id>/rec-<seq>.screen.gz     its timed screen output
-//	universes/<id>/clips/<highlight>.gif   a highlight's clip
+//	universes/<id>/clips/<highlight>-<key>.gif   a highlight's clip, as
+//	                                             clip.Options.GIFKey names it
 package replays
 
 import (
@@ -249,11 +250,19 @@ func (s *Service) Screen(ctx context.Context, rec *Recording) ([]Chunk, error) {
 	return DecodeScreen(r)
 }
 
-// GIF returns a highlight's clip, rendering it on first request and
-// keeping it as a blob.
+// GIF returns a highlight's clip with its stored filters, rendering it
+// on first request and keeping it as a blob. The blob's key names the
+// range, filters and renderer (clip.Options.GIFKey), so a GIF from an
+// older renderer is made again rather than served.
 func (s *Service) GIF(ctx context.Context, h *Highlight) ([]byte, error) {
-	if h.GIFKey != "" {
-		if b, err := s.readBlob(ctx, h.GIFKey); err == nil {
+	f, err := clip.ParseFilters(h.Filters)
+	if err != nil {
+		return nil, err
+	}
+	opt := clipOptions(h.StartMS, h.EndMS, f)
+	key := filepath.ToSlash(filepath.Join("universes", h.UniverseID, "clips", h.ID+"-"+opt.GIFKey()+".gif"))
+	if h.GIFKey == key {
+		if b, err := s.readBlob(ctx, key); err == nil {
 			return b, nil
 		}
 	}
@@ -261,29 +270,29 @@ func (s *Service) GIF(ctx context.Context, h *Highlight) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	screen, err := s.Screen(ctx, rec)
+	c, err := s.draw(ctx, rec, opt)
 	if err != nil {
 		return nil, err
-	}
-	c := clip.New(clip.Options{From: ms(h.StartMS), To: ms(h.EndMS)})
-	for _, ch := range screen {
-		c.Write(ms(ch.At), ch.Data)
 	}
 	var b bytes.Buffer
 	if err := c.Encode(&b); err != nil {
 		return nil, err
 	}
-	key := filepath.ToSlash(filepath.Join("universes", h.UniverseID, "clips", h.ID+".gif"))
 	switch err := s.Blobs.Put(ctx, key, bytes.NewReader(b.Bytes())); {
 	case errors.Is(err, blob.ErrExists):
-		return s.readBlob(ctx, key) // made by a request at the same time
+		// Made by a request at the same time, or before gif_key was set.
+		if err := setGIF(ctx, s.Pool, h.ID, key); err != nil {
+			return nil, err
+		}
+		return s.readBlob(ctx, key)
 	case err != nil:
 		return nil, err
 	}
 	if err := setGIF(ctx, s.Pool, h.ID, key); err != nil {
 		return nil, err
 	}
-	log.Info("twmp: clip rendered", "highlight", h.ID, "frames", c.Frames(), "bytes", b.Len())
+	h.GIFKey = key
+	log.Info("twmp: clip rendered", "highlight", h.ID, "filters", h.Filters, "frames", c.Frames(), "bytes", b.Len())
 	return b.Bytes(), nil
 }
 
