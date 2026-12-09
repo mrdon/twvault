@@ -102,6 +102,10 @@ type Report struct {
 	// Code: Rows are a script's source, a long read: a front end shows
 	// them whole and large (a dialog), in a fixed-width font.
 	Code bool `json:"code,omitempty"`
+	// Markdown: Rows are Markdown (a model's answer): headings, lists,
+	// bold, italics and code, for a front end to render, or strip where
+	// it shows plain text. Shown large, like Code.
+	Markdown bool `json:"markdown,omitempty"`
 	// Items are the IDs of the View's items that act on what the report
 	// shows (a draft's Run, Save...), for buttons beside it.
 	Items []string `json:"items,omitempty"`
@@ -193,9 +197,11 @@ type Item struct {
 	// nearest buyer, why it can't run. Optional.
 	More string `json:"more,omitempty"`
 	// Note is one line a front end shows with the item's questions
-	// while they are put (the Claude items: what goes to Claude).
-	// Optional.
+	// while they are put. Optional.
 	Note string `json:"note,omitempty"`
+	// Submit is the word on the button that sends its answers ("Ask",
+	// "Write"); empty: Run.
+	Submit string `json:"submit,omitempty"`
 	// Asks are the questions to put before it runs, in order; the
 	// answers go back in Input.Answers, one each.
 	Asks []Ask `json:"asks,omitempty"`

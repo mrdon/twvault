@@ -114,7 +114,10 @@ func (h *helper) view() View {
 		return slices.ContainsFunc(scripts, func(it Item) bool { return it.Key == k })
 	})
 	var items []Item
-	for _, p := range pairs[:min(len(pairs), maxPairs)] {
+	// Only pairs that trade both ways: a one-way pair wastes every
+	// other trip, and a long list buried the rest of the panel.
+	twoWay := slices.DeleteFunc(slices.Clone(pairs), func(p world.Pair) bool { return p.Back == "" })
+	for _, p := range twoWay[:min(len(twoWay), maxPairs)] {
 		it := h.pairItem(p, hops, false)
 		it.Key, keys = keys[0], keys[1:]
 		items = append(items, it)

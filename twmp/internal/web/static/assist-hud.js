@@ -13,7 +13,9 @@
 	"use strict";
 	const { el, asksOf, sectionsOf, usable, reportCells, reportLinks, endsOn } = window.TwHelperKit;
 	// isLong: an item asks for the player's own words (opens large).
-	const isLong = (it) => asksOf(it).some((a) => a.long);
+	const isLong = (it) => window.TwHudBig.isLong(it);
+	// FEW_PAIRS is how many pairs the panel lists before "More".
+	const FEW_PAIRS = 3;
 	const { ESC, SEGMENTS, sectionID, menuOf, num, SIDE, progressOf, message, settings, refit } = window.TwHud;
 
 	class HudLayout {
@@ -30,21 +32,9 @@
 			this.menu.setAttribute("aria-label", "Kelvin Helper");
 			this.reportBox = el("section", "assist-hud hud-reportbox");
 			this.reportBox.setAttribute("aria-label", "Report");
-			// A long read (a script) or a long question (what Claude should
-			// write) opens large, over the play area: too much for the
-			// report strip or the side panel.
-			this.veil = el("div", "hud-veil");
-			this.big = el("div", "assist-hud hud-dialog hud-big");
-			this.big.setAttribute("role", "dialog");
-			this.big.setAttribute("aria-modal", "true");
-			this.veil.hidden = this.big.hidden = true;
-			this.bigSig = "";
-			this.big.addEventListener("keydown", (e) => {
-				if (e.key !== "Escape") return;
-				e.preventDefault();
-				if (this.h.asking) this.h.cancel(); else this.h.closeReport();
-			});
-			this.veil.addEventListener("click", () => { if (this.h.asking) this.h.cancel(); else this.h.closeReport(); });
+			// What is too much for the panes opens large (assist-hud-big.js).
+			this.big = new window.TwHudBig(this);
+			this.pairsOpen = false; // the pair list shows all, not the first few
 			// Over the columns the menu bar (assist-hud-menu.js), with what
 			// works anywhere: commands, reports, settings, help.
 			this.menubar = new window.TwHudMenu(this);
@@ -95,8 +85,7 @@
 			this.menu.hidden = false;
 			this.area.classList.add("withhud");
 			this.menubar.mount(this.area);
-			// The large dialog goes on the page (unmount takes it off).
-			document.body.append(this.veil, this.big);
+			this.big.mount();
 			// The page's bar (name, turns, Hang up) goes under the
 			// terminal, a window's foot, and back over it on unmount.
 			this.playbar = this.area.parentElement.querySelector(":scope > .playbar");
@@ -116,11 +105,7 @@
 			this.termStatus.remove();
 			// The skin went on the play area too (roots); not in others.
 			for (const c of [...this.area.classList]) if (c.startsWith("skin-")) this.area.classList.remove(c);
-			this.veil.remove();
-			this.big.remove();
-			this.big.replaceChildren();
-			this.veil.hidden = this.big.hidden = true;
-			this.bigSig = "";
+			this.big.unmount();
 			this.area.classList.remove("withhud", "hud-reporting");
 			this.area.style.removeProperty("--term-reserve");
 			this.reporting = false;
@@ -130,7 +115,7 @@
 		panes() { return [this.stats, this.menu, this.reportBox]; }
 		// The skin goes on the play area as well, so it can frame the
 		// terminal, and on the page around it (assist-hud.css, :has).
-		roots() { return [...this.panes(), this.area, this.menubar.node, this.menubar.dialog, this.big]; }
+		roots() { return [...this.panes(), this.area, this.menubar.node, this.menubar.dialog, this.big.node]; }
 		focusAsk() {
 			const f = this.form && this.form.node.querySelector("textarea, input, select");
 			if (f) { f.focus(); if (f.select) f.select(); }
@@ -161,8 +146,7 @@
 			this.menu.replaceChildren(this.title(v), this.main(v), this.status(v));
 			this.menubar.render(v);
 			this.termStatus.replaceChildren(...this.termPanes(v));
-			const big = this.bigOf(v);
-			this.renderBig(big, v);
+			const big = this.big.render(v);
 			const report = !big && v && v.report && h.reportOpen ? v.report : null;
 			if (report) this.reportBox.replaceChildren(this.report(report));
 			this.reportBox.hidden = !report;
@@ -176,66 +160,6 @@
 			}
 			if (report) requestAnimationFrame(() => this.sizeReport());
 			if (focused && this.form && this.form.node.contains(focused)) focused.focus();
-		}
-
-		// bigOf is what opens large: a question in the player's own words,
-		// or a script's source.
-		bigOf(v) {
-			const h = this.h;
-			if (h.asking) return isLong(h.asking.item) ? { ask: h.asking.item } : null;
-			const r = v && v.report && h.reportOpen ? v.report : null;
-			return r && r.code ? { report: r } : null;
-		}
-
-		// renderBig draws the large dialog when what it shows changes:
-		// Views come several times a second, and the typing must stay.
-		renderBig(big, v) {
-			const acts = big && big.report ? this.reportItems(big.report, v) : [];
-			const sig = !big ? "" : big.ask ? "ask:" + big.ask.id + "/" + big.ask.key :
-				JSON.stringify(big.report) + acts.map((it) => it.id + usable(v, it)).join();
-			if (sig === this.bigSig) return;
-			const was = this.bigSig;
-			this.bigSig = sig;
-			this.veil.hidden = this.big.hidden = !big;
-			if (!big) {
-				this.big.replaceChildren();
-				if (was && !this.h.asking) this.h.focusTerm();
-				return;
-			}
-			const head = el("div", "hud-dtitle", big.ask ? big.ask.label : big.report.title || "Script");
-			head.id = "hud-big-title";
-			this.big.setAttribute("aria-labelledby", head.id);
-			const body = el("div", "hud-dbody");
-			if (big.ask) {
-				if (big.ask.more) body.append(el("p", "hud-bigmore", big.ask.more));
-				body.append(this.ask(big.ask));
-				this.big.replaceChildren(head, body);
-				this.focusAsk();
-				return;
-			}
-			body.append(el("pre", "hud-code", reportCells(big.report).map((c) => c.join("  ")).join("\n")));
-			const foot = el("div", "hud-dfoot");
-			for (const it of acts) {
-				const b = el("button", "hud-btn", it.label);
-				b.type = "button";
-				b.disabled = !usable(v, it);
-				b.addEventListener("click", () => this.h.choose(it));
-				foot.append(b);
-			}
-			const close = el("button", "hud-btn hud-default", "Close");
-			close.type = "button";
-			close.addEventListener("click", () => this.h.closeReport());
-			foot.append(close);
-			this.big.replaceChildren(head, body, foot);
-			close.focus();
-		}
-
-		// reportItems are the View's items a report names (a draft's Run,
-		// Save...), those the View still offers.
-		reportItems(r, v) {
-			const ids = Array.isArray(r.items) ? r.items : [];
-			const all = sectionsOf(v).flatMap((s) => s.items || []);
-			return ids.map((id) => all.find((it) => it.id === id)).filter(Boolean);
 		}
 
 		// sizeReport keeps the room under the terminal the report needs
@@ -322,7 +246,7 @@
 					if (it) { g.append(this.ask(it)); main.append(g); }
 					continue;
 				}
-				if (id === "pairs" || id === "planets") this.list(g, s, v);
+				if (id === "pairs" || id === "planets") this.list(g, s, v, id === "pairs" ? FEW_PAIRS : 0);
 				else this.buttons(g, s, v, id === "here");
 				main.append(g);
 			}
@@ -375,10 +299,15 @@
 
 		// list draws pairs or planets as rows with columns: key, label,
 		// then the detail split at " · " (goods, hops).
-		list(g, s, v) {
+		// few: show that many, then a toggle for the rest (0: all); the
+		// one being asked shows either way.
+		list(g, s, v, few) {
 			const t = el("div", "hud-list");
 			g.append(t);
-			for (const it of s.items || []) {
+			const all = s.items || [];
+			const shown = few && !this.pairsOpen && all.length > few ?
+				all.filter((it, i) => i < few || this.isAsking(it)) : all;
+			for (const it of shown) {
 				const r = el("button", "hud-lrow");
 				r.type = "button";
 				r.disabled = !usable(v, it);
@@ -391,6 +320,12 @@
 				if (this.isAsking(it)) r.classList.add("sel");
 				t.append(r);
 				if (this.isAsking(it)) t.append(this.ask(it));
+			}
+			if (few && all.length > few) {
+				const more = el("button", "hud-btn hud-more", this.pairsOpen ? "Fewer" : "More (" + (all.length - few) + ")");
+				more.type = "button";
+				more.addEventListener("click", () => { this.pairsOpen = !this.pairsOpen; this.h.render(); });
+				g.append(more);
 			}
 		}
 
@@ -478,7 +413,7 @@
 			for (const inp of inputs) inp.addEventListener("change", sync);
 			sync();
 			const btns = el("div", "hud-askbtns");
-			const ok = el("button", "hud-btn hud-default", isLong(it) ? "Send to Claude" : it.anytime ? "OK" : "Run");
+			const ok = el("button", "hud-btn hud-default", it.submit || (it.anytime ? "OK" : "Run"));
 			ok.type = "submit";
 			const cancel = el("button", "hud-btn", "Cancel");
 			cancel.type = "button";

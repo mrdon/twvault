@@ -399,3 +399,25 @@ func TestNewScriptAnywhere(t *testing.T) {
 		t.Fatal("writing a script sent the game something")
 	}
 }
+
+// Reading one's own script offers Change, starting from it, and shows
+// what was asked when it was written.
+func TestReadOwnScriptOffersChange(t *testing.T) {
+	src := "meta = {\"name\": \"Hop\"}\ndef main(a):\n    move(2)\n"
+	store := scripts(src)
+	store.sessions = map[string][]assist.Exchange{"1": {{Ask: "go to 2", Source: src}}}
+	c := playWith(t, assist.Options{Scripts: store, Writer: fakeWriter{src}})
+	c.ready(t)
+	n := c.quiet()
+	c.in <- assist.Input{Run: "scriptsrc", Answers: []string{"Hop"}}
+	v := c.v.after(t, n, "asks read", func(v assist.View) bool {
+		return v.Report != nil && len(v.Report.Rows) > 0 && v.Report.Rows[0] == "1. go to 2"
+	})
+	if !v.Report.Code || !slices.Equal(v.Report.Items, []string{"change"}) {
+		t.Fatalf("report %+v", v.Report)
+	}
+	it, ok := itemByID(v, "change")
+	if !ok || it.Asks[0].Default != "Hop" || !strings.Contains(it.More, "go to 2") {
+		t.Fatalf("change %+v", it)
+	}
+}

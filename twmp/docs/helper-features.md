@@ -61,7 +61,7 @@ reference); Views and Inputs travel as JSON in `assist:` frames.
 | `port` | the port in the ship's sector as the player knows it, for the port panel (F18): `sector`, `name`, `class`; `kind` (`StarDock`, `Special`) for a special port, which shows nothing more; else `trades` ("Buys fuel ore · Sells organics, equipment"), `products [{product, status, amount, percent}]` from the latest report there (absent before one), `seen` ("Seen just now", "Seen 2 hours ago", "Seen 3 days ago", "Not docked yet"). Omitted where there is no port |
 | `sections [{id, title, items}]` | in order `here`, `pairs`, `planets`, `commands`, `reports`, `settings`; empty ones left out. Classic's bar draws only `here` (its `$` menu all); tests address sections by ID |
 
-An **item** is `{id, key, label, detail, more, note, asks}`. `note`, optional, is one line a front end shows with the item's questions while it puts them (the Claude items: "Your game state goes to Claude on your key."). Its `id` is a stable
+An **item** is `{id, key, label, detail, more, note, submit, anytime, asks}`. `note`, optional, is one line a front end shows with the item's questions while it puts them. `submit` is the word on the button that sends the answers ("Ask", "Write"; default Run). `anytime` marks an item that sends the game nothing (reports, settings, writing a script): it runs even when the View is not Ready. Its `id` is a stable
 command name, the same in every View while what it names exists:
 `explore`, `goto`, `path`, `ports`, `deadends`, `hazards`, `forget`,
 `haggle`, `stopat`, `again`, `pair:<a>:<b>`, `colonize:<sector>:<number>:<name>`,

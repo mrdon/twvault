@@ -55,9 +55,6 @@ type Writer interface {
 	Write(ctx context.Context, history []Exchange, ask string, view TraderView) (Exchange, error)
 }
 
-// sentNote goes with the Claude items' questions in a game.
-const sentNote = "Your game state goes to Claude on your key."
-
 const (
 	writeTimeout = 3 * time.Minute
 	saveTimeout  = 10 * time.Second
@@ -152,22 +149,33 @@ func (h *helper) scriptItems() []Item {
 		items = append(items,
 			Item{ID: "draft:show", Key: askKey, Label: "Show draft", More: "The script the model wrote, to read before you run or save it."},
 			Item{ID: "draft:change", Key: key(), Label: "Change draft", Detail: "Claude",
-				More: "Tell Claude what to change; it edits this draft, knowing what you asked before.", Note: sentNote,
+				More: "Tell Claude what to change; it edits this draft, knowing what you asked before.", Submit: "Change",
 				Asks: []Ask{{Prompt: "Change", More: "What to change, in your words.", Long: true}}},
 			save, Item{ID: "draft:discard", Key: key(), Label: "Discard draft"})
 	} else if h.opts.Writer != nil {
 		// Writing sends the game nothing: offered wherever the player is.
 		items = append(items, Item{ID: "ask", Key: askKey, Label: "New script", Detail: "Claude",
-			More: "Describe what to automate; Claude writes a script with your API key. You read it before it runs.", Note: sentNote,
+			More: "Describe what to automate; Claude writes it, and you read it before it runs.", Submit: "Write",
 			Asks: []Ask{{Prompt: "Goal", More: "What the script should do, in your words.", Long: true}}})
 		if len(h.scripts) > 0 {
 			var names []string
+			def := ""
 			for _, sc := range h.scripts {
 				names = append(names, sc.Name)
+				if sc.ID == h.read.id {
+					def = sc.Name
+				}
 			}
-			items = append(items, Item{ID: "change", Key: key(), Label: "Change a script", Detail: "Claude",
-				More: "Ask Claude to change one of your scripts; it sees what you asked before. You read the new version before it runs.", Note: sentNote,
-				Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}, {Prompt: "Change", More: "What to change, in your words.", Long: true}}})
+			more := "Tell Claude what to change in one of your scripts; it knows what you asked before. You try the new version before saving it."
+			if def == "" {
+				def = names[0]
+			} else if len(h.read.asks) > 0 {
+				// The script just read: what wrote it, so the player
+				// picks up where they left off.
+				more = "You asked before: " + strings.Join(h.read.asks, " · ")
+			}
+			items = append(items, Item{ID: "change", Key: key(), Label: "Change a script", Detail: "Claude", More: more, Submit: "Change",
+				Asks: []Ask{{Prompt: "Script", Default: def, Choices: names}, {Prompt: "Change", More: "What to change, in your words.", Long: true}}})
 		}
 	}
 	items = append(items, h.questionItem()...)
@@ -237,7 +245,7 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 		if i < 0 {
 			return nil, errors.New("No such script.")
 		}
-		h.report = sourceReport("Script: "+readName(all[i]), all[i])
+		h.readScript(all[i])
 		return nil, nil
 	case kind == "draft" && rest == "discard":
 		h.draft = nil
@@ -324,4 +332,43 @@ func whereWords(when string) string {
 // sourceReport shows a script's source, a line a row.
 func sourceReport(title string, sc *Script) *Report {
 	return &Report{Title: title, Rows: strings.Split(strings.TrimRight(sc.Source, "\n"), "\n"), Code: true}
+}
+
+// read is the player's own script last shown in Reports › Scripts, and
+// the asks that wrote it, for Change a script to start from.
+type read struct {
+	id   string
+	asks []string
+}
+
+// readScript shows a script's source. The player's own gets a Change
+// button, and the conversation that wrote it is read (off the
+// helper's goroutine) and put above the source.
+func (h *helper) readScript(sc *Script) {
+	r := sourceReport("Script: "+readName(sc), sc)
+	h.report = r
+	if sc.ID == "" || h.opts.Scripts == nil {
+		return
+	}
+	if h.opts.Writer != nil {
+		r.Items = []string{"change"}
+	}
+	h.read = read{id: sc.ID}
+	st, ctx, id := h.opts.Scripts, h.ctx, sc.ID
+	go func() {
+		ctx, cancel := context.WithTimeout(ctx, saveTimeout)
+		defer cancel()
+		session, err := st.Session(ctx, id)
+		h.later(func(h *helper) {
+			if err != nil || len(session) == 0 || h.read.id != id {
+				return
+			}
+			h.read.asks = sessionAsks(session)
+			if h.report == r {
+				nr := *r
+				nr.Rows = append(append(numbered(h.read.asks), ""), r.Rows...)
+				h.report = &nr
+			}
+		})
+	}()
 }

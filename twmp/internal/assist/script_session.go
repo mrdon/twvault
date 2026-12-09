@@ -130,7 +130,7 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 			h.draft = &draft{sc: sc, session: TrimSession(append(history, ex)), of: of}
 			// Shown at once: never run unseen.
 			h.report = draftReport(h.draft)
-			h.setNote(done("Draft ready: read it, then Run, Change or Save it."))
+			h.setNote(done("Draft ready."))
 		})
 	}()
 	return nil
@@ -191,15 +191,8 @@ func (h *helper) later(f func(*helper)) {
 // draftReport shows a draft in full: the conversation that wrote it,
 // in a line an ask, what Lint still finds, then its source.
 func draftReport(d *draft) *Report {
-	r := sourceReport("Draft: "+d.sc.Name+" (Run it? Change it? Save it?)", d.sc)
-	var head []string
-	for i, ex := range d.session {
-		ask := ex.Ask
-		if ask == "" {
-			ask = "(your script as it stood)"
-		}
-		head = append(head, fmt.Sprintf("%d. %s", i+1, ask))
-	}
+	r := sourceReport("Draft: "+d.sc.Name, d.sc)
+	head := numbered(sessionAsks(d.session))
 	for _, w := range d.warnings() {
 		head = append(head, "Warning: "+w)
 	}
@@ -208,4 +201,26 @@ func draftReport(d *draft) *Report {
 	}
 	r.Items = []string{"draft:run", "draft:save", "draft:change", "draft:discard"}
 	return r
+}
+
+// sessionAsks are what the player asked in a script's conversation.
+func sessionAsks(session []Exchange) []string {
+	var out []string
+	for _, ex := range session {
+		ask := ex.Ask
+		if ask == "" {
+			ask = "(your script as it stood)"
+		}
+		out = append(out, ask)
+	}
+	return out
+}
+
+// numbered puts "1. " before each line.
+func numbered(lines []string) []string {
+	out := make([]string, len(lines))
+	for i, l := range lines {
+		out[i] = fmt.Sprintf("%d. %s", i+1, l)
+	}
+	return out
 }

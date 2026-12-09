@@ -302,7 +302,9 @@
 		drawReport(r) {
 			if (r.title) this.box.append(el("div", "cm-head", r.title));
 			const cols = Array.isArray(r.columns) ? r.columns.map(String) : [];
-			const rows = reportCells(r);
+			// The box is text in the terminal's font: a model's Markdown
+			// loses its marks.
+			const rows = r.markdown ? reportCells(r).map((c) => c.map(window.TwMarkdown.plain)) : reportCells(r);
 			const table = cols.length > 1 || rows.some((c) => c.length > 1);
 			const width = [];
 			if (table) {

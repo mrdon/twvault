@@ -125,8 +125,11 @@ no trader tools, and the prompt says no game is attached.
 
 ## Ask about the game (Claude)
 
-With a key, the helper's Scripts section also offers "Ask about the
-game" (`Q`, at the command prompt), as does the scripts page. The
+With a key, the helper's Scripts section also offers "Ask" (`Q`, at
+the command prompt), as does the scripts page ("Ask about the game").
+The question goes in a large box (`long`); the answer is Markdown
+(`Report.markdown`): the HUD renders it in its large dialog
+(`assist-md.js`), the classic box strips the marks. The
 player's question about playing 1.03d is answered on the same key and
 model by `scriptai.Answerer` (`scriptai/help.go`):
 
@@ -176,8 +179,8 @@ have written it to steer the model. Results are compact JSON in
 `<trader_data>` tags, framed as data, cut to 4,000 bytes (lists halved,
 `more` counts what was cut). They count toward the same tool rounds. On
 the scripts page there is no view: the tools aren't declared. The
-Claude items carry the View note "Your game state goes to Claude on
-your key.", shown with their questions.
+scripts page says what Claude sees; the helper's dialogs don't repeat
+it (players found it noise).
 
 Keys are sealed with AES-256-GCM under a key derived from
 `TWMP_SECRET_KEY` (at least 32 characters), with the user and provider

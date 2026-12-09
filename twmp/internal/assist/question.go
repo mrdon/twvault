@@ -46,9 +46,9 @@ func (h *helper) questionItem() []Item {
 	if h.opts.Answerer == nil || h.prompt != events.PromptCommand {
 		return nil
 	}
-	return []Item{{ID: "question", Key: questionKey, Label: "Ask about the game", Detail: "Claude",
-		More: "A question about playing 1.03d; Claude answers briefly from the period guides, with links.",
-		Note: sentNote, Asks: []Ask{{Prompt: "Question", More: "In your words."}}}}
+	return []Item{{ID: "question", Key: questionKey, Label: "Ask", Detail: "Claude",
+		More: "Ask Claude about playing; it answers from the period guides.", Submit: "Ask",
+		Asks: []Ask{{Prompt: "Question", Long: true}}}}
 }
 
 // askGame asks the model, off the helper's goroutine; the answer
@@ -78,7 +78,7 @@ func (h *helper) askGame(q string) error {
 				h.setNote(fail("No answer: " + err.Error()))
 				return
 			}
-			h.report = &Report{Title: "Q: " + q, Rows: ans.Lines, Links: ans.Sources}
+			h.report = &Report{Title: "Q: " + q, Rows: ans.Lines, Links: ans.Sources, Markdown: true}
 			h.setNote(done("Answered."))
 		})
 	}()

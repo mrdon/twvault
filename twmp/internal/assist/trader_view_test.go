@@ -100,14 +100,15 @@ func TestTraderViewIsThePlayersOwn(t *testing.T) {
 	}
 }
 
-// The Claude items carry the note that game state goes to Claude.
-func TestClaudeItemsSayGameStateIsSent(t *testing.T) {
+// The Claude items ask in the player's own words, in a large box, and
+// say what their button does.
+func TestClaudeItemsAskLong(t *testing.T) {
 	c := playWith(t, assist.Options{Scripts: scripts(), Answerer: &fakeAnswerer{}, Writer: fakeWriter{}})
 	v := c.ready(t)
-	for _, id := range []string{"question", "ask"} {
+	for id, submit := range map[string]string{"question": "Ask", "ask": "Write"} {
 		it, ok := itemByID(v, id)
-		if !ok || !strings.Contains(it.Note, "game state goes to Claude") {
-			t.Errorf("%s: note %q", id, it.Note)
+		if !ok || it.Submit != submit || !it.Asks[len(it.Asks)-1].Long {
+			t.Errorf("%s: %+v", id, it)
 		}
 	}
 }

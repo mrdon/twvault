@@ -186,3 +186,16 @@ func TestHaggleSetting(t *testing.T) {
 		t.Fatalf("setting lost: %+v", v.Settings)
 	}
 }
+
+// The Pairs list keeps only pairs that trade both ways.
+func TestPairsListTwoWayOnly(t *testing.T) {
+	c := play(t, &memStore{}, func(g *fakeGame) {
+		// 3 sells 2 fuel and 2 sells nothing back; 3 and 4 trade both ways.
+		g.trade[2], g.trade[3], g.trade[4] = "BBB", "SBB", "BSS"
+	})
+	c.g.reveal(2, 3, 4)
+	v := c.v.until(t, "a pair listed", func(v assist.View) bool { return len(section(t, v, assist.SectionPairs)) > 0 })
+	if got := section(t, v, assist.SectionPairs); len(got) != 1 || !strings.Contains(got[0], "3 ⇄ 4") && !strings.Contains(got[0], "4 ⇄ 3") {
+		t.Fatalf("pairs %q", got)
+	}
+}

@@ -125,6 +125,7 @@ type helper struct {
 	drafting  bool
 	saving    bool // a save is under way: one at a time, so no duplicates
 	inquiring bool // a game question is out
+	read      read // the own script last read, for Change a script
 	ctx       context.Context
 	laters    chan func(*helper)
 }

@@ -55,7 +55,7 @@
 {{if .Data.Keys}}
 <section class="panel mt">
 	<span class="ptitle">Claude API key</span>
-	<p>With your own key, the helper's Scripts menu offers <b>New script</b>: describe an errand and Claude writes it. You read it before it runs or is saved. It also offers <b>Ask about the game</b>: a short answer from the 1.03d guides. In a game, Claude also sees what your helper knows: your ship, and the ports, routes and hazards you have seen. Here it sees only your words. Requests are billed to your key.</p>
+	<p>With your own key, the helper's Scripts menu offers <b>New script</b>: describe an errand and Claude writes it. You read it before it runs or is saved. It also offers <b>Ask</b>: a short answer from the 1.03d guides. In a game, Claude also sees what your helper knows: your ship, and the ports, routes and hazards you have seen. Here it sees only your words. Requests are billed to your key.</p>
 	{{if .Data.Hint}}
 	<p>Key set: <span class="mono">…{{.Data.Hint}}</span></p>
 	<form class="inline" method="post" action="/account/claude-key/delete" data-confirm="Remove your Claude key?">{{template "csrf" $}}<button class="btn sm danger" type="submit">Remove</button></form>

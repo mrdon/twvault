@@ -304,3 +304,15 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .hud-big .hud-fields { display: block; padding: 0; }
 .hud-big .hud-field { display: flex; flex-direction: column; align-items: stretch; }
 .hud-big .hud-long { width: 100%; box-sizing: border-box; min-height: 9em; resize: vertical; font: inherit; }
+/* The model's answer (Report.markdown), rendered by assist-md.js. */
+.hud-big .hud-md { max-width: 80ch; line-height: 1.4; text-transform: none; }
+.hud-big .hud-md .md-p { margin: 0 0 .6em; }
+.hud-big .hud-md .md-h { font-weight: bold; margin: .4em 0 .3em; }
+.hud-big .hud-md .md-h1, .hud-big .hud-md .md-h2 { font-size: 1.15em; }
+.hud-big .hud-md .md-list { margin: 0 0 .6em; padding-left: 1.6em; }
+.hud-big .hud-md li { margin: 0 0 .25em; }
+.hud-big .hud-md strong { color: var(--hs-title-fg, var(--vga-f)); }
+.hud-big .hud-md code { font-family: var(--vga, monospace); }
+.hud-big .hud-rlinks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+/* The pair list's More / Fewer toggle. */
+.assist-hud .hud-more { margin: 3px 2px 0; }
