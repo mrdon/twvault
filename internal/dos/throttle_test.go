@@ -75,3 +75,17 @@ func TestCPUTimeExcludesSleep(t *testing.T) {
 		t.Errorf("CPUTime %v counts the sleep", b)
 	}
 }
+
+// MaxInstructions ends a spinning program by instruction count, at the
+// same point every run (a replay must end where the recording did).
+func TestMaxInstructions(t *testing.T) {
+	m := spinMachine(t)
+	m.MaxInstructions = 1_000_000
+	time.AfterFunc(10*time.Second, m.Stop) // a backstop, should it not
+	if err := m.Run(); !errors.Is(err, ErrTooLong) {
+		t.Fatalf("Run: %v", err)
+	}
+	if c := m.CPU.Cycles; c < 1_000_000 || c > 1_100_000 {
+		t.Fatalf("stopped after %d instructions", c)
+	}
+}

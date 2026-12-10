@@ -17,6 +17,9 @@ import (
 // ErrStopped is returned by Run after Stop.
 var ErrStopped = errors.New("program stopped")
 
+// ErrTooLong is how Run ends a program past MaxInstructions.
+var ErrTooLong = errors.New("program ran too long")
+
 // AttachLocalScreen makes the user the local sysop: the 80x25 text screen
 // is rendered to out (diffed, about every 40ms and whenever the program
 // waits for a key, and once more when it exits) and the console input is

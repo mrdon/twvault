@@ -125,6 +125,13 @@ func writeMaintained(gameDir string, t time.Time) error {
 // wait for a keystroke nobody will type before it is stopped.
 const unattendedInputTimeout = time.Minute
 
+// unattendedMaxInstructions ends a sysop program run with no player
+// that is stuck in a loop (dos.ErrTooLong), so a hung maintenance run
+// can't hold a CI job or a server call for ever. The longest measured
+// across the game tests (December 2026) was 1.03d's ROMULAN at 1.4
+// billion, BIGBANG at 0.94 billion: this leaves over ten times that.
+const unattendedMaxInstructions = 20_000_000_000
+
 // local runs a sysop program with no player attached.
 func (s *Session) local(st Step) error {
 	if s.Version.Win32 {
@@ -151,6 +158,7 @@ func (s *Session) local(st Step) error {
 	var mach *dos.Machine
 	err := s.execHook(st.Exe, tail, `C:\`, false, func(m *dos.Machine) {
 		mach = m
+		m.MaxInstructions = unattendedMaxInstructions
 		if s.Screen != nil {
 			m.AttachLocalScreen(s.Screen)
 		}
@@ -181,6 +189,9 @@ func (s *Session) local(st Step) error {
 	})
 	if st.Until != "" && errors.Is(err, dos.ErrStopped) {
 		return nil
+	}
+	if errors.Is(err, dos.ErrTooLong) {
+		return fmt.Errorf("%s: %w (stuck in a loop?)", st.Exe, err)
 	}
 	if errors.Is(err, dos.ErrInputTimeout) {
 		if mach != nil { // where it was waiting, to fix the answers

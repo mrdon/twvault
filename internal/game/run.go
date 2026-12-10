@@ -285,7 +285,7 @@ func (s *Session) execHook(exe, tail, path string, serial bool, hook func(*dos.M
 	if err != nil {
 		return err
 	}
-	log.Info("program exited", "exe", exe, "code", code)
+	log.Info("program exited", "exe", exe, "code", code, "instructions", m.CPU.Cycles)
 	if code != 0 {
 		return &ExitError{Exe: exe, Code: code}
 	}

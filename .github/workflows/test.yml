@@ -12,6 +12,7 @@ jobs:
   test:
     name: Test
     runs-on: ubuntu-latest
+    timeout-minutes: 15
 
     steps:
       - name: Checkout
@@ -37,7 +38,7 @@ jobs:
 
       # The full suite boots every game version in the emulator.
       - name: Test
-        run: go test -timeout 30m ./...
+        run: go test -timeout 10m ./...
 
       # The POSIX record locks macOS uses work the same on Linux.
       - name: Test the macOS locks
@@ -66,6 +67,7 @@ jobs:
   # v3 takes players together), so its tests also run on each release OS.
   platforms:
     name: Test on ${{ matrix.os }}
+    timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
@@ -89,6 +91,7 @@ jobs:
   twmp:
     name: Test twmp
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     services:
       postgres:
         image: postgres:18
@@ -117,7 +120,7 @@ jobs:
         env:
           TWMP_TEST_DATABASE_URL: postgres://twmp:twmp@localhost:5432/twmp?sslmode=disable
           TWMP_TEST_REQUIRE_DB: "1"
-        run: go test -timeout 30m ./twmp/...
+        run: go test -timeout 10m ./twmp/...
 
   # Deploys main to Dokku once the tests pass. The SSH key lives in the
   # "production" environment, which only main may use, so a workflow on a

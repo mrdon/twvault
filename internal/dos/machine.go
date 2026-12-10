@@ -70,6 +70,11 @@ type Machine struct {
 	yieldedAt  time.Time   // see yieldTick
 	goschedAt  time.Time   // see yieldTick (js)
 	repaintReq atomic.Bool
+	// MaxInstructions, if set, ends a program that runs more instructions
+	// than this with ErrTooLong: for programs no one is at the keyboard of
+	// (maintenance, mods), so one stuck in a loop can't run forever. By
+	// instruction count, not time, so a replay ends at the same point.
+	MaxInstructions uint64
 	// TraceInts logs every interrupt call when debug logging is enabled.
 	TraceInts bool
 	// Share enforces file sharing modes and record locks (INT 21h AH=5Ch)
@@ -157,6 +162,10 @@ func (m *Machine) run() error {
 		if m.stopReq.Load() || m.suspendDue() {
 			m.scrapeFlush()
 			return ErrStopped
+		}
+		if m.MaxInstructions > 0 && c.Cycles >= m.MaxInstructions {
+			m.scrapeFlush()
+			return ErrTooLong
 		}
 		n, ok := m.batchLen()
 		if !ok {
