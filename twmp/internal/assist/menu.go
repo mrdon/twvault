@@ -150,6 +150,9 @@ func (h *helper) view() View {
 	if it, ok := h.probeItem(); ok {
 		commands = append(commands, it)
 	}
+	if it, ok := h.bustItem(); ok {
+		commands = append(commands, it)
+	}
 	v.add(SectionCommands, "Commands", commands)
 	v.add(SectionScripts, "Scripts", scripts)
 	h.reportsAndSettings(&v)

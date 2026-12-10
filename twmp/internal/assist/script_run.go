@@ -40,10 +40,11 @@ type scriptErrand struct {
 	over    *end     // how the script ended, once it has
 	status  string   // what the script last said of itself
 	acts    int
-	log     runLog // what it did, for the script writer (runlog.go)
-	subCall string // the library call under way, as written
-	moved   bool   // a warp was made, by the script or its library errand
-	goes    bool   // its work is to go somewhere: refused before a warp, no Again
+	made    []madePlanet // planets genesis() made this run (script_gear.go)
+	log     runLog       // what it did, for the script writer (runlog.go)
+	subCall string       // the library call under way, as written
+	moved   bool         // a warp was made, by the script or its library errand
+	goes    bool         // its work is to go somewhere: refused before a warp, no Again
 	// A bundled script run for a menu item (bundled.go): what it is
 	// called while it runs, and the errand the menu built for its
 	// library call named preparedFor.
@@ -75,6 +76,12 @@ type pending struct {
 	move    bool
 	to      int
 	plotted bool
+	// then, if set, is sent once s succeeds (info, to see the gear);
+	// the script gets s's done, main, kept meanwhile.
+	then step
+	main *events.Done
+	// onOK runs when s succeeds.
+	onOK func(h *helper, e *scriptErrand)
 }
 
 // call is the action as the run log names it: move(571), trade.
@@ -232,6 +239,16 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 		e.moved = true
 	}
 	if d != nil && !(p.move && d.Action == "plot" && d.OK) {
+		if p.main == nil && d.OK && p.onOK != nil {
+			p.onOK(h, e)
+		}
+		if p.main == nil && d.OK && p.then.action != "" {
+			p.main = d
+			return p.then, true
+		}
+		if p.main != nil {
+			d = p.main // then's done only refreshed what the helper knows
+		}
 		e.pend = nil
 		e.logDone(p.call(), d)
 		e.reply(doneValue(d), nil)
@@ -477,6 +494,16 @@ func doneValue(d *events.Done) starlark.Value {
 		moves = append(moves, record(map[string]starlark.Value{"product": starlark.String(m.Product),
 			"side": starlark.String(m.Side), "count": starlark.MakeInt(m.Count), "group": starlark.String(m.Group)}))
 	}
+	var bought []starlark.Value
+	for _, b := range d.Bought {
+		price := starlark.Value(starlark.None)
+		if b.Price != nil {
+			price = starlark.MakeInt64(*b.Price)
+		}
+		bought = append(bought, record(map[string]starlark.Value{"item": starlark.String(b.Item),
+			"count": starlark.MakeInt(b.Count), "price": price}))
+	}
+	r["bought"] = starlark.NewList(bought)
 	r["trades"], r["moved"] = starlark.NewList(trades), starlark.NewList(moves)
 	return record(r)
 }

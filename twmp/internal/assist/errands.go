@@ -173,7 +173,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			mode = "auto"
 		}
 		return &autoHaggle{mode: mode}, nil
-	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe":
+	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "bust":
 		if h.wrecked {
 			return nil, errors.New("Ship destroyed: helper off till your next call.")
 		}
@@ -184,7 +184,13 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			return nil, errors.New("Finish your answer (Enter) or erase it first.")
 		}
 	}
-	if kind == "smartmove" {
+	if kind == "bust" {
+		b, label, err := h.bustErrand(answers)
+		if err != nil {
+			return nil, err
+		}
+		e, redo = b, label
+	} else if kind == "smartmove" {
 		if h.noScannerKnown() {
 			return nil, errors.New("Smart move scans ahead: it needs a long range scanner.")
 		}
@@ -348,6 +354,8 @@ func asksOf(kind string) []string {
 		return []string{"keep"}
 	case "pair":
 		return []string{"count", "stopat", "keep"}
+	case "bust":
+		return []string{"until", "restock", "credits", "keep"}
 	default:
 		return []string{"count", "keep"}
 	}

@@ -80,6 +80,25 @@ const MaxAsk = 2000
 // isn't one.
 var ErrNotScript = errors.New("Ask only writes scripts")
 
+// CantError is a script the model can't write with the API: Why says
+// what can't be automated, in its words, shown to the player.
+type CantError struct{ Why string }
+
+func (e CantError) Error() string { return e.Why }
+
+// cantSay is what a CANT_SCRIPT reply says, if reply is one: only the
+// text after the marker, as prose, so nothing else the model wrote
+// reaches the player.
+func cantSay(reply string) (string, bool) {
+	s := strings.TrimSpace(strings.Trim(strings.TrimSpace(reply), "`"))
+	rest, ok := strings.CutPrefix(s, cantScript)
+	if !ok {
+		return "", false
+	}
+	why := prose(rest)
+	return why, why != ""
+}
+
 // chat is a conversation with the model: prime starts it with turns
 // already had, and say adds the player's side, runs the model's tool
 // calls (write_script through write) and returns its closing text.
@@ -163,6 +182,9 @@ func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask strin
 	case d.src == "" && d.loadErr != nil:
 		return assist.Exchange{}, fmt.Errorf("the script it wrote doesn't load (%v)", d.loadErr)
 	case d.src == "":
+		if why, ok := cantSay(reply); ok {
+			return assist.Exchange{}, CantError{why}
+		}
 		return assist.Exchange{}, ErrNotScript
 	}
 	said := d.summary

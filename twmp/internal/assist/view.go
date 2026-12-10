@@ -254,7 +254,7 @@ type Input struct {
 
 // fixedKeys are reserved before any list key is handed out, so a list
 // growing never takes a command's key.
-const fixedKeys = "123456789GXPRDHCZUMEYQS"
+const fixedKeys = "123456789GXPRDHCZUMEYQSB"
 
 // listKeys are the letters lists take, in order, skipping fixed ones.
 func listKeys() []string {

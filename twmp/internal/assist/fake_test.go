@@ -70,6 +70,14 @@ type fakeGame struct {
 	probeDies  map[int]bool // a probe entering these is destroyed
 	writing    sync.WaitGroup
 	sent       []string // "action {args}" for each do
+	// Planet busting (script_gear_test.go): torpedoes and detonators in
+	// the gear, the planets genesis made here, the one landed on, and
+	// the last command's name and items.
+	torps, dets int
+	made        []string
+	landedOn    string
+	argName     string
+	argItems    map[string]any
 }
 
 var lineWarps = map[int][]int{1: {2}, 2: {1, 3}, 3: {2, 4}, 4: {3}}
@@ -122,7 +130,7 @@ func (g *fakeGame) waitAfter(before []map[string]any, l2 []map[string]any, done 
 		"ship": "Lucky", "ship_type": "Merchant Cruiser", "cargo": map[string]any{
 			"fuel_ore": g.cargo["fuel_ore"], "organics": g.cargo["organics"], "equipment": g.cargo["equipment"]}})
 	if g.gear {
-		gear := map[string]any{"mines": 0, "ether_probes": g.probes}
+		gear := map[string]any{"mines": 0, "ether_probes": g.probes, "genesis_torpedoes": g.torps, "atomic_detonators": g.dets}
 		if g.scanner != "" {
 			gear["scanner"] = g.scanner
 		}
@@ -174,10 +182,11 @@ var prices = map[string]int64{"fuel_ore": 20, "organics": 30, "equipment": 40}
 
 func (g *fakeGame) command(line []byte) {
 	var c struct {
-		Type, ID, Action, Elsewhere, Haggle, Kind string
-		Sector, To, Planet                        int
-		Buy, Sell                                 map[string]string
-		Leave                                     struct{ Colonists map[string]string }
+		Type, ID, Action, Elsewhere, Haggle, Kind, Name string
+		Items                                           map[string]any
+		Sector, To, Planet                              int
+		Buy, Sell                                       map[string]string
+		Leave                                           struct{ Colonists map[string]string }
 	}
 	if err := json.Unmarshal(line, &c); err != nil {
 		g.t.Errorf("bad command %s", line)
@@ -194,6 +203,7 @@ func (g *fakeGame) command(line []byte) {
 	a, _ := json.Marshal(args)
 	g.mu.Lock()
 	g.sent = append(g.sent, c.Action+" "+string(a))
+	g.argName, g.argItems = c.Name, c.Items
 	gate, noBest := g.gate, g.noBest
 	g.mu.Unlock()
 	if noBest && (c.Action == "trade" || c.Action == "haggle") && c.Haggle == "best" {
@@ -293,7 +303,29 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave
 		l2 = append(l2, g.scan(kind))
 	case "probe":
 		l2 = append(l2, g.probe(sector, fail, done)...)
+	case "info":
+	case "genesis":
+		if g.torps == 0 {
+			fail(events.ReasonRefused)
+			break
+		}
+		g.torps--
+		g.made = append(g.made, g.argName)
+	case "destroy_planet":
+		i := slices.Index(g.made, g.landedOn)
+		if g.prompt != events.PromptPlanet || i < 0 || g.dets == 0 {
+			fail(events.ReasonRefused)
+			break
+		}
+		g.dets--
+		g.made = slices.Delete(g.made, i, i+1)
+		g.prompt, g.landedOn = events.PromptCommand, ""
 	case "buy":
+		if n, ok := g.argItems["genesis_torpedoes"]; ok && n == "max" {
+			g.torps, g.dets, g.credits = 5, 5, g.credits-4000
+			done["bought"] = []map[string]any{{"item": "genesis_torpedoes", "count": 5}, {"item": "atomic_detonators", "count": 5}}
+			break
+		}
 		g.scanner, g.credits = "density", g.credits-2000
 		done["bought"] = []map[string]any{{"item": "density_scanner", "count": 1}}
 	case "haggle":
@@ -323,10 +355,15 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave
 		l2 = append(l2, ev)
 		done["trades"] = []map[string]any{{"product": prod, "side": side, "quantity": n, "price": price}}
 	case "land":
-		switch g.here {
-		case 1:
+		switch {
+		case slices.Contains(g.made, g.argName):
+			g.prompt, g.landedOn = events.PromptPlanet, g.argName
+			l2 = append(l2, map[string]any{"type": events.TypePlanet, "number": 9, "sector": g.here, "name": g.argName,
+				"class": "M", "owner": "Ann"})
+			done["planet"] = 9
+		case g.here == 1:
 			g.prompt = events.PromptMenu
-		case 4:
+		case g.here == 4:
 			g.prompt = events.PromptPlanet
 			l2 = append(l2, g.home())
 			done["planet"] = 1

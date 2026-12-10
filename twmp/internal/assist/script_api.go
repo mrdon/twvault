@@ -47,7 +47,14 @@ Queries (no turns; only what the player has seen):
   turns() -> int                turns left (-1 unknown)
   credits() -> int
   holds() -> .total .empty .fuel_ore .organics .equipment .colonists (None if unknown)
+  experience() -> int or None   the trader's experience, as last shown
+  stardock() -> int or None     the StarDock's sector, if known
   probes() -> int               ether probes aboard
+  gear() -> .genesis_torpedoes .atomic_detonators .ether_probes .mines
+               .beacons .corbomite .cloaks .mine_disruptors .scanner
+               .psychic_probe .planet_scanner, as the ship's info last
+               showed it (genesis, destroy_planet and buy look again);
+               None if never shown: call info()
   prompt() -> str               "command", "planet", ...
   scanner() -> "density", "holo", "" (none) or None (not known yet)
   sector(n) -> .number .seen (visited) .warps [int] .hops (from here, or None)
@@ -73,7 +80,8 @@ Queries (no turns; only what the player has seen):
 
 Actions (each waits for the game; returns .ok .action .reason .error
 .sector .planet .path .trades [.product .side .quantity .price]
-.moved [.product .side .count .group]; check .ok):
+.moved [.product .side .count .group] .bought [.item .count .price];
+check .ok):
   move(n)              one warp toward n along a safe route (plots a course
                        first if none is known); call again until here() == n
   trade(buy=None, sell=None, haggle=None)
@@ -91,6 +99,18 @@ Actions (each waits for the game; returns .ok .action .reason .error
                        colonists; colonists left on a planet go by
                        production: {"colonists": {"organics": "all"}}
   liftoff()            leave the planet
+  info()               look at the ship's info (no turns): refreshes gear()
+  buy(items)           at a class 0 port or the StarDock's Hardware Emporium
+                       (dock there first: move to the StarDock's sector):
+                       {item: count or "max"}; items "holds", "fighters",
+                       "shields", "genesis_torpedoes", "atomic_detonators",
+                       "ether_probes", "mines", "beacons", "corbomite",
+                       "cloaks", "mine_disruptors"; .bought lists them
+  genesis(name)        launch a Genesis torpedo here, making a planet of
+                       that name (unique in the sector, up to 39 characters)
+  destroy_planet()     landed on a planet this run made with genesis(),
+                       blow it up with an Atomic Detonator (planet busting:
+                       genesis, land(name=...), destroy_planet())
 
 Errands (run the helper's own errand to its end, as its menu item does;
 return .ok .kind ("done", "stopped", "failed") .note .reason; returning
@@ -124,8 +144,9 @@ Control:
                        end the script now, with a note; kind "stopped" or
                        "failed" says it didn't finish
 
-Not available: attacking, deploying fighters or mines, Genesis torpedoes,
-citadels, destroying planets, mail and announcements, buying ships.
+Not available: attacking, deploying fighters or mines, citadels,
+destroying any planet but one the run made, mail and announcements,
+buying ships.
 The helper's own menu items are scripts written with this API too
 (Smart move in full); any of them can be read under Reports › Scripts.
 Limits: 500 actions and about 2 million Starlark steps per run; no clock

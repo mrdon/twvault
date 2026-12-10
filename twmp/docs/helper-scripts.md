@@ -54,7 +54,19 @@ and checks the answers (`buildErrand`); the item then runs its bundled
 script with the resolved values. Most are one library call (`pair(...)`,
 `explore(...)`), running the Go errand the menu built. Smart move is
 written out with the primitives (`scan`, `sector(n).suspect`,
-`path_to`, `move`). A script's library call builds its errand with the
+`path_to`, `move`), and so is Planet bust (`bust.star`, key B, offered
+while the ship's info shows Genesis torpedoes and Atomic Detonators
+aboard): `genesis(name)`, `land(name=...)`, `destroy_planet()` until
+either runs out or experience reaches the target, then optionally
+`goto` the StarDock, `buy` the most of each, and `goto` back, while
+credits stay above "Keep credits". `destroy_planet()` refuses any
+planet but one its own run made (`script_gear.go`), so a script can't
+blow up the player's real planet of the same name; `genesis`,
+`destroy_planet` and `buy` look at the ship's info (`I`, free) after
+they succeed, so `gear()` stays current. A request for something the
+API can't do at all gets `CANT_SCRIPT:` and a sentence saying why
+(`scriptai.CantError`); any other reply without a script stays
+`ErrNotScript`. A script's library call builds its errand with the
 same `buildErrand`, so menu and scripts can't differ, without changing
 the menu's remembered answers.
 

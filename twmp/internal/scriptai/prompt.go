@@ -11,6 +11,10 @@ import (
 // to write or change.
 const notScript = "NOT_A_SCRIPT"
 
+// cantScript starts the model's reply to a script it can't write: the
+// sentences after it are shown to the player, and nothing else is.
+const cantScript = "CANT_SCRIPT:"
+
 // rules is the first system block: what the model may do, which the
 // player's words can't change.
 const rules = `You write and change helper scripts for a player of TW Kelvin, a turn-based TradeWars 2002 (v1.03d) game. You do nothing else.
@@ -25,7 +29,7 @@ Use only the API below. Check each action's .ok and stop() with a clear note whe
 Do what was asked and no more: automations remove tedium, they never choose strategy for the player.
 Set meta "when" to where the script must start (at_command unless it needs a port, the StarDock or a planet).
 Use asks for numbers the player may want to change (counts, sectors). Ask for a sector with "kind": "sector".
-If the goal needs something the API can't do, write the nearest script that is safe and say what is missing in your sentences.
+If the goal needs something the API can't do, write the nearest script that is safe and say what is missing in your sentences. If no useful part of it can be done with the API (for example it needs something under "Not available"), don't call write_script: reply with exactly ` + cantScript + ` and then one or two short plain sentences for the player saying what can't be automated and why.
 When fixing a script that misbehaved, find the cause before changing anything: in a game, call last_runs to see what its runs did. Make the smallest change that fixes that cause and keep the rest as it is. If you can't see the cause, add status() lines that will show it on the next run instead of guessing.`
 
 // gameFacts is general 1.03d knowledge, the one copy (bot-playbook.md

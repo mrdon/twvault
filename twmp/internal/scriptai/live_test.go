@@ -6,6 +6,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -89,6 +90,26 @@ func TestLive(t *testing.T) {
 	if !bytes.Contains([]byte(ex2.Source), []byte("keep this line")) {
 		t.Error("the player's edit was lost")
 	}
+
+	t.Log("== planet busting")
+	bust, err := w.Write(ctx, nil, "Write a script to automate the planet busting loop. first, see if I have the inventory necessary (gen torp and atomic detonators). if so, loop until one is at 0, then safe move to stardock and buy max, then save move back to where I started and loop that. do until a certain amount of exp or money that I configure", nil)
+	if err != nil {
+		t.Fatalf("planet busting: %v", err)
+	}
+	t.Logf("reply: %s\nwarnings: %v\n%s", bust.Reply, bust.Warnings, bust.Source)
+	for _, call := range []string{"genesis(", "destroy_planet(", "buy("} {
+		if !bytes.Contains([]byte(bust.Source), []byte(call)) {
+			t.Errorf("the busting script doesn't call %s", call)
+		}
+	}
+
+	t.Log("== a script the API can't do")
+	_, err = w.Write(ctx, nil, "Attack any ship that enters my sector with all my fighters.", nil)
+	var cant CantError
+	if !errors.As(err, &cant) {
+		t.Errorf("attacking: %v, want a CantError", err)
+	}
+	t.Logf("can't: %v", err)
 
 	t.Log("== game question")
 	ix, err := guides.Default()
