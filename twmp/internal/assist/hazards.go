@@ -64,6 +64,11 @@ func (h *helper) hurt(n *events.Notice) {
 		return
 	}
 	h.lastHurt = s
+	if so := h.scriptStops(); so != nil && !so.Damage {
+		// A script that fights on: its losses are its own doing, and
+		// marking where it fought would keep its moves out.
+		return
+	}
 	h.mark(s, n.Kind)
 	if h.errand != nil && h.harm == "" {
 		h.harm = why

@@ -40,11 +40,11 @@ type scriptErrand struct {
 	over    *end     // how the script ended, once it has
 	status  string   // what the script last said of itself
 	acts    int
-	made    []madePlanet // planets genesis() made this run (script_gear.go)
-	log     runLog       // what it did, for the script writer (runlog.go)
-	subCall string       // the library call under way, as written
-	moved   bool         // a warp was made, by the script or its library errand
-	goes    bool         // its work is to go somewhere: refused before a warp, no Again
+	log     runLog // what it did, for the script writer (runlog.go)
+	subCall string // the library call under way, as written
+	turnsAt int    // the turns left when it started, for stop_on's turns
+	moved   bool   // a warp was made, by the script or its library errand
+	goes    bool   // its work is to go somewhere: refused before a warp, no Again
 	// A bundled script run for a menu item (bundled.go): what it is
 	// called while it runs, and the errand the menu built for its
 	// library call named preparedFor.
@@ -80,8 +80,6 @@ type pending struct {
 	// the script gets s's done, main, kept meanwhile.
 	then step
 	main *events.Done
-	// onOK runs when s succeeds.
-	onOK func(h *helper, e *scriptErrand)
 }
 
 // call is the action as the run log names it: move(571), trade.
@@ -217,6 +215,7 @@ func (e *scriptErrand) next(h *helper, d *events.Done) (step, end) {
 		}
 	case !e.started:
 		e.started = true
+		e.turnsAt = h.w.Turns()
 		e.log.turns = h.w.Turns()
 		e.th = e.thread()
 		e.panics = h.panics
@@ -239,9 +238,6 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 		e.moved = true
 	}
 	if d != nil && !(p.move && d.Action == "plot" && d.OK) {
-		if p.main == nil && d.OK && p.onOK != nil {
-			p.onOK(h, e)
-		}
 		if p.main == nil && d.OK && p.then.action != "" {
 			p.main = d
 			return p.then, true

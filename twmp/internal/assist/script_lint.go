@@ -191,3 +191,10 @@ var builtinParams = map[string][]string{
 	"status":         {"text"},
 	"stop":           {"note?", "kind?"},
 }
+
+// The game actions' parameters come from their table (script_actions.go).
+func init() {
+	for name, ps := range gameParams() {
+		builtinParams[name] = ps
+	}
+}

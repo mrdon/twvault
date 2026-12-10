@@ -60,6 +60,20 @@ const (
 	maxScriptName    = 40
 )
 
+// StopOn is what stops a script besides Esc and the turn reserve (meta's
+// "stop_on": a dict, each key optional). The helper's own menu scripts
+// stop only on damage, as its errands always have: they have their own
+// asks for how long to go.
+type StopOn struct {
+	Damage  bool // the ship hurt: mines, fighters, a quasar cannon
+	Turns   int  // this many turns spent by the run; 0: no limit
+	Density bool // a scan shows a density nothing known explains
+	Anomaly bool // a scan shows an anomaly or a nav hazard
+}
+
+// DefaultStopOn is a player's script's, before its meta says otherwise.
+var DefaultStopOn = StopOn{Damage: true, Turns: 100, Density: true, Anomaly: true}
+
 // Script is a player's script, read and checked: what it says of
 // itself in meta, and its source.
 type Script struct {
@@ -68,6 +82,7 @@ type Script struct {
 	Description string
 	When        string
 	Sectors     []int
+	StopOn      StopOn
 	Asks        []ScriptAsk
 	Source      string
 	Hash        string            // sha256 of Source, hex: names exactly what ran

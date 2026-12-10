@@ -127,6 +127,9 @@ func parseScript(src, hash string) (*Script, error) {
 			sc.Sectors = append(sc.Sectors, n)
 		}
 	}
+	if sc.StopOn, err = metaStopOn(md); err != nil {
+		return nil, err
+	}
 	if sc.Asks, err = metaAsks(md); err != nil {
 		return nil, err
 	}

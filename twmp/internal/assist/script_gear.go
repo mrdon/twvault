@@ -18,16 +18,6 @@ import (
 // The game shows gear only on the ship's info display (I, no turns),
 // so genesis, destroy_planet and buy look again when they succeed:
 // gear() is then current for a script's next check.
-//
-// A script may blow up only a planet its own run made: one it landed on
-// by name could otherwise be an older planet of the player's of that
-// name.
-
-// madePlanet is a planet a script's run made with a Genesis torpedo.
-type madePlanet struct {
-	sector int
-	name   string
-}
 
 var gearQueries = map[string]builtinFn{
 	"gear": noArgs("gear", gearValue),
@@ -61,24 +51,14 @@ var gearActions = map[string]builtinFn{
 		case slices.Contains(h.planetsHere(), name):
 			return nil, fmt.Errorf("genesis: a planet named %q is already here; pick another name", name)
 		}
-		here := h.w.Here
-		p := withInfo(do("genesis", map[string]any{"name": name}))
-		p.onOK = func(h *helper, e *scriptErrand) {
-			e.made = append(e.made, madePlanet{sector: here, name: name})
-		}
-		return p, nil
+		return withInfo(do("genesis", map[string]any{"name": name})), nil
 	}),
 	"destroy_planet": act(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (*pending, error) {
 		if err := starlark.UnpackArgs("destroy_planet", args, kw); err != nil {
 			return nil, err
 		}
-		e, _ := h.errand.(*scriptErrand)
-		p := h.w.Landed()
-		if e == nil || p == nil || h.prompt != events.PromptPlanet {
+		if h.prompt != events.PromptPlanet {
 			return nil, errors.New("destroy_planet: land on the planet first")
-		}
-		if !slices.Contains(e.made, madePlanet{sector: p.Sector, name: p.Name}) {
-			return nil, errors.New("destroy_planet: only a planet this run made with genesis()")
 		}
 		return withInfo(do("destroy_planet", nil)), nil
 	}),

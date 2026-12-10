@@ -1,17 +1,25 @@
 package assist
 
+import "strings"
+
 // ScriptAPI documents what a script can use. It is the scripts page's
 // help and all the model is told of the API when it writes one, so it
-// must stay true to script_builtins.go.
-const ScriptAPI = `TW Kelvin helper scripts (TradeWars 2002 v1.03d)
+// must stay true to script_builtins.go. The game actions' section comes
+// from their table (script_actions.go).
+var ScriptAPI = func() string {
+	before, after, _ := strings.Cut(scriptAPI, "\nErrands (")
+	return before + gameActionsDoc() + "\nErrands (" + after
+}()
+
+const scriptAPI = `TW Kelvin helper scripts (TradeWars 2002 v1.03d)
 
 A script is Starlark (a small Python dialect: def, if, for, while,
 lists, dicts, % formatting; no imports, classes, try/except, recursion
 or top-level loops). It runs as the player's helper errand: every
 action costs the player's turns as typing it would, moves go one warp
-at a time around known hazards, and it stops when the ship is hurt,
-when the turn reserve the player chose is reached, or when the player
-presses Esc (the next call raises and the script ends).
+at a time around known hazards, and it stops on what meta's "stop_on"
+names, when the turn reserve the player chose is reached, or when the
+player presses Esc (the next call raises and the script ends).
 
 A script has a top-level meta dict and a main function:
 
@@ -21,6 +29,8 @@ A script has a top-level meta dict and a main function:
         "when": "at_port",                  # at_command (default), at_port,
                                             # at_stardock, on_planet
         "sectors": [],                      # optional: only in these sectors
+        "stop_on": {"damage": True, "turns": 100,   # optional; these are the defaults.
+                    "density": True, "anomaly": True},  # A fighting script sets "damage": False
         "asks": [                           # optional questions, up to 6
             {"id": "home", "prompt": "Home sector", "default": 1},
             {"id": "mode", "prompt": "Mode", "default": "fast", "choices": ["fast", "slow"]},
@@ -31,6 +41,11 @@ A script has a top-level meta dict and a main function:
         trade(sell = ["fuel_ore", "organics", "equipment"])
         r = goto(answers["home"])
         return "Home: " + r.note             # a returned string is the ending note
+
+stop_on: "damage" the ship hurt; "turns" this many spent by the run (0:
+no limit); "density" a scan shows density nothing known explains;
+"anomaly" a scan shows an anomaly or nav hazard. Any key left out keeps
+its default.
 
 "when" says where the script can start; the helper never travels to make
 it so. at_port: the command prompt in a sector with a trading port.
@@ -108,9 +123,9 @@ check .ok):
                        "cloaks", "mine_disruptors"; .bought lists them
   genesis(name)        launch a Genesis torpedo here, making a planet of
                        that name (unique in the sector, up to 39 characters)
-  destroy_planet()     landed on a planet this run made with genesis(),
-                       blow it up with an Atomic Detonator (planet busting:
-                       genesis, land(name=...), destroy_planet())
+  destroy_planet()     landed on a planet, blow it up with an Atomic
+                       Detonator (planet busting: genesis, land(name=...),
+                       destroy_planet())
 
 Errands (run the helper's own errand to its end, as its menu item does;
 return .ok .kind ("done", "stopped", "failed") .note .reason; returning
@@ -144,12 +159,10 @@ Control:
                        end the script now, with a note; kind "stopped" or
                        "failed" says it didn't finish
 
-Not available: attacking, deploying fighters or mines, citadels,
-destroying any planet but one the run made, mail and announcements,
-buying ships.
+A script can do anything the player can: the player chose to run it.
 The helper's own menu items are scripts written with this API too
 (Smart move in full); any of them can be read under Reports › Scripts.
 Limits: 500 actions and about 2 million Starlark steps per run; no clock
-or randomness. A script must not choose strategy for the player beyond
-what they asked: it removes tedium.
+or randomness. A script does what the player asked and no more:
+it doesn't choose strategy for them.
 `

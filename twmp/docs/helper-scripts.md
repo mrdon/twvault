@@ -15,6 +15,16 @@ scripts page and what the model is told of the API when it drafts one
   errand's next step (so it gets every check a step gets: the density
   scan before a warp, the turn reserve, stopping when hurt); a library
   call runs a built-in errand as a sub-errand to its end.
+* There is no allow-list: a script can do anything a player can,
+  attacking included (the event API's named actions, from the table in
+  `script_actions.go`). What stops it is meta's `stop_on`
+  (`script_stopon.go`), a dict over the defaults: `damage` (the ship
+  hurt; True), `turns` (spent by the run; 100, 0 for no limit),
+  `density` (a scan shows density nothing known explains; True) and
+  `anomaly` (a scan shows an anomaly or nav hazard; True). Only a sector
+  newly suspected stops it. A script with `"damage": False` fights on,
+  and its losses mark no hazards. The helper's own scripts stop only on
+  damage: their asks say how long they run.
 * Esc marks the errand stopped; the script's next builtin raises and it
   ends at a prompt. A library errand under way gets the stop itself.
 * Budgets: 2 million Starlark steps, 64 MB allocated and 500 actions a
@@ -40,7 +50,7 @@ scripts page and what the model is told of the API when it drafts one
 
 A script has a top-level `meta` dict and `def main(answers)`. `meta`
 names it and may declare `when` (`at_command` default, `at_port`,
-`at_stardock`, `on_planet`), `sectors`, and up to 6 `asks` (prompt,
+`at_stardock`, `on_planet`), `sectors`, `stop_on`, and up to 6 `asks` (prompt,
 default, choices; `"kind": "sector"` or `"remember": False` opts out of
 remembering the last answer). The item shows in the Scripts section
 only while its condition holds; the helper never travels to satisfy
@@ -59,9 +69,7 @@ while the ship's info shows Genesis torpedoes and Atomic Detonators
 aboard): `genesis(name)`, `land(name=...)`, `destroy_planet()` until
 either runs out or experience reaches the target, then optionally
 `goto` the StarDock, `buy` the most of each, and `goto` back, while
-credits stay above "Keep credits". `destroy_planet()` refuses any
-planet but one its own run made (`script_gear.go`), so a script can't
-blow up the player's real planet of the same name; `genesis`,
+credits stay above "Keep credits". `genesis`,
 `destroy_planet` and `buy` look at the ship's info (`I`, free) after
 they succeed, so `gear()` stays current. A request for something the
 API can't do at all gets `CANT_SCRIPT:` and a sentence saying why

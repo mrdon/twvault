@@ -59,6 +59,9 @@ var builtins = sync.OnceValue(func() starlark.StringDict {
 	for name, a := range gearActions {
 		add(name, a)
 	}
+	for name, a := range gameBuiltins() {
+		add(name, a)
+	}
 	add("status", func(e *scriptErrand, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
 		var text string
 		if err := starlark.UnpackArgs("status", args, kw, "text", &text); err != nil {

@@ -28,8 +28,9 @@ Be brief. Keep the script short and readable: the player reads it before it runs
 Use only the API below. Check each action's .ok and stop() with a clear note when something goes wrong.
 Do what was asked and no more: automations remove tedium, they never choose strategy for the player.
 Set meta "when" to where the script must start (at_command unless it needs a port, the StarDock or a planet).
+Leave meta "stop_on" at its defaults unless the player asks otherwise; a script that fights (attacks, photons, busting others' planets) sets "stop_on": {"damage": False}, or the first hit stops it.
 Use asks for numbers the player may want to change (counts, sectors). Ask for a sector with "kind": "sector".
-If the goal needs something the API can't do, write the nearest script that is safe and say what is missing in your sentences. If no useful part of it can be done with the API (for example it needs something under "Not available"), don't call write_script: reply with exactly ` + cantScript + ` and then one or two short plain sentences for the player saying what can't be automated and why.
+If the goal needs something the API can't do, write the nearest script that is safe and say what is missing in your sentences. If no useful part of it can be done with the API (for example it needs to see something the game never shows the player), don't call write_script: reply with exactly ` + cantScript + ` and then one or two short plain sentences for the player saying what can't be automated and why.
 When fixing a script that misbehaved, find the cause before changing anything: in a game, call last_runs to see what its runs did. Make the smallest change that fixes that cause and keep the rest as it is. If you can't see the cause, add status() lines that will show it on the next run instead of guessing.`
 
 // gameFacts is general 1.03d knowledge, the one copy (bot-playbook.md

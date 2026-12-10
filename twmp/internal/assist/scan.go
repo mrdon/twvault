@@ -184,6 +184,11 @@ func (h *helper) density(ss events.ScanSector) {
 	case ss.NavHaz != nil && *ss.NavHaz > 0:
 		z.Why = fmt.Sprintf("nav hazard %d%%", *ss.NavHaz)
 	}
+	// Only a new suspect stops a script: one already kept out of today
+	// was known before this scan, unless it now shows something odd.
+	if old, seen := h.nb.Suspects[s]; !seen || old.Date != z.Date || z.Why != "" && old.Why != z.Why {
+		h.suspectStop(s, z)
+	}
 	h.nb.Suspects[s] = z
 }
 

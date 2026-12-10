@@ -445,6 +445,7 @@ func (h *helper) step(d *events.Done) {
 	if s, ok := h.holoFirst(end); ok {
 		next, end.note, end.kind, h.scanning = s, "", "", "holo"
 	}
+	h.spentStop()
 	if h.harm != "" && (end.note != "" && end.kind != NoteFailed || end.note == "" && atCommand(next.action)) {
 		end = fail(h.harm + h.errand.summary())
 	}

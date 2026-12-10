@@ -64,6 +64,7 @@ type fakeGame struct {
 	scanner    string
 	refuseScan bool
 	mass       map[int]int
+	anomaly    map[int]bool // a density scan shows an anomaly there
 	holo       map[int]map[string]any
 	dock       int
 	probes     int          // ether probes aboard, in the gear
@@ -474,7 +475,11 @@ func (g *fakeGame) scan(kind string) map[string]any {
 		if g.trade[s] != "" || s == g.dock {
 			d += 100
 		}
-		ss = append(ss, map[string]any{"sector": s, "density": d, "warp_count": len(g.warps[s])})
+		v := map[string]any{"sector": s, "density": d, "warp_count": len(g.warps[s])}
+		if g.anomaly[s] {
+			v["anomaly"] = true
+		}
+		ss = append(ss, v)
 	}
 	if kind == "holo" {
 		g.turns--

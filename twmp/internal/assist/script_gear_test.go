@@ -1,10 +1,10 @@
 package assist_test
 
 import (
-	"slices"
 	"strings"
 	"testing"
 
+	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/assist"
 )
 
@@ -40,24 +40,6 @@ def main(a):
 	}
 }
 
-// A script may blow up only a planet its own run made.
-func TestScriptDestroysOnlyItsOwnPlanet(t *testing.T) {
-	src := `meta = {"name": "Boom"}
-
-def main(a):
-    land()
-    destroy_planet()
-`
-	c := playWith(t, assist.Options{Scripts: scripts(src)}, func(g *fakeGame) { g.here, g.dets = 4, 3 })
-	n := c.quiet()
-	c.in <- assist.Input{Run: "script:1", Answers: []string{"0"}}
-	// It ends landed: no settled view at the command prompt to wait for.
-	v := c.v.after(t, n, "refused", func(v assist.View) bool { return v.NoteKind == assist.NoteFailed })
-	if !strings.Contains(v.Note, "only a planet this run made") || slices.Contains(c.g.commands(), "destroy_planet {}") {
-		t.Fatalf("note %q, commands %q", v.Note, c.g.commands())
-	}
-}
-
 // The menu's Planet bust busts until the gear runs out, then restocks
 // at the StarDock and comes back, while credits last.
 func TestPlanetBustItem(t *testing.T) {
@@ -76,5 +58,120 @@ func TestPlanetBustItem(t *testing.T) {
 	v = c.runID(t, "bust", "0", "yes", "2000", "0")
 	if v.Note != "Busted 10 planets. Restock: keeping 2000 credits." || c.g.here != 3 {
 		t.Fatalf("restock: %q, in %d\n%s", v.Note, c.g.here, strings.Join(c.g.commands(), "\n"))
+	}
+}
+
+// A script stops when the ship is hurt unless its meta's stop_on
+// leaves damage out: then it fights on, and the sector isn't marked.
+func TestScriptStopOnDamage(t *testing.T) {
+	for _, c := range []struct {
+		stopOn, want string
+		hazard       bool
+	}{
+		{"", "Stopped: hit 6 mines in 2.", true},
+		{`, "stop_on": {"damage": False}`, "back in 1", false},
+	} {
+		src := `meta = {"name": "Run"` + c.stopOn + `}
+
+def main(a):
+    move(2)
+    move(1)
+    return "back in %d" % here()
+`
+		call := playWith(t, assist.Options{Scripts: scripts(src)}, func(g *fakeGame) {
+			g.arrive = map[int][]map[string]any{2: {{"type": events.TypeNotice, "kind": "mine_hit", "count": 6, "sector": 2}}}
+		})
+		v := call.runID(t, "script:1", "0")
+		if !strings.HasPrefix(v.Note, c.want) {
+			t.Fatalf("stop_on %q: note %q", c.stopOn, v.Note)
+		}
+		r := call.runID(t, "hazards")
+		if got := r.Report != nil && strings.Contains(strings.Join(r.Report.Rows, "\n"), "2"); got != c.hazard {
+			t.Fatalf("stop_on %q: hazard marked %v:\n%+v", c.stopOn, got, r.Report)
+		}
+	}
+}
+
+// meta's stop_on takes only known conditions, over the defaults.
+func TestStopOnParse(t *testing.T) {
+	for _, bad := range []string{`["damage"]`, `{"boredom": True}`, `{"damage": 1}`, `{"turns": -1}`, `{"turns": True}`} {
+		if _, err := assist.ParseScript("meta = {\"name\": \"X\", \"stop_on\": " + bad + "}\ndef main(a):\n    pass\n"); err == nil {
+			t.Fatalf("stop_on %s accepted", bad)
+		}
+	}
+	sc, err := assist.ParseScript("meta = {\"name\": \"X\"}\ndef main(a):\n    pass\n")
+	if err != nil || sc.StopOn != assist.DefaultStopOn {
+		t.Fatalf("default %+v %v", sc, err)
+	}
+	sc, err = assist.ParseScript("meta = {\"name\": \"X\", \"stop_on\": {\"damage\": False, \"turns\": 0}}\ndef main(a):\n    pass\n")
+	want := assist.StopOn{Turns: 0, Density: true, Anomaly: true}
+	if err != nil || sc.StopOn != want {
+		t.Fatalf("damage off %+v %v", sc, err)
+	}
+}
+
+// stop_on's turns stops a run once it has spent that many; 0 lets it go.
+func TestScriptStopOnTurns(t *testing.T) {
+	for _, c := range []struct{ stopOn, want string }{
+		{`{"turns": 3}`, "Stopped: 3 turns spent."},
+		{`{"turns": 0}`, "laps done"},
+	} {
+		src := `meta = {"name": "Laps", "stop_on": ` + c.stopOn + `}
+
+def main(a):
+    for i in range(5):
+        move(2)
+        move(1)
+    return "laps done"
+`
+		call := playWith(t, assist.Options{Scripts: scripts(src)})
+		if v := call.runID(t, "script:1", "0"); !strings.HasPrefix(v.Note, c.want) {
+			t.Fatalf("stop_on %s: note %q", c.stopOn, v.Note)
+		}
+	}
+}
+
+// stop_on's density and anomaly stop a run whose scan newly suspects a
+// sector, unless the script turns them off. Sector 1's neighbours are
+// FedSpace, which no density makes a suspect, so it runs outside.
+func TestScriptStopOnScan(t *testing.T) {
+	for _, c := range []struct {
+		name, stopOn, want string
+		setup              func(g *fakeGame)
+	}{
+		{"density", `{}`, "Stopped: unexplained density 105 in 12.", func(g *fakeGame) { g.mass = map[int]int{12: 5} }},
+		{"density off", `{"density": False}`, "scanned", func(g *fakeGame) { g.mass = map[int]int{12: 5} }},
+		{"anomaly", `{}`, "Stopped: anomaly in 12.", func(g *fakeGame) { g.anomaly = map[int]bool{12: true} }},
+		{"anomaly off", `{"anomaly": False}`, "scanned", func(g *fakeGame) { g.anomaly = map[int]bool{12: true} }},
+		{"nothing odd", `{}`, "scanned", func(g *fakeGame) {}},
+	} {
+		src := `meta = {"name": "Look", "stop_on": ` + c.stopOn + `}
+
+def main(a):
+    scan()
+    return "scanned"
+`
+		call := playWith(t, assist.Options{Scripts: scripts(src)}, withScanner("density"), outside, c.setup)
+		if v := call.runID(t, "script:1"); !strings.HasPrefix(v.Note, c.want) {
+			t.Fatalf("%s: note %q", c.name, v.Note)
+		}
+	}
+}
+
+// A sector already suspected before the run doesn't stop it again.
+func TestScriptStopOnKnownSuspect(t *testing.T) {
+	src := `meta = {"name": "Look"}
+
+def main(a):
+    scan()
+    scan()
+    return "scanned"
+`
+	call := playWith(t, assist.Options{Scripts: scripts(src, src)}, withScanner("density"), outside, func(g *fakeGame) { g.mass = map[int]int{12: 5} })
+	if v := call.runID(t, "script:1"); !strings.HasPrefix(v.Note, "Stopped: unexplained density") {
+		t.Fatalf("first run: %q", v.Note)
+	}
+	if v := call.runID(t, "script:2"); v.Note != "scanned" {
+		t.Fatalf("second run: %q", v.Note)
 	}
 }
