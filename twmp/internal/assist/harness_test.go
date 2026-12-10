@@ -55,7 +55,10 @@ func (v *views) count() int {
 // after waits for a view that ok accepts, shown after the n'th.
 func (v *views) after(t *testing.T, n int, what string, ok func(assist.View) bool) assist.View {
 	t.Helper()
-	deadline := time.After(raceSlowdown * 5 * time.Second)
+	// A hang detector, not a speed check: a script run to its step or
+	// memory limit took over 5 s while the game packages' tests ran
+	// alongside.
+	deadline := time.After(raceSlowdown * 20 * time.Second)
 	for {
 		v.mu.Lock()
 		last, shown := v.last, v.n
