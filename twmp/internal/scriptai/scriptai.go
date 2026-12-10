@@ -7,9 +7,10 @@
 // data (trader_tools.go, fog of war). Never game text, which another
 // player could have written to steer it. Its script must parse
 // and lint clean (assist.Lint; up to two repairs are asked for), and the helper shows it to the
-// player before it can run. A script's conversation (the player's asks
-// and each version, never game text) goes with each follow-up, so the
-// model changes the script instead of starting over.
+// player before it can run. A follow-up carries the script's
+// conversation (the player's asks and the model's replies, never game
+// text) and the script as it stands, so the model changes it instead
+// of starting over.
 package scriptai
 
 import (
@@ -21,6 +22,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/assist"
 )
 
@@ -58,9 +60,17 @@ func Choice(id string) (ModelChoice, bool) {
 	return ModelChoice{}, false
 }
 
-// MaxTokens caps each reply: room for adaptive thinking and a script
-// the player can read, not for long essays.
-const MaxTokens = 8192
+// MaxTokens caps each reply: room for adaptive thinking and a whole
+// script (a cut-off reply is wasted, so not tight); the rules keep the
+// rest short.
+const MaxTokens = 16000
+
+// writeEffort and answerEffort are the thinking each takes: a script
+// is code that must lint clean; an answer is a few lines from guides.
+const (
+	writeEffort  = "medium"
+	answerEffort = "low"
+)
 
 // MaxAsk is the longest goal or change sent to the model.
 const MaxAsk = 2000
@@ -119,7 +129,8 @@ func New(apiKey, model string, used func(tokens int), opts ...Option) *Writer {
 // write_script (write_tool.go), fixing what the checks find; one that
 // still doesn't load is an error, other problems left are the
 // exchange's Warnings. No script handed over (the refusal marker, or
-// prose) is ErrNotScript. What the model says with it is the Reply.
+// prose) is ErrNotScript. The call's summary is the Reply; once a
+// script is shown the model isn't called again to sign off.
 //
 // view, if not nil, is the player's own data in a game: the model may
 // read it with the trader tools first (to pick defaults); the script
@@ -133,7 +144,7 @@ func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask strin
 	c.prime(turns(history))
 	msg := goal(ask)
 	if len(history) > 0 {
-		msg = change(ask)
+		msg = current(history[len(history)-1].Source) + "\n\n" + change(ask)
 	}
 	assist.Progress(ctx, "Thinking…")
 	var d drafting
@@ -153,7 +164,11 @@ func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask strin
 	case d.src == "":
 		return assist.Exchange{}, ErrNotScript
 	}
-	return assist.Exchange{Ask: ask, Reply: prose(reply), Source: d.src, Warnings: d.problems, At: time.Now()}, nil
+	said := d.summary
+	if said == "" {
+		said = reply
+	}
+	return assist.Exchange{Ask: ask, Reply: prose(said), Source: d.src, Warnings: d.problems, At: time.Now()}, nil
 }
 
 func plural(n int, what string) string {
@@ -163,25 +178,25 @@ func plural(n int, what string) string {
 	return fmt.Sprintf("%d %ss", n, what)
 }
 
-// turns is a script's conversation as the model's: each ask, then the
-// script it led to.
+// turns is a script's conversation as the model's: each ask, then what
+// it said. Scripts aren't replayed (the current one goes with the next
+// ask, as data: current), nor are the player's own edits, which the
+// model never said.
 func turns(history []assist.Exchange) []turn {
 	var out []turn
-	for i, ex := range history {
+	for _, ex := range history {
+		if ex.Ask == "" {
+			continue
+		}
 		user := change(ex.Ask)
-		switch {
-		case ex.Ask == "":
-			user = "This is the script as it stands now (I may have edited it)."
-		case i == 0:
+		if len(out) == 0 {
 			user = goal(ex.Ask)
 		}
-		// As text: what it said, then the script it handed over (the
-		// history's write_script calls aren't replayed as calls).
-		said := ""
-		if ex.Reply != "" {
-			said = ex.Reply + "\n\n"
+		said := ex.Reply
+		if said == "" {
+			said = "Written."
 		}
-		out = append(out, turn{user, said + "(Handed over with write_script:)\n```starlark\n" + ex.Source + "```"})
+		out = append(out, turn{user, said})
 	}
 	return out
 }
@@ -201,9 +216,10 @@ func prose(reply string) string {
 	return s
 }
 
-// claude is a chat with the Messages API. With tools (a game's trader
-// tools), the next say may run up to rounds rounds of tool calls
-// before its reply; later says have none left.
+// claude is a chat with the Messages API. The next say may run up to
+// rounds rounds of tool calls (write_script, and a game's trader tools)
+// before its reply; later says have none left. A say ends when
+// write_script is answered without an error: the script was shown.
 type claude struct {
 	client *client
 	model  ModelChoice
@@ -223,9 +239,12 @@ func (c *claude) prime(turns []turn) {
 
 func (c *claude) say(ctx context.Context, text string, write func(json.RawMessage) (string, bool)) (string, error) {
 	c.msgs = append(c.msgs, userText(text))
+	shown := false
 	run := func(b contentBlock) (string, bool) {
 		if b.Name == toolWrite {
-			return write(b.Input)
+			out, isErr := write(b.Input)
+			shown = shown || !isErr
+			return out, isErr
 		}
 		if c.trader == nil {
 			return "No such tool.", true
@@ -233,7 +252,8 @@ func (c *claude) say(ctx context.Context, text string, write func(json.RawMessag
 		assist.Progress(ctx, traderNote(b.Name))
 		return c.trader(b)
 	}
-	t := turnReq{system: c.system, tools: c.tools, rounds: c.rounds, run: run}
+	t := turnReq{system: c.system, tools: c.tools, effort: writeEffort, rounds: c.rounds, run: run,
+		done: func() bool { return shown }}
 	c.rounds = 0
 	resp, err := converse(ctx, c.client, c.model, t, &c.msgs, c.used)
 	if err != nil {
@@ -245,17 +265,20 @@ func (c *claude) say(ctx context.Context, text string, write func(json.RawMessag
 	if resp.StopReason == "max_tokens" {
 		return "", errors.New("the script ran too long")
 	}
-	c.msgs = append(c.msgs, resp.param())
+	if !shown {
+		c.msgs = append(c.msgs, resp.param())
+	}
 	return resp.text(), nil
 }
 
 // params is a request to the model with the given system blocks.
 func (m ModelChoice) params(system []textBlock, msgs []message) *request {
 	p := &request{
-		Model:     m.ID,
-		MaxTokens: MaxTokens,
-		System:    system,
-		Messages:  msgs,
+		Model:        m.ID,
+		MaxTokens:    MaxTokens,
+		System:       system,
+		Messages:     msgs,
+		CacheControl: ephemeral,
 	}
 	if m.fallback {
 		// A policy decline is re-run on a fallback model in the same
@@ -270,12 +293,19 @@ func (m ModelChoice) params(system []textBlock, msgs []message) *request {
 func apiError(err error) error {
 	var apierr *APIError
 	if errors.As(err, &apierr) {
+		log.Warn("twmp: Claude API error", "status", apierr.StatusCode, "type", apierr.Type,
+			"request_id", apierr.RequestID, "message", apierr.Message)
 		switch apierr.StatusCode {
 		case 401, 403:
 			return errors.New("Claude refused the API key; check it on your account page")
 		case 429:
 			return errors.New("Claude is rate limiting your key; try again in a minute")
 		case 400:
+			// Its message says why (a key's spend limit, a model the
+			// key can't use); it never holds the key.
+			if apierr.Message != "" {
+				return fmt.Errorf("Claude rejected the request: %s", apierr.Message)
+			}
 			return errors.New("Claude rejected the request")
 		}
 		if apierr.StatusCode >= 500 {

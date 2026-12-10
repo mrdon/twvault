@@ -169,7 +169,7 @@ func TestTraderToolRoundsCapped(t *testing.T) {
 			t.Fatalf("call %d tool_choice %v", i, b["tool_choice"])
 		}
 	}
-	if used != 160*(MaxToolRounds+1) {
+	if used != 115*(MaxToolRounds+1) {
 		t.Fatalf("tokens %d", used)
 	}
 }
@@ -197,12 +197,12 @@ func (errView) Status(context.Context) (assist.TraderStatus, error) {
 
 // writeCall is the model handing over src with write_script.
 func writeCall(id, src string) []map[string]any {
-	return toolUse(id, toolWrite, map[string]any{"source": src})
+	return toolUse(id, toolWrite, map[string]any{"source": src, "summary": "Trades the pair."})
 }
 
 // Drafting in a game: a tool phase (a known pair), then write_script;
 // a script with problems goes back as the call's result, and the fixed
-// one is the draft, with what the model said after it as the reply.
+// one is the draft, its summary the reply, with no call after it.
 func TestWriteWithToolPhase(t *testing.T) {
 	typo := strings.Replace(good, "move(2)", "mvoe(2)", 1)
 	srv, got := scriptedAPI(t, func(body map[string]any, n int) []map[string]any {
@@ -214,7 +214,7 @@ func TestWriteWithToolPhase(t *testing.T) {
 		case 2:
 			return writeCall("w2", good)
 		}
-		return text("Trades the pair.")
+		return text("Done.")
 	})
 	v := &fakeView{}
 	var used int
@@ -225,7 +225,7 @@ func TestWriteWithToolPhase(t *testing.T) {
 	if err != nil || ex.Source != good || len(ex.Warnings) != 0 || ex.Reply != "Trades the pair." {
 		t.Fatalf("%+v %v", ex, err)
 	}
-	if len(*got) != 4 || strings.Join(v.calls, ",") != "pairs" || used != 4*160 {
+	if len(*got) != 3 || strings.Join(v.calls, ",") != "pairs" || used != 3*115 {
 		t.Fatalf("%d calls, view %v, tokens %d", len(*got), v.calls, used)
 	}
 	first := (*got)[0]

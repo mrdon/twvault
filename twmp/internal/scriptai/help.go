@@ -64,7 +64,7 @@ func (a *Answerer) Answer(ctx context.Context, q string, view assist.TraderView)
 	}
 	msgs := []message{userText(questionMsg(q))}
 	shown := map[string]bool{} // "guide/section" the tools returned
-	t := turnReq{system: helpSystem(view != nil), tools: helpTools, effort: "medium", rounds: MaxToolRounds,
+	t := turnReq{system: helpSystem(view != nil), tools: helpTools, effort: answerEffort, rounds: MaxToolRounds,
 		run: func(c contentBlock) (string, bool) {
 			if isTraderTool(c.Name) && view != nil {
 				return runTrader(ctx, view, c)

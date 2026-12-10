@@ -95,16 +95,28 @@ no trader tools, and the prompt says no game is attached.
   (`scriptai/game_facts.md`, the one copy; `bot-playbook.md` links to
   it), framed as background. The player's words go inside
   `<request>` tags as data. Anything but a script to write or change
-  gets the reply `NOT_A_SCRIPT`; that, or any reply with no code block,
-  is `scriptai.ErrNotScript` ("Ask only writes scripts."), never
-  repaired or shown. The model may say a sentence or two before the
-  code (what it does or changed, assumptions to check), kept as
-  `Exchange.Reply`, cut to 400 characters. Each reply is capped at `scriptai.MaxTokens`, each
-  goal or change at `scriptai.MaxAsk` characters.
+  gets the reply `NOT_A_SCRIPT`; that, or any reply that calls no
+  `write_script`, is `scriptai.ErrNotScript` ("Ask only writes
+  scripts."), never repaired or shown. The model hands the script over
+  with the `write_script` tool (`source` and a one- or two-sentence
+  `summary`: what it does or changed, assumptions to check); the
+  summary is `Exchange.Reply`, cut to 400 characters. Once a script
+  passes, the turn ends: no further call to sign off. Each reply is
+  capped at `scriptai.MaxTokens` (16,000), each goal or change at
+  `scriptai.MaxAsk` characters.
+* Requests (`scriptai/api.go`): top-level automatic prompt caching, so
+  each tool round and follow-up reads what came before from the cache
+  (caches are per key and model, never shared); effort `medium` for
+  scripts, `low` for game questions; up to 2 retries of a rate limit,
+  overload or server error, backing off from 0.5s (doubling, to 8s, with
+  jitter) unless the API asks for a wait. A rejected request (400)
+  shows the API's message; every API error is logged with its status,
+  type and `request-id`.
 * Daily limits, so one player's key isn't spent on much beyond scripts:
   Sysop → Settings "Script asks per player a day" (30) and "Script
-  tokens per player a day" (1,000,000; input, cached and output as the
-  API reports them), per UTC day, in `script_ask_usage`. Each Ask (the
+  tokens per player a day" (1,000,000; input, cache writes and output
+  as the API reports them, cache reads at a tenth, about what they
+  cost), per UTC day, in `script_ask_usage`. Each Ask (the
   helper's or a script page's) counts one before anything is sent and
   adds each call's tokens after; at either limit a new Ask is refused
   with "Today's Ask limit is used up".
@@ -117,8 +129,11 @@ no trader tools, and the prompt says no game is attached.
   refused, other problems left show with it as warnings.
 * Conversation (`assist.Exchange`): each script keeps the player's asks,
   Claude's replies and each version of the script, never game text, the latest 10
-  (`helper_scripts.session`). A follow-up is sent with it, so the model
-  changes the current script instead of starting over; a script changed
+  (`helper_scripts.session`). A follow-up replays the asks and replies
+  (not old scripts, nor the player's own edits as if Claude made them),
+  then sends the script as it stands once, inside `<script>` tags as
+  data, with the change, so the model changes the current script
+  instead of starting over; a script changed
   outside the conversation (pasted, or saved from an older version)
   joins it first. In the helper: "Change draft" while drafting, "Change
   a script" for a saved one. The helper shows it as a chat

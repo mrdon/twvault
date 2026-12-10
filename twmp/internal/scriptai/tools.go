@@ -23,11 +23,15 @@ type turnReq struct {
 	// model must reply.
 	rounds int
 	run    func(c contentBlock) (out string, isErr bool)
+	// done, if not nil, ends the turn after a round of calls: that
+	// round's response is returned, its results not sent.
+	done func() bool
 }
 
 // converse sends msgs and runs the model's tool calls, a round at a
-// time, until it replies without any: that reply (not added to msgs;
-// the rounds before it are). Each call's tokens go to used.
+// time, until it replies without any (or t.done): that reply (not
+// added to msgs; the rounds before it are). Each call's tokens go to
+// used.
 func converse(ctx context.Context, c *client, m ModelChoice, t turnReq, msgs *[]message, used func(int)) (*response, error) {
 	for round := 0; ; round++ {
 		p := m.params(t.system, *msgs)
@@ -68,6 +72,9 @@ func converse(ctx context.Context, c *client, m ModelChoice, t turnReq, msgs *[]
 				out, isErr = t.run(call)
 			}
 			results = append(results, toolResultBlock(call.ID, out, isErr))
+		}
+		if t.done != nil && t.done() {
+			return resp, nil
 		}
 		*msgs = append(*msgs, message{Role: "user", Content: results})
 	}

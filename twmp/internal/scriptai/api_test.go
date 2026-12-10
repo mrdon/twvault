@@ -10,6 +10,7 @@ import (
 	"strings"
 	"sync"
 	"testing"
+	"time"
 )
 
 // The request body is the Messages API's: the system blocks with the
@@ -26,7 +27,7 @@ func TestRequestBody(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	want := `{"max_tokens":8192,` +
+	want := `{"cache_control":{"type":"ephemeral"},"max_tokens":16000,` +
 		`"messages":[{"role":"user","content":[{"text":"q","type":"text"}]}],` +
 		`"model":"claude-opus-5-5","fallbacks":"default","output_config":{"effort":"medium"},` +
 		`"system":[{"text":"rules","type":"text"},{"text":"facts","type":"text","cache_control":{"type":"ephemeral"}}],` +
@@ -83,7 +84,7 @@ func TestToolRoundTrip(t *testing.T) {
 	if err != nil || len(ans.Lines) != 1 || ans.Lines[0] != "Rob at -100." {
 		t.Fatalf("%+v %v", ans, err)
 	}
-	if len(bodies) != 2 || used != 17+2 {
+	if len(bodies) != 2 || used != 14+2 {
 		t.Fatalf("%d requests, %d tokens", len(bodies), used)
 	}
 	var second struct{ Messages []json.RawMessage }
@@ -121,7 +122,7 @@ func TestToolRoundTrip(t *testing.T) {
 }
 
 // Errors are the API's type and message, mapped to the player's words;
-// the key is in neither. Rate limits and overloads are tried once more.
+// the key is in neither. Rate limits and overloads are tried twice more.
 func TestAPIErrors(t *testing.T) {
 	for _, tc := range []struct {
 		status        int
@@ -130,9 +131,9 @@ func TestAPIErrors(t *testing.T) {
 		retryAfterSec string
 	}{
 		{401, "authentication_error", "Claude refused the API key; check it on your account page", 1, ""},
-		{429, "rate_limit_error", "Claude is rate limiting your key; try again in a minute", 2, "0.01"},
-		{529, "overloaded_error", "Claude is unavailable; try again later", 2, "0.01"},
-		{400, "invalid_request_error", "Claude rejected the request", 1, ""},
+		{429, "rate_limit_error", "Claude is rate limiting your key; try again in a minute", 3, "0.01"},
+		{529, "overloaded_error", "Claude is unavailable; try again later", 3, "0.01"},
+		{400, "invalid_request_error", "Claude rejected the request: nope", 1, ""},
 	} {
 		n := 0
 		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -172,5 +173,29 @@ func TestAPICancel(t *testing.T) {
 	_, err := newClient("k", []Option{WithBaseURL(srv.URL)}).create(ctx, &request{Model: "m", MaxTokens: 1})
 	if !errors.Is(err, context.Canceled) {
 		t.Fatalf("%v", err)
+	}
+}
+
+// Retries back off from half a second, doubling to maxBackoff, less up
+// to a quarter at random; a wait the server asked for is kept.
+func TestBackoff(t *testing.T) {
+	for attempt, base := range []time.Duration{500 * time.Millisecond, time.Second, 2 * time.Second, 4 * time.Second, 8 * time.Second, 8 * time.Second} {
+		for range 20 {
+			if d := backoff(attempt, 0); d > base || d < base*3/4 {
+				t.Fatalf("attempt %d: %v", attempt, d)
+			}
+		}
+	}
+	if d := backoff(0, 3*time.Second); d != 3*time.Second {
+		t.Fatalf("asked: %v", d)
+	}
+	h := http.Header{}
+	h.Set("Retry-After", "120")
+	if retryAfter(h) != 0 {
+		t.Fatal("long Retry-After kept")
+	}
+	h.Set("Retry-After-Ms", "250")
+	if retryAfter(h) != 250*time.Millisecond {
+		t.Fatal("Retry-After-Ms")
 	}
 }

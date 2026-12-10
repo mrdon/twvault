@@ -93,7 +93,7 @@ func TestAnswerSearchesAndCites(t *testing.T) {
 		ans.Sources[0].Label != hit.GuideTitle+", "+hit.Title {
 		t.Fatalf("sources %+v", ans.Sources)
 	}
-	if len(*got) != 3 || used != 3*160 {
+	if len(*got) != 3 || used != 3*115 {
 		t.Fatalf("%d requests, %d tokens", len(*got), used)
 	}
 	first := (*got)[0]

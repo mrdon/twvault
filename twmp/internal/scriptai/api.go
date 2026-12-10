@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math/rand/v2"
 	"net/http"
 	"strconv"
 	"strings"
@@ -29,8 +30,10 @@ const (
 	// requestTimeout is each attempt's limit, as the SDK's default for
 	// a non-streaming request.
 	requestTimeout = 10 * time.Minute
-	// maxRetries is how many times a failed call is tried again.
-	maxRetries = 1
+	// maxRetries is how many times a failed call is tried again (as
+	// the SDK), after backoff: 0.5s, then 1s, ... up to maxBackoff.
+	maxRetries = 2
+	maxBackoff = 8 * time.Second
 	maxBody    = 8 << 20
 )
 
@@ -58,6 +61,9 @@ func newClient(key string, opts []Option) *client {
 
 // request is a Messages API request body.
 type request struct {
+	// CacheControl caches the whole prompt, up to the last message, so
+	// each tool round and follow-up reads the one before from the cache.
+	CacheControl *cacheControl `json:"cache_control,omitempty"`
 	MaxTokens    int           `json:"max_tokens"`
 	Messages     []message     `json:"messages"`
 	Model        string        `json:"model"`
@@ -169,10 +175,11 @@ func (r *response) text() string {
 }
 
 // tokens is what a call used, as the daily limit counts it: input,
-// cached and output.
+// cache writes and output in full, cache reads at a tenth (they cost
+// about that), so a long chat's re-read history doesn't eat the limit.
 func (r *response) tokens() int {
 	u := r.Usage
-	return u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens + u.OutputTokens
+	return u.InputTokens + u.CacheCreationInputTokens + u.CacheReadInputTokens/10 + u.OutputTokens
 }
 
 // param is the reply as the assistant turn of the next request: each
@@ -201,6 +208,7 @@ func (r *response) param() message {
 type APIError struct {
 	StatusCode    int
 	Type, Message string
+	RequestID     string // the API's request-id, for its support
 }
 
 func (e *APIError) Error() string {
@@ -210,18 +218,19 @@ func (e *APIError) Error() string {
 	return fmt.Sprintf("Claude API: %d %s: %s", e.StatusCode, e.Type, e.Message)
 }
 
-// create sends req, trying once more on a failure that may pass.
+// create sends req, trying again (maxRetries times) on a failure that
+// may pass.
 func (c *client) create(ctx context.Context, req *request) (*response, error) {
 	body, err := json.Marshal(req)
 	if err != nil {
 		return nil, err
 	}
 	for attempt := 0; ; attempt++ {
-		resp, retry, wait, err := c.send(ctx, req.betas, body)
+		resp, retry, asked, err := c.send(ctx, req.betas, body)
 		if err == nil || !retry || attempt == maxRetries {
 			return resp, err
 		}
-		t := time.NewTimer(wait)
+		t := time.NewTimer(backoff(attempt, asked))
 		select {
 		case <-ctx.Done():
 			t.Stop()
@@ -231,8 +240,8 @@ func (c *client) create(ctx context.Context, req *request) (*response, error) {
 	}
 }
 
-// send makes one attempt: the reply, or the error and whether (and
-// after how long) to try again.
+// send makes one attempt: the reply, or the error, whether to try
+// again, and the wait the server asked for (0 if none).
 func (c *client) send(ctx context.Context, betas []string, body []byte) (*response, bool, time.Duration, error) {
 	hr, err := http.NewRequestWithContext(ctx, http.MethodPost, c.baseURL+"/v1/messages", bytes.NewReader(body))
 	if err != nil {
@@ -254,24 +263,24 @@ func (c *client) send(ctx context.Context, betas []string, body []byte) (*respon
 		// http.Client's own timeout says DeadlineExceeded, as the SDK's did.
 		var ne interface{ Timeout() bool }
 		if errors.As(err, &ne) && ne.Timeout() {
-			return nil, true, retryDelay(nil), fmt.Errorf("Claude API: %w", context.DeadlineExceeded)
+			return nil, true, 0, fmt.Errorf("Claude API: %w", context.DeadlineExceeded)
 		}
-		return nil, true, retryDelay(nil), errors.New("Claude API: connection failed")
+		return nil, true, 0, errors.New("Claude API: connection failed")
 	}
 	defer res.Body.Close()
 	data, err := io.ReadAll(io.LimitReader(res.Body, maxBody))
 	if err != nil {
-		return nil, true, retryDelay(nil), errors.New("Claude API: reading the reply failed")
+		return nil, true, 0, errors.New("Claude API: reading the reply failed")
 	}
 	if res.StatusCode < 200 || res.StatusCode > 299 {
-		e := &APIError{StatusCode: res.StatusCode}
+		e := &APIError{StatusCode: res.StatusCode, RequestID: res.Header.Get("Request-Id")}
 		var eb struct {
 			Error struct{ Type, Message string } `json:"error"`
 		}
 		if json.Unmarshal(data, &eb) == nil {
 			e.Type, e.Message = eb.Error.Type, eb.Error.Message
 		}
-		return nil, shouldRetry(res), retryDelay(res.Header), e
+		return nil, shouldRetry(res), retryAfter(res.Header), e
 	}
 	var out response
 	if err := json.Unmarshal(data, &out); err != nil {
@@ -293,16 +302,24 @@ func shouldRetry(res *http.Response) bool {
 	return s == 408 || s == 409 || s == 429 || s >= 500
 }
 
-// retryDelay is the wait the server asked for, if short, else half a
-// second.
-func retryDelay(h http.Header) time.Duration {
-	if h != nil {
-		if ms, err := strconv.ParseFloat(h.Get("Retry-After-Ms"), 64); err == nil && ms > 0 && ms <= 60000 {
-			return time.Duration(ms * float64(time.Millisecond))
-		}
-		if s, err := strconv.ParseFloat(h.Get("Retry-After"), 64); err == nil && s > 0 && s <= 60 {
-			return time.Duration(s * float64(time.Second))
-		}
+// retryAfter is the wait the server asked for, if short, else 0.
+func retryAfter(h http.Header) time.Duration {
+	if ms, err := strconv.ParseFloat(h.Get("Retry-After-Ms"), 64); err == nil && ms > 0 && ms <= 60000 {
+		return time.Duration(ms * float64(time.Millisecond))
 	}
-	return 500 * time.Millisecond
+	if s, err := strconv.ParseFloat(h.Get("Retry-After"), 64); err == nil && s > 0 && s <= 60 {
+		return time.Duration(s * float64(time.Second))
+	}
+	return 0
+}
+
+// backoff is the wait before retry attempt+1: what the server asked
+// for, else 0.5s doubling each time up to maxBackoff, less up to a
+// quarter at random so many players' retries don't land together.
+func backoff(attempt int, asked time.Duration) time.Duration {
+	if asked > 0 {
+		return asked
+	}
+	d := min(500*time.Millisecond<<attempt, maxBackoff)
+	return d - time.Duration(rand.Int64N(int64(d/4)+1))
 }
