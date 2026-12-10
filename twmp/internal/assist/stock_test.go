@@ -137,3 +137,40 @@ func TestTradeToLow(t *testing.T) {
 	}
 	wantCommands(t, c.g)
 }
+
+// A script sees a pair run low: pairs()' .low and the port's .stock
+// say so, pair() refused for it has reason "low", and one that runs
+// low part way ends ok with reason "low".
+func TestScriptSeesLowPairs(t *testing.T) {
+	src := `meta = {"name": "Low"}
+
+def main(a):
+    first = pair(3, 2, rounds=1)
+    p = pairs()[0]
+    eq = sector(3).port.stock.equipment
+    r = pair(3, 2, rounds=10)
+    return "%s|%s|%d|%s|%s|%s|%s" % (first.reason, p.low, eq.percent, r.ok, r.kind, r.reason, sector(3).port.stock.organics.percent)
+`
+	three := full()
+	three["equipment"] = 200
+	c := playWith(t, assist.Options{Scripts: scripts(src)}, stocked(full(), three))
+	pairUp(t, c)
+	v := c.runID(t, "script:1", "0")
+	if want := "|3 Equipment at 18% (< 30%)|18|False|failed|low|100"; v.Note != want {
+		t.Fatalf("note %q, want %q", v.Note, want)
+	}
+
+	part := `meta = {"name": "Part"}
+
+def main(a):
+    r = pair(3, 2, rounds=10, stop_at=38)
+    return "%s|%s|%s" % (r.ok, r.kind, r.reason)
+`
+	three = full()
+	three["equipment"] = 400
+	c = playWith(t, assist.Options{Scripts: scripts(part)}, stocked(full(), three))
+	pairUp(t, c)
+	if v := c.runID(t, "script:1", "0"); v.Note != "True|done|low" {
+		t.Fatalf("part way: %q", v.Note)
+	}
+}

@@ -31,6 +31,29 @@ Fighter and shield prices swing daily between about 110 and 234,
 inversely: when fighters are cheap, shields are dear. The schedule
 follows the calendar (unverified).
 
+## Players' words
+
+What players say, meaning in this game:
+
+- Pair trading (a pair, pairing): working two adjacent ports where each
+  buys what the other sells, sailing between them buying and selling
+  each way. Draining or working a pair down: trading it until a
+  product's stock is too low to be worth another round (see above).
+- xSB, BxS and the like: a port's class letters with x for "either",
+  read in the order fuel ore, organics, equipment.
+- Org, equip (equ), fuel (ore, FO): the three products.
+- SSM (sell, steal, move): sell a product at a port, steal it back,
+  move to the next port and repeat. It needs -100 alignment or lower,
+  and helper scripts can't steal.
+- Density scan (D) and holo scan (H): the long range scanner's two
+  modes; density shows each adjacent sector's density number and warps,
+  holo shows their ports and what's in them.
+- FedSpace, Feds: sectors 1-10 and the StarDock's, policed. Terra is
+  sector 1, the StarDock's sector is shown on the map.
+- Evil / good: alignment below 0, or 0 and up.
+- Busted: caught stealing or robbing (see Crime).
+- Ferrengi (Ferrs): the alien raiders that roam and attack.
+
 ## Alignment, FedSpace and tax
 
 FedSpace protects a trader with alignment 0 or more, experience under

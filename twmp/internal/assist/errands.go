@@ -28,12 +28,20 @@ type errand interface {
 }
 
 // end is how an errand ended: its note and the note's kind (View's
-// NoteKind). The zero end means it goes on.
-type end struct{ note, kind string }
+// NoteKind). The zero end means it goes on. reason, if set, says why in
+// a word a script can test: ReasonLow, a port of a pair under a load
+// or the "Stop at" percent.
+type end struct{ note, kind, reason string }
 
-func done(note string) end    { return end{note, NoteDone} }
-func stopped(note string) end { return end{note, NoteStopped} }
-func fail(note string) end    { return end{note, NoteFailed} }
+// ReasonLow is an end's reason when a pair's port ran low.
+const ReasonLow = "low"
+
+func done(note string) end    { return end{note: note, kind: NoteDone} }
+func stopped(note string) end { return end{note: note, kind: NoteStopped} }
+func fail(note string) end    { return end{note: note, kind: NoteFailed} }
+
+// because is en with a reason.
+func (en end) because(reason string) end { en.reason = reason; return en }
 
 // step is a named action and its arguments (docs/events.md).
 type step struct {

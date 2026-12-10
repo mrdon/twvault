@@ -124,6 +124,7 @@ type helper struct {
 	opts      Options
 	scripts   []*Script
 	draft     *draft
+	runs      []RunLog // the player's last script runs (runlog.go)
 	drafting  bool
 	saving    bool // a save is under way: one at a time, so no duplicates
 	inquiring bool // a game question is out
@@ -492,6 +493,14 @@ func (h *helper) finish(note end) {
 	}
 	if c, ok := h.errand.(interface{ close() }); ok {
 		c.close() // a script's goroutine ends with its errand
+	}
+	if s, ok := h.errand.(*scriptErrand); ok {
+		h.keepRun(s, note)
+		if d := h.draft; d != nil && s.sc.Hash == d.sc.Hash && !h.drafting {
+			// A draft's run: back to its chat, with how it ended, so the
+			// player can ask for a fix there.
+			h.report = h.draftReport(d)
+		}
 	}
 	h.errand, h.scanning, h.told = nil, "", nil
 	h.setNote(note)

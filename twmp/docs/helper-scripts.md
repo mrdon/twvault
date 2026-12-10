@@ -99,7 +99,8 @@ no trader tools, and the prompt says no game is attached.
   `write_script`, is `scriptai.ErrNotScript` ("Ask only writes
   scripts."), never repaired or shown. The model hands the script over
   with the `write_script` tool (`source` and a one- or two-sentence
-  `summary`: what it does or changed, assumptions to check); the
+  `summary`: what a new script does, or for a change only what changed
+  and why, never a retelling of the script; then assumptions to check); the
   summary is `Exchange.Reply`, cut to 400 characters. Once a script
   passes, the turn ends: no further call to sign off. Each reply is
   capped at `scriptai.MaxTokens` (16,000), each goal or change at
@@ -188,10 +189,25 @@ answers on its own goroutine from its notebook
   3, at most 10) over known warps around hazards: class, trade pattern,
   hops, the last report seen and its age.
 * `known_pairs(near, max_hops)`: known pairs with `unsure` and hops.
+  (Scripts get the same from `pairs()`, with `.low`, and port stock
+  from `sector(n).port.stock`; `pair()` returns reason `low` when a
+  port ran low, before starting or part way.)
 * `path(from, to)`: the shortest known route around hazards, through
   suspects only if there's no other, listing suspects and sectors never
   seen up close.
 * `hazards()`: hurt, avoided and today's suspected sectors.
+* `last_runs()` (writing only, not game questions): up to 3 runs, this
+  session, of the conversation's scripts, matched by source hash and
+  marked `latest` or `earlier` (`assist/runlog.go`). Each has how it
+  ended (kind, reason, note), actions, turns used, its action and errand
+  calls with results (the first 10 and last 30; `steps_skipped` counts
+  the middle) and its last 10 `status()` lines. Built from the helper's
+  own results only, never `Done.Error`. Kept in memory, the last 6 runs
+  of any script, not saved. The prompt says to call it when a run
+  misbehaved, fix the cause it shows with the smallest change, and add
+  `status()` lines instead of guessing when it shows none. A run of
+  the draft that ends reopens the draft's chat with a `run` line
+  saying how it ended.
 
 Fog of war: only what the player's session showed, or their own state;
 never data files, other players' records or the census. No game text

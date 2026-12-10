@@ -52,12 +52,17 @@ Queries (no turns; only what the player has seen):
   scanner() -> "density", "holo", "" (none) or None (not known yet)
   sector(n) -> .number .seen (visited) .warps [int] .hops (from here, or None)
                .port (None or .name .class .trade like "BSS": buys/sells
-               fuel ore, organics, equipment) .planets [names] .stardock
+               fuel ore, organics, equipment; .stock .fuel_ore .organics
+               .equipment, each None if never shown, else .amount
+               .percent as last shown, less trades since, regrown daily)
+               .planets [names] .stardock
                .hazard (the helper keeps out of it)
                .suspect (None, or why its density is more than its
                known port and planets explain, from a density scan)
-  pairs(include_unsure=False) -> [.buy .sell .product .back .unsure .hops]
-               adjacent known ports where one sells what the other buys
+  pairs(include_unsure=False) -> [.buy .sell .product .back .unsure .hops .low]
+               adjacent known ports where one sells what the other buys;
+               .low is "" or why pair() would refuse it now (a port's
+               product under a load or under the player's "Stop at" %)
   path_to(n, through_suspects=False) -> [sectors from here to n] or None
                (known warps, around hazards; through_suspects: through
                sectors only a density scan doubts, never known hazards)
@@ -88,12 +93,23 @@ Actions (each waits for the game; returns .ok .action .reason .error
   liftoff()            leave the planet
 
 Errands (run the helper's own errand to its end, as its menu item does;
-return .ok .kind ("done", "stopped", "failed") .note; returning that
-result from main ends the script the same way):
-  explore(n=5, blind=False)   the nearest unexplored sectors, n of them
+return .ok .kind ("done", "stopped", "failed") .note .reason; returning
+that result from main ends the script the same way. A failed errand is
+an ordinary result, not an error: the script decides what to do next):
+  explore(n=5, blind=False)   the nearest unexplored sectors, n of them;
+                              fails "Nothing unexplored in reach" when none
+                              is left that it may reach safely
   goto(n)                     fly to n a warp at a time, around hazards
   pair(a, b, rounds=30, stop_at=None)
-                              pair-trade two known adjacent ports
+                              pair-trade two known adjacent ports, until
+                              rounds are done or a port runs low. Refused
+                              at once (ok False, kind "failed", reason
+                              "low", note "Not started: ...") if a port's
+                              product is already low: check pairs()' .low
+                              first. Running low part way ends it ok True,
+                              reason "low"; every round done: reason "".
+                              stop_at: the "Stop at" % (default the
+                              player's, 30)
   trade_here(buy=None)        sell what the port here buys, then buy a load
                               (buy: a product, or "nothing"; default the
                               dearest)

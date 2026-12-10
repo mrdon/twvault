@@ -12,7 +12,7 @@ import (
 
 // ChatLine is one message in Report.Chat.
 type ChatLine struct {
-	From string `json:"from"` // "you" or "claude"
+	From string `json:"from"` // "you", "claude" or "run"
 	Text string `json:"text,omitempty"`
 	// Code is a script, shown folded.
 	Code string `json:"code,omitempty"`
@@ -26,6 +26,7 @@ type ChatLine struct {
 const (
 	fromYou    = "you"
 	fromClaude = "claude"
+	fromRun    = "run" // how a run of the draft ended
 )
 
 // chatLines is a script's conversation as chat messages.
@@ -54,9 +55,9 @@ func chatReport(title string, lines []ChatLine, items ...string) *Report {
 	var rows []string
 	code := ""
 	for _, l := range lines {
-		who := "You"
-		if l.From == fromClaude {
-			who = "Claude"
+		who := map[string]string{fromClaude: "Claude", fromRun: "Run"}[l.From]
+		if who == "" {
+			who = "You"
 		}
 		text := l.Text
 		if l.Pending && text == "" {

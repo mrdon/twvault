@@ -87,7 +87,7 @@ func (e *pairTrade) next(h *helper, d *events.Done) (step, end) {
 	case e.round >= e.rounds:
 		return step{}, done("Done." + e.summary())
 	case e.low != "" && e.traded:
-		return step{}, done("Stopped: " + e.low + "." + e.summary())
+		return step{}, done("Stopped: " + e.low + "." + e.summary()).because(ReasonLow)
 	}
 	here := w.Here
 	if e.noBuy {
@@ -105,7 +105,7 @@ func (e *pairTrade) next(h *helper, d *events.Done) (step, end) {
 			return s, end{}
 		}
 		if e.low != "" {
-			return step{}, done("Stopped: " + e.low + "." + e.summary())
+			return step{}, done("Stopped: " + e.low + "." + e.summary()).because(ReasonLow)
 		}
 		if e.noBuy {
 			return step{}, h.keeping()

@@ -118,7 +118,7 @@ func New(apiKey, model string, used func(tokens int), opts ...Option) *Writer {
 		cl := &claude{client: c, model: m, used: used, system: systemBlocks(view != nil),
 			tools: []tool{writeTool}, rounds: maxRepairs + 1}
 		if view != nil {
-			cl.tools, cl.rounds = append(slices.Clone(traderTools), writeTool), MaxToolRounds+maxRepairs+1
+			cl.tools, cl.rounds = append(slices.Clone(traderTools), runsTool, writeTool), MaxToolRounds+maxRepairs+1
 			cl.trader = func(c contentBlock) (string, bool) { return runTrader(ctx, view, c) }
 		}
 		return cl

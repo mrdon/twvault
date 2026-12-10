@@ -156,7 +156,11 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 		var ex Exchange
 		var sc *Script
 		if err == nil {
-			ex, err = w.Write(ctx, history, ask, traderView{h})
+			var sources []string
+			for _, ex := range history {
+				sources = append(sources, ex.Source)
+			}
+			ex, err = w.Write(ctx, history, ask, traderView{h: h, sources: sources})
 		}
 		if err == nil {
 			sc, err = ParseScript(ex.Source)
@@ -169,7 +173,7 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 			h.drafting = false
 			h.draft = &draft{sc: sc, session: TrimSession(append(history, ex)), of: of}
 			// Shown at once: never run unseen.
-			h.report = draftReport(h.draft)
+			h.report = h.draftReport(h.draft)
 			h.setNote(done("Draft ready."))
 		})
 	}()
@@ -237,8 +241,9 @@ var draftItems = []string{"draft:run", "draft:save", "draft:change", "draft:disc
 
 // draftReport shows a draft as the chat that wrote it: each ask, the
 // model's reply with its script folded, and what Lint still finds.
-func draftReport(d *draft) *Report {
-	return chatReport("Draft: "+d.sc.Name, chatLines(d.session), draftItems...)
+// draftReport is the draft's chat, then how each run of it ended.
+func (h *helper) draftReport(d *draft) *Report {
+	return chatReport("Draft: "+d.sc.Name, append(chatLines(d.session), h.ranLines(d)...), draftItems...)
 }
 
 // sessionAsks are what the player asked in a script's conversation.

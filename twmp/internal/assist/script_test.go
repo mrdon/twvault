@@ -421,3 +421,50 @@ func TestReadOwnScriptOffersChange(t *testing.T) {
 		t.Fatalf("change %+v", it)
 	}
 }
+
+// runsWriter is a writer that reads how the draft ran, as the model's
+// last_runs does.
+type runsWriter struct {
+	src  string
+	runs chan assist.KnownRuns
+}
+
+func (w runsWriter) Write(ctx context.Context, _ []assist.Exchange, goal string, v assist.TraderView) (assist.Exchange, error) {
+	if r, err := v.LastRuns(ctx); err == nil {
+		w.runs <- r
+	}
+	return assist.Exchange{Ask: goal, Source: w.src}, nil
+}
+
+// A draft's run ends back in its chat, with how it ended; asked for a
+// change, the writer can read what the run did.
+func TestDraftRunIsLogged(t *testing.T) {
+	src := "meta = {\"name\": \"Hop\"}\ndef main(a):\n    status(\"going\")\n    move(2)\n    r = pair(9, 8)\n    return \"hop: \" + r.kind\n"
+	w := runsWriter{src: src, runs: make(chan assist.KnownRuns, 2)}
+	c := playWith(t, assist.Options{Scripts: scripts(), Writer: w})
+	n := c.quiet()
+	c.in <- assist.Input{Run: "ask", Answers: []string{"go to 2"}}
+	c.v.after(t, n, "draft", func(v assist.View) bool { return v.Report != nil && strings.HasPrefix(v.Report.Title, "Draft:") })
+	if r := <-w.runs; len(r.Runs) != 0 {
+		t.Fatalf("runs before any: %+v", r)
+	}
+	v := c.runID(t, "draft:run", "0")
+	if v.Note != "hop: failed" || v.Report == nil || !strings.HasPrefix(v.Report.Title, "Draft: Hop") {
+		t.Fatalf("note %q, report %+v", v.Note, v.Report)
+	}
+	if last := v.Report.Chat[len(v.Report.Chat)-1]; last.From != "run" || last.Text != "hop: failed" {
+		t.Fatalf("last chat line %+v", last)
+	}
+	n = c.quiet()
+	c.in <- assist.Input{Run: "draft:change", Answers: []string{"it failed"}}
+	r := <-w.runs
+	if len(r.Runs) != 1 {
+		t.Fatalf("runs %+v", r)
+	}
+	run := r.Runs[0]
+	if run.Version != "latest" || run.Actions != 1 || len(run.Steps) != 2 || len(run.Status) != 1 ||
+		run.Steps[0].Call != "move(2)" || !run.Steps[0].OK || run.Steps[1].Call != "pair(9, 8)" || run.Steps[1].OK {
+		t.Fatalf("run %+v", run)
+	}
+	c.v.after(t, n, "changed", func(v assist.View) bool { return v.Report != nil && strings.HasPrefix(v.Report.Title, "Draft:") })
+}

@@ -127,8 +127,10 @@
 			const log = el("div", "hud-chat");
 			const lines = sent ? [...r.chat, { from: "claude", pending: true }] : r.chat;
 			for (const m of lines) {
-				const msg = el("div", "hud-chatmsg hud-from-" + (m.from === "you" ? "you" : "claude") + (m.failed ? " hud-failed" : ""));
-				msg.append(el("div", "hud-who", m.from === "you" ? "You" : "Claude"));
+				// A run line says how a run of the draft ended.
+				const from = m.from === "you" || m.from === "run" ? m.from : "claude";
+				const msg = el("div", "hud-chatmsg hud-from-" + from + (m.failed ? " hud-failed" : ""));
+				msg.append(el("div", "hud-who", { you: "You", run: "Run", claude: "Claude" }[from]));
 				if (m.pending) {
 					// What Claude is doing (a tool it calls), by a spinner.
 					const p = el("p", "hud-mtext hud-writing");

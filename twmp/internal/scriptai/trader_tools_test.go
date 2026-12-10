@@ -44,6 +44,13 @@ func (v *fakeView) Path(_ context.Context, from, to int) (assist.KnownPath, erro
 	return assist.KnownPath{From: from, To: to, Path: []int{2, 3, 4}, Hops: 2, Unexplored: []int{4}}, nil
 }
 
+func (v *fakeView) LastRuns(context.Context) (assist.KnownRuns, error) {
+	v.calls = append(v.calls, "runs")
+	return assist.KnownRuns{Runs: []assist.RunLog{{Script: "Pair", Version: "latest",
+		Ended: assist.RunEnd{Kind: assist.NoteFailed, Reason: assist.ReasonLow, Note: "Not started: 3 Equipment at 18% (< 30%)"},
+		Steps: []assist.RunStep{{Call: "pair(3, 2)", Kind: assist.NoteFailed, Reason: assist.ReasonLow}}}}}, nil
+}
+
 func (v *fakeView) Hazards(context.Context) (assist.KnownHazards, error) {
 	v.calls = append(v.calls, "hazards")
 	return assist.KnownHazards{Hazards: []assist.KnownHazard{{Sector: 7, Why: "mines", Since: "2026-12-01"}}}, nil
@@ -229,7 +236,7 @@ func TestWriteWithToolPhase(t *testing.T) {
 		t.Fatalf("%d calls, view %v, tokens %d", len(*got), v.calls, used)
 	}
 	first := (*got)[0]
-	if names := strings.Join(toolNames(first), ","); names != "my_status,ports_near,known_pairs,path,hazards,write_script" ||
+	if names := strings.Join(toolNames(first), ","); names != "my_status,ports_near,known_pairs,path,hazards,last_runs,write_script" ||
 		first["tool_choice"] != nil || !strings.Contains(systemText(first), "read live state") {
 		t.Fatalf("first request: tools %s, choice %v", names, first["tool_choice"])
 	}
@@ -242,5 +249,30 @@ func TestWriteWithToolPhase(t *testing.T) {
 	want := "Thinking…,Looking at your known pairs…,Writing the script…,Fixing 1 problem…,Writing the script…"
 	if strings.Join(notes, ",") != want {
 		t.Fatalf("progress %q", notes)
+	}
+}
+
+// Fixing a run that misbehaved, the writer reads how it ran with
+// last_runs: the view's runs as data in trader_data tags.
+func TestWriteReadsLastRuns(t *testing.T) {
+	srv, got := scriptedAPI(t, func(body map[string]any, n int) []map[string]any {
+		if n == 0 {
+			return toolUse("t1", toolRuns, nil)
+		}
+		return writeCall("w1", good)
+	})
+	v := &fakeView{}
+	var used int
+	history := []assist.Exchange{{Ask: "pair trade", Source: good}}
+	if _, err := New("sk-ant-test", "", func(n int) { used += n }, WithBaseURL(srv.URL)).
+		Write(context.Background(), history, "it stopped, fix it", v); err != nil {
+		t.Fatal(err)
+	}
+	if strings.Join(v.calls, ",") != "runs" {
+		t.Fatalf("view calls %v", v.calls)
+	}
+	m := messages((*got)[1])
+	if !strings.Contains(m, `\u003ctrader_data tool=last_runs\u003e`) || !strings.Contains(m, `\"reason\":\"low\"`) {
+		t.Fatalf("runs not sent: %s", m)
 	}
 }

@@ -24,7 +24,7 @@ var writeTool = tool{
 	Description: "Hand the player the whole Starlark script, every time (a change too), with what to tell them. The result lists problems to fix before calling again; with none, the script is shown and you are done.",
 	InputSchema: inputSchema{Type: "object", Properties: map[string]any{
 		"source":  map[string]any{"type": "string", "description": "The whole script."},
-		"summary": map[string]any{"type": "string", "description": "One or two short sentences for the player: what the script does (or what you changed) and any assumption they should check. Plain text, no Markdown."},
+		"summary": map[string]any{"type": "string", "description": "One or two short sentences for the player. A new script: what it does. A change: only what changed and why, not what the script does. Then any assumption to check. Plain text, no Markdown."},
 	}, Required: []string{"source", "summary"}},
 }
 

@@ -75,7 +75,7 @@ func (h *helper) askGame(q string) error {
 		})
 		ctx, cancel := context.WithTimeout(ctx, questionTimeout)
 		defer cancel()
-		ans, err := a.Answer(ctx, q, traderView{h})
+		ans, err := a.Answer(ctx, q, traderView{h: h})
 		h.later(func(h *helper) {
 			h.inquiring = false
 			if err != nil {

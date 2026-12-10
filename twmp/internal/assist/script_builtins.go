@@ -150,7 +150,8 @@ var queries = map[string]builtinFn{
 			}
 			out = append(out, record(map[string]starlark.Value{"buy": starlark.MakeInt(p.Buy),
 				"sell": starlark.MakeInt(p.Sell), "product": starlark.String(p.Product),
-				"back": starlark.String(p.Back), "unsure": starlark.Bool(p.Unsure), "hops": hv}))
+				"back": starlark.String(p.Back), "unsure": starlark.Bool(p.Unsure), "hops": hv,
+				"low": starlark.String(h.pairLow(p, h.nb.stopAt()))}))
 		}
 		return starlark.NewList(out), nil
 	}),
@@ -188,8 +189,7 @@ func sectorValue(h *helper, n int) starlark.Value {
 	}
 	if v := h.sectorView(n); v != nil {
 		if p := v.Port; p != nil && !v.PortDestroyed {
-			r["port"] = record(map[string]starlark.Value{"name": starlark.String(p.Name),
-				"class": starlark.MakeInt(p.Class), "trade": starlark.String(p.Trade)})
+			r["port"] = portValue(h, n, p.Name, p.Class, p.Trade)
 		}
 		var ps []starlark.Value
 		for _, p := range v.Planets {
@@ -197,10 +197,25 @@ func sectorValue(h *helper, n int) starlark.Value {
 		}
 		r["planets"] = starlark.NewList(ps)
 	} else if p := h.w.Ports[n]; p != nil {
-		r["port"] = record(map[string]starlark.Value{"name": starlark.String(p.Name),
-			"class": starlark.MakeInt(p.Class), "trade": starlark.String(p.Trade)})
+		r["port"] = portValue(h, n, p.Name, p.Class, p.Trade)
 	}
 	return record(r)
+}
+
+// portValue is a port as the player knows it, with .stock: each
+// product's .amount and .percent as last shown (less what was traded
+// since, regrown a day at a time; stock.go), None if never shown.
+func portValue(h *helper, n int, name string, class int, trade string) starlark.Value {
+	stock := map[string]starlark.Value{}
+	for _, prod := range world.Products {
+		stock[prod] = starlark.None
+		if st := h.w.Stock(n, prod); st.Known {
+			stock[prod] = record(map[string]starlark.Value{"amount": starlark.MakeInt(st.Amount),
+				"percent": starlark.MakeInt(st.Percent)})
+		}
+	}
+	return record(map[string]starlark.Value{"name": starlark.String(name), "class": starlark.MakeInt(class),
+		"trade": starlark.String(trade), "stock": record(stock)})
 }
 
 // landedValue is the player's own planet the ship is landed on, None

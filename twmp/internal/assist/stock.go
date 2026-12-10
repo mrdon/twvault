@@ -98,11 +98,17 @@ func (h *helper) regrows(s int, prod string, stopAt int) string {
 	return fmt.Sprintf("regrows %d%%/day, retry in ~%s", regrowPerDay, plural(days, "day"))
 }
 
+// lowError is a pair trade refused because a port is low: a script's
+// pair() then returns reason ReasonLow.
+type lowError struct{ msg string }
+
+func (e *lowError) Error() string { return e.msg }
+
 // pairLowStart refuses a pair trade that would stop at once.
 func (h *helper) pairLowStart(p world.Pair, stopAt int) error {
 	for _, s := range []int{p.Buy, p.Sell} {
 		if why := h.low(s, p.Product, stopAt); why != "" {
-			return fmt.Errorf("Not started: %s; %s.", why, h.regrows(s, p.Product, stopAt))
+			return &lowError{fmt.Sprintf("Not started: %s; %s.", why, h.regrows(s, p.Product, stopAt))}
 		}
 	}
 	return nil

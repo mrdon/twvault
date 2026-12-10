@@ -64,7 +64,7 @@ func library(name string, args func(starlark.Tuple, []starlark.Tuple) (kind, res
 		if err != nil {
 			return nil, err
 		}
-		return e.call(scriptReq{sub: func(h *helper) (errand, end, error) {
+		return e.call(scriptReq{call: callString(name, a, kw), sub: func(h *helper) (errand, end, error) {
 			if e.prepared != nil && e.preparedFor == name {
 				p := e.prepared
 				e.prepared = nil // once: the menu built it for this call
@@ -73,7 +73,11 @@ func library(name string, args func(starlark.Tuple, []starlark.Tuple) (kind, res
 			var built errand
 			h.quietly(func() { built, _, err = h.buildErrand(kind, rest, answers) })
 			if err != nil {
-				return nil, fail(err.Error()), nil // refused, as the menu would
+				refused := fail(err.Error()) // refused, as the menu would
+				if _, ok := err.(*lowError); ok {
+					refused = refused.because(ReasonLow)
+				}
+				return nil, refused, nil
 			}
 			return built, end{}, nil
 		}})

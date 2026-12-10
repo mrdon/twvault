@@ -240,7 +240,7 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 		if h.draft == nil {
 			return nil, errors.New("No draft.")
 		}
-		h.report = draftReport(h.draft)
+		h.report = h.draftReport(h.draft)
 		return nil, nil
 	case kind == "scriptsrc":
 		name := answer(answers, 0)

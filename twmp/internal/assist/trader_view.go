@@ -35,6 +35,9 @@ type TraderView interface {
 	// here).
 	Path(ctx context.Context, from, to int) (KnownPath, error)
 	Hazards(ctx context.Context) (KnownHazards, error)
+	// LastRuns is how the conversation's scripts last ran in this
+	// session (runlog.go), newest first.
+	LastRuns(ctx context.Context) (KnownRuns, error)
 }
 
 // TraderStatus is the player's own state, as their status displays
@@ -138,7 +141,12 @@ const (
 var errNoGame = errors.New("the game has ended")
 
 // traderView answers a TraderView on a helper's goroutine.
-type traderView struct{ h *helper }
+// traderView is the helper's TraderView. sources are the scripts of
+// the conversation it serves, oldest first, for LastRuns.
+type traderView struct {
+	h       *helper
+	sources []string
+}
 
 // onHelper runs f on the helper's goroutine and waits for its answer.
 func onHelper[T any](ctx context.Context, h *helper, f func(*helper) T) (T, error) {

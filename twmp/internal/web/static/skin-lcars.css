@@ -362,6 +362,7 @@ body:has(.playarea.withhud.skin-lcars) { background: #000; }
 .hud-dialog.skin-lcars .hud-from-you { border-left-color: var(--lc-blue); background: #0c0c1c; }
 .hud-dialog.skin-lcars .hud-who { color: var(--lc-orange); text-transform: uppercase; letter-spacing: .06em; }
 .hud-dialog.skin-lcars .hud-from-you .hud-who { color: var(--lc-blue); }
+.hud-dialog.skin-lcars .hud-from-run { border-left-color: var(--lc-orange); border-left-style: dotted; }
 /* The reply box: a melrose-edged field with a rounded left end, lit
    orange when it has the cursor, Send an orange pill beside it. */
 .hud-dialog.skin-lcars .hud-clabel { color: var(--lc-blue); text-transform: uppercase; letter-spacing: .08em; padding-left: 14px; }

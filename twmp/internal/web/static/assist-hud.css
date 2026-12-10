@@ -323,6 +323,8 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .hud-big .hud-chat { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 62vh; padding-right: 4px; text-transform: none; }
 .hud-big.hud-chatting .hud-chat { flex: 1; min-height: 0; max-height: none; }
 .hud-big .hud-chatmsg { padding: 6px 10px; border: 1px solid currentColor; }
+/* How a run of the draft ended: the game's word, not a message. */
+.hud-big .hud-from-run { border-style: dashed; }
 .hud-big .hud-who { font-size: .8em; color: var(--hs-dim, var(--vga-8)); }
 .hud-big .hud-mtext { margin: 2px 0 0; white-space: pre-wrap; line-height: 1.35; }
 .hud-big .hud-failed .hud-mtext { color: var(--hs-value-neg, var(--vga-c)); }

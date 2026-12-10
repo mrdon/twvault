@@ -40,8 +40,10 @@ type scriptErrand struct {
 	over    *end     // how the script ended, once it has
 	status  string   // what the script last said of itself
 	acts    int
-	moved   bool // a warp was made, by the script or its library errand
-	goes    bool // its work is to go somewhere: refused before a warp, no Again
+	log     runLog // what it did, for the script writer (runlog.go)
+	subCall string // the library call under way, as written
+	moved   bool   // a warp was made, by the script or its library errand
+	goes    bool   // its work is to go somewhere: refused before a warp, no Again
 	// A bundled script run for a menu item (bundled.go): what it is
 	// called while it runs, and the errand the menu built for its
 	// library call named preparedFor.
@@ -55,6 +57,7 @@ type scriptReq struct {
 	query  func(h *helper) (starlark.Value, error)
 	act    func(h *helper) (*pending, error)
 	sub    func(h *helper) (errand, end, error)
+	call   string // sub's call, as written: pair(3, 2)
 	status *string
 	end    *end
 }
@@ -72,6 +75,14 @@ type pending struct {
 	move    bool
 	to      int
 	plotted bool
+}
+
+// call is the action as the run log names it: move(571), trade.
+func (p *pending) call() string {
+	if p.move {
+		return fmt.Sprintf("move(%d)", p.to)
+	}
+	return p.s.action
 }
 
 var (
@@ -191,6 +202,7 @@ func (e *scriptErrand) next(h *helper, d *events.Done) (step, end) {
 			e.moved = true
 		}
 		e.sub, e.last = nil, e.sub
+		e.logEnd(e.subCall, en, h.w.Here)
 		e.reply(subResult(en), nil)
 	case e.pend != nil:
 		if s, ok := e.advance(h, d); ok {
@@ -198,6 +210,7 @@ func (e *scriptErrand) next(h *helper, d *events.Done) (step, end) {
 		}
 	case !e.started:
 		e.started = true
+		e.log.turns = h.w.Turns()
 		e.th = e.thread()
 		e.panics = h.panics
 		go e.run()
@@ -220,6 +233,7 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 	}
 	if d != nil && !(p.move && d.Action == "plot" && d.OK) {
 		e.pend = nil
+		e.logDone(p.call(), d)
 		e.reply(doneValue(d), nil)
 		return step{}, false
 	}
@@ -231,12 +245,14 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 	}
 	if h.w.Here == p.to {
 		e.pend = nil
+		e.log.step(RunStep{Call: p.call(), OK: true, Sector: h.w.Here})
 		e.reply(moveResult(h.w.Here, ""), nil)
 		return step{}, false
 	}
 	s, en := h.towards(p.to, &p.plotted)
 	if en.note != "" {
 		e.pend = nil
+		e.log.step(RunStep{Call: p.call(), Reason: events.ReasonNoRoute, Note: en.note, Sector: h.w.Here})
 		e.reply(moveResult(h.w.Here, en.note), nil)
 		return step{}, false
 	}
@@ -264,6 +280,7 @@ func (e *scriptErrand) serve(h *helper) (step, end) {
 			return step{}, *r.end
 		case r.status != nil:
 			e.status = *r.status
+			e.log.say(e.status)
 			h.publish()
 			e.reply(starlark.None, nil)
 		case e.stopped:
@@ -275,6 +292,7 @@ func (e *scriptErrand) serve(h *helper) (step, end) {
 		case r.act != nil:
 			p, err := r.act(h)
 			if err != nil {
+				e.logErr("action", err)
 				e.reply(nil, err)
 				continue
 			}
@@ -286,6 +304,11 @@ func (e *scriptErrand) serve(h *helper) (step, end) {
 		case r.sub != nil:
 			sub, refused, err := r.sub(h)
 			if err != nil || refused.note != "" {
+				if err != nil {
+					e.logErr(r.call, err)
+				} else {
+					e.logEnd(r.call, refused, h.w.Here)
+				}
 				e.reply(subResult(refused), err)
 				continue
 			}
@@ -293,10 +316,11 @@ func (e *scriptErrand) serve(h *helper) (step, end) {
 			e.acts++
 			s, en := sub.next(h, nil)
 			if en.note != "" || s.action == "" {
+				e.logEnd(r.call, en, h.w.Here)
 				e.reply(subResult(en), nil)
 				continue
 			}
-			e.sub = sub
+			e.sub, e.subCall = sub, r.call
 			return s, end{}
 		}
 	}
@@ -387,7 +411,7 @@ func (e *scriptErrand) exec(th *starlark.Thread) end {
 		}
 		return done(e.sc.Name + ": done." + e.summary())
 	case errors.As(err, &sn):
-		return end{sn.note + e.summary(), sn.kind}
+		return end{note: sn.note + e.summary(), kind: sn.kind}
 	case errors.Is(err, errStopped) || e.stopped:
 		return stopped("Stopped " + e.sc.Name + "." + e.summary())
 	case errors.Is(err, errQuit):
@@ -410,19 +434,21 @@ func endOf(v starlark.Value) (end, bool) {
 	}
 	k, _ := r.Attr("kind")
 	n, _ := r.Attr("note")
+	why, _ := r.Attr("reason")
+	reason, _ := starlark.AsString(why)
 	kind, ok1 := starlark.AsString(k)
 	note, ok2 := starlark.AsString(n)
 	if !ok1 || !ok2 || note == "" || !slices.Contains([]string{NoteDone, NoteStopped, NoteFailed}, kind) {
 		return end{}, false
 	}
-	return end{note, kind}, true
+	return end{note: note, kind: kind, reason: reason}, true
 }
 
 // subResult is what a library call returns: how its errand ended.
 func subResult(en end) starlark.Value {
 	return record(map[string]starlark.Value{
 		"ok": starlark.Bool(en.kind == NoteDone || en.kind == ""), "kind": starlark.String(en.kind),
-		"note": starlark.String(en.note)})
+		"note": starlark.String(en.note), "reason": starlark.String(en.reason)})
 }
 
 // moveResult is a move's result the helper settled without the game: here
