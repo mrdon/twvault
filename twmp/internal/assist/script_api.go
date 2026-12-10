@@ -81,7 +81,8 @@ Queries (no turns; only what the player has seen):
                .equipment, each None if never shown, else .amount
                .percent as last shown, less trades since, regrown daily;
                .busted: it caught the player stealing or robbing)
-               .planets [names] .stardock
+               .planets [names] .stardock .fedspace (policed: 1-10, the
+               StarDock's, or shown as The Federation)
                .fighters .mines (None, or .count .owner .mode: deployed
                there as the sector display last showed them; owner
                "yours", a trader or a corp)

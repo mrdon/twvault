@@ -188,7 +188,8 @@ func holdsValue(h *helper) starlark.Value {
 func sectorValue(h *helper, n int) starlark.Value {
 	r := map[string]starlark.Value{"number": starlark.MakeInt(n), "seen": starlark.Bool(h.w.Seen(n)),
 		"warps": ints(warpsOf(h.w, n)), "port": starlark.None, "planets": starlark.NewList(nil),
-		"hazard": starlark.Bool(h.unsafe(n)), "hops": starlark.None, "suspect": starlark.None}
+		"hazard": starlark.Bool(h.unsafe(n)), "hops": starlark.None, "suspect": starlark.None,
+		"fedspace": starlark.Bool(h.fedSpace(n))}
 	if h.suspected(n) {
 		r["suspect"] = starlark.String(odd(h, n))
 	}

@@ -22,9 +22,8 @@ def main(a):
     move(2)
     return out + " | %s %s %s" % (sector(2).port.busted, sector(3).port.busted, sector(3).mines)
 `
-	align := -150
 	c := playWith(t, assist.Options{Scripts: scripts(src)}, func(g *fakeGame) {
-		g.align, g.fighters, g.shields = &align, 40, 55
+		g.fighters, g.status = 40, map[string]any{"alignment": -150, "shields": 55}
 		g.shown = map[int]map[string]any{1: {
 			"traders":  []map[string]any{{"name": "Bob", "kind": "ferrengi", "ship_type": "Scout Marauder", "fighters": 25}},
 			"fighters": map[string]any{"count": 10, "owner": "Bob", "mode": "defensive"},

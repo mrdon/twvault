@@ -80,6 +80,9 @@ func (h *helper) view() View {
 		here = append(here, h.pairItem(p, hops, true))
 	}
 	here = append(here, h.tradeItems()...)
+	if it, ok := h.ssmItem(); ok {
+		here = append(here, it)
+	}
 	if it, ok := h.scannerItem(); ok {
 		here = append(here, it)
 	}

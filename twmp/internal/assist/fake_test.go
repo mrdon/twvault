@@ -79,15 +79,16 @@ type fakeGame struct {
 	landedOn    string
 	argName     string
 	argItems    map[string]any
-	// The ship's fighters, shields and alignment in its status (align
-	// left out when nil); shown is more of a sector's display (traders,
-	// fighters, mines); ext answers actions the fake doesn't know,
-	// with g.mu held, from the command's arguments (fake_fight_test.go).
-	fighters, shields int
-	align             *int
-	shown             map[int]map[string]any
-	ext               func(g *fakeGame, action string, args map[string]any, done map[string]any) []map[string]any
-	extArgs           map[string]any
+	// fighters is the ship's, in its status; status is more of the
+	// status event (alignment, experience, shields); shown is more of a
+	// sector's display (traders, fighters, mines); ext answers actions
+	// the fake doesn't know, with g.mu held, from the command's
+	// arguments.
+	fighters int
+	status   map[string]any
+	shown    map[int]map[string]any
+	ext      func(g *fakeGame, action string, args map[string]any, done map[string]any) []map[string]any
+	extArgs  map[string]any
 }
 
 var lineWarps = map[int][]int{1: {2}, 2: {1, 3}, 3: {2, 4}, 4: {3}}
@@ -140,12 +141,7 @@ func (g *fakeGame) waitAfter(before []map[string]any, l2 []map[string]any, done 
 		"turns": g.turns, "credits": g.credits, "holds": holds, "colonists": g.aboard, "fighters": g.fighters,
 		"ship": "Lucky", "ship_type": "Merchant Cruiser", "cargo": map[string]any{
 			"fuel_ore": g.cargo["fuel_ore"], "organics": g.cargo["organics"], "equipment": g.cargo["equipment"]}})
-	if g.align != nil {
-		evs[len(evs)-1]["alignment"] = *g.align
-	}
-	if g.shields > 0 {
-		evs[len(evs)-1]["shields"] = g.shields
-	}
+	maps.Copy(evs[len(evs)-1], g.status)
 	if g.gear {
 		gear := map[string]any{"mines": 0, "ether_probes": g.probes, "genesis_torpedoes": g.torps, "atomic_detonators": g.dets}
 		if g.scanner != "" {
