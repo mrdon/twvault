@@ -138,9 +138,9 @@ func TestColonizeAboardFirst(t *testing.T) {
 		t.Fatalf("note %q", v.Note)
 	}
 	wantCommands(t, c.g, `land {"planet":1}`, `planet {"leave":{"colonists":{"organics":"all"}}}`, `liftoff {}`,
-		`move {"sector":3}`, `move {"sector":2}`, `move {"sector":1}`, `land {}`, `planet {"take":{"colonists":"max"}}`,
-		`move {"sector":2}`, `move {"sector":3}`, `move {"sector":4}`, `land {"planet":1}`,
-		`planet {"leave":{"colonists":{"organics":"all"}}}`, `liftoff {}`)
+		`plot {"to":1}`, `move {"sector":3}`, `move {"sector":2}`, `move {"sector":1}`, `land {}`,
+		`planet {"take":{"colonists":"max"}}`, `plot {"to":4}`, `move {"sector":2}`, `move {"sector":3}`, `move {"sector":4}`,
+		`land {"planet":1}`, `planet {"leave":{"colonists":{"organics":"all"}}}`, `liftoff {}`)
 }
 
 // A take Terra refuses ends the run with the game's reason, off Terra.
