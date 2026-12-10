@@ -83,6 +83,9 @@ func (h *helper) view() View {
 	if it, ok := h.ssmItem(); ok {
 		here = append(here, it)
 	}
+	if it, ok := h.attackItem(); ok {
+		here = append(here, it)
+	}
 	if it, ok := h.scannerItem(); ok {
 		here = append(here, it)
 	}

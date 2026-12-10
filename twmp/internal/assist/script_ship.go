@@ -14,6 +14,7 @@ var shipQueries = map[string]builtinFn{
 	"alignment": noArgs("alignment", func(h *helper) starlark.Value { return optInt(h.self.Status.Alignment) }),
 	"fighters":  noArgs("fighters", func(h *helper) starlark.Value { return optInt(h.self.Status.Fighters) }),
 	"shields":   noArgs("shields", func(h *helper) starlark.Value { return optInt(h.self.Status.Shields) }),
+	"ship":      noArgs("ship", shipValue),
 }
 
 // deployedValue is fighters or mines a sector display showed, None for

@@ -180,6 +180,7 @@ var builtinParams = map[string][]string{
 	"alignment":      nil,
 	"fighters":       nil,
 	"shields":        nil,
+	"ship":           nil,
 	"info":           nil,
 	"genesis":        {"name"},
 	"destroy_planet": nil,

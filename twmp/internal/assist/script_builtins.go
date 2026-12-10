@@ -201,7 +201,7 @@ func sectorValue(h *helper, n int) starlark.Value {
 	if hops, ok := h.hopsFrom(h.w.Here)[n]; ok {
 		r["hops"] = starlark.MakeInt(hops)
 	}
-	sectorShips(r, h.sectorView(n))
+	sectorShips(r, h.shipsView(n))
 	if v := h.sectorView(n); v != nil {
 		if p := v.Port; p != nil && !v.PortDestroyed {
 			r["port"] = portValue(h, n, p.Name, p.Class, p.Trade)

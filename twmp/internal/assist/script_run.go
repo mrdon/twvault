@@ -81,6 +81,8 @@ type pending struct {
 	// the script gets s's done, main, kept meanwhile.
 	then step
 	main *events.Done
+	// mark is where the notices stood when s went (script_fight.go).
+	mark fightMark
 }
 
 // call is the action as the run log names it: move(571), trade.
@@ -256,12 +258,15 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 		}
 		e.pend = nil
 		e.logDone(p.call(), d)
-		e.reply(h.doneValue(d), nil)
+		e.reply(h.doneValue(d, fightFields(h, p.mark)), nil)
 		return step{}, false
 	}
 	if !p.move {
 		if h.bestRefused && p.s.args["haggle"] == "best" {
 			p.s.args["haggle"] = "auto"
+		}
+		if !p.mark.set {
+			p.mark = h.markFight()
 		}
 		return p.s, true
 	}
@@ -482,11 +487,12 @@ func moveResult(here int, why, reason string) starlark.Value {
 		"sector": starlark.MakeInt(here), "reason": starlark.String(reason), "error": starlark.String(why)})
 }
 
-// doneValue is an action's done, for the script. Its error is the
+// doneValue is an action's done, for the script, with more fields.
+// Its error is the
 // helper's words, never the game's text. A plot whose course runs
 // through a sector the helper keeps out of (not a suspect: Smart move
 // flies up to one) is not ok, reason hazard, its path still given.
-func (h *helper) doneValue(d *events.Done) starlark.Value {
+func (h *helper) doneValue(d *events.Done, more map[string]starlark.Value) starlark.Value {
 	ok, reason, why := d.OK, d.Reason, ""
 	if !ok {
 		why = words(d)
@@ -520,5 +526,8 @@ func (h *helper) doneValue(d *events.Done) starlark.Value {
 	}
 	r["bought"] = starlark.NewList(bought)
 	r["trades"], r["moved"] = starlark.NewList(trades), starlark.NewList(moves)
+	for k, v := range more {
+		r[k] = v
+	}
 	return record(r)
 }

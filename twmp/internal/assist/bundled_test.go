@@ -16,8 +16,13 @@ func TestBundledScripts(t *testing.T) {
 			t.Errorf("%s: %+v", sc.Name, sc)
 		}
 		names = append(names, sc.ID)
+		// The menu hands some their answers without asks declared.
+		problems := slices.DeleteFunc(assist.Lint(sc.Source), func(p string) bool { return strings.Contains(p, "meta's asks have no id") })
+		if len(problems) > 0 {
+			t.Errorf("%s: %q", sc.ID, problems)
+		}
 	}
-	for _, want := range []string{"pair", "explore", "goto", "smart_move", "colonize", "trade", "trade_to", "probe"} {
+	for _, want := range []string{"pair", "explore", "goto", "smart_move", "colonize", "trade", "trade_to", "probe", "bust", "ssm", "attack"} {
 		if !slices.Contains(names, "builtin:"+want) || assist.BundledScript(want) == nil {
 			t.Errorf("no bundled %s in %q", want, names)
 		}

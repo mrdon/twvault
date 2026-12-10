@@ -66,6 +66,8 @@ Queries (no turns; only what the player has seen):
   alignment() -> int or None    the trader's alignment, as last shown
   fighters() -> int or None     fighters on the ship, as last shown
   shields() -> int or None      shields on the ship, as last shown
+  ship() -> .type ("Merchant Cruiser"...) .fighters_per_attack (None if
+               not shown yet)
   stardock() -> int or None     the StarDock's sector, if known
   probes() -> int               ether probes aboard
   gear() -> .genesis_torpedoes .atomic_detonators .ether_probes .mines
@@ -87,8 +89,10 @@ Queries (no turns; only what the player has seen):
                there as the sector display last showed them; owner
                "yours", a trader or a corp)
                .traders [.name .kind .ship_type .fighters]: other ships
-               as last shown there (kind "" a player, "ferrengi",
-               "alien", "federal"; fighters None if not shown)
+               as the latest display or holo scan showed them there
+               (kind "" a player, "ferrengi", "alien", "federal";
+               fighters None if not shown); a ship the game said left
+               the ship's sector, or that the player destroyed, is gone
                .hazard (the helper keeps out of it)
                .suspect (None, or why its density is more than its
                known port and planets explain, from a density scan)
@@ -106,8 +110,12 @@ Queries (no turns; only what the player has seen):
 
 Actions (each waits for the game; returns .ok .action .reason .error
 .sector .planet .path .trades [.product .side .quantity .price]
-.moved [.product .side .count .group] .bought [.item .count .price];
-check .ok):
+.moved [.product .side .count .group] .bought [.item .count .price]
+.combat .left .destroyed; check .ok. .combat: None, or the attack's
+report .who .sent .lost .left .killed .enemy_left (None when the game
+didn't say); .left: who left the sector meanwhile (a ship that
+survives an attack warps to a neighbouring sector; the game doesn't say
+which: a holo scan shows it); .destroyed: whose ships you destroyed):
   move(n)              one warp toward n along the game's course (plotted
                        first, no turns); call again until here() == n. Not
                        ok, reason "hazard", when the course runs through a

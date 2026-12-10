@@ -117,6 +117,7 @@ type helper struct {
 	told              []string
 	sent              sent   // the action under way, to learn its turn cost
 	course            course // the game's course plotted this errand (course.go)
+	views             ships  // each sector's latest view of its ships (script_fight.go)
 
 	// The player's scripts (script*.go): opts says what the call
 	// offers, scripts the ones that parse, draft the one the model
@@ -244,6 +245,7 @@ func (h *helper) event(line []byte) {
 		line = h.portHere(line)
 	}
 	h.w.Apply(hd.Type, line)
+	h.sawShips(hd.Type, line)
 	h.seenPort(hd.Type, line, time.Now())
 	if hd.Type == events.TypeStatus {
 		h.self.Apply(hd.Type, line)
