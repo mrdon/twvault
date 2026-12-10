@@ -115,9 +115,10 @@ type helper struct {
 	wanted            int
 	scanning          string
 	told              []string
-	sent              sent   // the action under way, to learn its turn cost
-	course            course // the game's course plotted this errand (course.go)
-	views             ships  // each sector's latest view of its ships (script_fight.go)
+	sent              sent        // the action under way, to learn its turn cost
+	course            course      // the game's course plotted this errand (course.go)
+	views             ships       // each sector's latest view of its ships (script_fight.go)
+	densities         map[int]int // each sector's latest density reading (script_fight.go)
 
 	// The player's scripts (script*.go): opts says what the call
 	// offers, scripts the ones that parse, draft the one the model

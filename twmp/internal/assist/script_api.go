@@ -96,6 +96,8 @@ Queries (no turns; only what the player has seen):
                .hazard (the helper keeps out of it)
                .suspect (None, or why its density is more than its
                known port and planets explain, from a density scan)
+               .density (None, or its density as the latest density
+               scan read it)
   pairs(include_unsure=False) -> [.buy .sell .product .back .unsure .hops .low]
                adjacent known ports where one sells what the other buys;
                .low is "" or why pair() would refuse it now (a port's
@@ -115,12 +117,17 @@ Actions (each waits for the game; returns .ok .action .reason .error
 report .who .sent .lost .left .killed .enemy_left (None when the game
 didn't say); .left: who left the sector meanwhile (a ship that
 survives an attack warps to a neighbouring sector; the game doesn't say
-which: a holo scan shows it); .destroyed: whose ships you destroyed):
+which: density-scan before the attack and again after, and the one
+neighbour whose .density rose is where it went; a holo scan (1 turn)
+shows it too); .destroyed: whose ships you destroyed):
   move(n)              one warp toward n along the game's course (plotted
                        first, no turns); call again until here() == n. Not
                        ok, reason "hazard", when the course runs through a
                        sector the helper keeps out of (.error names it);
-                       "no_route" when the game has no course
+                       "no_route" when the game has no course.
+                       move(n, through_suspects=True) flies into and
+                       through sectors only a density scan doubts, never
+                       known hazards
   trade(buy=None, sell=None, haggle=None)
                        dock at the port here and trade; buy/sell: a product,
                        a list of products (as many as possible), or a dict

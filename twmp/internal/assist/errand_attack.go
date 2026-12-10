@@ -10,7 +10,7 @@ import (
 
 // Attack (bundled/attack.star): attack a ship in this sector with the
 // fighters it needs, round after round, and follow it a warp if it
-// flees and a holo scan shows where. Offered while the latest view of
+// flees and a density scan (or, failing that, a holo scan) shows where. Offered while the latest view of
 // the sector shows another trader's ship or a Ferrengi and the ship
 // has fighters.
 
@@ -49,7 +49,7 @@ func (h *helper) attackItem() (Item, bool) {
 	}
 	return Item{ID: "attack", Label: "Attack", Detail: detail,
 		More: "Attack a ship here with about the fighters it needs (its fighters × its ship's odds / yours), round after round. " +
-			"If it flees and a holo scan shows where, follow it a warp, never into a hazard, FedSpace or someone's fighters. " +
+			"If it flees, follow it a warp to the neighbour whose density rose (a density scan before and after, no turns; a holo scan, 1 turn, when that can't tell), never into a hazard, FedSpace or someone's fighters. " +
 			"Reports › Scripts shows how.",
 		Asks: []Ask{
 			{Prompt: "Target", Default: names[0], Choices: names},
@@ -58,7 +58,7 @@ func (h *helper) attackItem() (Item, bool) {
 			{Prompt: "Follow with shields of", Default: fmt.Sprint(h.lastCount(lastAttackShields, 0)),
 				More: "Follow a fleeing ship only with at least these shields."},
 			{Prompt: "Follow it", Default: fmt.Sprint(h.lastCount(lastAttackFollows, 3)),
-				More: "Warps to follow a ship that flees; 0 never follows. Following needs a holo scanner: the game doesn't say where it went."},
+				More: "Warps to follow a ship that flees; 0 never follows. The game doesn't say where it went: a long range scanner finds it."},
 			h.keepAsk(),
 		}}, true
 }

@@ -3,15 +3,19 @@
 # follow it a warp if it flees. Fighters needed is about its fighters x
 # its ship's odds / yours (game facts; a ship type not in the table
 # counts as 1). A ship that survives an attack warps next door, and the
-# game doesn't say where: a holo scan finds it, so following needs a
-# holo scanner. It never follows into a hazard, FedSpace or someone's
-# fighters, and stops when your fighters or shields would fall below
-# what you keep.
+# game doesn't say where. A density scan (free) just before each attack
+# and another after it flees show where: the one neighbour whose
+# density rose. When none or several rose, a holo scan (1 turn), with a
+# holo scanner, looks for it; else it isn't followed. It never follows
+# into a hazard, FedSpace or someone's fighters, and stops when your
+# fighters or shields would fall below what you keep.
 meta = {
     "name": "Attack",
     "description": "Attack a ship here with the fighters it needs; follow it if it flees.",
     "when": "at_command",
-    "stop_on": {"damage": False},  # it fights: being hit is expected
+    # It fights: being hit is expected; and the ship it hunts makes a
+    # neighbour's density more than its port and planets explain.
+    "stop_on": {"damage": False, "density": False},
     "asks": [
         {"id": "target", "prompt": "Target", "default": "", "remember": False},
         {"id": "keep_fighters", "prompt": "Keep fighters", "default": 0},
@@ -59,21 +63,55 @@ def need(theirs, their_type):
     n = (theirs * odds(their_type) + odds(ship().type) - 1) // odds(ship().type)
     return n + n // 10 + 1
 
-def where_fled(who):
-    # The neighbour a holo scan shows the ship in, or why not.
+def look():
+    # The neighbours by a density scan (free): {sector: (density,
+    # hazard, suspect)}, or None with no scanner.
+    if scanner() == "":
+        return None
+    if not scan().ok:
+        return None
+    out = {}
+    for w in sector(here()).warps:
+        s = sector(w)
+        if s.density != None:
+            out[w] = (s.density, s.hazard, s.suspect)
+    return out
+
+def where_fled(who, before):
+    # Where the ship went, how it was found, or why not. The one
+    # neighbour whose density rose since just before the attack; when
+    # none or several did, a holo scan (1 turn) shows it.
+    why = "you have no long range scanner to see where"
+    if before != None:
+        now = look()
+        if now != None:
+            rose = [w for w in before if w in now and now[w][0] > before[w][0]]
+            if len(rose) == 1:
+                return rose[0], "density", ""
+            changed = "no sector changed"
+            if len(rose) > 1:
+                changed = "%d sectors changed" % len(rose)
+            why = "can't tell where it went (%s)" % changed
     if scanner() != "holo":
-        return None, "you have no holo scanner to see where"
-    r = scan("holo")
-    if not r.ok:
-        return None, "the holo scan failed"
+        return None, "", why
+    if not scan("holo").ok:
+        return None, "", "the holo scan failed"
     for w in sector(here()).warps:
         if find(who, w) != None:
-            return w, ""
-    return None, "the holo scan doesn't show it next door"
+            return w, "holo", ""
+    return None, "", "the holo scan doesn't show it next door"
 
-def unsafe(n):
+def unsafe(n, before):
+    # Found by density, the sector is judged as it was before the
+    # ship's own mass made it a suspect: one already suspect may hold
+    # fighters or mines.
     s = sector(n)
-    if s.hazard:
+    hazard = s.hazard
+    if before != None:
+        if before[2] != None:
+            return "its density was unexplained before"
+        hazard = before[1]
+    if hazard:
         return "it is a hazard"
     if s.fedspace:
         return "it is FedSpace"
@@ -111,6 +149,7 @@ def main(a):
         per = ship().fighters_per_attack
         if per != None:
             send = min(send, per)
+        before = look()  # to see where it goes, should it flee
         status("Attacking %s with %d fighters (round %d)" % (who, send, rounds + 1))
         r = attack(who = who, fighters = send)
         if r.combat != None:
@@ -131,16 +170,19 @@ def main(a):
         # It warped out: follow it a warp, if it can be seen and is safe.
         if follows >= a["follows"]:
             return "%s got away. %s" % (who, tally)
-        to, why = where_fled(who)
+        to, how, why = where_fled(who, before)
         if to == None:
             return "%s fled; not following: %s. %s" % (who, why, tally)
-        why = unsafe(to)
+        prior = None
+        if how == "density":
+            prior = before[to]
+        why = unsafe(to, prior)
         if why != "":
             return "%s fled to %d; not following: %s. %s" % (who, to, why, tally)
         if (shields() or 0) < a["keep_shields"] or (fighters() or 0) - keep < 1:
             return "%s fled to %d; not following with these fighters and shields. %s" % (who, to, tally)
         status("Following %s to %d" % (who, to))
-        r = move(to)
+        r = move(to, through_suspects = how == "density")
         if not r.ok or here() != to:
             stop("Following %s to %d: %s. %s" % (who, to, r.reason or r.error, tally), kind = "stopped")
         follows += 1

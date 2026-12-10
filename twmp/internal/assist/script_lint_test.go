@@ -33,7 +33,7 @@ func TestLint(t *testing.T) {
 		"def main(a):\n    mvoe(2)\n":                       "undefined: mvoe",
 		"def main(a):\n    trade(sel = \"organics\")\n":     "line 3: trade has no argument sel (it takes: buy, sell, haggle)",
 		"def main(a):\n    move()\n":                        "line 3: move needs n",
-		"def main(a):\n    move(1, 2)\n":                    "line 3: move takes at most 1 arguments (n)",
+		"def main(a):\n    move(1, 2, 3)\n":                 "line 3: move takes at most 2 arguments (n, through_suspects)",
 		"def main(a):\n    goto(a[\"home\"])\n":             `line 3: a["home"]: meta's asks have no id "home" (they are: to)`,
 		"def f(x):\n    pass\ndef main(a):\n    f(y = 1)\n": "line 5: f has no argument y (it takes: x)",
 	} {

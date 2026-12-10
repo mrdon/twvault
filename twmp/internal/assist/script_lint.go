@@ -166,7 +166,7 @@ var builtinParams = map[string][]string{
 	"sector":         {"n"},
 	"path_to":        {"n", "through_suspects?"},
 	"pairs":          {"include_unsure?"},
-	"move":           {"n"},
+	"move":           {"n", "through_suspects?"},
 	"trade":          {"buy?", "sell?", "haggle?"},
 	"scan":           {"kind?"},
 	"plot":           {"to"},

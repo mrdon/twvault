@@ -35,10 +35,21 @@ func (h *helper) sawShips(typ string, line []byte) {
 		}
 	case events.TypeScan:
 		var sc events.Scan
-		if json.Unmarshal(line, &sc) == nil && (sc.Kind == "holo" || sc.Kind == "probe") {
-			for i := range sc.Sectors {
-				v := sc.Sectors[i].SectorView
+		if json.Unmarshal(line, &sc) != nil {
+			return
+		}
+		for i := range sc.Sectors {
+			switch v := sc.Sectors[i].SectorView; sc.Kind {
+			case "holo", "probe":
 				h.views[v.Sector] = &v
+			case "density":
+				// What Attack compares to see where a fleeing ship went.
+				if d := sc.Sectors[i].Density; d != nil {
+					if h.densities == nil {
+						h.densities = map[int]int{}
+					}
+					h.densities[sc.Sectors[i].Sector] = *d
+				}
 			}
 		}
 	case events.TypeNotice:

@@ -65,6 +65,13 @@ func (h *helper) courseTo(to int) []int {
 // a plot made for the leg under way, so a course that still doesn't
 // pass here ends the errand rather than plotting for ever.
 func (h *helper) towards(to int, plotted *bool) (step, end) {
+	return h.towardsThrough(to, plotted, false)
+}
+
+// towardsThrough is towards that, with through, flies into and through
+// sectors only a density scan doubts (a script's move(n,
+// through_suspects=True)), never a known hazard.
+func (h *helper) towardsThrough(to int, plotted *bool, through bool) (step, end) {
 	here := h.w.Here
 	path := h.courseTo(to)
 	if path == nil && slices.Contains(warpsOf(h.w, here), to) {
@@ -78,7 +85,7 @@ func (h *helper) towards(to int, plotted *bool) (step, end) {
 		return step{}, fail(fmt.Sprintf("No course to %d from %d.", to, here)).because(events.ReasonNoRoute)
 	}
 	*plotted = false
-	if s := h.offCourse(path[1:], h.scanner() == "holo"); s != 0 {
+	if s := h.offCourse(path[1:], h.scanner() == "holo", through); s != 0 {
 		if s == path[1] && h.suspected(s) && !h.hazard(s) && !h.w.Unsafe(s) {
 			// Next door to a sector only a density scan doubts: holoFirst
 			// turns this end into a holo scan of it (F16).
@@ -97,13 +104,13 @@ const ReasonHazard = "hazard"
 // offCourse is the first sector of a course the helper won't fly
 // through, 0 for none. A suspect farther on is passed over with a holo
 // scanner that hasn't looked at it yet: next door, a holo scan settles
-// it (towards).
-func (h *helper) offCourse(rest []int, holo bool) int {
+// it (towards). through passes every suspect.
+func (h *helper) offCourse(rest []int, holo, through bool) int {
 	for i, s := range rest {
 		switch {
 		case h.hazard(s) || h.w.Unsafe(s):
 			return s
-		case h.suspected(s) && (i == 0 || !holo || h.nb.Suspects[s].Holo):
+		case !through && h.suspected(s) && (i == 0 || !holo || h.nb.Suspects[s].Holo):
 			return s
 		}
 	}

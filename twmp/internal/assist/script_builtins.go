@@ -189,7 +189,10 @@ func sectorValue(h *helper, n int) starlark.Value {
 	r := map[string]starlark.Value{"number": starlark.MakeInt(n), "seen": starlark.Bool(h.w.Seen(n)),
 		"warps": ints(warpsOf(h.w, n)), "port": starlark.None, "planets": starlark.NewList(nil),
 		"hazard": starlark.Bool(h.unsafe(n)), "hops": starlark.None, "suspect": starlark.None,
-		"fedspace": starlark.Bool(h.fedSpace(n))}
+		"fedspace": starlark.Bool(h.fedSpace(n)), "density": starlark.None}
+	if d, ok := h.densities[n]; ok {
+		r["density"] = starlark.MakeInt(d)
+	}
 	if h.suspected(n) {
 		r["suspect"] = starlark.String(odd(h, n))
 	}
@@ -270,7 +273,8 @@ func do(action string, args map[string]any) *pending {
 var actions = map[string]builtinFn{
 	"move": act(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (*pending, error) {
 		var n int
-		if err := starlark.UnpackArgs("move", args, kw, "n", &n); err != nil {
+		var through bool
+		if err := starlark.UnpackArgs("move", args, kw, "n", &n, "through_suspects?", &through); err != nil {
 			return nil, err
 		}
 		if _, err := h.sector(fmt.Sprint(n)); err != nil {
@@ -279,7 +283,7 @@ var actions = map[string]builtinFn{
 		if h.hazard(n) {
 			return nil, errors.New("move: " + h.keepOut(n))
 		}
-		return &pending{move: true, to: n}, nil
+		return &pending{move: true, to: n, through: through}, nil
 	}),
 	"trade": act(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (*pending, error) {
 		var buy, sell starlark.Value = starlark.None, starlark.None

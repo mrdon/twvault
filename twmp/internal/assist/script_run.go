@@ -77,6 +77,7 @@ type pending struct {
 	move    bool
 	to      int
 	plotted bool
+	through bool // a move's through_suspects
 	// then, if set, is sent once s succeeds (info, to see the gear);
 	// the script gets s's done, main, kept meanwhile.
 	then step
@@ -276,7 +277,7 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 		e.reply(moveResult(h.w.Here, "", ""), nil)
 		return step{}, false
 	}
-	s, en := h.towards(p.to, &p.plotted)
+	s, en := h.towardsThrough(p.to, &p.plotted, p.through)
 	if en.note != "" {
 		e.pend = nil
 		why := cmp.Or(en.reason, events.ReasonNoRoute)

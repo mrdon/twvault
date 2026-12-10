@@ -13,7 +13,8 @@ import (
 // 100 fighters, and Bob's Merchant Cruiser there with his fighters. An
 // attack kills one of his fighters for each sent, losing one for every
 // two killed; a ship left with fighters warps to the next sector in
-// flee (each once), as 1.03d's do, the game saying only that it left.
+// flee (each once), as 1.03d's do, the game saying only that it left;
+// the sector it went to reads 40 denser.
 func raider(his int, flee ...int) func(*fakeGame) {
 	return func(g *fakeGame) {
 		outside(g)
@@ -41,6 +42,10 @@ func raider(his int, flee ...int) func(*fakeGame) {
 			case len(flee) > 0:
 				at, flee = flee[0], flee[1:]
 				g.shown[at] = bob(his)
+				if g.mass == nil {
+					g.mass = map[int]int{}
+				}
+				g.mass[at] += 40
 				out = append(out, map[string]any{"type": events.TypeNotice, "kind": "left_sector", "who": "Bob"})
 			default:
 				g.shown[at] = bob(his)
@@ -96,33 +101,91 @@ func TestAttackTooStrong(t *testing.T) {
 	}
 }
 
-// A ship that flees is followed a warp when a holo scan shows where,
-// and attacked again; without a holo scanner it isn't.
+// A ship that flees is followed a warp to the one neighbour whose
+// density rose, and attacked again: no holo scan, even with a holo
+// scanner aboard.
 func TestAttackFollows(t *testing.T) {
-	c := play(t, &memStore{}, raider(20, 13), withScanner("holo"), func(g *fakeGame) {
-		g.ext = wrapFlee(g.ext)
-	})
-	v := c.runID(t, "attack", "Bob", "0", "0", "3", "0")
-	if v.Note != "Destroyed Bob's ship. 2 rounds, 9 fighters lost." || c.g.here != 13 {
-		t.Fatalf("note %q in %d\n%s", v.Note, c.g.here, strings.Join(c.g.commands(), "\n"))
-	}
-
-	c = play(t, &memStore{}, raider(20, 13), func(g *fakeGame) { g.ext = wrapFlee(g.ext) })
-	v = c.runID(t, "attack", "Bob", "0", "0", "3", "0")
-	if v.Note != "Bob fled; not following: you have no holo scanner to see where. 1 round, 5 fighters lost." || c.g.here != 12 {
-		t.Fatalf("no holo: %q in %d", v.Note, c.g.here)
+	for _, kind := range []string{"density", "holo"} {
+		c := play(t, &memStore{}, raider(20, 13), withScanner(kind), func(g *fakeGame) {
+			g.ext = wrapFlee(g.ext)
+		})
+		v := c.runID(t, "attack", "Bob", "0", "0", "3", "0")
+		got := strings.Join(c.g.commands(), "\n")
+		if v.Note != "Destroyed Bob's ship. 2 rounds, 9 fighters lost." || c.g.here != 13 {
+			t.Fatalf("%s: note %q in %d\n%s", kind, v.Note, c.g.here, got)
+		}
+		if strings.Contains(got, `"holo"`) {
+			t.Fatalf("%s: holo scanned\n%s", kind, got)
+		}
 	}
 }
 
-// Never into a sector guarded by someone's fighters (a hazard).
-func TestAttackWontFollowIntoFighters(t *testing.T) {
+// When none or several neighbours rose, a density scanner can't tell
+// where it went; nor can a ship with no long range scanner.
+func TestAttackCantTell(t *testing.T) {
+	for _, c := range []struct {
+		name, scanner, why string
+		also               func(g *fakeGame)
+	}{
+		{"two", "density", "can't tell where it went (2 sectors changed)", func(g *fakeGame) { g.mass[11] += 5 }},
+		{"none", "density", "can't tell where it went (no sector changed)", func(g *fakeGame) { g.mass[13] -= 40 }},
+		{"no scanner", "", "you have no long range scanner to see where", func(*fakeGame) {}},
+	} {
+		call := play(t, &memStore{}, raider(20, 13), withScanner(c.scanner), func(g *fakeGame) {
+			g.ext = alsoOnFlee(wrapFlee(g.ext), c.also)
+		})
+		v := call.runID(t, "attack", "Bob", "0", "0", "3", "0")
+		if want := "Bob fled; not following: " + c.why + ". 1 round, 5 fighters lost."; v.Note != want || call.g.here != 12 {
+			t.Fatalf("%s: %q in %d", c.name, v.Note, call.g.here)
+		}
+	}
+}
+
+// Several neighbours rose: a holo scan (1 turn) shows which one it is in.
+func TestAttackHoloSettles(t *testing.T) {
 	c := play(t, &memStore{}, raider(20, 13), withScanner("holo"), func(g *fakeGame) {
-		g.ext = wrapFlee(g.ext)
-		g.holo = map[int]map[string]any{13: {"fighters": map[string]any{"count": 300, "owner": "Bob", "mode": "offensive"}}}
+		g.ext = alsoOnFlee(wrapFlee(g.ext), func(g *fakeGame) { g.mass[11] += 5 })
 	})
 	v := c.runID(t, "attack", "Bob", "0", "0", "3", "0")
-	if v.Note != "Bob fled to 13; not following: it is a hazard. 1 round, 5 fighters lost." || c.g.here != 12 {
-		t.Fatalf("note %q in %d", v.Note, c.g.here)
+	got := strings.Join(c.g.commands(), "\n")
+	if !strings.HasPrefix(v.Note, "Destroyed Bob's ship. 2 rounds, 9 fighters lost. Holo 11 (1 turn)") || c.g.here != 13 || !strings.Contains(got, `scan {"kind":"holo"}`) {
+		t.Fatalf("note %q in %d\n%s", v.Note, c.g.here, got)
+	}
+}
+
+// Never into a sector guarded by someone's fighters: one whose density
+// was unexplained before it fled, or a hazard a holo scan shows.
+func TestAttackWontFollowIntoFighters(t *testing.T) {
+	c := play(t, &memStore{}, raider(20, 13), withScanner("density"), func(g *fakeGame) {
+		g.ext = wrapFlee(g.ext)
+		g.mass = map[int]int{13: 1500}
+	})
+	v := c.runID(t, "attack", "Bob", "0", "0", "3", "0")
+	if v.Note != "Bob fled to 13; not following: its density was unexplained before. 1 round, 5 fighters lost." || c.g.here != 12 {
+		t.Fatalf("density: %q in %d", v.Note, c.g.here)
+	}
+
+	c = play(t, &memStore{}, raider(20, 13), withScanner("holo"), func(g *fakeGame) {
+		g.ext = alsoOnFlee(wrapFlee(g.ext), func(g *fakeGame) { g.mass[11] += 5 })
+		g.holo = map[int]map[string]any{13: {"fighters": map[string]any{"count": 300, "owner": "Bob", "mode": "offensive"}}}
+	})
+	v = c.runID(t, "attack", "Bob", "0", "0", "3", "0")
+	if v.Note != "Bob fled to 13; not following: it is a hazard. 1 round, 5 fighters lost. Holo 11 (1 turn): clear (density 5, 0 expected). Holo 13 (1 turn): 300 fighters." || c.g.here != 12 {
+		t.Fatalf("holo: %q in %d", v.Note, c.g.here)
+	}
+}
+
+// alsoOnFlee runs also after an attack Bob flees: other changes next
+// door.
+func alsoOnFlee(next func(*fakeGame, string, map[string]any, map[string]any) []map[string]any, also func(*fakeGame)) func(*fakeGame, string, map[string]any, map[string]any) []map[string]any {
+	return func(g *fakeGame, action string, args, done map[string]any) []map[string]any {
+		out := next(g, action, args, done)
+		for _, ev := range out {
+			if ev["kind"] == "left_sector" {
+				also(g)
+			}
+		}
+		return out
 	}
 }
 

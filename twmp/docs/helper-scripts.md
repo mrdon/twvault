@@ -69,7 +69,18 @@ while the ship's info shows Genesis torpedoes and Atomic Detonators
 aboard): `genesis(name)`, `land(name=...)`, `destroy_planet()` until
 either runs out or experience reaches the target, then optionally
 `goto` the StarDock, `buy` the most of each, and `goto` back, while
-credits stay above "Keep credits". `genesis`,
+credits stay above "Keep credits". So is Attack (`attack.star`): it sends
+what the target needs, round after round, and follows a ship that
+flees a warp. The game's `left_sector` notice doesn't say where it
+went, so it density-scans (free) just before each attack and again
+after the ship leaves: the one neighbour whose `sector(n).density`
+rose is where it went, and it follows with
+`move(n, through_suspects=True)` (the ship's own mass makes that
+sector a suspect), judging the sector's safety as it stood before the
+rise. When none or several rose, a holo scan (1 turn) settles it if
+the ship has a holo scanner; else it stops ("not following: can't tell
+where it went (2 sectors changed)"). Its `stop_on` turns off `damage`
+and `density`. `genesis`,
 `destroy_planet` and `buy` look at the ship's info (`I`, free) after
 they succeed, so `gear()` stays current. A request for something the
 API can't do at all gets `CANT_SCRIPT:` and a sentence saying why
