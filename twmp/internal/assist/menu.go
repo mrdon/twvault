@@ -275,9 +275,10 @@ func (h *helper) pairItem(p world.Pair, hops map[int]int, here bool) Item {
 		}
 		detail += h.lowTag(p)
 		if n > 0 {
+			detail += " · " + plural(n, "hop")
 			more += " " + plural(n, "hop") + " away."
 		}
-		more += fmt.Sprintf(" Stops when a port drops below %d%% or can't fill a load.", h.nb.stopAt())
+		more += h.pairStock(p)
 	}
 	return Item{ID: fmt.Sprintf("pair:%d:%d", p.Buy, p.Sell), Label: label, Detail: detail, More: more,
 		Asks: []Ask{{Prompt: "Rounds", Default: fmt.Sprint(h.lastCount(lastRounds, defaultRounds)), More: "Round trips: a round is a sale at the far port."},

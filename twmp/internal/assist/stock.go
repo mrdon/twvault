@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
@@ -123,4 +124,34 @@ func (h *helper) lowTag(p world.Pair) string {
 		}
 	}
 	return ""
+}
+
+// pairStock is what a pair's ports had of its products when last seen,
+// for the pair's hover: "\nEquipment: 308 sells 2,340 (78%), 412 buys
+// 1,200 (40%).\nSeen today (308), 2 days ago (412)." Products or ports
+// never reported are said to be unknown.
+func (h *helper) pairStock(p world.Pair) string {
+	side := func(s int, prod, verb string) string {
+		st := h.w.Stock(s, prod)
+		if !st.Known {
+			return fmt.Sprintf("%d %s ?", s, verb)
+		}
+		return fmt.Sprintf("%d %s %s (%d%%)", s, verb, num(st.Amount), st.Percent)
+	}
+	out := fmt.Sprintf("\n%s: %s, %s.", product(p.Product), side(p.Buy, p.Product, "sells"), side(p.Sell, p.Product, "buys"))
+	if p.Back != "" {
+		out += fmt.Sprintf("\n%s: %s, %s.", product(p.Back), side(p.Sell, p.Back, "sells"), side(p.Buy, p.Back, "buys"))
+	}
+	var seen []string
+	for _, s := range []int{p.Buy, p.Sell} {
+		if pi := h.w.Ports[s]; pi != nil && len(pi.Report) > 0 {
+			t := seenText(pi.ReportDate, h.nb.PortSeen[s], h.w.Date, time.Now())
+			seen = append(seen, fmt.Sprintf("%s (%d)", strings.ToLower(t[:1])+t[1:], s))
+		}
+	}
+	if len(seen) > 0 {
+		s := strings.Join(seen, ", ")
+		out += "\n" + strings.ToUpper(s[:1]) + s[1:] + "; ports regrow about 5% a day."
+	}
+	return out
 }

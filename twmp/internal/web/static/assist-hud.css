@@ -356,3 +356,6 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .hud-big .hud-dfoot:has(.hud-compose) { flex-wrap: wrap; }
 /* The pair list's More / Fewer toggle. */
 .assist-hud .hud-more { margin: 3px 2px 0; }
+/* The last errand's note: × puts it away. */
+.assist-hud .hud-noteclose { float: right; margin: -2px -2px 0 6px; padding: 0 6px; font: inherit; line-height: 1.2; cursor: pointer; background: none; border: 0; color: inherit; }
+.assist-hud .hud-noteclose:hover { opacity: .7; }

@@ -230,11 +230,24 @@
 			return g;
 		}
 
+		// note is how the last errand ended, with × to put it away: it
+		// stays in the status bar, and the next note shows again.
+		note(text) {
+			const n = el("div", "hud-note");
+			const x = el("button", "hud-noteclose", "×");
+			x.type = "button";
+			x.title = "Dismiss (it stays in the status bar)";
+			x.setAttribute("aria-label", "Dismiss");
+			x.addEventListener("click", () => { this.noteGone = text; this.h.render(); });
+			n.append(x, document.createTextNode(text));
+			return n;
+		}
+
 		main(v) {
 			const h = this.h;
 			const main = el("div", "hud-main");
 			if (v && v.running && !v.offline) main.append(this.running(v.running));
-			else if (v && v.note) main.append(el("div", "hud-note", v.note));
+			else if (v && v.note && v.note !== this.noteGone) main.append(this.note(v.note));
 			for (const s of sectionsOf(v)) {
 				const id = sectionID(s);
 				const g = el("fieldset", "hud-group hud-" + (id || "other"));

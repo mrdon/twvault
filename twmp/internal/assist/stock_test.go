@@ -88,8 +88,13 @@ func TestPairLowAtStart(t *testing.T) {
 	c.run(t, "1", "1", "0") // one round: the reports are known now
 	c.g.forget()
 	v := c.ready(t)
-	if it, _ := item(v, assist.SectionHere, "pair:3:2"); it.Detail != "Equipment / Fuel Ore · 3 low (18%)" {
+	it, _ := item(v, assist.SectionHere, "pair:3:2")
+	if it.Detail != "Equipment / Fuel Ore · 3 low (18%)" {
 		t.Fatalf("pair detail %q", it.Detail)
+	}
+	// Its hover says what each port had, and how long ago.
+	if !strings.Contains(it.More, "Equipment: 3 sells 180 (18%), 2 buys") || !strings.Contains(it.More, "Seen ") {
+		t.Fatalf("pair hover %q", it.More)
 	}
 	v = c.run(t, "1", "10")
 	want := "Not started: 3 Equipment at 18% (< 30%); regrows 5%/day, retry in ~3 days."
@@ -115,8 +120,7 @@ func TestStopAtSetting(t *testing.T) {
 	next.g.reveal(3)
 	v := next.v.until(t, "pair", func(v assist.View) bool { _, ok := item(v, assist.SectionHere, "pair:3:2"); return ok })
 	it, _ := item(v, assist.SectionHere, "pair:3:2")
-	if v.Settings.StopAt != 25 || it.Asks[1].Prompt != "Stop at %" || it.Asks[1].Default != "25" ||
-		!strings.Contains(it.More, "below 25%") {
+	if v.Settings.StopAt != 25 || it.Asks[1].Prompt != "Stop at %" || it.Asks[1].Default != "25" {
 		t.Fatalf("settings %+v, item %+v", v.Settings, it)
 	}
 }

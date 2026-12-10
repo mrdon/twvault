@@ -26,7 +26,7 @@ func TestExploreThenPairTrade(t *testing.T) {
 
 	// Back in 4, the pair 2-3 is known but not here: listed, not offered.
 	menu := textui.Menu(done)
-	if !strings.Contains(menu, "A  3 ⇄ 2  (Equipment / Fuel Ore)") {
+	if !strings.Contains(menu, "A  3 ⇄ 2  (Equipment / Fuel Ore · 1 hop)") {
 		t.Fatalf("pair not listed:\n%s", menu)
 	}
 	if strings.Contains(menu, "Pair ⇄") {
