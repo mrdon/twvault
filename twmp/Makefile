@@ -1,11 +1,16 @@
 # twmp local development. Run from twmp/ (or `make -C twmp <target>`).
 # The Go module lives at the repository root, so go commands run there.
 
-.PHONY: help up down db db-reset serve test vet fmt docker-build
+.PHONY: help up down db db-reset serve test live-ai vet fmt docker-build
 
 ROOT := ..
 PG_PORT ?= $(or $(TWMP_PG_PORT),5491)
 LOCAL_DB := postgres://twmp:twmp@localhost:$(PG_PORT)/twmp?sslmode=disable
+# ENV loads the repository's .env (game keys, a Claude key), if there is
+# one, into a recipe's shell without echoing it.
+ENV := set -a; [ -f .env ] && . ./.env; set +a
+# DEV_SECRET seals players' Claude keys in the local database only.
+DEV_SECRET := twmp-local-dev-secret-not-for-production
 
 help: ## Show this help
 	@grep -h -E '^[a-zA-Z_-]+:.*## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*## "}; {printf "  %-12s %s\n", $$1, $$2}'
@@ -25,13 +30,18 @@ db-reset: ## Wipe the local database and start fresh
 	@docker compose down -v
 	@$(MAKE) --no-print-directory up
 
-serve: up ## Run twmp in dev mode on http://localhost:8090 (sign-in links print here)
-	@cd $(ROOT) && DATABASE_URL="$${DATABASE_URL:-$(LOCAL_DB)}" TWMP_DEV=1 \
+serve: up ## Run twmp in dev mode on http://localhost:8090 (sign-in links print here; .env loaded)
+	@cd $(ROOT) && $(ENV) && DATABASE_URL="$${DATABASE_URL:-$(LOCAL_DB)}" TWMP_DEV=1 \
 		TWMP_ADMIN_EMAILS="$${TWMP_ADMIN_EMAILS:-sysop@example.com}" \
+		TWMP_SECRET_KEY="$${TWMP_SECRET_KEY:-$(DEV_SECRET)}" \
 		go run ./twmp/cmd/twmp -data twmp/twmp-data
 
 test: up ## Run twmp's tests against the local Postgres
 	@cd $(ROOT) && TWMP_TEST_DATABASE_URL="$(LOCAL_DB)" TWMP_TEST_REQUIRE_DB=1 go test ./twmp/...
+
+live-ai: ## Try script writing and Ask on the real Claude API (CLAUDE_API_KEY in .env; costs cents)
+	@cd $(ROOT) && $(ENV) && ANTHROPIC_API_KEY="$${ANTHROPIC_API_KEY:-$$CLAUDE_API_KEY}" \
+		go test -tags live -run TestLive -v -count=1 ./twmp/internal/scriptai
 
 vet: ## go vet and gofmt check
 	@cd $(ROOT) && go vet ./twmp/... && test -z "$$(gofmt -l twmp)"

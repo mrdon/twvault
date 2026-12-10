@@ -65,11 +65,12 @@ func Choice(id string) (ModelChoice, bool) {
 // rest short.
 const MaxTokens = 16000
 
-// writeEffort and answerEffort are the thinking each takes: a script
-// is code that must lint clean; an answer is a few lines from guides.
+// writeEffort and answerEffort are the thinking each takes. Not low
+// for answers: tried live, low skipped the guides and answered from
+// the background facts alone.
 const (
 	writeEffort  = "medium"
-	answerEffort = "low"
+	answerEffort = "medium"
 )
 
 // MaxAsk is the longest goal or change sent to the model.
