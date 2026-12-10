@@ -75,17 +75,18 @@ func (w *turnsWatch) get() (int, bool) {
 	return w.left, w.known
 }
 
-// used is the turns spent since the first count seen, when known: the
-// count only falls during a call (a rolling grant comes before the game
-// starts), so a rise means it can't be told.
+// used is the turns spent since the first count seen, when known
+// (callState.callLog).
 func (w *turnsWatch) used() *int {
+	left, first, known := w.counts()
+	return callState{TurnsLeft: left, TurnsFirst: first, TurnsKnown: known}.callLog().turnsUsed
+}
+
+// counts is the last count seen, and the first.
+func (w *turnsWatch) counts() (left, first int, known bool) {
 	w.mu.Lock()
 	defer w.mu.Unlock()
-	if !w.known || w.first < w.left {
-		return nil
-	}
-	n := w.first - w.left
-	return &n
+	return w.left, w.first, w.known
 }
 
 // TurnsLeft gives the player's turns left each time the game shows a new
@@ -97,18 +98,20 @@ func (t *Turn) TurnsLeft() <-chan int { return t.turns.changed }
 // helper's PC is known already.
 func (t *Turn) MarkHelper(name string) {
 	t.mu.Lock()
-	defer t.mu.Unlock()
 	t.assist = name
+	t.mu.Unlock()
+	t.state.changed()
 }
 
-// callLog is what the call's universe_turn_log row records.
-func (t *Turn) callLog() callLog {
-	c := callLog{turnsUsed: t.turns.used()}
+// callState is the call's state as it stands (callstate.go).
+func (t *Turn) callState() callState {
+	c := callState{UserID: t.userID, Version: t.version, Started: t.started, Day: t.day, Ending: t.Ending()}
+	c.TurnsLeft, c.TurnsFirst, c.TurnsKnown = t.turns.counts()
 	t.mu.Lock()
-	c.helper = t.assist
+	c.CaughtUp, c.Granted, c.Helper = t.caughtUp, t.granted, t.assist
 	t.mu.Unlock()
 	if t.helper != nil {
-		c.helper = t.helper.h.Key
+		c.Helper = t.helper.h.Key
 	}
 	return c
 }

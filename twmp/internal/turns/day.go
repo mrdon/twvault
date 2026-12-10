@@ -31,16 +31,9 @@ func setCalendar(ctx context.Context, svc *Service, universeID, dir string) (*ti
 }
 
 // doneDay is the game day the player finished in this turn, if they
-// did: out of turns, or thrown out of the game destroyed (1.03d keeps a
-// destroyed trader out until the next day). nil if they may play more.
+// did (callState.doneDay).
 func (t *Turn) doneDay() *time.Time {
-	if t.day == nil {
-		return nil
-	}
-	if e := t.Ending(); e.Destroyed || e.HasTurns && e.TurnsLeft <= 0 {
-		return t.day
-	}
-	return nil
+	return callState{Day: t.day, Ending: t.Ending()}.doneDay()
 }
 
 // dayRecord is what a save writes down about the game's calendar, for
@@ -53,8 +46,8 @@ type dayRecord struct {
 	played *time.Time
 }
 
-func (t *Turn) dayRecord() dayRecord {
-	dir := t.gs.GameDir
+// dayRecordOf is the record for the game in dir.
+func dayRecordOf(dir string) dayRecord {
 	d := calendarDate(game.GameNow(dir))
 	return dayRecord{offset: game.DayOffset(dir), played: &d}
 }

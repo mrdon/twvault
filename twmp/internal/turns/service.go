@@ -173,6 +173,9 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	if err != nil {
 		return nil, err
 	}
+	// A call a crashed server left is saved before anyone takes over
+	// its lease and plays on from the last save instead (salvage.go).
+	s.Salvage(ctx, universeID)
 	l, err := take(ctx, s.Pool, universeID, userID, s.LeaseTTL, s.Presence.ID())
 	if err != nil {
 		return nil, err
@@ -207,9 +210,11 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 		sess.keys = &keyFeed{in: sess.in}
 		sess.tap.disable() // the helper's PC types for the player
 	}
+	sess.state.changed() // the call's state, filled in, for a crash to salvage by
 	s.mu.Lock()
 	if s.closing {
 		s.mu.Unlock()
+		sess.state.stop()
 		os.RemoveAll(dir)
 		return nil, errors.Join(ErrShuttingDown, l.release(context.Background(), s.Pool))
 	}
@@ -260,25 +265,4 @@ func (s *Service) Shutdown(ctx context.Context) error {
 	case <-ctx.Done():
 		return ctx.Err()
 	}
-}
-
-// CleanWorkDir removes the working directories of turns a crash or
-// restart left behind, fast forwards' included. Call it at startup,
-// before any Open.
-func (s *Service) CleanWorkDir() error {
-	dirs, err := filepath.Glob(filepath.Join(s.WorkDir, "*", "turn-*"))
-	if err != nil {
-		return err
-	}
-	forwards, err := filepath.Glob(filepath.Join(s.WorkDir, "*", "forward-*"))
-	if err != nil {
-		return err
-	}
-	dirs = append(dirs, forwards...)
-	for _, d := range dirs {
-		if err := os.RemoveAll(d); err != nil {
-			return err
-		}
-	}
-	return nil
 }

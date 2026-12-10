@@ -91,6 +91,25 @@ from the plan above:
   after 2 hours in all (the time left the drop file gives the game), or
   when the game uses 5 minutes of CPU; programs run at `MaxBusy` 0.5.
   A holder whose lease was taken over saves nothing.
+* A crash doesn't lose the call (`turns/salvage.go`). The game writes
+  its files to the turn's working directory as the player plays, and
+  the turn keeps what its save needs beyond them (turns left, how the
+  game ended, the pinned day, a rolling grant, whether the missed
+  nights are done) in `turn-<token>.call` beside it, rewritten
+  atomically as the game's events change it, never on a timer. At
+  startup (`CleanWorkDir`), when the presence sweep frees a dead
+  server's lease, and before any call takes a game's lease, leftovers
+  are settled: a lease another server still holds (the old container
+  during a deploy) is left alone with its files; an abandoned one
+  (expired, or its server's presence lock gone) is claimed with its
+  own token and its call saved as a clean end would (no rivals: they
+  play after the next clean end); a lease taken over, or a deleted
+  game, has its files removed. A call caught during the missed
+  nights, with no state file, or whose data files are missing or
+  shorter than at its start is not saved and the game goes back to
+  its last save, logged as an error. Leftover fast forwards are
+  dropped: they are all or nothing. The crashed call's recording and
+  helper files are dropped.
 * A player who calls again while their own call is live on this server
   (a reload, or a second window) takes it over: the old socket closes
   with 4012 "You opened this game in another window.", its game hangs

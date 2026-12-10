@@ -150,11 +150,17 @@ func serve(args []string) error {
 	waiters := &waiting.Notifier{DB: pool, Mail: mailer, BaseURL: cfg.BaseURL.String()}
 	plays.Freed = waiters.Freed
 	// A turn left behind by a crashed server is freed in seconds, not
-	// when its lease runs out (turns/presence.go).
-	if plays.Presence, err = turns.StartPresence(ctx, pool, waiters.Freed); err != nil {
+	// when its lease runs out (turns/presence.go), and the call it left
+	// is saved, not lost (turns/salvage.go), which tells the waiters.
+	salvage := func(universeID, userID string) {
+		if !plays.Salvage(ctx, universeID) {
+			waiters.Freed(universeID, userID)
+		}
+	}
+	if plays.Presence, err = turns.StartPresence(ctx, pool, salvage); err != nil {
 		return err
 	}
-	if err := plays.CleanWorkDir(); err != nil {
+	if err := plays.CleanWorkDir(ctx); err != nil {
 		return err
 	}
 	for _, dir := range []string{recs.WorkDir, feed.WorkDir} { // scratch a restart cut short

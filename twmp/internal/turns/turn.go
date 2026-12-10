@@ -52,9 +52,17 @@ type Turn struct {
 	// rolling, set in a rolling-turns game, grants the player's turns
 	// before the game starts; granted is the grant time to save.
 	rolling *rollingGrant
-	granted *time.Time
+	// started is when the call opened.
+	started time.Time
+	// state keeps the call's state beside its working directory, for a
+	// restart to salvage the call by (callstate.go, salvage.go).
+	state *stateKeeper
 
-	mu       sync.Mutex
+	mu sync.Mutex
+	// caughtUp: the missed nights ran, so the files are worth saving;
+	// granted is the rolling grant's new time, once applied.
+	caughtUp bool
+	granted  *time.Time
 	game     *dos.Machine // the game's machine once it starts (not maintenance's)
 	hungUp   bool
 	ended    bool
@@ -75,11 +83,16 @@ type Turn struct {
 
 func newTurn(svc *Service, l *lease, gs *game.Session, maxCatchUp int) *Turn {
 	t := &Turn{svc: svc, lease: l, gs: gs, in: dos.NewInput(), out: newOutBuf(), turns: newTurnsWatch(),
-		maxCatchUp: maxCatchUp, lastKey: time.Now(), done: make(chan struct{}), tap: newEventTap()}
+		maxCatchUp: maxCatchUp, lastKey: time.Now(), done: make(chan struct{}), tap: newEventTap(),
+		started: time.Now()}
 	t.ctx, t.hangUp = context.WithCancel(context.Background())
 	gs.In, gs.Out = t.in, t.out
+	// Started by OpenTurn's first change, once the turn is filled in.
+	t.state = newStateKeeper(statePath(gs.GameDir), t.callState)
 	// Not Raw: only what the player was shown, and their own record.
-	gs.Events = events.New(io.MultiWriter(t.turns, &t.end, t.tap), events.Options{})
+	// The state keeper comes last, so it sees what the others made of
+	// each event.
+	gs.Events = events.New(io.MultiWriter(t.turns, &t.end, t.tap, t.state), events.Options{})
 	return t
 }
 
@@ -144,7 +157,7 @@ func (t *Turn) SavedKey() string {
 }
 
 func (t *Turn) run() {
-	started := time.Now()
+	started := t.started
 	ctx, cancel := context.WithCancel(context.Background())
 	go t.watch(ctx)
 	caughtUp, err := t.play()
@@ -192,6 +205,8 @@ func (t *Turn) run() {
 	if t.svc.Freed != nil {
 		t.svc.Freed(t.lease.universeID, t.userID)
 	}
+	// Saved or not, there's nothing left to salvage.
+	t.state.stop()
 	if rerr := os.RemoveAll(t.gs.GameDir); rerr != nil {
 		log.Error("twmp: remove turn dir", "dir", t.gs.GameDir, "err", rerr)
 	}
@@ -228,11 +243,16 @@ func (t *Turn) play() (caughtUp bool, err error) {
 		t.night = t.look()
 	}
 	// After the nights, so the grant lands in the game as it now is.
+	var granted *time.Time
 	if t.rolling != nil {
-		if t.granted, err = t.rolling.apply(gs.GameDir, gs.Caller.Name); err != nil {
+		if granted, err = t.rolling.apply(gs.GameDir, gs.Caller.Name); err != nil {
 			return false, fmt.Errorf("granting turns: %w", err)
 		}
 	}
+	t.mu.Lock()
+	t.caughtUp, t.granted = true, granted
+	t.mu.Unlock()
+	t.state.changed()
 	if hungUp {
 		return true, nil
 	}
@@ -325,14 +345,12 @@ func (t *Turn) save() error {
 	if err != nil {
 		return err
 	}
-	left, known := t.turns.get()
-	var turnsLeft *int
-	if known {
-		turnsLeft = &left
-	}
+	// As a salvaged call is saved (salvage.go): from the same state.
+	st := t.callState()
 	// With rivals to play, the turn stays held until they have.
 	keep := t.rivalsDue(ctx)
-	if err := t.lease.finish(ctx, svc.Pool, key, turnsLeft, t.doneDay(), t.granted, keep, t.callLog(), t.dayRecord()); err != nil {
+	if err := t.lease.finish(ctx, svc.Pool, key, st.turnsLeft(), st.doneDay(), st.Granted, keep, st.callLog(),
+		dayRecordOf(t.gs.GameDir)); err != nil {
 		if errors.Is(err, errLostTurn) {
 			// Someone took over; this state must not shadow theirs.
 			svc.Blobs.Delete(ctx, key)
