@@ -40,17 +40,31 @@ type liveCall struct {
 type calls struct {
 	mu sync.Mutex
 	m  map[[2]string]*liveCall
-	wg sync.WaitGroup // every call in progress, for WaitCalls
+	// n counts the calls in progress (takeovers included); idle, made
+	// by WaitCalls, is closed when n falls to 0. Not a WaitGroup: calls
+	// still arrive while the server shuts down, and a WaitGroup's Add
+	// from zero must not race its Wait.
+	n    int
+	idle chan struct{}
 }
 
 // WaitCalls waits (until ctx ends) for the calls in progress to finish
 // with their browsers: at shutdown, so a suspended call's page hears
 // it should call back (closeResume) before the process goes.
 func (s *Server) WaitCalls(ctx context.Context) error {
-	done := make(chan struct{})
-	go func() { s.calls.wg.Wait(); close(done) }()
+	c := &s.calls
+	c.mu.Lock()
+	if c.n == 0 {
+		c.mu.Unlock()
+		return nil
+	}
+	if c.idle == nil {
+		c.idle = make(chan struct{})
+	}
+	idle := c.idle
+	c.mu.Unlock()
 	select {
-	case <-done:
+	case <-idle:
 		return nil
 	case <-ctx.Done():
 		return ctx.Err()
@@ -92,13 +106,16 @@ func (c *calls) add(universe, user string, takeOver func()) (lc, prev *liveCall,
 	}
 	prev = c.m[k]
 	c.m[k] = lc
-	c.wg.Add(1)
+	c.n++
 	c.mu.Unlock()
 	return lc, prev, func() {
-		defer c.wg.Done()
 		c.mu.Lock()
 		if c.m[k] == lc {
 			delete(c.m, k)
+		}
+		if c.n--; c.n == 0 && c.idle != nil {
+			close(c.idle)
+			c.idle = nil
 		}
 		c.mu.Unlock()
 		close(lc.done)
