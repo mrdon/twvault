@@ -23,6 +23,10 @@ type colonize struct {
 	colonists      int // left on the planet so far
 	stage          int
 	plotted        bool // a course was plotted to find a route (towards)
+	// aboard: the colonists the ship carried at the start go to the
+	// planet first, a leg that isn't one of the trips from Terra (a
+	// partial load would otherwise go to Terra, or full holds end it).
+	aboard bool
 	// after is how it ends once the liftoff under way is done: an
 	// errand never leaves the player on a planet.
 	after end
@@ -92,17 +96,28 @@ func (e *colonize) summary() string {
 
 func (e *colonize) next(h *helper, d *events.Done) (step, end) {
 	w := h.w
+	if d == nil && e.trip == 0 && h.self.Status.Colonists != nil && *h.self.Status.Colonists > 0 {
+		e.stage, e.aboard = toPlanet, true
+	}
 	if d != nil {
 		if !d.OK {
-			if e.stage == takeColonists || e.stage == leaveColonists {
+			switch e.stage {
+			case takeColonists:
+				return e.offTerra(h, fail(e.noTake(h, d)+e.summary()))
+			case leaveColonists:
 				return e.liftoff(fail(failed(d) + e.summary()))
+			case liftOff:
+				if e.after.note != "" {
+					// Already ending: why it ended, not the liftoff's error.
+					return step{}, e.after
+				}
 			}
 			return step{}, fail(failed(d) + e.summary())
 		}
 		switch e.stage {
 		case takeColonists:
 			if moved(d, "take") == 0 { // Terra lifts off by itself
-				return step{}, fail("Stopped: no empty holds." + e.summary())
+				return e.offTerra(h, fail(e.noTake(h, d)+e.summary()))
 			}
 		case landPlanet:
 			if h.own(e.sector, e.number, e.name) == nil {
@@ -114,7 +129,11 @@ func (e *colonize) next(h *helper, d *events.Done) (step, end) {
 			if e.after.note != "" {
 				return step{}, e.after
 			}
-			e.trip++
+			if e.aboard {
+				e.aboard = false // the colonists aboard: not a trip
+			} else {
+				e.trip++
+			}
 		}
 		// On the way (a warp at a time, or a plot) the stage holds until
 		// the ship is there: the stage's own step sees it arrive.
@@ -163,6 +182,29 @@ func (e *colonize) next(h *helper, d *events.Done) (step, end) {
 		return step{"planet", map[string]any{"leave": map[string]any{"colonists": map[string]any{e.group: "all"}}}}, end{}
 	}
 	return step{"liftoff", map[string]any{}}, end{}
+}
+
+// noTake says why Terra gave no colonists: the game's words when it
+// said why, else what the ship's holds show.
+func (e *colonize) noTake(h *helper, d *events.Done) string {
+	switch {
+	case d.Error != "":
+		return "Stopped: Terra gave no colonists: " + strings.TrimSuffix(d.Error, ".") + "."
+	case emptyHolds(h.self) == 0:
+		return "Stopped: no empty holds for colonists."
+	case !d.OK && d.Reason != events.ReasonRefused:
+		return failed(d)
+	}
+	return "Stopped: Terra gave no colonists."
+}
+
+// offTerra ends with note, lifting off first unless Terra already did
+// (a liftoff then would fail, and its error hide the reason).
+func (e *colonize) offTerra(h *helper, note end) (step, end) {
+	if h.prompt == events.PromptCommand {
+		return step{}, note
+	}
+	return e.liftoff(note)
 }
 
 // liftoff leaves the planet, then ends with note.

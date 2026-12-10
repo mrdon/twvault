@@ -85,6 +85,7 @@ type fakeGame struct {
 	// the fake doesn't know, with g.mu held, from the command's
 	// arguments.
 	fighters int
+	terraNo  string // Terra's take refused with these words
 	status   map[string]any
 	shown    map[int]map[string]any
 	ext      func(g *fakeGame, action string, args map[string]any, done map[string]any) []map[string]any
@@ -386,6 +387,9 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave
 	case "planet":
 		var moved []map[string]any
 		switch {
+		case g.here == 1 && g.prompt == events.PromptMenu && g.terraNo != "":
+			fail(events.ReasonRefused)
+			done["error"] = g.terraNo
 		case g.here == 1 && g.prompt == events.PromptMenu:
 			n := holds - g.aboard - g.cargo["fuel_ore"] - g.cargo["organics"] - g.cargo["equipment"]
 			g.aboard += n

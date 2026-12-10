@@ -120,3 +120,41 @@ func TestColonizeFullHolds(t *testing.T) {
 	}
 	wantCommands(t, c.g)
 }
+
+// Colonists already aboard go to the planet first, not to Terra (with
+// full holds the run would end before it began); the trips asked for
+// follow.
+func TestColonizeAboardFirst(t *testing.T) {
+	c := play(t, &memStore{})
+	atHome(t, c)
+	c.g.mu.Lock()
+	c.g.aboard = holds
+	c.g.mu.Unlock()
+	c.g.wait(nil, nil)
+	c.v.until(t, "aboard", func(v assist.View) bool {
+		return v.Ship != nil && v.Ship.Colonists != nil && *v.Ship.Colonists == holds
+	})
+	if v := c.runID(t, homeID, "1", "Organics"); v.Note != "Done. 1 trip, 40 colonists to Home." {
+		t.Fatalf("note %q", v.Note)
+	}
+	wantCommands(t, c.g, `land {"planet":1}`, `planet {"leave":{"colonists":{"organics":"all"}}}`, `liftoff {}`,
+		`move {"sector":3}`, `move {"sector":2}`, `move {"sector":1}`, `land {}`, `planet {"take":{"colonists":"max"}}`,
+		`move {"sector":2}`, `move {"sector":3}`, `move {"sector":4}`, `land {"planet":1}`,
+		`planet {"leave":{"colonists":{"organics":"all"}}}`, `liftoff {}`)
+}
+
+// A take Terra refuses ends the run with the game's reason, off Terra.
+func TestColonizeTerraRefuses(t *testing.T) {
+	c := play(t, &memStore{})
+	atHome(t, c)
+	c.g.mu.Lock()
+	c.g.terraNo = "There aren't that many people here."
+	c.g.mu.Unlock()
+	v := c.runID(t, homeID, "1", "Organics")
+	if v.Note != "Stopped: Terra gave no colonists: There aren't that many people here. 0 trips, 0 colonists to Home." {
+		t.Fatalf("note %q", v.Note)
+	}
+	if got := c.g.commands(); got[len(got)-1] != "liftoff {}" {
+		t.Fatalf("left on Terra: %q", got)
+	}
+}
