@@ -174,7 +174,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			mode = "auto"
 		}
 		return &autoHaggle{mode: mode}, nil
-	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "bust", "ssm", "attack":
+	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "bust", "ssm", "attack", "deposit", "haul":
 		if h.wrecked {
 			return nil, errors.New("Ship destroyed: helper off till your next call.")
 		}
@@ -186,7 +186,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		}
 	}
 	if script := bundledItems[kind]; script != nil {
-		b, label, err := script(h, answers)
+		b, label, err := script(h, rest, answers)
 		if err != nil {
 			return nil, err
 		}
@@ -233,10 +233,12 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 
 // bundledItems are the menu items that run a bundled script of their
 // own, by kind: each reads its answers into the script's.
-var bundledItems = map[string]func(h *helper, answers []string) (*scriptErrand, string, error){
-	"bust":   (*helper).bustErrand,
-	"ssm":    (*helper).ssmErrand,
-	"attack": (*helper).attackErrand,
+var bundledItems = map[string]func(h *helper, rest string, answers []string) (*scriptErrand, string, error){
+	"bust":    func(h *helper, _ string, a []string) (*scriptErrand, string, error) { return h.bustErrand(a) },
+	"ssm":     func(h *helper, _ string, a []string) (*scriptErrand, string, error) { return h.ssmErrand(a) },
+	"attack":  func(h *helper, _ string, a []string) (*scriptErrand, string, error) { return h.attackErrand(a) },
+	"deposit": (*helper).depositErrand,
+	"haul":    (*helper).haulErrand,
 }
 
 // buildErrand builds and checks one of the helper's errands from an
@@ -369,6 +371,10 @@ func asksOf(kind string) []string {
 		return []string{"rounds", "divisor", "keep"}
 	case "attack":
 		return []string{"target", "fighters", "shields", "follows", "keep"}
+	case "deposit":
+		return []string{"credits", "keep"}
+	case "haul":
+		return []string{"product", "trips", "keep"}
 	default:
 		return []string{"count", "keep"}
 	}

@@ -86,10 +86,13 @@ type fakeGame struct {
 	// arguments.
 	fighters int
 	terraNo  string // Terra's take refused with these words
-	status   map[string]any
-	shown    map[int]map[string]any
-	ext      func(g *fakeGame, action string, args map[string]any, done map[string]any) []map[string]any
-	extArgs  map[string]any
+	// stored is Home's products, citadel its citadel's level.
+	stored  map[string]int
+	citadel int
+	status  map[string]any
+	shown   map[int]map[string]any
+	ext     func(g *fakeGame, action string, args map[string]any, done map[string]any) []map[string]any
+	extArgs map[string]any
 }
 
 var lineWarps = map[int][]int{1: {2}, 2: {1, 3}, 3: {2, 4}, 4: {3}}
@@ -186,10 +189,10 @@ func (g *fakeGame) reveal(sectors ...int) {
 // home is Home's display, as landing on it shows it (103d_citadel.want).
 func (g *fakeGame) home() map[string]any {
 	return map[string]any{"type": events.TypePlanet, "number": 1, "sector": 4, "name": "Home", "class": "M",
-		"owner": g.owner, "products": []map[string]any{
-			{"product": "fuel_ore", "colonists": g.onHome["fuel_ore"], "amount": 0, "daily": 0, "on_board": 0},
-			{"product": "organics", "colonists": g.onHome["organics"], "amount": 0, "daily": 0, "on_board": 0},
-			{"product": "equipment", "colonists": g.onHome["equipment"], "amount": 0, "daily": 0, "on_board": 0}}}
+		"owner": g.owner, "citadel": g.citadel, "products": []map[string]any{
+			{"product": "fuel_ore", "colonists": g.onHome["fuel_ore"], "amount": g.stored["fuel_ore"], "daily": 0, "on_board": 0},
+			{"product": "organics", "colonists": g.onHome["organics"], "amount": g.stored["organics"], "daily": 0, "on_board": 0},
+			{"product": "equipment", "colonists": g.onHome["equipment"], "amount": g.stored["equipment"], "daily": 0, "on_board": 0}}}
 }
 
 var prices = map[string]int64{"fuel_ore": 20, "organics": 30, "equipment": 40}
@@ -396,6 +399,15 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave
 			moved = append(moved, map[string]any{"product": "colonists", "side": "take", "count": n})
 			g.prompt = events.PromptCommand // Terra lifts off
 		case g.prompt == events.PromptPlanet:
+			take, _ := g.extArgs["take"].(map[string]any)
+			for _, prod := range []string{"fuel_ore", "organics", "equipment"} {
+				if _, ok := take[prod]; ok {
+					n := min(g.stored[prod], holds-g.aboard-g.cargo["fuel_ore"]-g.cargo["organics"]-g.cargo["equipment"])
+					g.stored[prod] -= n
+					g.cargo[prod] += n
+					moved = append(moved, map[string]any{"product": prod, "side": "take", "count": n})
+				}
+			}
 			for grp, amt := range leave {
 				if amt == "all" {
 					g.onHome[grp] += g.aboard
@@ -474,93 +486,4 @@ func (g *fakeGame) deal(buy, sell map[string]string) []map[string]any {
 		}
 	}
 	return trades
-}
-
-// scan is a long range scan's event from here. Call with g.mu held. A
-// holo scan costs a turn, as 1.03d's does.
-func (g *fakeGame) scan(kind string) map[string]any {
-	var ss []map[string]any
-	for _, s := range g.warps[g.here] {
-		if kind == "holo" {
-			v := g.sector(s)
-			delete(v, "type")
-			delete(v, "warps")
-			for k, x := range g.holo[s] {
-				v[k] = x
-			}
-			ss = append(ss, v)
-			continue
-		}
-		d := g.mass[s]
-		if g.trade[s] != "" || s == g.dock {
-			d += 100
-		}
-		v := map[string]any{"sector": s, "density": d, "warp_count": len(g.warps[s])}
-		if g.anomaly[s] {
-			v["anomaly"] = true
-		}
-		ss = append(ss, v)
-	}
-	if kind == "holo" {
-		g.turns--
-	}
-	return map[string]any{"type": events.TypeScan, "kind": kind, "sectors": ss}
-}
-
-// typed is the turn of the player typing keys at the prompt, the
-// prompt line then showing line.
-func (g *fakeGame) typed(keys, line string) {
-	g.mu.Lock()
-	g.keys, g.line = keys, line
-	g.mu.Unlock()
-	g.wait(nil, nil)
-}
-
-// ask leaves the game at a port's question, as a player trading by hand
-// does after docking (P, T): q is its trade event (step quantity or
-// offer, product, side, ...).
-func (g *fakeGame) ask(q map[string]any) {
-	g.mu.Lock()
-	q["type"] = events.TypeTrade
-	g.question, g.prompt = q, events.PromptPortHaggle
-	g.mu.Unlock()
-	g.wait([]map[string]any{q}, nil)
-}
-
-// route is the game's own shortest route, from the whole map, around
-// the sectors it avoids (all but the destination), as its plotter's.
-func (g *fakeGame) route(from, to int) []int {
-	prev := map[int]int{from: from}
-	queue := []int{from}
-	for len(queue) > 0 {
-		s := queue[0]
-		queue = queue[1:]
-		if s == to {
-			path := []int{to}
-			for s != from {
-				s = prev[s]
-				path = append([]int{s}, path...)
-			}
-			return path
-		}
-		for _, n := range g.warps[s] {
-			if _, ok := prev[n]; !ok && (!g.avoid[n] || n == to) {
-				prev[n] = s
-				queue = append(queue, n)
-			}
-		}
-	}
-	return nil
-}
-
-func (g *fakeGame) commands() []string {
-	g.mu.Lock()
-	defer g.mu.Unlock()
-	return slices.Clone(g.sent)
-}
-
-func (g *fakeGame) forget() {
-	g.mu.Lock()
-	g.sent = nil
-	g.mu.Unlock()
 }

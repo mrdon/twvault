@@ -86,6 +86,7 @@ func (h *helper) view() View {
 	if it, ok := h.attackItem(); ok {
 		here = append(here, it)
 	}
+	here = append(here, h.planetItems()...)
 	if it, ok := h.scannerItem(); ok {
 		here = append(here, it)
 	}
