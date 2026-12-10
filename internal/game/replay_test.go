@@ -193,6 +193,10 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 			keys = "\r"
 		case strings.Contains(last, "destination sector"):
 			keys = "500\r"
+		case strings.Contains(last, "Clear Avoids?"):
+			// The plot found no route to 500: BIGBANG's random warps
+			// can leave it out of reach (testdata/103d_no_route).
+			keys = "n"
 		case strings.HasPrefix(last, "Computer command"):
 			keys, computer = computer[0], computer[1:]
 		case strings.HasPrefix(last, "Command ["):
