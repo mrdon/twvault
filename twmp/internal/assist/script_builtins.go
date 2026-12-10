@@ -14,10 +14,9 @@ import (
 )
 
 // The builtins are the whole of a script's world (ScriptAPI documents
-// them). Queries read only the player's own notebook. Actions are a
-// subset of the game's named actions (docs/events.md): v1 leaves out
-// attacking, deploying, Genesis, citadels and planet destruction, mail,
-// remaining in a citadel and buying ships.
+// them). Queries read only the player's own notebook. Actions are the
+// game's named actions (docs/events.md): a script can do anything the
+// player can (script_actions.go has the rest).
 
 // scriptSafety is what a run demands of every function it calls, and
 // what the builtins declare: bounded steps and memory (the thread

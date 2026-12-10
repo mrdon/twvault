@@ -43,8 +43,7 @@ What players say, meaning in this game:
   read in the order fuel ore, organics, equipment.
 - Org, equip (equ), fuel (ore, FO): the three products.
 - SSM (sell, steal, move): sell a product at a port, steal it back,
-  move to the next port and repeat. It needs -100 alignment or lower,
-  and helper scripts can't steal.
+  move to the next port and repeat. It needs -100 alignment or lower.
 - Density scan (D) and holo scan (H): the long range scanner's two
   modes; density shows each adjacent sector's density number and warps,
   holo shows their ports and what's in them.
