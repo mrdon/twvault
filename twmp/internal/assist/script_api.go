@@ -63,6 +63,9 @@ Queries (no turns; only what the player has seen):
   credits() -> int
   holds() -> .total .empty .fuel_ore .organics .equipment .colonists (None if unknown)
   experience() -> int or None   the trader's experience, as last shown
+  alignment() -> int or None    the trader's alignment, as last shown
+  fighters() -> int or None     fighters on the ship, as last shown
+  shields() -> int or None      shields on the ship, as last shown
   stardock() -> int or None     the StarDock's sector, if known
   probes() -> int               ether probes aboard
   gear() -> .genesis_torpedoes .atomic_detonators .ether_probes .mines
@@ -76,8 +79,15 @@ Queries (no turns; only what the player has seen):
                .port (None or .name .class .trade like "BSS": buys/sells
                fuel ore, organics, equipment; .stock .fuel_ore .organics
                .equipment, each None if never shown, else .amount
-               .percent as last shown, less trades since, regrown daily)
+               .percent as last shown, less trades since, regrown daily;
+               .busted: it caught the player stealing or robbing)
                .planets [names] .stardock
+               .fighters .mines (None, or .count .owner .mode: deployed
+               there as the sector display last showed them; owner
+               "yours", a trader or a corp)
+               .traders [.name .kind .ship_type .fighters]: other ships
+               as last shown there (kind "" a player, "ferrengi",
+               "alien", "federal"; fighters None if not shown)
                .hazard (the helper keeps out of it)
                .suspect (None, or why its density is more than its
                known port and planets explain, from a density scan)

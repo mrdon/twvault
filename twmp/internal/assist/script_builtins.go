@@ -37,8 +37,10 @@ var builtins = sync.OnceValue(func() starlark.StringDict {
 			v, err := fn(e, args, kw)
 			if err == nil && v != nil {
 				// What a builtin hands back counts against the run's
-				// memory too: a script could keep every answer.
-				err = th.AddAllocs(starlark.EstimateSize(v))
+				// memory too: a script could keep every answer. Twice:
+				// building it (a Go map per record) allocates about as
+				// much again, which the process pays for as well.
+				err = th.AddAllocs(starlark.SafeMul(2, starlark.EstimateSize(v)))
 			}
 			return v, err
 		})
@@ -53,6 +55,9 @@ var builtins = sync.OnceValue(func() starlark.StringDict {
 		add(name, l)
 	}
 	for name, q := range gearQueries {
+		add(name, q)
+	}
+	for name, q := range shipQueries {
 		add(name, q)
 	}
 	for name, a := range gearActions {
@@ -195,6 +200,7 @@ func sectorValue(h *helper, n int) starlark.Value {
 	if hops, ok := h.hopsFrom(h.w.Here)[n]; ok {
 		r["hops"] = starlark.MakeInt(hops)
 	}
+	sectorShips(r, h.sectorView(n))
 	if v := h.sectorView(n); v != nil {
 		if p := v.Port; p != nil && !v.PortDestroyed {
 			r["port"] = portValue(h, n, p.Name, p.Class, p.Trade)
@@ -223,7 +229,7 @@ func portValue(h *helper, n int, name string, class int, trade string) starlark.
 		}
 	}
 	return record(map[string]starlark.Value{"name": starlark.String(name), "class": starlark.MakeInt(class),
-		"trade": starlark.String(trade), "stock": record(stock)})
+		"trade": starlark.String(trade), "stock": record(stock), "busted": starlark.Bool(h.w.Busted[n])})
 }
 
 // landedValue is the player's own planet the ship is landed on, None

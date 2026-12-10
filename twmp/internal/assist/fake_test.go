@@ -79,6 +79,15 @@ type fakeGame struct {
 	landedOn    string
 	argName     string
 	argItems    map[string]any
+	// The ship's fighters, shields and alignment in its status (align
+	// left out when nil); shown is more of a sector's display (traders,
+	// fighters, mines); ext answers actions the fake doesn't know,
+	// with g.mu held, from the command's arguments (fake_fight_test.go).
+	fighters, shields int
+	align             *int
+	shown             map[int]map[string]any
+	ext               func(g *fakeGame, action string, args map[string]any, done map[string]any) []map[string]any
+	extArgs           map[string]any
 }
 
 var lineWarps = map[int][]int{1: {2}, 2: {1, 3}, 3: {2, 4}, 4: {3}}
@@ -89,7 +98,7 @@ func newFakeGame(t *testing.T) (*fakeGame, assist.Link) {
 	pr, pw := io.Pipe()
 	g := &fakeGame{t: t, pw: pw, here: 1, prompt: events.PromptCommand, turns: 100, credits: 10000,
 		cargo: map[string]int{}, warps: maps.Clone(lineWarps), trade: map[int]string{2: "SBB", 3: "BSS"},
-		dead: map[int]bool{}, owner: "Ann", onHome: map[string]int{}, gear: true}
+		dead: map[int]bool{}, owner: "Ann", onHome: map[string]int{}, gear: true, fighters: 30}
 	t.Cleanup(func() { pw.Close() })
 	return g, assist.Link{Events: pr, Send: g.command}
 }
@@ -108,6 +117,7 @@ func (g *fakeGame) sector(s int) map[string]any {
 	if s == g.dock && s != 0 {
 		sec["port"] = map[string]any{"name": "Stargate Alpha I", "class": 9}
 	}
+	maps.Copy(sec, g.shown[s])
 	return sec
 }
 
@@ -127,9 +137,15 @@ func (g *fakeGame) waitAfter(before []map[string]any, l2 []map[string]any, done 
 		"prompt": map[string]any{"kind": g.prompt, "line": g.line}})
 	g.keys, g.line = "", ""
 	evs = append(evs, g.sector(g.here), map[string]any{"type": events.TypeStatus, "trader": "Ann", "sector": g.here,
-		"turns": g.turns, "credits": g.credits, "holds": holds, "colonists": g.aboard, "fighters": 30,
+		"turns": g.turns, "credits": g.credits, "holds": holds, "colonists": g.aboard, "fighters": g.fighters,
 		"ship": "Lucky", "ship_type": "Merchant Cruiser", "cargo": map[string]any{
 			"fuel_ore": g.cargo["fuel_ore"], "organics": g.cargo["organics"], "equipment": g.cargo["equipment"]}})
+	if g.align != nil {
+		evs[len(evs)-1]["alignment"] = *g.align
+	}
+	if g.shields > 0 {
+		evs[len(evs)-1]["shields"] = g.shields
+	}
 	if g.gear {
 		gear := map[string]any{"mines": 0, "ether_probes": g.probes, "genesis_torpedoes": g.torps, "atomic_detonators": g.dets}
 		if g.scanner != "" {
@@ -204,7 +220,7 @@ func (g *fakeGame) command(line []byte) {
 	a, _ := json.Marshal(args)
 	g.mu.Lock()
 	g.sent = append(g.sent, c.Action+" "+string(a))
-	g.argName, g.argItems = c.Name, c.Items
+	g.argName, g.argItems, g.extArgs = c.Name, c.Items, args
 	gate, noBest := g.gate, g.noBest
 	g.mu.Unlock()
 	if noBest && (c.Action == "trade" || c.Action == "haggle") && c.Haggle == "best" {
@@ -395,7 +411,11 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave
 		g.prompt = events.PromptCommand
 		done["sector"] = g.here
 	default:
-		fail(events.ReasonRefused)
+		if g.ext == nil {
+			fail(events.ReasonRefused)
+			break
+		}
+		l2 = g.ext(g, action, g.extArgs, done)
 	}
 	g.mu.Unlock()
 	g.wait(l2, done)
