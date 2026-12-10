@@ -7,7 +7,9 @@
 // "screen:pc" says the
 // screen is a helper PC's, as UTF-8, and its "turns:N" gives the player's
 // turns left. The server closes the socket when the game has
-// ended, with the words to show in the close reason. A separate file, not
+// ended, with the words to show in the close reason; a server restart
+// closes it with 4013 (the call is kept), and the page calls back by
+// itself, keeping the screen, for the new server to repaint. A separate file, not
 // inline, so the CSP can forbid inline script.
 (function () {
 	"use strict";
@@ -26,6 +28,15 @@
 	// is hidden for these since nothing was ever on it.
 	const REFUSED_MIN = 4000;
 	const BUSY = 4001;
+	// The server is restarting (a deploy) and kept the call: the page
+	// calls back by itself, and the next server carries on where the
+	// game was, repainting the screen. Until it answers (the old server
+	// may still be parking the call, or already gone), these closes are
+	// retried, for up to RECONNECT_FOR.
+	const RESUME = 4013;
+	const RETRY = new Set([BUSY, 4011, RESUME, 1001, 1006, 1011, 1012, 1013]);
+	const RECONNECT_FOR = 90000;
+	let reconnectUntil = 0, retries = 0;
 
 	const vga = {
 		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
@@ -48,6 +59,15 @@
 	// finish shows how the call ended, with the server's words when it
 	// gave any.
 	function finish(code, reason) {
+		if (code === RESUME && !reconnectUntil) reconnectUntil = Date.now() + RECONNECT_FOR;
+		if (reconnectUntil && RETRY.has(code) && !hangingUp) {
+			if (Date.now() < reconnectUntil) {
+				reconnect(reason);
+				return;
+			}
+			reason = "The server took too long to come back. Call again in a minute.";
+		}
+		reconnectUntil = 0;
 		// Someone else is on: the page itself says who, and offers an email.
 		if (code === BUSY) {
 			online = false; // no "leave the call?" prompt: there is none
@@ -66,10 +86,23 @@
 		// Over the play area, not under it: a layout that fills the
 		// window (hud) would leave it below the fold, and a reason such
 		// as "You opened this game in another window." (4012) must be
-		// seen. No call reconnects by itself.
+		// seen. Only a restart's call reconnects by itself (RESUME).
 		els.area.before(els.end);
 		els.end.hidden = false;
 		els.end.scrollIntoView({ block: "nearest" });
+	}
+
+	// reconnect calls back after a restart, keeping what the terminal
+	// shows: the server repaints it once the call is picked up.
+	function reconnect(reason) {
+		online = false;
+		els.hangup.disabled = true;
+		setStatus("Reconnecting…");
+		els.endMsg.textContent = reason && retries === 0 ? reason : "Reconnecting…";
+		els.area.before(els.end);
+		els.end.hidden = false;
+		const delay = Math.min(5000, 1000 * ++retries);
+		setTimeout(connect, delay);
 	}
 
 	function hangUp() {
@@ -334,6 +367,11 @@
 			online = true;
 			els.hangup.disabled = false;
 			setStatus("Connected");
+			if (reconnectUntil) {
+				// Back: the restart notice goes once the game answers.
+				els.end.hidden = true;
+				pcScreen = null;
+			}
 			term.focus();
 		});
 		sock.addEventListener("message", (e) => {
@@ -357,6 +395,8 @@
 				}
 				return;
 			}
+			reconnectUntil = 0;
+			retries = 0;
 			const bytes = new Uint8Array(e.data);
 			const text = pcScreen ? pcScreen.decode(bytes, { stream: true }) : filter.write(bytes);
 			term.write(text);

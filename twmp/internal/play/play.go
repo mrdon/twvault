@@ -90,6 +90,13 @@ type Ender interface {
 	Ending() Ending
 }
 
+// Suspender is a Session that can end because the server is
+// restarting with the call suspended, to be picked up again: the page
+// should call back, and the next server carries on where it stopped.
+type Suspender interface {
+	Suspended() bool
+}
+
 // HelperMarker is a Session that records which helper the play page ran
 // for the call ("kelvin"), for the call's log.
 type HelperMarker interface {

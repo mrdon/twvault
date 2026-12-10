@@ -110,6 +110,27 @@ from the plan above:
   its last save, logged as an error. Leftover fast forwards are
   dropped: they are all or nothing. The crashed call's recording and
   helper files are dropped.
+* A restart doesn't drop a call either (`turns/suspend.go`,
+  `turns/resume.go`). Every call is recorded (docs/replay.md). On
+  shutdown each live call is suspended at its next prompt
+  (`dos.Machine.Suspend`, stopped where it is after 5 s): the game sees
+  nothing, its files, recording and state file stay, and its lease is
+  marked suspended (`universe_turns.suspended_at`, migration 00038), with
+  no server and an expiry `ResumeWindow` (10 minutes) away. The page is
+  closed with 4013 and calls back by itself, retrying for 90 s while the
+  old server finishes or the new one comes up. The player's next call
+  takes the suspended lease and rebuilds the game by replaying the
+  recording headless onto a screen model, then goes live where it was,
+  recording on into one recording of the whole call, and sends the
+  screen as one repaint. No maintenance runs; the CPU budget and the
+  helper's event stream start once live. A rebuild that fails (a replay
+  that diverges because the emulator changed, or a hang-up while it
+  catches up) saves the call as suspended and says so. Calls through a
+  period helper's PC (not recorded) and calls still in their missed
+  nights are hung up as before. A suspended call nobody comes back to
+  is salvaged, as left at its prompt, by the next look at its folder
+  after the window: a startup, or anyone opening that game. Nothing
+  runs to expire it.
 * A player who calls again while their own call is live on this server
   (a reload, or a second window) takes it over: the old socket closes
   with 4012 "You opened this game in another window.", its game hangs

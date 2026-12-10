@@ -297,9 +297,11 @@ func TestCatchUpOnOpen(t *testing.T) {
 	}
 }
 
-// A server shutdown hangs up live turns and waits for their saves.
+// A server shutdown set not to suspend calls (or with a call it can't
+// suspend) hangs up live turns and waits for their saves.
 func TestShutdown(t *testing.T) {
 	svc, key := realService(t)
+	svc.ResumeWindow = -1
 	ctx := context.Background()
 	owner, _ := newPlayer(t, svc.Pool)
 	id := newUniverse(t, svc.Pool, key, owner)

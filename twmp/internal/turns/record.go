@@ -51,11 +51,12 @@ type Recording struct {
 	Started   time.Time
 }
 
-// recordPath is where the turn's game is recorded, or "" if turns aren't
-// kept. Next to the game directory (turn-<token>.twrec), so CleanWorkDir
-// removes one left by a crash.
+// recordPath is where the turn's game is recorded, beside the game
+// directory (turn-<token>.twrec), so CleanWorkDir finds one left by a
+// crash. Every call is recorded, kept or not: a restart resumes the
+// call from its recording (resume.go).
 func (t *Turn) recordPath() string {
-	if t.svc.Recorder == nil || t.gs.Version.Win32 {
+	if t.gs.Version.Win32 {
 		return ""
 	}
 	return t.gs.GameDir + ".twrec"
@@ -71,6 +72,9 @@ func (t *Turn) keepRecording(started time.Time) {
 	}
 	defer os.Remove(path)
 	key := t.SavedKey()
+	if t.svc.Recorder == nil {
+		return
+	}
 	if key == "" {
 		return // not saved: the session doesn't count
 	}

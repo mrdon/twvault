@@ -105,6 +105,12 @@ func (t *Turn) MarkHelper(name string) {
 
 // callState is the call's state as it stands (callstate.go).
 func (t *Turn) callState() callState {
+	t.mu.Lock()
+	base := t.base
+	t.mu.Unlock()
+	if base != nil {
+		return *base // a resumed call catching up: the replay has not got there yet
+	}
 	c := callState{UserID: t.userID, Version: t.version, Started: t.started, Day: t.day, Ending: t.Ending()}
 	c.TurnsLeft, c.TurnsFirst, c.TurnsKnown = t.turns.counts()
 	t.mu.Lock()

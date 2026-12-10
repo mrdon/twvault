@@ -1,6 +1,7 @@
 package turns
 
 import (
+	"bytes"
 	"io"
 	"sync"
 
@@ -25,6 +26,10 @@ type eventTap struct {
 	closed bool // no more events: Read returns EOF once buf is empty
 	off    bool // nobody will read: writes are dropped
 	taken  bool
+	// muted drops all but the stream's start while a resumed call
+	// catches up (resume.go): a client wants where the game is now,
+	// not the replay of how it got there.
+	muted bool
 }
 
 func newEventTap() *eventTap {
@@ -38,7 +43,7 @@ func newEventTap() *eventTap {
 func (t *eventTap) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.off || t.closed {
+	if t.off || t.closed || t.muted && !bytes.Contains(p, []byte(`"type":"start"`)) {
 		return len(p), nil
 	}
 	if len(t.buf)+len(p) > maxTapBuffer {
@@ -81,6 +86,16 @@ func (t *eventTap) take() bool {
 	}
 	t.taken = true
 	return true
+}
+
+// mute and unmute drop the stream for a while.
+func (t *eventTap) mute()   { t.setMuted(true) }
+func (t *eventTap) unmute() { t.setMuted(false) }
+
+func (t *eventTap) setMuted(on bool) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.muted = on
 }
 
 // disable drops the stream: nobody will read it.

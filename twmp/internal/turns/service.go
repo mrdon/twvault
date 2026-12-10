@@ -99,6 +99,10 @@ type Service struct {
 	// HangupGrace is how long the game has to exit after the carrier
 	// drops before it is stopped.
 	HangupGrace time.Duration
+	// ResumeWindow is how long a call suspended by Shutdown waits for
+	// its player to come back (suspend.go); negative: Shutdown hangs
+	// calls up instead.
+	ResumeWindow time.Duration
 
 	once    sync.Once
 	mu      sync.Mutex
@@ -125,6 +129,9 @@ func (s *Service) defaults() {
 	}
 	if s.HangupGrace <= 0 {
 		s.HangupGrace = DefaultHangupGrace
+	}
+	if s.ResumeWindow == 0 {
+		s.ResumeWindow = DefaultResumeWindow
 	}
 }
 
@@ -173,6 +180,10 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	if err != nil {
 		return nil, err
 	}
+	// A call the last server suspended for this player carries on.
+	if sess, err := s.openResumed(ctx, u, v, universeID, userID); sess != nil || err != nil {
+		return sess, err
+	}
 	// A call a crashed server left is saved before anyone takes over
 	// its lease and plays on from the last save instead (salvage.go).
 	s.Salvage(ctx, universeID)
@@ -211,12 +222,21 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 		sess.tap.disable() // the helper's PC types for the player
 	}
 	sess.state.changed() // the call's state, filled in, for a crash to salvage by
+	return s.launch(sess, func() {
+		sess.state.stop()
+		os.RemoveAll(dir)
+		l.release(context.Background(), s.Pool)
+	})
+}
+
+// launch runs sess in the background as a live turn, unless the server
+// is shutting down: then refuse undoes the open and Open fails.
+func (s *Service) launch(sess *Turn, refuse func()) (*Turn, error) {
 	s.mu.Lock()
 	if s.closing {
 		s.mu.Unlock()
-		sess.state.stop()
-		os.RemoveAll(dir)
-		return nil, errors.Join(ErrShuttingDown, l.release(context.Background(), s.Pool))
+		refuse()
+		return nil, ErrShuttingDown
 	}
 	if s.live == nil {
 		s.live = map[*Turn]bool{}
@@ -247,14 +267,17 @@ func (s *Service) restore(ctx context.Context, key, dir string) error {
 	return snapshot.Restore(ctx, s.Bases, data, dir)
 }
 
-// Shutdown hangs up every live turn and waits (until ctx ends) for them
-// to save, as when the server stops. Open fails with ErrShuttingDown
-// from then on.
+// Shutdown suspends every live turn it can, for the next server to
+// pick up (suspend.go), hangs up the rest, and waits (until ctx ends)
+// for them to be parked or saved, as when the server stops. Open fails
+// with ErrShuttingDown from then on.
 func (s *Service) Shutdown(ctx context.Context) error {
 	s.mu.Lock()
 	s.closing = true
 	for sess := range s.live {
-		sess.Hangup()
+		if s.ResumeWindow < 0 || !sess.suspend() {
+			sess.Hangup()
+		}
 	}
 	s.mu.Unlock()
 	done := make(chan struct{})

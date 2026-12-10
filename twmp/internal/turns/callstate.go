@@ -133,10 +133,24 @@ func (k *stateKeeper) stop() {
 	if k == nil {
 		return
 	}
-	close(k.quit)
-	<-k.done
+	k.halt()
 	os.Remove(k.path)
 	os.Remove(k.path + ".tmp")
+}
+
+// stopKeeping stops the writer and leaves the file, up to date: the
+// call is suspended, for the next server to resume or salvage.
+func (k *stateKeeper) stopKeeping() {
+	if k == nil {
+		return
+	}
+	k.halt()
+	k.write() // the writer has stopped: this goroutine has the file now
+}
+
+func (k *stateKeeper) halt() {
+	close(k.quit)
+	<-k.done
 }
 
 func (k *stateKeeper) run() {

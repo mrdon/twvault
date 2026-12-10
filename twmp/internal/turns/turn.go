@@ -15,6 +15,7 @@ import (
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/internal/replay"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 )
 
@@ -63,13 +64,26 @@ type Turn struct {
 	// granted is the rolling grant's new time, once applied.
 	caughtUp bool
 	granted  *time.Time
-	game     *dos.Machine // the game's machine once it starts (not maintenance's)
-	hungUp   bool
-	ended    bool
-	lost     bool // the lease was lost: nothing is saved
-	lastKey  time.Time
-	nights   int
-	savedKey string
+	game     *dos.Machine // the game's machine once it plays live (not maintenance's)
+	// machine is the game's machine once it starts, catching up or not.
+	machine *dos.Machine
+	// cpuBase is the CPU time a resumed game spent catching up, which
+	// its CPU budget doesn't count.
+	cpuBase time.Duration
+	// resume, set for a call the last server suspended, is its
+	// recording (resume.go); base is the call's state as suspended,
+	// which stands until the rebuild is live.
+	resume *replay.Reader
+	base   *callState
+	// suspending: Shutdown is suspending the call; suspended: it was,
+	// and its page should call back (suspend.go).
+	suspending, suspended bool
+	hungUp                bool
+	ended                 bool
+	lost                  bool // the lease was lost: nothing is saved
+	lastKey               time.Time
+	nights                int
+	savedKey              string
 	// rivalsKey is the snapshot the rivals saved after the turn;
 	// keptForRivals says the save kept the turn for them.
 	rivalsKey     string
@@ -167,7 +181,13 @@ func (t *Turn) run() {
 	t.hangUp() // releases its context; the game has ended
 	t.mu.Lock()
 	t.ended = true
+	suspending := t.suspending
 	t.mu.Unlock()
+	if suspending && err == nil && t.park() {
+		log.Info("twmp: call suspended for a restart", "universe", t.lease.universeID)
+		close(t.done)
+		return
+	}
 	if err != nil {
 		log.Error("twmp: turn", "universe", t.lease.universeID, "err", err)
 		fmt.Fprintf(t.out, "\r\n\x1b[0mSomething went wrong; the game was stopped.\r\n")
@@ -223,6 +243,9 @@ func (t *Turn) run() {
 // up already. caughtUp reports whether the game's files are in a state
 // worth saving (maintenance that failed part way is not).
 func (t *Turn) play() (caughtUp bool, err error) {
+	if t.resume != nil {
+		return t.playResume()
+	}
 	gs := t.gs
 	release, err := gs.Lock()
 	if err != nil {
@@ -263,11 +286,18 @@ func (t *Turn) play() (caughtUp bool, err error) {
 	}
 	gs.Started = func(m *dos.Machine) {
 		t.mu.Lock()
-		t.game = m
+		t.game, t.machine = m, m
 		t.mu.Unlock()
 	}
 	gs.Record = t.recordPath()
 	err = game.Run(t.ctx, gs, game.Limits{MaxBusy: t.svc.MaxBusy, Grace: t.svc.HangupGrace})
+	return true, t.ranGame(err)
+}
+
+// ranGame is what a game's run came to, for the turn: a game stopped
+// (by the hang-up's grace, the watchdog or a suspension) is saved as it
+// stands.
+func (t *Turn) ranGame(err error) error {
 	if errors.Is(err, game.ErrGraceOver) {
 		log.Info("twmp: game didn't exit after hang-up; stopped it", "universe", t.lease.universeID)
 	}
@@ -279,7 +309,7 @@ func (t *Turn) play() (caughtUp bool, err error) {
 	if errors.Is(err, dos.ErrStopped) {
 		err = nil // stopped by the hang-up's grace or the watchdog: save what's there
 	}
-	return true, err
+	return err
 }
 
 // watch keeps the lease alive while the turn runs, and hangs up a turn
@@ -310,7 +340,7 @@ func (t *Turn) watch(ctx context.Context) {
 				}
 			}
 			t.mu.Lock()
-			idle, m := now.Sub(t.lastKey), t.game
+			idle, m, cpuBase := now.Sub(t.lastKey), t.game, t.cpuBase
 			t.mu.Unlock()
 			switch {
 			case idle > svc.IdleTimeout:
@@ -320,7 +350,7 @@ func (t *Turn) watch(ctx context.Context) {
 				log.Info("twmp: turn over time; hanging up", "universe", t.lease.universeID)
 				t.Hangup()
 			}
-			if m != nil && m.CPUTime() > svc.CPUBudget {
+			if m != nil && m.CPUTime()-cpuBase > svc.CPUBudget {
 				log.Error("twmp: game over its CPU budget; stopping it", "universe", t.lease.universeID,
 					"cpu", m.CPUTime())
 				t.Hangup()

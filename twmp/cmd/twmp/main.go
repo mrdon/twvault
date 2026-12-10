@@ -192,10 +192,16 @@ func serve(args []string) error {
 		<-ctx.Done()
 		shut, cancel := context.WithTimeout(context.Background(), 30*time.Second)
 		defer cancel()
-		// Hang up live turns first so each game saves; the HTTP server
+		// Suspend live turns first (or hang up those that can't be), so
+		// each game is kept for the next server or saved; the HTTP server
 		// doesn't track the hijacked WebSocket connections.
 		if err := plays.Shutdown(shut); err != nil {
-			log.Error("twmp: hanging up turns", "err", err)
+			log.Error("twmp: suspending or hanging up turns", "err", err)
+		}
+		// Each page hears how its call ended: a suspended call's calls
+		// back to the next server by itself.
+		if err := site.WaitCalls(shut); err != nil {
+			log.Error("twmp: closing calls", "err", err)
 		}
 		// A fast forward the turns finished still records how it ended.
 		if err := site.WaitForwards(shut); err != nil {

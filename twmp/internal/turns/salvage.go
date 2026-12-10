@@ -134,9 +134,15 @@ func (s *Service) settle(ctx context.Context, lo *leftover) (freed bool, err err
 		lo.remove() // taken over, or the game deleted: nothing to save
 		return false, nil
 	}
+	dir := filepath.Join(s.WorkDir, lo.universeID, "turn-"+lo.token)
+	if !lo.forward {
+		// A suspended call whose player didn't come back, perhaps part
+		// way through being rebuilt: the suspension's files stand.
+		normalizeSuspended(dir)
+	}
 	if lo.forward {
 		log.Info("twmp: dropped a fast forward a stopped server left", "universe", lo.universeID)
-	} else if err := s.salvageCall(ctx, l, userID, filepath.Join(s.WorkDir, lo.universeID, "turn-"+lo.token)); err != nil {
+	} else if err := s.salvageCall(ctx, l, userID, dir); err != nil {
 		log.Error("twmp: COULD NOT SALVAGE a call a stopped server left; the game goes back to its last save",
 			"universe", lo.universeID, "user", userID, "err", err)
 	}
@@ -154,7 +160,8 @@ func (s *Service) settle(ctx context.Context, lo *leftover) (freed bool, err err
 // (another server's turn), or neither if there is no such lease.
 func (s *Service) claim(ctx context.Context, universeID, token string) (l *lease, userID string, held bool, err error) {
 	err = s.Pool.QueryRow(ctx, `UPDATE universe_turns t
-		SET expires_at = now() + make_interval(secs => $3), server_id = nullif($4::integer, 0)
+		SET expires_at = now() + make_interval(secs => $3), server_id = nullif($4::integer, 0),
+		    suspended_at = NULL -- its player can no longer resume it (resumeLease)
 		WHERE t.universe_id::text = $1 AND t.token::text = $2
 		  AND (t.expires_at <= now() OR t.server_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pg_locks k
 			WHERE k.locktype = 'advisory' AND k.granted AND k.objsubid = 2

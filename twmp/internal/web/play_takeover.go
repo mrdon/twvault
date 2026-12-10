@@ -40,6 +40,21 @@ type liveCall struct {
 type calls struct {
 	mu sync.Mutex
 	m  map[[2]string]*liveCall
+	wg sync.WaitGroup // every call in progress, for WaitCalls
+}
+
+// WaitCalls waits (until ctx ends) for the calls in progress to finish
+// with their browsers: at shutdown, so a suspended call's page hears
+// it should call back (closeResume) before the process goes.
+func (s *Server) WaitCalls(ctx context.Context) error {
+	done := make(chan struct{})
+	go func() { s.calls.wg.Wait(); close(done) }()
+	select {
+	case <-done:
+		return nil
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 }
 
 // live says whether the user has a call on this game on this server.
@@ -77,8 +92,10 @@ func (c *calls) add(universe, user string, takeOver func()) (lc, prev *liveCall,
 	}
 	prev = c.m[k]
 	c.m[k] = lc
+	c.wg.Add(1)
 	c.mu.Unlock()
 	return lc, prev, func() {
+		defer c.wg.Done()
 		c.mu.Lock()
 		if c.m[k] == lc {
 			delete(c.m, k)

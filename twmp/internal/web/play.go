@@ -32,6 +32,9 @@ const (
 	closeNotReady  websocket.StatusCode = 4009
 	closeOver      websocket.StatusCode = 4010
 	closeRestart   websocket.StatusCode = 4011
+	// closeResume: the server is restarting and kept the call; the page
+	// calls back by itself and carries on (turns/suspend.go).
+	closeResume websocket.StatusCode = 4013
 )
 
 const (
@@ -41,6 +44,7 @@ const (
 	msgOver      = "This game is over."
 	msgNotFound  = "No such game."
 	msgRestart   = "The server is restarting. Try again in a moment."
+	msgResume    = "The server is restarting. Reconnecting…"
 	msgHungUp    = "Hung up. Your call is saved."
 	msgLoggedOff = "You logged off. Your progress is saved"
 	msgGameOver  = "Game over: your ship was destroyed. Your progress is saved."
@@ -234,6 +238,12 @@ func endedMsg(sess play.Session) string {
 	return msgLoggedOff + "."
 }
 
+// suspended reports a call kept for the page to call back to.
+func suspended(sess play.Session) bool {
+	s, ok := sess.(play.Suspender)
+	return ok && s.Suspended()
+}
+
 // sendTurns tells the page the player's turns left (the game's daily
 // turns) each time the game shows a new count, until the call ends.
 func sendTurns(ctx context.Context, conn *websocket.Conn, left <-chan int) {
@@ -333,6 +343,8 @@ func call(ctx context.Context, conn *websocket.Conn, sess play.Session, universe
 				return
 			case hungUp.Load():
 				reason = msgHungUp
+			case suspended(sess):
+				code, reason = closeResume, msgResume
 			}
 			conn.Close(code, reason)
 			<-gone
