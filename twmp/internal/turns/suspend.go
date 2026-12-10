@@ -120,6 +120,9 @@ func (t *Turn) park() bool {
 		// Back to the suspension it was rebuilding.
 		normalizeSuspended(t.gs.GameDir)
 	}
+	// The state file is final before the lease says the call can be
+	// resumed: the next server reads it as soon as it can.
+	t.state.stopKeeping()
 	if err := t.lease.suspend(ctx, t.svc.Pool, t.svc.ResumeWindow); err != nil {
 		t.mu.Lock()
 		t.suspending = false
@@ -129,7 +132,6 @@ func (t *Turn) park() bool {
 	t.mu.Lock()
 	t.suspended = true
 	t.mu.Unlock()
-	t.state.stopKeeping()
 	t.out.close()
 	return true
 }

@@ -80,6 +80,10 @@ func (s *Service) FastForward(ctx context.Context, universeID, userID string, re
 	if err != nil {
 		return err
 	}
+	// A call left behind (a crash, or a suspension its player didn't
+	// come back to) is saved first, as OpenTurn does: taking its lease
+	// over would drop it.
+	s.Salvage(ctx, universeID)
 	l, err := take(ctx, s.Pool, universeID, userID, s.LeaseTTL, s.Presence.ID())
 	if err != nil {
 		return err

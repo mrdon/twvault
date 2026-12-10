@@ -59,7 +59,10 @@ func take(ctx context.Context, db *pgxpool.Pool, universeID, userID string, ttl 
 // sweep never deletes a game being played. It returns errLostTurn if
 // the lease is gone (taken over after it expired, or the game deleted).
 func (l *lease) refresh(ctx context.Context, db *pgxpool.Pool, ttl time.Duration) error {
-	tag, err := db.Exec(ctx, `UPDATE universe_turns SET expires_at = now() + make_interval(secs => $3)
+	// A suspended lease keeps its resume window: a refresh racing the
+	// turn's park (suspend.go) must not cut it short.
+	tag, err := db.Exec(ctx, `UPDATE universe_turns SET expires_at = CASE WHEN suspended_at IS NULL
+			THEN now() + make_interval(secs => $3) ELSE expires_at END
 		WHERE universe_id = $1 AND token = $2`, l.universeID, l.token, ttl.Seconds())
 	if err != nil {
 		return err

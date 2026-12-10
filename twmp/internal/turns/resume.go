@@ -139,6 +139,9 @@ func (t *Turn) playResume() (caughtUp bool, err error) {
 	t.mu.Unlock()
 	switch {
 	case suspending && isStop(err):
+		t.mu.Lock()
+		t.stopped = true
+		t.mu.Unlock()
 		return true, nil // park (suspend.go) puts the files back
 	case !live:
 		var div *dos.DivergedError

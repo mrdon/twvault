@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"encoding/json"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/mrdon/twvault/internal/log"
@@ -99,6 +100,7 @@ type stateKeeper struct {
 	poke  chan struct{}
 	quit  chan struct{}
 	done  chan struct{}
+	once  sync.Once // halt
 	wrote []byte
 }
 
@@ -148,8 +150,10 @@ func (k *stateKeeper) stopKeeping() {
 	k.write() // the writer has stopped: this goroutine has the file now
 }
 
+// halt stops the writer; a second call (a park that fell back to a
+// save) does nothing.
 func (k *stateKeeper) halt() {
-	close(k.quit)
+	k.once.Do(func() { close(k.quit) })
 	<-k.done
 }
 

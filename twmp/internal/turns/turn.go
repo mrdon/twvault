@@ -78,12 +78,14 @@ type Turn struct {
 	// suspending: Shutdown is suspending the call; suspended: it was,
 	// and its page should call back (suspend.go).
 	suspending, suspended bool
-	hungUp                bool
-	ended                 bool
-	lost                  bool // the lease was lost: nothing is saved
-	lastKey               time.Time
-	nights                int
-	savedKey              string
+	// stopped: the game was stopped (Stop, Suspend), not exited.
+	stopped  bool
+	hungUp   bool
+	ended    bool
+	lost     bool // the lease was lost: nothing is saved
+	lastKey  time.Time
+	nights   int
+	savedKey string
 	// rivalsKey is the snapshot the rivals saved after the turn;
 	// keptForRivals says the save kept the turn for them.
 	rivalsKey     string
@@ -181,7 +183,9 @@ func (t *Turn) run() {
 	t.hangUp() // releases its context; the game has ended
 	t.mu.Lock()
 	t.ended = true
-	suspending := t.suspending
+	// A game that exited by itself (the player quit as the server went
+	// down) is saved as usual: there is nothing to resume.
+	suspending := t.suspending && t.stopped
 	t.mu.Unlock()
 	if suspending && err == nil && t.park() {
 		log.Info("twmp: call suspended for a restart", "universe", t.lease.universeID)
@@ -307,6 +311,9 @@ func (t *Turn) ranGame(err error) error {
 		io.WriteString(t.out, dos.LocalScreenReset+"\x1b[25;1H\r\n")
 	}
 	if errors.Is(err, dos.ErrStopped) {
+		t.mu.Lock()
+		t.stopped = true
+		t.mu.Unlock()
 		err = nil // stopped by the hang-up's grace or the watchdog: save what's there
 	}
 	return err
