@@ -29,6 +29,7 @@
      --hs-sunken-border, --hs-sunken-shadow  sunken boxes (values, lists, fields)
      --hs-group-border, --hs-group-shadow, --hs-legend-fg  section groups
      --hs-key-fg           an item's key
+     --hs-star-on, --hs-star-off  an action's star toggle, starred or not
      --hs-acc-key          display of the key when the label holds it (none: underline instead)
      --hs-acc-decoration, --hs-acc-fg  the accelerator letter in a label
      --hs-detail-fg, --hs-detail-size  an item's detail
@@ -81,6 +82,8 @@
 	--hs-group-shadow: 1px 1px #fff, inset 1px 1px #fff;
 	--hs-legend-fg: #000;
 	--hs-key-fg: #000;
+	--hs-star-on: #000080;
+	--hs-star-off: #808080;
 	--hs-acc-key: none;
 	--hs-acc-decoration: underline;
 	--hs-acc-fg: inherit;
@@ -158,7 +161,12 @@ body:has(.playarea.withhud.skin-win95) { background: #008080; }
 /* 98.css's buttons are at least 75x23; the HUD's rows and small buttons
    are not. */
 .assist-hud.skin-win95 button.hud-lrow,
+.assist-hud.skin-win95 button.hud-star,
+.assist-hud.skin-win95 button.hud-gtoggle,
 .assist-hud.skin-win95 button.hud-close { min-width: 0; min-height: 0; text-shadow: none; }
+/* A group's fold toggle is its caption, as a Win95 group box's is. */
+.assist-hud.skin-win95 button.hud-gtoggle { background: #c0c0c0; box-shadow: none; padding: 0 2px; }
+.assist-hud.skin-win95 button.hud-gtoggle:focus-visible { outline: 1px dotted #000; outline-offset: 0; }
 .assist-hud.skin-win95 button.hud-lrow { box-shadow: none; }
 
 /* The page's bar as a Win95 toolbar, the feedback box as a dialog. */
@@ -224,8 +232,12 @@ body:has(.playarea.withhud.skin-win95) { background: #008080; }
 	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
 }
 .hud-menubar.skin-win95 .hud-mitem { padding: 3px 6px 3px 2px; }
-.hud-menubar.skin-win95 .hud-mitem:is(:focus, :hover, [aria-expanded=true]):not(:disabled) { background: #000080; color: #fff; outline: 0; }
-.hud-menubar.skin-win95 .hud-mitem:disabled { opacity: 1; color: #808080; text-shadow: 1px 1px #fff; }
+.hud-menubar.skin-win95 .hud-mitem:is(:focus, :hover, [aria-expanded=true]):not(:disabled, [aria-disabled=true]) { background: #000080; color: #fff; outline: 0; }
+.hud-menubar.skin-win95 .hud-mitem:is(:disabled, [aria-disabled=true]) { opacity: 1; color: #808080; text-shadow: 1px 1px #fff; }
+.hud-menubar.skin-win95 .hud-mitem[aria-disabled=true] > * { opacity: 1; }
+.hud-menubar.skin-win95 .hud-mitem[aria-disabled=true]:hover { background: #c0c0c0; }
+.hud-menubar.skin-win95 .hud-mstar.on { color: #808000; text-shadow: none; }
+.hud-menubar.skin-win95 .hud-mitem:is(:focus, :hover):not(:disabled, [aria-disabled=true]) .hud-mstar.on { color: #ff0; }
 .hud-menubar.skin-win95 .hud-msep { opacity: 1; border-top: 1px solid #808080; border-bottom: 1px solid #fff; }
 .hud-dialog.skin-win95 {
 	background: #c0c0c0; color: #000; padding: 3px; font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif;

@@ -11,12 +11,12 @@
 // menu's accelerator did.
 (function () {
 	"use strict";
-	const { el, asksOf, sectionsOf, usable, reportCells, reportLinks, endsOn } = window.TwHelperKit;
+	const { el, sectionsOf, usable, reportCells, reportLinks } = window.TwHelperKit;
 	// isLong: an item asks for the player's own words (opens large).
 	const isLong = (it) => window.TwHudBig.isLong(it);
 	// FEW_PAIRS is how many pairs the panel lists before "More".
 	const FEW_PAIRS = 3;
-	const { ESC, SEGMENTS, sectionID, menuOf, num, SIDE, progressOf, message, settings, refit } = window.TwHud;
+	const { ESC, SEGMENTS, sectionID, isAction, onBar, starLabel, num, SIDE, progressOf, message, settings, refit } = window.TwHud;
 
 	class HudLayout {
 		constructor(h, { area, crt }) {
@@ -35,6 +35,13 @@
 			// What is too much for the panes opens large (assist-hud-big.js).
 			this.big = new window.TwHudBig(this);
 			this.pairsOpen = false; // the pair list shows all, not the first few
+			// The bar's groups fold to their header (assist-hud-groups.js);
+			// focus stays on the header's button as it is drawn again.
+			this.groups = new window.TwHudGroups((id) => {
+				this.h.render();
+				const b = this.menu.querySelector(".hud-group.hud-" + id + " .hud-gtoggle");
+				if (b) b.focus();
+			});
 			// Over the columns the menu bar (assist-hud-menu.js), with what
 			// works anywhere: commands, reports, settings, help.
 			this.menubar = new window.TwHudMenu(this);
@@ -248,21 +255,43 @@
 			const main = el("div", "hud-main");
 			if (v && v.running && !v.offline) main.append(this.running(v.running));
 			else if (v && v.note && v.note !== this.noteGone) main.append(this.note(v.note));
+			// The actions bar: the starred and pinned actions, each once
+			// (explore is in "here" and Commands, a pair in "here" and
+			// Pairs), grouped by section. The rest are in the Game menu.
+			const shown = new Set();
+			let any = false;
 			for (const s of sectionsOf(v)) {
 				const id = sectionID(s);
 				const g = el("fieldset", "hud-group hud-" + (id || "other"));
 				g.append(el("legend", "", s.title));
-				// The menu bar's sections show here only to ask an item's
-				// questions, picked from a menu or by its key.
-				if (menuOf(s)) {
-					const it = (s.items || []).find((i) => this.isAsking(i));
-					if (it) { g.append(this.ask(it)); main.append(g); }
+				const items = (s.items || []).filter((it) => {
+					const bar = isAction(s) && onBar(it) && !shown.has(it.id);
+					if (bar) shown.add(it.id);
+					return bar || this.isAsking(it);
+				});
+				if (!items.length) continue;
+				// Reports and settings show here only to ask an item's
+				// questions, picked from a menu or by its key; so does an
+				// action off the bar.
+				if (!items.some((it) => isAction(s) && onBar(it))) {
+					g.append(this.ask(items.find((it) => this.isAsking(it))));
+					main.append(g);
 					continue;
 				}
-				if (id === "pairs" || id === "planets") this.list(g, s, v, id === "pairs" ? FEW_PAIRS : 0);
-				else this.buttons(g, s, v, id === "here");
+				any = true;
+				// Folded, a group keeps its header and one line, unless
+				// one of its items is asking: then it shows while it matters.
+				const asking = items.some((it) => this.isAsking(it));
+				const open = asking || !this.groups.isFolded(id);
+				g.replaceChildren(this.groups.head(id, s.title, open, asking));
+				g.classList.toggle("folded", !open);
+				const part = { ...s, items };
+				if (!open) g.append(this.groups.summary(items));
+				else if (id === "pairs" || id === "planets") this.list(g, part, v, id === "pairs" ? FEW_PAIRS : 0);
+				else this.buttons(g, part, v, id === "here");
 				main.append(g);
 			}
+			if (v && !v.offline && !any) main.append(el("p", "hud-wait", "Star (\u2606) actions in the Game menu to keep them here."));
 			if (!v) main.append(el("p", "hud-wait", "The helper starts when the game does."));
 			else if (v.offline) main.append(el("p", "hud-wait", "Helper off: not in a call."));
 			return main;
@@ -305,13 +334,16 @@
 				if (wide && it.detail) b.append(el("span", "hud-detail", it.detail));
 				else if (it.detail) b.title = it.detail + " (Alt+" + it.key + ")";
 				window.TwTip.attach(b, it.more);
-				row.append(b);
+				// The star sits beside the button: a button can't hold one.
+				const cell = el("div", "hud-cell");
+				cell.append(b, this.star(it));
+				row.append(cell);
 				if (this.isAsking(it) && !isLong(it)) g.append(this.ask(it));
 			}
 		}
 
 		// list draws pairs or planets as rows with columns: key, label,
-		// then the detail split at " · " (goods, hops).
+		// then the detail split at " · " (goods, hops), and its star.
 		// few: show that many, then a toggle for the rest (0: all); the
 		// one being asked shows either way.
 		list(g, s, v, few) {
@@ -331,7 +363,7 @@
 				r.addEventListener("click", () => this.h.choose(it));
 				window.TwTip.attach(r, it.more);
 				if (this.isAsking(it)) r.classList.add("sel");
-				t.append(r);
+				t.append(r, this.star(it));
 				if (this.isAsking(it)) t.append(this.ask(it));
 			}
 			if (few && all.length > few) {
@@ -367,6 +399,19 @@
 			return b;
 		}
 
+		// star is an item's star toggle. It works whether or not the item
+		// can run now (starring sends the game nothing), so it is never
+		// disabled.
+		star(it) {
+			const b = el("button", "hud-btn hud-star" + (it.starred ? " on" : ""), it.starred ? "\u2605" : "\u2606");
+			b.type = "button";
+			b.title = starLabel(it);
+			b.setAttribute("aria-label", starLabel(it));
+			b.setAttribute("aria-pressed", String(!!it.starred));
+			b.addEventListener("click", () => this.h.star(it, !it.starred));
+			return b;
+		}
+
 		// isAsking: ids may repeat (explore from here and in commands);
 		// keys are unique per View.
 		isAsking(it) {
@@ -380,74 +425,8 @@
 		ask(it) {
 			const id = it.id + "/" + it.key;
 			if (this.form && this.form.id === id) return this.form.node;
-			const h = this.h;
-			const f = el("form", "hud-ask");
-			f.append(el("div", "hud-asktitle", it.label));
-			const fields = el("div", "hud-fields");
-			const inputs = asksOf(it).map((a) => {
-				let input;
-				if (Array.isArray(a.choices) && a.choices.length) {
-					input = el("select");
-					for (const c of a.choices) {
-						const o = el("option", "", c);
-						o.value = c;
-						input.append(o);
-					}
-					if (a.default) input.value = a.default;
-				} else if (a.long) {
-					// The player's own words: Enter runs, Shift+Enter breaks.
-					input = el("textarea", "hud-long");
-					input.rows = 6;
-					input.value = a.default || "";
-					input.addEventListener("keydown", (e) => {
-						if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); }
-					});
-				} else {
-					input = el("input");
-					input.inputMode = "numeric";
-					input.autocomplete = "off";
-					input.size = 7;
-					input.value = a.default || "";
-				}
-				const label = el("label", "hud-field");
-				label.append(el("span", "", a.prompt), input);
-				fields.append(label);
-				return input;
-			});
-			// A choice that ends the questions hides the ones after it.
-			const qs = asksOf(it);
-			const sync = () => {
-				let ended = false;
-				inputs.forEach((inp, i) => {
-					inp.closest("label").hidden = ended;
-					if (endsOn(qs[i], inp.value.trim())) ended = true;
-				});
-			};
-			for (const inp of inputs) inp.addEventListener("change", sync);
-			sync();
-			const btns = el("div", "hud-askbtns");
-			const ok = el("button", "hud-btn hud-default", it.submit || (it.anytime ? "OK" : "Run"));
-			ok.type = "submit";
-			const cancel = el("button", "hud-btn", "Cancel");
-			cancel.type = "button";
-			cancel.addEventListener("click", () => h.cancel());
-			btns.append(ok, cancel);
-			// A note goes with some items' questions (what goes to Claude).
-			f.append(fields);
-			if (it.note) f.append(el("div", "hud-asknote", it.note));
-			f.append(btns);
-			f.addEventListener("submit", (e) => {
-				e.preventDefault();
-				const answers = inputs.map((i) => i.value.trim());
-				const asks = asksOf(it);
-				const end = answers.findIndex((x, i) => endsOn(asks[i], x));
-				h.run(it, end >= 0 ? answers.slice(0, end + 1) : answers);
-			});
-			f.addEventListener("keydown", (e) => {
-				if (e.key === "Escape") { e.preventDefault(); h.cancel(); }
-			});
-			this.form = { id, node: f };
-			return f;
+			this.form = { id, node: window.TwHudAsk(this.h, it) };
+			return this.form.node;
 		}
 
 		// report is the pane of read-only results, shown until the next

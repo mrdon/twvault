@@ -164,14 +164,14 @@ body:has(.playarea.withhud) > .foot { display: none; }
 
 /* lists: pairs and planets, a row per item with columns */
 .assist-hud .hud-list {
-	display: grid; grid-template-columns: auto auto 1fr auto; column-gap: 10px;
+	display: grid; grid-template-columns: auto auto 1fr auto auto; column-gap: 10px;
 	background: var(--hs-list-bg, #000); color: var(--hs-list-fg, var(--vga-7));
 	font: var(--hs-list-font, inherit);
 	border: var(--hs-sunken-border, 0 none); box-shadow: var(--hs-sunken-shadow, none);
 	padding: 2px; overflow-y: auto;
 }
 .assist-hud .hud-lrow {
-	display: grid; grid-column: 1 / -1; grid-template-columns: subgrid; align-items: baseline;
+	display: grid; grid-column: 1 / -2; grid-template-columns: subgrid; align-items: baseline;
 	background: transparent; color: inherit; border: 0; padding: 1px 4px; margin: 0;
 	text-align: left; cursor: pointer;
 }
@@ -354,6 +354,28 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .hud-big .hud-compose .hud-long:disabled { cursor: default; }
 .hud-big .hud-compose .hud-btn { min-width: 6em; text-align: center; }
 .hud-big .hud-dfoot:has(.hud-compose) { flex-wrap: wrap; }
+/* Stars: each action on the bar has its toggle beside it (a button
+   can't hold another), drawn as the skin's buttons are; lit when on. */
+.assist-hud .hud-cell { display: flex; align-items: stretch; gap: 2px; min-width: 0; }
+.assist-hud .hud-stack .hud-cell > .hud-item { flex: 1; min-width: 0; }
+.assist-hud .hud-star { flex: none; padding: 0 5px; text-align: center; color: var(--hs-star-off, var(--hs-dim, var(--vga-8))); }
+.assist-hud .hud-star.on { color: var(--hs-star-on, var(--vga-e)); }
+.assist-hud .hud-list > .hud-star { align-self: baseline; background: transparent; border: 0; box-shadow: none; padding: 1px 4px; }
+/* The bar's groups fold to their header (assist-hud-groups.js): the
+   whole legend is a button with a marker; folded, one summary line. */
+.assist-hud .hud-group legend.hud-ghead { padding: 0; }
+.assist-hud .hud-gtoggle {
+	display: inline-flex; align-items: baseline; gap: .35em; margin: 0; padding: 0 3px;
+	font: inherit; color: inherit; background: none; border: 0; box-shadow: none; cursor: pointer; text-align: left;
+}
+.assist-hud .hud-gtoggle:disabled { cursor: default; color: inherit; text-shadow: none; }
+.assist-hud .hud-gtoggle:focus-visible { outline: 1px dotted currentColor; outline-offset: 1px; }
+.assist-hud .hud-gmark { display: inline-block; min-width: .9em; text-align: center; }
+.assist-hud .hud-group.folded { padding-bottom: 2px; }
+.assist-hud .hud-gsummary { display: flex; align-items: baseline; gap: .45em; min-width: 0; white-space: nowrap; padding: 0 2px; }
+.assist-hud .hud-gsummary .hud-key { margin: 0; }
+.assist-hud .hud-glabel { overflow: hidden; text-overflow: ellipsis; }
+.assist-hud .hud-gmore { margin-left: auto; color: var(--hs-detail-fg, var(--vga-3)); }
 /* The pair list's More / Fewer toggle. */
 .assist-hud .hud-more { margin: 3px 2px 0; }
 /* The last errand's note: × puts it away. */

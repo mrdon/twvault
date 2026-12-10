@@ -51,7 +51,8 @@
 // a key). When the call ends h.view is {ready: false, offline: true}. Calls: h.choose(item)
 // (asks its questions, or runs it), h.run(item, answers),
 // h.runDefaults(item), h.cancel(), h.stop(), h.askKey(data) (the shared
-// one-question-at-a-time typing), h.closeReport(). Shared helpers are in
+// one-question-at-a-time typing), h.closeReport(), h.star(item, on).
+// Shared helpers are in
 // window.TwHelperKit.
 //
 // Shared rules: while an errand runs no key reaches the game and Esc
@@ -389,6 +390,10 @@
 		}
 
 		stop() { this.send({ stop: true }); }
+
+		// star stars or unstars an item, by its ID. The next View says
+		// it is done (item.starred): the page keeps no copy of its own.
+		star(item, on) { this.send({ star: item.id, starred: !!on }); }
 
 		// askKey is the shared typing of h.asking's questions, one at a
 		// time: Enter takes what is typed (or the default) and goes on,

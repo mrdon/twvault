@@ -1,7 +1,9 @@
 // The "hud" layout's menu bar (assist-hud.js mounts it over the three
 // columns): Game, Reports, Settings and Help, built from the View's
 // sections by id (assist-hud-data.js menuOf), so whatever the core adds
-// to them shows here; the right panel keeps what belongs to the place.
+// to them shows here. Game holds the actions: every one in a submenu
+// per section, then the starred ones, each with a star to toggle (a
+// click on it, or * on the focused item).
 //
 // Alt+<key> stays the items' (every letter may be an item's key: lists
 // take the ones commands don't), so the bar opens as a Windows one does
@@ -11,7 +13,7 @@
 (function () {
 	"use strict";
 	const { el, sectionsOf, usable } = window.TwHelperKit;
-	const { menuOf } = window.TwHud;
+	const { menuOf, isAction, starLabel } = window.TwHud;
 	const F10 = "\x1b[21~";
 	const MENUS = [["game", "Game"], ["reports", "Reports"], ["settings", "Settings"], ["help", "Help"]];
 	const LAYOUT_LABELS = { classic: "Classic", hud: "HUD", off: "Off" };
@@ -85,19 +87,23 @@
 		// items as {label, keys, disabled, run, checked, sub}.
 		menus(v) {
 			const h = this.h;
-			const fromView = (id) => {
-				const out = [];
-				for (const s of sectionsOf(v)) {
-					if (menuOf(s) !== id) continue;
-					for (const it of s.items || []) {
-						out.push({ label: it.label, keys: it.key ? "Alt+" + it.key : "", mn: it.key, title: it.detail || "", more: it.more || "",
-							disabled: !usable(v, it) || h.busy(), run: () => h.choose(it) });
-					}
-				}
-				return out;
-			};
+			const entry = (it, star) => ({ label: it.label, keys: it.key ? "Alt+" + it.key : "", mn: it.key, title: it.detail || "",
+				more: it.more || "", disabled: !usable(v, it) || h.busy(), run: () => h.choose(it),
+				star: star ? { on: !!it.starred, label: starLabel(it), toggle: () => h.star(it, !it.starred) } : undefined });
+			const fromView = (id) => sectionsOf(v).filter((s) => menuOf(s) === id).flatMap((s) => (s.items || []).map((it) => entry(it)));
 			const hang = document.getElementById("play-hangup");
-			const game = fromView("game");
+			// Every action in a submenu per section, then the starred ones,
+			// each once (an ID may be in two sections). The submenus come
+			// first so starring one doesn't move them under the pointer.
+			const acts = sectionsOf(v).filter(isAction);
+			const seen = new Set();
+			const starred = acts.flatMap((s) => s.items || []).filter((it) => it.starred && !seen.has(it.id) && seen.add(it.id))
+				.map((it) => entry(it, true));
+			const game = acts.filter((s) => (s.items || []).length)
+				.map((s) => ({ label: s.title, sub: s.items.map((it) => entry(it, true)) }));
+			if (v && !v.offline) {
+				game.push({ sep: true }, ...(starred.length ? starred : [{ label: "Nothing starred yet", disabled: true }]));
+			}
 			if (v && v.running) game.push({ label: "Stop the errand", keys: "Esc", disabled: !!v.running.stopping, run: () => h.stop() });
 			game.push({ sep: true }, { label: "Hang up", disabled: !hang || hang.disabled, run: () => hang.click() });
 			const settings = fromView("settings");
@@ -173,10 +179,20 @@
 				b.dataset.path = [...at, j].join(",");
 				b.setAttribute("role", it.checked !== undefined ? "menuitemradio" : "menuitem");
 				if (it.checked !== undefined) b.setAttribute("aria-checked", String(it.checked));
-				b.disabled = !!it.disabled;
+				// An action that can't run now can still be starred: not
+				// disabled, which would swallow its star's click.
+				if (it.star) b.setAttribute("aria-disabled", String(!!it.disabled));
+				else b.disabled = !!it.disabled;
 				if (it.title) b.title = it.title;
 				window.TwTip.attach(b, it.more);
-				b.append(el("span", "hud-mcheck", it.checked ? "•" : ""), el("span", "hud-mlabel", it.label),
+				const check = el("span", "hud-mcheck", it.checked ? "•" : "");
+				if (it.star) {
+					check.className = "hud-mcheck hud-mstar" + (it.star.on ? " on" : "");
+					check.textContent = it.star.on ? "\u2605" : "\u2606";
+					check.title = it.star.label + " (*)";
+					check.addEventListener("click", (e) => { e.stopPropagation(); it.star.toggle(); });
+				}
+				b.append(check, el("span", "hud-mlabel", it.label),
 					el("span", "hud-mkeys", it.keys || ""), el("span", "hud-marrow", it.sub ? "▶" : ""));
 				if (it.sub) {
 					b.setAttribute("aria-haspopup", "menu");
@@ -203,6 +219,7 @@
 				ul.append(w);
 			});
 			if (at.length) ul.classList.add("hud-msub");
+			if (items.some((it) => it.star)) ul.classList.add("hud-mactions");
 			return ul;
 		}
 
@@ -312,6 +329,10 @@
 			} else if (k === "Tab") {
 				stop();
 				this.close(true);
+			} else if (k === "*") {
+				stop();
+				const it = j >= 0 && list[j];
+				if (it && it.star) it.star.toggle();
 			} else if (/^[a-z0-9]$/i.test(k)) {
 				// An item's own key picks it, as a menu's mnemonic.
 				const to = list.findIndex((it) => !it.sep && !it.disabled && String(it.mn || it.label[0]).toLowerCase() === k.toLowerCase());
@@ -328,6 +349,7 @@
 			row("F10 or Alt", "the menu bar");
 			row("Esc", "stop an errand, close a question or menu");
 			row("Shift+PgUp/PgDn", "read back through the game's screen");
+			row("* in a menu", "star or unstar an action: starred ones show on the bar");
 			for (const s of sectionsOf(v)) {
 				for (const it of s.items || []) if (it.key) row("Alt+" + it.key, it.label + (menuOf(s) ? "" : " (" + s.title + ")"));
 			}

@@ -21,6 +21,15 @@
 	width: 100%; font: inherit; color: inherit; text-align: left; background: none; border: 0; padding: 3px 6px; cursor: pointer;
 }
 .hud-mitem:disabled { cursor: default; opacity: .55; }
+/* An action that can't run now keeps its star live (aria-disabled, not
+   disabled): only the rest of the row is dimmed. */
+.hud-mitem[aria-disabled=true] { cursor: default; }
+.hud-mitem[aria-disabled=true] > :not(.hud-mstar) { opacity: .55; }
+.hud-mstar { cursor: pointer; text-align: center; opacity: .7; }
+.hud-mstar.on { opacity: 1; }
+/* A section's actions: wide enough for their keys, scrolled when long. */
+/* (Specific enough to beat each skin's narrower submenu.) */
+.hud-menubar .hud-mwrap .hud-mlist.hud-msub.hud-mactions { min-width: 300px; max-height: 70vh; overflow-y: auto; }
 .hud-mkeys { opacity: .85; }
 .hud-marrow { font-size: 9px; }
 .hud-msep { height: 0; margin: 3px 2px; border-top: 1px solid currentColor; opacity: .4; }

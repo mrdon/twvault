@@ -30,6 +30,9 @@ type Options struct {
 	// the universe's day offset (fast forward runs its calendar ahead).
 	// Zero: the host's.
 	Today time.Time
+	// Stars keeps the items the player starred (stars.go); nil: the
+	// defaults, and changes last the call.
+	Stars Stars
 }
 
 // Scripts keeps a player's scripts (they are the player's, in every

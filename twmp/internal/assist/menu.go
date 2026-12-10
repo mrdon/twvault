@@ -18,7 +18,9 @@ const terra = 1
 
 func (h *helper) publish() {
 	if h.show != nil {
-		h.show(h.view())
+		v := h.view()
+		h.markStars(&v)
+		h.show(v)
 	}
 }
 

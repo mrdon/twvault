@@ -133,6 +133,10 @@ type helper struct {
 	read      read // the own script last read, for Change a script
 	ctx       context.Context
 	laters    chan func(*helper)
+
+	// stars are the item IDs the player starred; nil until they first
+	// star or unstar one, so the defaults apply (stars.go).
+	stars map[string]bool
 }
 
 // today0 is the game's date as the call starts.
@@ -192,6 +196,7 @@ func RunWith(ctx context.Context, link Link, store Store, show func(View), input
 		io.Copy(io.Discard, link.Events)
 	}()
 	h.loadScripts(ctx)
+	h.loadStars(ctx)
 	defer func() {
 		b, err := h.notebook()
 		if err == nil {
@@ -321,6 +326,10 @@ func (h *helper) event(line []byte) {
 }
 
 func (h *helper) input(in Input) {
+	if in.Star != "" {
+		h.starInput(in)
+		return
+	}
 	h.report = nil // a report shows until the player does anything
 	switch {
 	case in.Stop:

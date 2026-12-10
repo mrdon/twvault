@@ -75,21 +75,45 @@ first time.
     and a Port group (the port here: name, class, each product's B/S
     and %, how old; the amounts on hover), in the middle the game's
     terminal as large as the window allows (it fills the column's
-    width and the window's height), on the right what belongs to the
-    place: From here, pairs, planets, the running errand and Stop,
-    notes and questions, a status bar. A report opens under the
+    width and the window's height), on the right the actions bar: the
+    running errand and Stop, notes, the starred and pinned actions
+    (see **Stars**) grouped by section, questions, a status bar. A
+    report opens under the
     terminal, as wide as it, so the game stays in view. Below 1100px
     wide the columns fold: the terminal on top, as wide as the window,
     the stats and the helper under it (the page scrolls there). The
     site's footer is hidden, so at 1280, 1440 and 1920 the page fits
     the window without scrolling.
-  * **The HUD's menu bar** (`assist-hud-menu.js`): Game (the View's
-    `commands` section, Stop while an errand runs, Hang up), Reports
+  * **Stars** (`assist/stars.go`): the built-in actions grew past
+    what a bar or a menu can list flatly, so the player stars the ones
+    they use. The View marks each action item `starred` (by its ID, so
+    every item with that ID, and any item the core adds) or `pinned`
+    (the "here" section, what follows from where the ship is, and the
+    model's draft): the actions bar shows those, each with a star
+    toggle beside it, and the rest are a step away in the Game menu.
+    The page sends `{"star": id, "starred": true}` as an Input, any
+    time, and draws the next View; it keeps no copy of its own. Stars
+    are on the account (`helper_prefs.stars`, `users.HelperStars`), so
+    they follow the player to every game; NULL until the first change,
+    when the defaults are written down. The defaults are what the HUD
+    showed before stars: Go to, Smart move, Explore, Probe, New script,
+    Change a script, Ask, and the player's own scripts (a script saved
+    later is starred as it is saved). Keys work for every item, starred
+    or not. Each group on the bar folds to its header line (a ▾/▸
+    button, the whole caption; `assist-hud-groups.js`): folded, it shows
+    its first item and how many more; a group whose item is asking its
+    questions shows open while it asks. What is folded is this
+    browser's (localStorage `twmp.helperFolded`), not the account's.
+  * **The HUD's menu bar** (`assist-hud-menu.js`): Game (every action
+    section as a submenu, each item with its star, then the starred
+    actions, Stop while an errand runs, Hang up; the submenus come
+    first so starring doesn't move them under the pointer; `*` stars
+    the focused item), Reports
     (`reports`), Settings (`settings`, then Layout and Skin submenus,
     which replace the pickers in the HUD), Help (Keys, generated from
     the View, and About). Sections go to menus by id
     (`assist-hud-data.js` `menuOf`), so items the core adds appear by
-    themselves; a section it doesn't know stays in the right panel. An
+    themselves; a section it doesn't know holds actions. An
     item that asks opens its form in the right panel. Items show their
     key at the right (Alt+G) and are disabled while the helper isn't
     ready or an errand runs (Stop, Hang up, Layout, Skin and Help stay

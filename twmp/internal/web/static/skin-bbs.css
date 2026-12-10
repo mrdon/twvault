@@ -43,6 +43,7 @@
 	--hs-group-shadow: none;
 	--hs-legend-fg: var(--vga-e);
 	--hs-key-fg: var(--vga-e);
+	--hs-star-off: var(--vga-7);
 	--hs-acc-key: inline;
 	--hs-acc-decoration: none;
 	--hs-acc-fg: inherit;
@@ -178,8 +179,17 @@ body:has(.playarea.withhud.skin-bbs) { background: #000; }
 	background: var(--vga-3); color: #000; border: 4px double var(--vga-f); padding: 2px 0; min-width: 300px; box-shadow: 10px 10px 0 #000b;
 }
 .hud-menubar.skin-bbs .hud-mlist.hud-msub { min-width: 150px; }
-.hud-menubar.skin-bbs .hud-mitem:is(:focus, :hover, [aria-expanded=true]):not(:disabled) { background: #000; color: var(--vga-e); outline: 0; }
-.hud-menubar.skin-bbs .hud-mitem:disabled { opacity: 1; color: var(--vga-8); }
+.hud-menubar.skin-bbs .hud-mitem:is(:focus, :hover, [aria-expanded=true]):not(:disabled, [aria-disabled=true]) { background: #000; color: var(--vga-e); outline: 0; }
+.hud-menubar.skin-bbs .hud-mitem:is(:disabled, [aria-disabled=true]) { opacity: 1; color: var(--vga-8); }
+.hud-menubar.skin-bbs .hud-mitem[aria-disabled=true] > * { opacity: 1; }
+.hud-menubar.skin-bbs .hud-mstar.on { color: var(--vga-e); }
+/* A group's caption folds it: [-] and [+] as a door drew them. */
+.assist-hud.skin-bbs .hud-gtoggle:hover:not(:disabled) { color: var(--vga-f); }
+.assist-hud.skin-bbs .hud-gtoggle[aria-expanded=true] .hud-gmark::before { content: "[-]"; }
+.assist-hud.skin-bbs .hud-gtoggle[aria-expanded=false] .hud-gmark::before { content: "[+]"; }
+.assist-hud.skin-bbs .hud-gmark { font-size: 0; }
+.assist-hud.skin-bbs .hud-gmark::before { font-size: 16px; }
+.assist-hud.skin-bbs .hud-gsummary { color: var(--vga-7); }
 .hud-menubar.skin-bbs .hud-msep { opacity: 1; border-top: 1px solid var(--vga-f); margin: 3px 0; }
 .hud-dialog.skin-bbs { background: var(--vga-1); color: var(--vga-f); border: 4px double var(--vga-f); font: 16px/1.25 var(--vga); box-shadow: 10px 10px 0 #000b; }
 .hud-dialog.skin-bbs .hud-dtitle { text-align: center; background: var(--vga-3); color: #000; }
@@ -203,3 +213,6 @@ body:has(.playarea.withhud.skin-bbs) { background: #000; }
 /* What's included (feedback box) as a door's pop-up. */
 .page:has(> .playarea.withhud.skin-bbs) .fbpop { background: var(--vga-1); color: var(--vga-f); border-color: var(--vga-f); }
 .page:has(> .playarea.withhud.skin-bbs) .fbwhat > summary { color: var(--vga-b); }
+/* The bar's star toggles: grey when off, yellow when on. */
+.assist-hud.skin-bbs .hud-star { color: var(--vga-7); }
+.assist-hud.skin-bbs .hud-star.on { color: var(--vga-e); }

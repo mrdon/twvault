@@ -9,11 +9,23 @@
 	const TITLE_IDS = { "From here": "here", "Port pairs you know": "pairs", "Commands": "commands" };
 	function sectionID(s) { return s.id || TITLE_IDS[s.title] || ""; }
 
-	// The menu bar takes these sections, by id, so whatever the core adds
-	// to them shows there; the right panel keeps the rest (the place's
-	// own: from here, pairs, planets) and any section it doesn't know.
-	const MENU_OF = { commands: "game", reports: "reports", settings: "settings" };
+	// The menu bar's Reports and Settings take these sections, by id, so
+	// whatever the core adds to them shows there. Every other section,
+	// one the page doesn't know included, holds actions: too many to list
+	// flatly, so the actions bar and the top of the Game menu show the
+	// starred and pinned ones (View items' starred, pinned), and the Game
+	// menu has all of them a step away, a submenu per section.
+	const MENU_OF = { reports: "reports", settings: "settings" };
 	function menuOf(s) { return MENU_OF[sectionID(s)] || ""; }
+	function isAction(s) { return !menuOf(s); }
+
+	// onBar: an action item the actions bar shows.
+	function onBar(it) { return !!(it.starred || it.pinned); }
+
+	// starLabel is a star toggle's words, for its title and screen readers.
+	function starLabel(it) {
+		return (it.starred ? "Unstar " : "Star ") + it.label + (it.starred ? "" : ": show it on the bar");
+	}
 
 	// num formats a sidebar value; one of seven digits or more is shown
 	// in thousands, as the old helpers did ("-1609K"), so it fits its box.
@@ -89,5 +101,5 @@
 	// area's --term-* variables, assist-hud.css, say how).
 	function refit() { requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); }
 
-	window.TwHud = { ESC, SEGMENTS, sectionID, menuOf, num, SIDE, progressOf, message, settings, refit };
+	window.TwHud = { ESC, SEGMENTS, sectionID, menuOf, isAction, onBar, starLabel, num, SIDE, progressOf, message, settings, refit };
 })();

@@ -217,6 +217,7 @@ func (h *helper) saveDraft() error {
 			}
 			if !replaced {
 				h.scripts = append(h.scripts, &saved)
+				h.starNew("script:" + id)
 			}
 			if h.draft == d {
 				h.draft = nil

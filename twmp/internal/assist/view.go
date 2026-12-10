@@ -212,6 +212,15 @@ type Item struct {
 	// Anytime: it sends the game nothing (a report, a setting, writing
 	// a script), so it runs even when the View is not Ready.
 	Anytime bool `json:"anytime,omitempty"`
+	// Starred: the player starred it (stars.go), by its ID, so every
+	// item with that ID is starred. Pinned: shown whatever the stars
+	// (the "here" section, the model's draft). A front end with little
+	// room (the HUD's actions bar, the top of its Game menu) shows the
+	// starred and pinned items and keeps the rest a step away, each with
+	// a star to toggle. Neither is set in the reports and settings
+	// sections, which aren't actions.
+	Starred bool `json:"starred,omitempty"`
+	Pinned  bool `json:"pinned,omitempty"`
 }
 
 // Ask is one question before an item runs. An empty answer takes
@@ -250,6 +259,10 @@ type Input struct {
 	// port's question.
 	Typed bool   `json:"typed,omitempty"`
 	Keys  string `json:"keys,omitempty"`
+	// Star is an Item's ID to star (Starred true) or unstar; any time,
+	// even while an errand runs. The next View says it is done.
+	Star    string `json:"star,omitempty"`
+	Starred bool   `json:"starred,omitempty"`
 }
 
 // fixedKeys are reserved before any list key is handed out, so a list

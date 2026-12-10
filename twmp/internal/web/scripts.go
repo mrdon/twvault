@@ -12,6 +12,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/scriptai"
 	"github.com/mrdon/twvault/twmp/internal/scripts"
+	"github.com/mrdon/twvault/twmp/internal/users"
 )
 
 // The player's helper scripts: a page under their account to read,
@@ -245,9 +246,14 @@ func (s *Server) answererFor(ctx context.Context, userID string) (assist.Answere
 }
 
 // helperOptions is what the player's helper offers beyond its own
-// errands: their scripts, and Ask only when they have a key.
+// errands: their stars, their scripts, and Ask only when they have a
+// key.
 func (s *Server) helperOptions(ctx context.Context, userID string) assist.Options {
 	var o assist.Options
+	if s.auth != nil && s.auth.Pool != nil {
+		// On the account, as the layout is: every game, any computer.
+		o.Stars = users.HelperStars{DB: s.auth.Pool, UserID: userID}
+	}
 	if s.scripts == nil {
 		return o
 	}
