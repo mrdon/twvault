@@ -288,3 +288,35 @@ func TestEventLogKeepsTheLast(t *testing.T) {
 		t.Fatalf("first %s, last %s", got[0], got[len(got)-1])
 	}
 }
+
+// A panic the helper recovered from is filed as feedback under the
+// player, marked [auto], with its stack, for the triage to pick up.
+func TestHelperPanicIsFiled(t *testing.T) {
+	st := newSite(t)
+	owner, game := st.readyGame(t, "invite")
+	_, reply := owner.postFeedback(game+"/feedback", "hi "+uniqueHandle(), owner.csrf(), "", nil)
+	first, _ := savedFeedback(t, st, reply)
+	store := &feedback.Store{Pool: st.svc.Pool}
+	panicFeedback(store, first.UserID, first.UniverseID, &eventLog{}, "event", "slice bounds", []byte("goroutine 1 [running]"))
+	list, err := store.List(context.Background(), 500)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, e := range list {
+		if e.UserID == first.UserID && e.ID != first.ID {
+			if e, err = store.Get(context.Background(), e.ID); err != nil { // List leaves out state
+				t.Fatal(err)
+			}
+			var state struct {
+				Auto   bool
+				Server struct{ Stack string }
+			}
+			if json.Unmarshal(e.State, &state) != nil || !state.Auto || state.Server.Stack != "goroutine 1 [running]" ||
+				e.Body != "[auto] helper panic in event: slice bounds" || e.UniverseID != first.UniverseID {
+				t.Fatalf("entry %+v %s", e, e.State)
+			}
+			return
+		}
+	}
+	t.Fatal("no entry filed")
+}

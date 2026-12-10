@@ -55,7 +55,7 @@ func (v *views) count() int {
 // after waits for a view that ok accepts, shown after the n'th.
 func (v *views) after(t *testing.T, n int, what string, ok func(assist.View) bool) assist.View {
 	t.Helper()
-	deadline := time.After(5 * time.Second)
+	deadline := time.After(raceSlowdown * 5 * time.Second)
 	for {
 		v.mu.Lock()
 		last, shown := v.last, v.n

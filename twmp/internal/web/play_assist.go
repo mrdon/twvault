@@ -64,8 +64,14 @@ func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, n
 		// it. The game goes on without it, so its stream is drained.
 		defer func() {
 			if p := recover(); p != nil {
-				log.Error("twmp: helper panic", "universe", universe, "panic", p, "stack", string(debug.Stack()))
-				_, _ = io.Copy(io.Discard, stream)
+				stack := debug.Stack()
+				log.Error("twmp: helper panic", "universe", universe, "panic", p, "stack", string(stack))
+				if o.OnPanic != nil {
+					o.OnPanic("helper", p, stack)
+				}
+				// Not here: done must close now, or each key typed
+				// waits on a helper that is gone.
+				go func() { _, _ = io.Copy(io.Discard, stream) }()
 			}
 		}()
 		// Not ctx's end: the helper ends with the stream, at the end of

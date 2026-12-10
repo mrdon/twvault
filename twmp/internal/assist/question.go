@@ -69,6 +69,10 @@ func (h *helper) askGame(q string) error {
 	h.setNote(done("Asking…"))
 	a, ctx := h.opts.Answerer, h.ctx
 	go func() {
+		defer h.rescue("question", func(h *helper) {
+			h.inquiring = false
+			h.setNote(fail("No answer: something went wrong."))
+		})
 		ctx, cancel := context.WithTimeout(ctx, questionTimeout)
 		defer cancel()
 		ans, err := a.Answer(ctx, q, traderView{h})

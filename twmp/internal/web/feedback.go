@@ -6,6 +6,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"fmt"
 	"io"
 	"net/http"
 	"strings"
@@ -200,4 +201,29 @@ func saveFeedback(ctx context.Context, store *feedback.Store, userID, universe s
 	}
 	return store.Add(ctx, feedback.Entry{UserID: userID, UniverseID: universe,
 		Layout: layout, Skin: skin, Body: text, State: state})
+}
+
+// panicFeedback files a panic the helper recovered from as feedback
+// under the player whose game hit it, marked [auto], with its stack and
+// the helper's recent events: the bug is triaged and fixed with the
+// rest (the twmp-feedback skill), not left in a log nobody reads.
+// The player's own daily limit applies, so a bug can't flood the table.
+func panicFeedback(store *feedback.Store, userID, universe string, events *eventLog, where string, p any, stack []byte) {
+	body := fmt.Sprintf("[auto] helper panic in %s: %v", where, p)
+	state, err := json.Marshal(map[string]any{"auto": true, "server": map[string]any{
+		"user_id":     userID,
+		"universe_id": universe,
+		"time":        time.Now().UTC().Format(time.RFC3339),
+		"stack":       string(stack),
+		"events":      events.snapshot(),
+	}})
+	if err == nil {
+		ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+		defer cancel()
+		_, err = store.Add(ctx, feedback.Entry{UserID: userID, UniverseID: universe,
+			Body: body[:min(len(body), feedback.MaxBody)], State: state})
+	}
+	if err != nil {
+		log.Error("twmp: filing a helper panic as feedback", "universe", universe, "err", err)
+	}
 }

@@ -27,6 +27,7 @@ type scriptErrand struct {
 	running
 	sc      *Script
 	answers *starlark.Dict
+	panics  *panicLog // the helper's, set when it starts
 	req     chan scriptReq
 	resp    chan scriptResp
 	quit    chan struct{} // closed when the errand is over, however it ended
@@ -198,6 +199,7 @@ func (e *scriptErrand) next(h *helper, d *events.Done) (step, end) {
 	case !e.started:
 		e.started = true
 		e.th = e.thread()
+		e.panics = h.panics
 		go e.run()
 	}
 	return e.serve(h)
@@ -331,7 +333,7 @@ func (e *scriptErrand) run() {
 		<-e.quit
 		th.Cancel("the errand ended")
 	}()
-	en := e.exec(th)
+	en := e.safeExec(th)
 	select {
 	case e.req <- scriptReq{end: &en}:
 	case <-e.quit:
@@ -355,6 +357,17 @@ func limit(th *starlark.Thread) {
 	th.SetMaxSteps(maxScriptSteps)
 	th.SetMaxAllocs(maxScriptAllocs)
 	th.RequireSafety(scriptSafety)
+}
+
+// safeExec is exec ending the script, not the server, on a panic in a
+// builtin (rescue.go).
+func (e *scriptErrand) safeExec(th *starlark.Thread) (en end) {
+	defer func() {
+		if e.panics.recovered("script "+e.sc.Name, recover()) {
+			en = fail("Stopped: " + e.sc.Name + " hit a bug in the helper." + e.summary())
+		}
+	}()
+	return e.exec(th)
 }
 
 func (e *scriptErrand) exec(th *starlark.Thread) end {

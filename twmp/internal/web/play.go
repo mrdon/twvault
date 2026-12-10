@@ -197,6 +197,9 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 	helperMsg, helperTyped, helperDone := startHelper(ctx, conn, sess, notebook, func() assist.Options {
 		o := s.helperOptions(ctx, userID)
 		o.Today = u.GameToday(time.Now())
+		o.OnPanic = func(where string, p any, stack []byte) {
+			go panicFeedback(s.feedbackStore(), userID, u.ID, events, where, p, stack)
+		}
 		return o
 	}, u.ID, events)
 	if helperMsg == nil {

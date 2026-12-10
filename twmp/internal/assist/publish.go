@@ -1,7 +1,7 @@
 package assist
 
 import (
-	"sync"
+	"sync/atomic"
 	"time"
 )
 
@@ -11,24 +11,25 @@ import (
 // skipped.
 type publisher struct {
 	show func(View)
-	mu   sync.Mutex
-	next *View
+	// panics: a page's show that panics loses that View, not the server.
+	panics *panicLog
+	// next is the View not yet shown: put swaps a new one in, flush
+	// swaps it out; a View is never changed once put.
+	next atomic.Pointer[View]
 	wake chan struct{}
 	quit chan struct{}
 	done chan struct{}
 }
 
-func newPublisher(show func(View)) *publisher {
-	p := &publisher{show: show, wake: make(chan struct{}, 1), quit: make(chan struct{}), done: make(chan struct{})}
+func newPublisher(show func(View), panics *panicLog) *publisher {
+	p := &publisher{show: show, panics: panics, wake: make(chan struct{}, 1), quit: make(chan struct{}), done: make(chan struct{})}
 	go p.loop()
 	return p
 }
 
 // put queues v, replacing any View not yet shown.
 func (p *publisher) put(v View) {
-	p.mu.Lock()
-	p.next = &v
-	p.mu.Unlock()
+	p.next.Store(&v)
 	select {
 	case p.wake <- struct{}{}:
 	default:
@@ -49,11 +50,8 @@ func (p *publisher) loop() {
 }
 
 func (p *publisher) flush() {
-	p.mu.Lock()
-	v := p.next
-	p.next = nil
-	p.mu.Unlock()
-	if v != nil && p.show != nil {
+	if v := p.next.Swap(nil); v != nil && p.show != nil {
+		defer func() { p.panics.recovered("show", recover()) }()
 		p.show(*v)
 	}
 }

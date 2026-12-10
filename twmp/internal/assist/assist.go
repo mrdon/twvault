@@ -52,6 +52,8 @@ type Store interface {
 // helper is one session's helper. Everything happens on Run's goroutine:
 // events, input and errands take turns there, so nothing is locked.
 type helper struct {
+	panics *panicLog // rescue.go
+
 	w      *world.World
 	send   func([]byte)
 	show   func(View)
@@ -148,11 +150,12 @@ func Run(ctx context.Context, link Link, store Store, show func(View), inputs <-
 
 // RunWith is Run with the player's scripts and script writer.
 func RunWith(ctx context.Context, link Link, store Store, show func(View), inputs <-chan Input, opts Options) error {
-	pub := newPublisher(show)
+	panics := &panicLog{report: opts.OnPanic}
+	pub := newPublisher(show, panics)
 	defer pub.close()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	h := &helper{w: world.New(), self: world.New(), send: link.Send, show: pub.put, opts: opts, ctx: ctx,
+	h := &helper{w: world.New(), self: world.New(), send: link.Send, show: pub.put, opts: opts, ctx: ctx, panics: panics,
 		laters: make(chan func(*helper))}
 	defer func() {
 		if c, ok := h.errand.(interface{ close() }); ok {
@@ -206,13 +209,17 @@ func RunWith(ctx context.Context, link Link, store Store, show func(View), input
 			}
 			// A Stop the player sent before this event is taken first:
 			// the event may be the done that starts the next step.
-			h.drain(inputs)
-			h.event(line)
+			h.guard("event", func() {
+				h.drain(inputs)
+				h.event(line)
+			})
 		case in := <-inputs:
-			h.input(in)
+			h.guard("input", func() { h.input(in) })
 		case f := <-h.laters:
-			f(h)
-			h.publish()
+			h.guard("later", func() {
+				f(h)
+				h.publish()
+			})
 		}
 	}
 }

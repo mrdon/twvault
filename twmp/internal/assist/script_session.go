@@ -105,6 +105,10 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 	h.setNote(done("Writing a script…"))
 	w, st, ctx := h.opts.Writer, h.opts.Scripts, h.ctx
 	go func() {
+		defer h.rescue("write script", func(h *helper) {
+			h.drafting = false
+			h.setNote(fail("No script: something went wrong."))
+		})
 		ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 		defer cancel()
 		var err error
@@ -149,6 +153,10 @@ func (h *helper) saveDraft() error {
 	h.saving = true
 	st, ctx := h.opts.Scripts, h.ctx
 	go func() {
+		defer h.rescue("save script", func(h *helper) {
+			h.saving = false
+			h.setNote(fail("Couldn't save it. Try again."))
+		})
 		ctx, cancel := context.WithTimeout(ctx, saveTimeout)
 		defer cancel()
 		id, err := st.Save(ctx, d.sc, d.of, d.session)

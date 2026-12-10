@@ -14,6 +14,10 @@ import (
 
 // Options are what a call's helper offers beyond the built-in errands.
 type Options struct {
+	// OnPanic, if not nil, hears of each distinct panic the helper
+	// recovered from (rescue.go), with its stack: the web app files it
+	// as feedback for an agent to fix.
+	OnPanic func(where string, p any, stack []byte)
 	// Scripts are the player's own scripts; nil: none.
 	Scripts Scripts
 	// Writer drafts a script from a goal, with the player's own model
@@ -356,6 +360,7 @@ func (h *helper) readScript(sc *Script) {
 	h.read = read{id: sc.ID}
 	st, ctx, id := h.opts.Scripts, h.ctx, sc.ID
 	go func() {
+		defer h.rescue("script session", nil)
 		ctx, cancel := context.WithTimeout(ctx, saveTimeout)
 		defer cancel()
 		session, err := st.Session(ctx, id)
