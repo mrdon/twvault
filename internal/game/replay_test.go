@@ -143,7 +143,9 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 	for time.Now().Before(deadline) {
 		text := quiet(out, done)
 		if text == "" {
-			t.Fatalf("game ended early:\n%s", tail(out.String()))
+			err := <-done
+			done <- err
+			t.Fatalf("game ended early (%v):\n%s", err, tail(out.String()))
 		}
 		fresh := ansiRE.ReplaceAllString(text[seen:], "")
 		prev := seen
