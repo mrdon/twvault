@@ -184,6 +184,15 @@ body:has(.playarea.withhud.skin-bbs) { background: #000; }
 .hud-dialog.skin-bbs { background: var(--vga-1); color: var(--vga-f); border: 4px double var(--vga-f); font: 16px/1.25 var(--vga); box-shadow: 10px 10px 0 #000b; }
 .hud-dialog.skin-bbs .hud-dtitle { text-align: center; background: var(--vga-3); color: #000; }
 .hud-dialog.skin-bbs dt { color: var(--vga-e); }
+/* The script chat: the sender lit (you cyan, Claude yellow), the reply
+   box a door's input field, black under the blue, a cyan line round it
+   that turns yellow when it has the cursor. */
+.hud-dialog.skin-bbs .hud-who { color: var(--vga-e); }
+.hud-dialog.skin-bbs .hud-from-you .hud-who { color: var(--vga-b); }
+.hud-dialog.skin-bbs .hud-compose .hud-long { background: #000; color: var(--vga-e); border: 1px solid var(--vga-3); }
+.hud-dialog.skin-bbs .hud-compose .hud-long::placeholder { color: var(--vga-7); }
+.hud-dialog.skin-bbs .hud-compose .hud-long:focus { outline: 1px solid var(--vga-e); outline-offset: 0; border-color: var(--vga-e); }
+.hud-dialog.skin-bbs .hud-compose .hud-btn:not(:disabled) { background: var(--vga-3); color: #000; }
 
 /* The page's bar under the terminal as a door's bottom line. */
 .page:has(> .playarea.withhud.skin-bbs) > .playbar { border: 0; box-shadow: none; padding: 0 10px 0 0; border-top: 3px double var(--vga-9); }

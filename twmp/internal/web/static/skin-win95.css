@@ -232,6 +232,20 @@ body:has(.playarea.withhud.skin-win95) { background: #008080; }
 	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
 }
 .hud-dialog.skin-win95 .hud-dtitle { background: linear-gradient(90deg, #000080, #1084d0); color: #fff; padding: 3px 4px; }
+/* The script chat: the log a sunken white pane as a list box, the
+   sender in navy (you) or black (Claude), the reply box a text field. */
+.hud-dialog.skin-win95 .hud-chat {
+	background: #fff; padding: 6px; gap: 6px;
+	box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
+}
+.hud-dialog.skin-win95 .hud-chatmsg { border: 0; border-bottom: 1px solid #dfdfdf; padding: 2px 4px 6px; }
+.hud-dialog.skin-win95 .hud-chatmsg:last-child { border-bottom: 0; }
+.hud-dialog.skin-win95 .hud-who { color: #000; font-weight: bold; font-size: 1em; }
+.hud-dialog.skin-win95 .hud-from-you .hud-who { color: #000080; }
+.hud-dialog.skin-win95 .hud-compose .hud-long { background: #fff; color: #000; border: 0; }
+.hud-dialog.skin-win95 .hud-compose .hud-long:focus { outline: 1px dotted #000; outline-offset: -4px; }
+.hud-dialog.skin-win95 .hud-compose .hud-long:disabled { background: #c0c0c0; }
+.hud-dialog.skin-win95 .hud-clabel { color: #000; }
 
 /* The page's bar under the terminal as the taskbar: a light top edge,
    the game's name on a raised Start-like button, the status in a

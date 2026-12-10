@@ -314,12 +314,15 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .hud-big .hud-md strong { color: var(--hs-title-fg, var(--vga-f)); }
 .hud-big .hud-md code { font-family: var(--vga, monospace); }
 .hud-big .hud-rlinks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
-/* A script's conversation (Report.chat): a log that scrolls, each
-   script folded under its reply, and the reply box under it. */
+/* A script's conversation (Report.chat): one large size, whatever the
+   log holds (it scrolls inside, the latest at the foot), with the reply
+   box and buttons pinned under it. The messages share the left edge:
+   each is marked by its sender, not pushed across. */
+.hud-dialog.hud-big.hud-chatting { width: min(1100px, 94vw); height: min(860px, 90vh); max-height: none; }
+.hud-big.hud-chatting .hud-dbody { display: flex; flex-direction: column; overflow: hidden; }
 .hud-big .hud-chat { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 62vh; padding-right: 4px; text-transform: none; }
-.hud-big .hud-chatmsg { max-width: 85%; padding: 6px 10px; border: 1px solid currentColor; }
-.hud-big .hud-from-you { align-self: flex-end; }
-.hud-big .hud-from-claude { align-self: flex-start; }
+.hud-big.hud-chatting .hud-chat { flex: 1; min-height: 0; max-height: none; }
+.hud-big .hud-chatmsg { padding: 6px 10px; border: 1px solid currentColor; }
 .hud-big .hud-who { font-size: .8em; color: var(--hs-dim, var(--vga-8)); }
 .hud-big .hud-mtext { margin: 2px 0 0; white-space: pre-wrap; line-height: 1.35; }
 .hud-big .hud-failed .hud-mtext { color: var(--hs-value-neg, var(--vga-c)); }
@@ -331,8 +334,23 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .hud-big .hud-fold { margin-top: 6px; }
 .hud-big .hud-fold summary { cursor: pointer; color: var(--hs-dim, var(--vga-8)); }
 .hud-big .hud-fold .hud-code { margin-top: 4px; overflow-x: auto; }
-.hud-big .hud-compose { display: flex; gap: 8px; align-items: flex-end; flex: 1 1 100%; margin: 0; }
-.hud-big .hud-compose .hud-long { min-height: 3em; flex: 1; }
+/* The reply box: a label over a field the skin draws as its input, Send
+   beside it. The field's border and focus ring are the skin's
+   (--hs-field-*, --hs-accent), so it reads as a place to type. */
+.hud-big .hud-compose {
+	display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 4px 8px; align-items: end;
+	flex: 1 1 100%; margin: 0;
+}
+.hud-big .hud-clabel { grid-column: 1 / -1; color: var(--hs-accent, var(--vga-e)); font-size: .9em; }
+.hud-big .hud-compose .hud-long {
+	min-height: 3.2em; max-height: 12em; margin: 0; padding: 6px 8px;
+	background: var(--hs-field-bg, #000); color: var(--hs-field-fg, var(--vga-f));
+	border: var(--hs-field-border, 1px solid var(--vga-9)); box-shadow: var(--hs-sunken-shadow, none);
+}
+.hud-big .hud-compose .hud-long::placeholder { color: var(--hs-dim, var(--vga-8)); opacity: 1; }
+.hud-big .hud-compose .hud-long:focus { outline: 2px solid var(--hs-accent, var(--vga-e)); outline-offset: 1px; }
+.hud-big .hud-compose .hud-long:disabled { cursor: default; }
+.hud-big .hud-compose .hud-btn { min-width: 6em; text-align: center; }
 .hud-big .hud-dfoot:has(.hud-compose) { flex-wrap: wrap; }
 /* The pair list's More / Fewer toggle. */
 .assist-hud .hud-more { margin: 3px 2px 0; }

@@ -69,6 +69,9 @@
 			const was = this.sig;
 			this.sig = sig;
 			this.veil.hidden = this.node.hidden = !big;
+			// A chat keeps one large size while it grows (the log scrolls
+			// inside), so the dialog doesn't jump with each message.
+			this.node.classList.toggle("hud-chatting", !!(big && big.report && big.report.chat));
 			if (!big) {
 				this.node.replaceChildren();
 				if (was && !this.h.asking) this.h.focusTerm();
@@ -148,8 +151,14 @@
 			if (reply) {
 				const f = el("form", "hud-compose");
 				box = el("textarea", "hud-long");
+				box.id = "hud-compose-box";
 				box.rows = 2;
-				box.placeholder = sent || lines.some((m) => m.pending) ? "Claude is writing…" : "Ask for a change";
+				const writing = sent || lines.some((m) => m.pending);
+				box.placeholder = writing ? "Claude is writing…" : "Ask for a change…";
+				// A label over the box: players took the bare box for part
+				// of the log, not the place to type.
+				const label = el("label", "hud-clabel", "Your message to Claude");
+				label.htmlFor = box.id;
 				const send = el("button", "hud-btn hud-default", reply.submit || "Send");
 				send.type = "submit";
 				box.disabled = send.disabled = sent || !usable(v, reply);
@@ -162,7 +171,7 @@
 					const text = box.value.trim();
 					if (text) this.h.run(reply, [text]);
 				});
-				f.append(box, send);
+				f.append(label, box, send);
 				foot.append(f);
 			}
 			for (const it of acts) {
@@ -178,7 +187,11 @@
 			close.addEventListener("click", () => { this.chat = null; this.h.closeReport(); });
 			foot.append(close);
 			this.node.replaceChildren(head, body, foot);
-			log.scrollTop = log.scrollHeight;
+			// The latest message in view; again once the skin's font has
+			// loaded, since it changes the lines' heights.
+			const toEnd = () => { if (log.isConnected) log.scrollTop = log.scrollHeight; };
+			toEnd();
+			if (document.fonts) document.fonts.ready.then(toEnd);
 			(box && !box.disabled ? box : close).focus();
 		}
 
