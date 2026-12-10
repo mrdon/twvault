@@ -63,8 +63,8 @@ still builds each item (keys, computed defaults, remembered answers)
 and checks the answers (`buildErrand`); the item then runs its bundled
 script with the resolved values. Most are one library call (`pair(...)`,
 `explore(...)`), running the Go errand the menu built. Smart move is
-written out with the primitives (`scan`, `sector(n).suspect`,
-`path_to`, `move`), and so is Planet bust (`bust.star`, key B, offered
+written out with the primitives (`plot`, `scan`, `sector(n).suspect`,
+`move`): it flies the game's course and stops next to a suspect. So is Planet bust (`bust.star`, key B, offered
 while the ship's info shows Genesis torpedoes and Atomic Detonators
 aboard): `genesis(name)`, `land(name=...)`, `destroy_planet()` until
 either runs out or experience reaches the target, then optionally

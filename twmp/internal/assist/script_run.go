@@ -1,6 +1,7 @@
 package assist
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"slices"
@@ -68,9 +69,9 @@ type scriptResp struct {
 	err error
 }
 
-// pending is an action a script asked for, until its done. A move goes
-// a warp at a time along the helper's route (towards), plotting first
-// when it knows none; the script gets the done of the warp.
+// pending is an action a script asked for, until its done. A move flies
+// the game's course a warp at a time (towards), plotted first; the
+// script gets the done of the warp.
 type pending struct {
 	s       step
 	move    bool
@@ -237,6 +238,14 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 	if d != nil && d.OK && d.Action == "move" {
 		e.moved = true
 	}
+	if d != nil && p.move && d.Action == "plot" && !d.OK {
+		// No course for the move: why, in the helper's words.
+		e.pend = nil
+		why := fmt.Sprintf("No course to %d: %s.", p.to, words(d))
+		e.log.step(RunStep{Call: p.call(), Reason: events.ReasonNoRoute, Note: why, Sector: h.w.Here})
+		e.reply(moveResult(h.w.Here, why, events.ReasonNoRoute), nil)
+		return step{}, false
+	}
 	if d != nil && !(p.move && d.Action == "plot" && d.OK) {
 		if p.main == nil && d.OK && p.then.action != "" {
 			p.main = d
@@ -247,7 +256,7 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 		}
 		e.pend = nil
 		e.logDone(p.call(), d)
-		e.reply(doneValue(d), nil)
+		e.reply(h.doneValue(d), nil)
 		return step{}, false
 	}
 	if !p.move {
@@ -259,14 +268,15 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 	if h.w.Here == p.to {
 		e.pend = nil
 		e.log.step(RunStep{Call: p.call(), OK: true, Sector: h.w.Here})
-		e.reply(moveResult(h.w.Here, ""), nil)
+		e.reply(moveResult(h.w.Here, "", ""), nil)
 		return step{}, false
 	}
 	s, en := h.towards(p.to, &p.plotted)
 	if en.note != "" {
 		e.pend = nil
-		e.log.step(RunStep{Call: p.call(), Reason: events.ReasonNoRoute, Note: en.note, Sector: h.w.Here})
-		e.reply(moveResult(h.w.Here, en.note), nil)
+		why := cmp.Or(en.reason, events.ReasonNoRoute)
+		e.log.step(RunStep{Call: p.call(), Reason: why, Note: en.note, Sector: h.w.Here})
+		e.reply(moveResult(h.w.Here, en.note, why), nil)
 		return step{}, false
 	}
 	return s, true
@@ -464,21 +474,30 @@ func subResult(en end) starlark.Value {
 		"note": starlark.String(en.note), "reason": starlark.String(en.reason)})
 }
 
-// moveResult is a move's result the helper settled without the game: here
-// already, or no route around the hazards (why).
-func moveResult(here int, why string) starlark.Value {
-	r := map[string]starlark.Value{"ok": starlark.Bool(why == ""), "action": starlark.String("move"),
-		"sector": starlark.MakeInt(here), "reason": starlark.String(""), "error": starlark.String(why)}
-	if why != "" {
-		r["reason"] = starlark.String(events.ReasonNoRoute)
-	}
-	return record(r)
+// moveResult is a move's result the helper settled without the game:
+// here already, or why not (reason no_route: no course; hazard: the
+// course runs through a sector the helper keeps out of).
+func moveResult(here int, why, reason string) starlark.Value {
+	return record(map[string]starlark.Value{"ok": starlark.Bool(why == ""), "action": starlark.String("move"),
+		"sector": starlark.MakeInt(here), "reason": starlark.String(reason), "error": starlark.String(why)})
 }
 
-// doneValue is an action's done, for the script.
-func doneValue(d *events.Done) starlark.Value {
-	r := map[string]starlark.Value{"ok": starlark.Bool(d.OK), "action": starlark.String(d.Action),
-		"reason": starlark.String(d.Reason), "error": starlark.String(d.Error),
+// doneValue is an action's done, for the script. Its error is the
+// helper's words, never the game's text. A plot whose course runs
+// through a sector the helper keeps out of (not a suspect: Smart move
+// flies up to one) is not ok, reason hazard, its path still given.
+func (h *helper) doneValue(d *events.Done) starlark.Value {
+	ok, reason, why := d.OK, d.Reason, ""
+	if !ok {
+		why = words(d)
+	}
+	if ok && d.Action == "plot" && len(d.Path) > 1 {
+		if s := h.hardHazard(d.Path[1:]); s != 0 {
+			ok, reason, why = false, ReasonHazard, h.notGoing(d.Path[len(d.Path)-1], s)
+		}
+	}
+	r := map[string]starlark.Value{"ok": starlark.Bool(ok), "action": starlark.String(d.Action),
+		"reason": starlark.String(reason), "error": starlark.String(why),
 		"sector": optInt(d.Sector), "planet": optInt(d.Planet), "path": ints(d.Path)}
 	var trades, moves []starlark.Value
 	for _, t := range d.Trades {

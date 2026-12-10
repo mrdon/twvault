@@ -124,7 +124,7 @@ func TestGoToSuspectWithHolo(t *testing.T) {
 	if v.Note != "Arrived at 14. Holo 14 (1 turn): clear (density 40, 0 expected)." {
 		t.Fatalf("note %q, sent %q", v.Note, c.g.commands())
 	}
-	wantCommands(t, c.g, `scan {"kind":"density"}`, `move {"sector":12}`, `scan {"kind":"density"}`,
+	wantCommands(t, c.g, `plot {"to":14}`, `scan {"kind":"density"}`, `move {"sector":12}`, `scan {"kind":"density"}`,
 		`move {"sector":13}`, `scan {"kind":"holo"}`, `scan {"kind":"density"}`, `move {"sector":14}`)
 }
 
@@ -226,7 +226,7 @@ func TestNoAgainForRefusedGoTo(t *testing.T) {
 	c.run(t, "G", "2")
 	c.run(t, "G", "1")
 	c.g.forget()
-	if v := c.run(t, "G", "4"); v.Note != "No safe route to 4." {
+	if v := c.run(t, "G", "4"); v.Note != "Not going to 4: the game's course runs through 2 (hit by mines there)." {
 		t.Fatalf("note %q", v.Note)
 	}
 	if slices.ContainsFunc(section(t, c.ready(t), assist.SectionHere), func(l string) bool { return strings.HasPrefix(l, "Again") }) {

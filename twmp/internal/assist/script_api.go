@@ -97,8 +97,11 @@ Actions (each waits for the game; returns .ok .action .reason .error
 .sector .planet .path .trades [.product .side .quantity .price]
 .moved [.product .side .count .group] .bought [.item .count .price];
 check .ok):
-  move(n)              one warp toward n along a safe route (plots a course
-                       first if none is known); call again until here() == n
+  move(n)              one warp toward n along the game's course (plotted
+                       first, no turns); call again until here() == n. Not
+                       ok, reason "hazard", when the course runs through a
+                       sector the helper keeps out of (.error names it);
+                       "no_route" when the game has no course
   trade(buy=None, sell=None, haggle=None)
                        dock at the port here and trade; buy/sell: a product,
                        a list of products (as many as possible), or a dict
@@ -106,7 +109,10 @@ check .ok):
                        "quick", "auto", "hard", "none" (default: the
                        player's setting)
   scan(kind="density") long range scan, "density" (free) or "holo" (1 turn)
-  plot(to)             the computer's course to a sector (no turns)
+  plot(to)             the computer's course to a sector (no turns), .path;
+                       not ok, reason "hazard", when it runs through a
+                       hazard (.error names it; not a suspect: check
+                       sector(n).suspect)
   probe(n)             send an ether probe to sector n (no turns)
   land(planet=None, name=None)   land on a planet in this sector
   planet(take=None, leave=None)  on a planet: {good: count or "max"/"all"},
@@ -134,7 +140,8 @@ an ordinary result, not an error: the script decides what to do next):
   explore(n=5, blind=False)   the nearest unexplored sectors, n of them;
                               fails "Nothing unexplored in reach" when none
                               is left that it may reach safely
-  goto(n)                     fly to n a warp at a time, around hazards
+  goto(n)                     fly the game's course to n a warp at a time;
+                              refuses a course through a hazard
   pair(a, b, rounds=30, stop_at=None)
                               pair-trade two known adjacent ports, until
                               rounds are done or a port runs low. Refused

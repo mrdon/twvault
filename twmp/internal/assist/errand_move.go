@@ -2,7 +2,6 @@ package assist
 
 import (
 	"fmt"
-	"slices"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -11,9 +10,9 @@ import (
 // explore goes to the nearest sector not yet visited, over the warps
 // known, again and again: nearest, not most promising, which would be
 // the helper choosing for the player.
-// It moves one warp at a time along its own route, never the
-// autopilot's: the route keeps out of sectors where the ship was hurt,
-// which the game's course plotter knows nothing of.
+// It moves one warp at a time along its own route over known warps:
+// the nearest sector not yet seen is the helper's question, not one the
+// game's course plotter can answer.
 type explore struct {
 	running
 	want, done int
@@ -66,44 +65,8 @@ func (h *helper) unexplored() []int {
 	return r[1:]
 }
 
-// towards is the next leg to a sector: one warp along the helper's
-// own hazard-free route. The game's autopilot is never given a far
-// sector: its course knows only the game's avoid list, and the game
-// doesn't add a sector where mines destroyed the ship to it (QA: an
-// autopilot course through such a sector flew the pod into its mines).
-// With no route known it has the computer plot one first (no turns),
-// whose course teaches the warps; still none around the hazards, it
-// refuses. plotted is the errand's own flag for that plot.
-func (h *helper) towards(to int, plotted *bool) (step, end) {
-	if r := h.route(h.w.Here, to); len(r) > 1 {
-		return step{"move", map[string]any{"sector": r[1]}}, end{}
-	}
-	if r := h.viaSuspect(h.w.Here, to); len(r) > 1 {
-		if h.suspected(r[1]) {
-			// Next door to the suspect the way needs: fail, and holoFirst
-			// turns that into a holo scan of it (F16).
-			h.wanted = r[1]
-			h.said(h.skipped(r[1]))
-			return step{}, fail(fmt.Sprintf("No safe route to %d.", to))
-		}
-		return step{"move", map[string]any{"sector": r[1]}}, end{}
-	}
-	if !*plotted {
-		*plotted = true
-		return step{"plot", map[string]any{"to": to}}, end{}
-	}
-	if h.suspected(to) && h.holoAt != h.w.Here { // a holo scan said it already
-		// Where it is going is what a scan made it doubt: say so, and
-		// let a holo scan settle it when it is next door (holoFirst).
-		if slices.Contains(h.w.Warps(h.w.Here), to) {
-			h.wanted = to
-		}
-		h.said(h.skipped(to))
-	}
-	return step{}, fail(fmt.Sprintf("No safe route to %d.", to))
-}
-
-// goTo flies to a sector a warp at a time (towards).
+// goTo flies to a sector a warp at a time along the game's course
+// (towards).
 type goTo struct {
 	running
 	to      int
@@ -135,7 +98,7 @@ func odd(h *helper, s int) string {
 func (e *goTo) leg(h *helper, d *events.Done) (step, end) {
 	switch {
 	case d != nil && !d.OK && d.Action == "plot":
-		return step{}, fail(fmt.Sprintf("No route to %d.", e.to))
+		return step{}, fail(fmt.Sprintf("No course to %d: %s.", e.to, words(d)))
 	case d != nil && !d.OK:
 		return step{}, fail(failed(d))
 	case h.w.Here == e.to:
@@ -144,19 +107,6 @@ func (e *goTo) leg(h *helper, d *events.Done) (step, end) {
 		return step{}, stopped(fmt.Sprintf("Stopped in %d.", h.w.Here))
 	}
 	return h.towards(e.to, &e.plotted)
-}
-
-// viaSuspect is a route to a sector through sectors only a density
-// scan doubts, for a ship with a holo scanner, which can settle each
-// from next door (F16: a suspected destination, or the only way
-// through, is holo-scanned, not refused from afar). The suspects it
-// can't settle (one already holo-scanned from here) stay closed; nil
-// without a holo scanner or a way.
-func (h *helper) viaSuspect(from, to int) []int {
-	if h.scanner() != "holo" {
-		return nil
-	}
-	return h.routeThrough(from, to, func(z suspect) bool { return !z.Holo })
 }
 
 // routeThrough is a route from one sector to another that may pass

@@ -1,6 +1,7 @@
 package assist
 
 import (
+	"cmp"
 	"errors"
 	"fmt"
 	"strconv"
@@ -397,7 +398,11 @@ func count(answer string, def int, what string) (int, error) {
 }
 
 // failed says why an action ended the errand, in the player's words.
-func failed(d *events.Done) string {
+func failed(d *events.Done) string { return "Stopped: " + words(d) + "." }
+
+// words says why an action failed, in the helper's own words from the
+// done's reason and sectors, never the game's text.
+func words(d *events.Done) string {
 	why := map[string]string{
 		events.ReasonNoTurns:     "out of turns",
 		events.ReasonBlocked:     "blocked",
@@ -413,16 +418,21 @@ func failed(d *events.Done) string {
 		events.ReasonExited:      "the game exited",
 		events.ReasonAvoided:     "a sector on the way is marked to be avoided",
 	}[d.Reason]
-	if why == "" {
-		why = d.Reason
+	switch {
+	case d.Action == "plot" && d.Reason == events.ReasonNoRoute:
+		why = "the game's computer finds no course around the sectors it avoids"
+	case d.Action == "scan" && d.Reason == events.ReasonRefused:
+		why = "no long range scanner for that scan"
+	case why == "":
+		why = cmp.Or(d.Reason, "it failed")
 	}
 	if d.Reason == events.ReasonAvoided && d.Error != "" {
-		why = d.Error // "sector 571 is marked to be avoided"
+		why = d.Error // the decoder's words: "sector 571 is marked to be avoided"
 	}
 	if d.Sector != nil && d.Reason == events.ReasonBlocked {
 		why += fmt.Sprintf(" in %d", *d.Sector)
 	}
-	return "Stopped: " + why + "."
+	return why
 }
 
 // signed formats credits with a sign and thousands separators.

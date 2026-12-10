@@ -115,7 +115,8 @@ type helper struct {
 	wanted            int
 	scanning          string
 	told              []string
-	sent              sent // the action under way, to learn its turn cost
+	sent              sent   // the action under way, to learn its turn cost
+	course            course // the game's course plotted this errand (course.go)
 
 	// The player's scripts (script*.go): opts says what the call
 	// offers, scripts the ones that parse, draft the one the model
@@ -302,6 +303,9 @@ func (h *helper) event(line []byte) {
 			return
 		}
 		h.learnCourse(d.Path)
+		if d.OK && d.Action == "plot" {
+			h.keepCourse(d.Path)
+		}
 		if d.Reason == events.ReasonAvoided && d.Action == "move" && hd.ID == h.lastID {
 			// The game marks avoids itself (a destroyed ship, a retreat,
 			// mines): plan around it from now on.
@@ -341,6 +345,7 @@ func (h *helper) input(in Input) {
 		} else if e != nil {
 			h.errand, h.steps, h.harm, h.destroyed = e, 0, "", ""
 			h.scannedAt, h.holoAt, h.wanted, h.scanning, h.told = 0, 0, 0, "", nil
+			h.course = course{} // each errand asks the game afresh
 			h.step(nil)
 			return
 		}

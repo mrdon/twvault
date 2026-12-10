@@ -90,7 +90,7 @@ func TestHoloWhenNeeded(t *testing.T) {
 		moved bool
 	}{
 		{"fighters", map[string]any{"fighters": map[string]any{"count": 20, "owner": "Bob", "mode": "defensive"}},
-			"No safe route to 13. Skipped 12: density 140, 100 expected. Holo 12 (1 turn): 20 fighters.", false},
+			"Not going to 13: the game's course runs through 12 (holo scan: 20 fighters). Holo 12 (1 turn): 20 fighters.", false},
 		{"a ship", map[string]any{"traders": []map[string]any{{"name": "Bob", "fighters": 10}}},
 			"Arrived at 13. Holo 12 (1 turn): clear (density 140, 100 expected).", true},
 	} {
@@ -107,12 +107,9 @@ func TestHoloWhenNeeded(t *testing.T) {
 			if v.Note != tc.note {
 				t.Fatalf("note %q", v.Note)
 			}
-			// The suspect is the only way: no plot, a holo scan from
-			// next door (viaSuspect).
-			want := []string{`scan {"kind":"density"}`, `scan {"kind":"holo"}`}
-			if !tc.moved {
-				want = append(want, `plot {"to":13}`)
-			}
+			// The suspect is on the game's course: a holo scan from
+			// next door settles it.
+			want := []string{`plot {"to":13}`, `scan {"kind":"density"}`, `scan {"kind":"holo"}`}
 			if tc.moved {
 				want = append(want, `move {"sector":12}`, `scan {"kind":"density"}`, `move {"sector":13}`)
 			}

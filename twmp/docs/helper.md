@@ -311,14 +311,26 @@ swept. An unreadable notebook starts afresh; play goes on.
 The game's own guard rails are not enough for an errand nobody is
 watching, so the helper keeps its own:
 
-* **One warp at a time, on its own route.** Every errand moves a warp
-  at a time along the helper's route around its hazards (and sectors
-  seen holding others' mines or fighters), never by the game's
-  autopilot to a far sector. With no route known it plots one (no
-  turns) to learn the course; with none around the hazards it stops.
-  Why: the autopilot knows only the game's avoid list, and **1.03d
-  doesn't always add a sector where mines destroyed the ship to it**:
-  in QA an escape pod's course flew it back into those mines.
+* **The game's course, one warp at a time.** To go anywhere farther
+  than next door (Go to, Smart move, a pair's or a colonize trip's
+  travel, a script's `move`), an errand first has the computer plot the
+  course (no turns), afresh each errand: the plotter knows every warp
+  and the sectors the game avoids, and finds the shortest way; the
+  helper's map knows only warps the player has seen. It then flies the
+  course a warp at a time, never by the autopilot, so it can scan
+  ahead before each warp and stop when hurt; the autopilot would fly on
+  through both. A course through a sector the helper keeps out of (a
+  hazard, others' mines or fighters seen, a suspect) is refused and the
+  note names it: "Not going to 4: the game's course runs through 2 (hit
+  by mines there)." It doesn't go round on its own map, nor add the
+  sector to the game's avoid list (that changes the player's game): the
+  player avoids it in the computer (C, V) and the next course goes
+  round, or forgets it. Why the check: **1.03d doesn't always add a
+  sector where mines destroyed the ship to its avoid list**: in QA an
+  escape pod's course flew it back into those mines. Explore still
+  picks its next sector by the helper's map (the plotter can't know
+  what the player hasn't seen), as do hop counts in the menu and
+  reports.
 * **Never confirms the game's avoid warning.** A move into a sector the
   game avoids is declined (`move` ends `avoided`, `docs/events.md`);
   the errand stops and the sector becomes a hazard.

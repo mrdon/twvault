@@ -155,31 +155,3 @@ func TestAvoidedSector(t *testing.T) {
 		t.Fatalf("moved to 3: %q", got)
 	}
 }
-
-// The game's shortest course to 4 crosses 2, where mines hurt the ship
-// (the game's avoid list doesn't have it): go to takes the long way
-// round, a warp at a time; with no way round, it refuses.
-func TestGoToDetoursHazards(t *testing.T) {
-	ring := func(g *fakeGame) {
-		g.warps = map[int][]int{1: {2, 5}, 2: {1, 4}, 4: {2, 6}, 5: {1, 6}, 6: {4, 5}}
-		g.arrive = map[int][]map[string]any{2: {{"type": events.TypeNotice, "kind": "mine_hit", "count": 6, "sector": 2}}}
-	}
-	c := play(t, &memStore{}, ring)
-	c.g.reveal(4, 5, 6)
-	c.run(t, "G", "2")
-	c.run(t, "G", "1")
-	c.g.forget()
-	if v := c.run(t, "G", "4"); v.Note != "Arrived at 4." {
-		t.Fatalf("note %q", v.Note)
-	}
-	wantCommands(t, c.g, `move {"sector":5}`, `move {"sector":6}`, `move {"sector":4}`)
-
-	c = play(t, &memStore{}, ring, func(g *fakeGame) { g.warps[6] = []int{5} })
-	c.run(t, "G", "2")
-	c.run(t, "G", "1")
-	c.g.forget()
-	if v := c.run(t, "G", "4"); v.Note != "No safe route to 4." || v.NoteKind != assist.NoteFailed {
-		t.Fatalf("note %q", v.Note)
-	}
-	wantCommands(t, c.g, `plot {"to":4}`)
-}

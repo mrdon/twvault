@@ -138,7 +138,7 @@ func (h *helper) view() View {
 	v.add(SectionPlanets, "Planets", items)
 
 	commands := []Item{
-		{ID: "goto", Key: "G", Label: "Go to", More: "Fly to a sector a warp at a time, around hazards. " + h.scanMore(),
+		{ID: "goto", Key: "G", Label: "Go to", More: "Fly the game's course to a sector a warp at a time; refuses one through a known hazard. " + h.scanMore(),
 			Asks: []Ask{{Prompt: "Sector"}, h.keepAsk()}},
 		{ID: "smartmove", Key: "M", Label: "Smart move", Detail: strings.TrimPrefix(h.blind(), " · "),
 			More: "Fly to a sector a warp at a time, density-scanning before each warp, and stop if the next sector's density isn't what its port and planets explain.",

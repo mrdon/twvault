@@ -1,5 +1,6 @@
-# The menu's Go to: fly a warp at a time, around known hazards.
-meta = {"name": "Go to", "description": "Fly to a sector, around known hazards."}
+# The menu's Go to: fly the game's course a warp at a time; refuse one
+# through a known hazard.
+meta = {"name": "Go to", "description": "Fly the game's course to a sector, past no known hazard."}
 
 def main(a):
     return goto(a["to"])

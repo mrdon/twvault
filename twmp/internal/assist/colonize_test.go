@@ -42,9 +42,9 @@ func TestColonize(t *testing.T) {
 	if v := c.runID(t, homeID, "1", "Organics"); v.Note != "Done. 1 trip, 20 colonists to Home." {
 		t.Fatalf("note %q", v.Note)
 	}
-	// A warp at a time, along the helper's own route.
-	wantCommands(t, c.g, `move {"sector":3}`, `move {"sector":2}`, `move {"sector":1}`, `land {}`,
-		`planet {"take":{"colonists":"max"}}`, `move {"sector":2}`, `move {"sector":3}`, `move {"sector":4}`, `land {"planet":1}`, `planet {"leave":{"colonists":{"organics":"all"}}}`, `liftoff {}`)
+	// A warp at a time, along the game's course.
+	wantCommands(t, c.g, `plot {"to":1}`, `move {"sector":3}`, `move {"sector":2}`, `move {"sector":1}`, `land {}`,
+		`planet {"take":{"colonists":"max"}}`, `plot {"to":4}`, `move {"sector":2}`, `move {"sector":3}`, `move {"sector":4}`, `land {"planet":1}`, `planet {"leave":{"colonists":{"organics":"all"}}}`, `liftoff {}`)
 
 	// The answers are the next defaults, on the next call too.
 	c.hangUp(t)

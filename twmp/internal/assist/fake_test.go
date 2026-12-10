@@ -507,7 +507,8 @@ func (g *fakeGame) ask(q map[string]any) {
 	g.wait([]map[string]any{q}, nil)
 }
 
-// route is the game's own shortest route, from the whole map.
+// route is the game's own shortest route, from the whole map, around
+// the sectors it avoids (all but the destination), as its plotter's.
 func (g *fakeGame) route(from, to int) []int {
 	prev := map[int]int{from: from}
 	queue := []int{from}
@@ -523,7 +524,7 @@ func (g *fakeGame) route(from, to int) []int {
 			return path
 		}
 		for _, n := range g.warps[s] {
-			if _, ok := prev[n]; !ok {
+			if _, ok := prev[n]; !ok && (!g.avoid[n] || n == to) {
 				prev[n] = s
 				queue = append(queue, n)
 			}

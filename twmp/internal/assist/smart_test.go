@@ -57,8 +57,8 @@ func TestProbe(t *testing.T) {
 	wantCommands(t, c.g, `probe {"sector":14}`)
 }
 
-// A sector suspected earlier today stops Smart move too: it doesn't
-// quietly go round it as Go to does.
+// A suspect on the game's course stops Go to next door to it, naming
+// it; Smart move, asked again, stops there too, before a warp.
 func TestSmartMoveStopsAtKnownSuspect(t *testing.T) {
 	c := play(t, &memStore{}, withScanner("density"), func(g *fakeGame) {
 		g.here = 11
@@ -66,13 +66,15 @@ func TestSmartMoveStopsAtKnownSuspect(t *testing.T) {
 		g.mass = map[int]int{13: 5}
 	})
 	c.g.reveal(11, 12, 13, 14, 15)
-	if v := c.run(t, "G", "14"); v.Note != "Arrived at 14. Skipped 13: density 5, 0 expected." {
-		t.Fatalf("go to: %q", v.Note)
+	if v := c.run(t, "G", "14"); v.Note != "Not going to 14: the game's course runs through 13 (density 5, 0 expected)." || v.Sector != 12 {
+		t.Fatalf("go to: %q in %d", v.Note, v.Sector)
 	}
-	v := c.run(t, "M", "11")
-	if v.Note != "Stopped in 14: 13 has density 5, 0 expected." || v.Sector != 14 {
+	c.g.forget()
+	v := c.run(t, "M", "14")
+	if v.Note != "Stopped in 12: 13 has density 5, 0 expected." || v.Sector != 12 {
 		t.Fatalf("smart move: %q in %d", v.Note, v.Sector)
 	}
+	wantCommands(t, c.g, `plot {"to":14}`)
 }
 
 // A pair seen by holo scan is offered as unsure; once its far port

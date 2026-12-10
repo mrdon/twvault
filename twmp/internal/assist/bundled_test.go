@@ -24,7 +24,7 @@ func TestBundledScripts(t *testing.T) {
 	}
 	c := play(t, &memStore{})
 	v := c.runID(t, "scriptsrc", "Smart move (built in)")
-	if v.Report == nil || !slices.Contains(v.Report.Rows, `            if not scan("density").ok:`) {
+	if v.Report == nil || !slices.Contains(v.Report.Rows, `            look = scan("density")`) {
 		t.Fatalf("report %+v", v.Report)
 	}
 }
