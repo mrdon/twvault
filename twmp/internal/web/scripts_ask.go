@@ -45,6 +45,7 @@ type scriptView struct {
 type historyRow struct {
 	N       int
 	Ask     string
+	Reply   string // what Claude said with that version
 	Hash    string
 	Current bool
 }
@@ -86,7 +87,7 @@ func (s *Server) showScript(w http.ResponseWriter, r *http.Request, status int, 
 	want := r.URL.Query().Get("v")
 	for i, ex := range session {
 		h := sourceHash(ex.Source)
-		v.History = append(v.History, historyRow{N: i + 1, Ask: ex.Ask, Hash: h, Current: ex.Source == row.Source})
+		v.History = append(v.History, historyRow{N: i + 1, Ask: ex.Ask, Reply: ex.Reply, Hash: h, Current: ex.Source == row.Source})
 		if h == want && ex.Source != row.Source {
 			v.Proposal, v.Hash = &session[i], h
 		}

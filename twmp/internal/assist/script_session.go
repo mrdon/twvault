@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -21,7 +22,9 @@ import (
 // asked and the script that came of it. Ask "" is the script as it
 // stood (saved, or pasted) when the player next asked for a change.
 type Exchange struct {
-	Ask      string    `json:"ask,omitempty"`
+	Ask string `json:"ask,omitempty"`
+	// Reply is what the model said with the script: a sentence or two.
+	Reply    string    `json:"reply,omitempty"`
 	Source   string    `json:"source"`
 	Warnings []string  `json:"warnings,omitempty"`
 	At       time.Time `json:"at"`
@@ -103,12 +106,45 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 	}
 	h.drafting = true
 	h.setNote(done("Writing a script…"))
+	// The chat stays up while the model writes: what came before (the
+	// draft's conversation, or the saved script), the ask, then Claude
+	// writing.
+	title := "New script"
+	switch {
+	case h.draft != nil && of == h.draft.of && history != nil:
+		title = "Draft: " + h.draft.sc.Name
+	case len(current) > 0:
+		title = "Change script"
+		history = WithCurrent(nil, current[0])
+	}
+	asked := append(chatLines(history), ChatLine{From: fromYou, Text: ask})
+	writing := func(note string) *Report {
+		return chatReport(title, append(slices.Clip(asked), ChatLine{From: fromClaude, Pending: true, Text: note}))
+	}
+	h.report = writing("")
+	shown := h.report
+	failed := func(h *helper, why string) {
+		h.drafting = false
+		h.setNote(fail("No script: " + why))
+		var items []string
+		if h.draft != nil {
+			items = draftItems
+		}
+		h.report = chatReport(title, append(slices.Clip(asked), ChatLine{From: fromClaude, Text: "No script: " + why, Failed: true}), items...)
+	}
 	w, st, ctx := h.opts.Writer, h.opts.Scripts, h.ctx
-	go func() {
-		defer h.rescue("write script", func(h *helper) {
-			h.drafting = false
-			h.setNote(fail("No script: something went wrong."))
+	// What the model is doing goes in its pending message, while that
+	// chat is still the one shown.
+	ctx = WithProgress(ctx, func(note string) {
+		h.later(func(h *helper) {
+			if h.report == shown {
+				h.report = writing(note)
+				shown = h.report
+			}
 		})
+	})
+	go func() {
+		defer h.rescue("write script", func(h *helper) { failed(h, "something went wrong.") })
 		ctx, cancel := context.WithTimeout(ctx, writeTimeout)
 		defer cancel()
 		var err error
@@ -126,11 +162,11 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 			sc, err = ParseScript(ex.Source)
 		}
 		h.later(func(h *helper) {
-			h.drafting = false
 			if err != nil {
-				h.setNote(fail("No script: " + err.Error()))
+				failed(h, err.Error())
 				return
 			}
+			h.drafting = false
 			h.draft = &draft{sc: sc, session: TrimSession(append(history, ex)), of: of}
 			// Shown at once: never run unseen.
 			h.report = draftReport(h.draft)
@@ -196,19 +232,13 @@ func (h *helper) later(f func(*helper)) {
 	}
 }
 
-// draftReport shows a draft in full: the conversation that wrote it,
-// in a line an ask, what Lint still finds, then its source.
+// draftItems act on a draft, for buttons in its chat.
+var draftItems = []string{"draft:run", "draft:save", "draft:change", "draft:discard"}
+
+// draftReport shows a draft as the chat that wrote it: each ask, the
+// model's reply with its script folded, and what Lint still finds.
 func draftReport(d *draft) *Report {
-	r := sourceReport("Draft: "+d.sc.Name, d.sc)
-	head := numbered(sessionAsks(d.session))
-	for _, w := range d.warnings() {
-		head = append(head, "Warning: "+w)
-	}
-	if len(head) > 0 {
-		r.Rows = append(append(head, ""), r.Rows...)
-	}
-	r.Items = []string{"draft:run", "draft:save", "draft:change", "draft:discard"}
-	return r
+	return chatReport("Draft: "+d.sc.Name, chatLines(d.session), draftItems...)
 }
 
 // sessionAsks are what the player asked in a script's conversation.

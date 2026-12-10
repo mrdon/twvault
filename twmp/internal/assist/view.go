@@ -106,6 +106,10 @@ type Report struct {
 	// bold, italics and code, for a front end to render, or strip where
 	// it shows plain text. Shown large, like Code.
 	Markdown bool `json:"markdown,omitempty"`
+	// Chat: a conversation with the model (a script's), drawn as a chat
+	// log with each script folded; Rows still hold it as plain text for
+	// a front end that draws none. Shown large, like Code.
+	Chat []ChatLine `json:"chat,omitempty"`
 	// Items are the IDs of the View's items that act on what the report
 	// shows (a draft's Run, Save...), for buttons beside it.
 	Items []string `json:"items,omitempty"`

@@ -11,6 +11,7 @@
 <section class="panel mt" id="proposal">
 	<span class="ptitle">New version</span>
 	<p>{{if .Ask}}You asked: {{.Ask}}{{else}}An earlier version.{{end}} Read it before you save it: saving replaces the source above, which stays in the history.</p>
+	{{if .Reply}}<p>Claude: {{.Reply}}</p>{{end}}
 	{{range .Warnings}}<p class="hint">Warning: {{.}}</p>{{end}}
 	<pre class="script">{{.Source}}</pre>
 	<form class="inline mt" method="post" action="/account/scripts/{{$.Data.ID}}/use">{{template "csrf" $}}
@@ -22,6 +23,7 @@
 	<span class="ptitle">Claude</span>
 	{{if .Data.History}}<ol class="listing">
 		{{range .Data.History}}<li>{{if .Ask}}{{.Ask}}{{else}}<span class="muted">(the script as it stood)</span>{{end}}
+			{{if .Reply}}<span class="hint">Claude: {{.Reply}}</span>{{end}}
 			{{if .Current}}<span class="chip">current</span>{{else}}<a href="/account/scripts/{{$.Data.ID}}?v={{.Hash}}#proposal">show</a>{{end}}</li>{{end}}
 	</ol>{{end}}
 	{{if .Data.CanAsk}}

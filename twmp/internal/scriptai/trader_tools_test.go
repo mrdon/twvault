@@ -132,12 +132,18 @@ func TestNoGameNoTraderTools(t *testing.T) {
 		t.Fatalf("an undeclared trader tool ran: %s", m)
 	}
 
-	// Nor does the writer get them on the scripts page.
-	wsrv, wgot := scriptedAPI(t, func(map[string]any, int) []map[string]any { return text(block(good)) })
+	// Nor does the writer get them on the scripts page: only
+	// write_script.
+	wsrv, wgot := scriptedAPI(t, func(_ map[string]any, n int) []map[string]any {
+		if n == 0 {
+			return writeCall("w1", good)
+		}
+		return text("Moves to 2.")
+	})
 	if _, err := New("sk-ant-test", "", nil, WithBaseURL(wsrv.URL)).Write(context.Background(), nil, "hop", nil); err != nil {
 		t.Fatal(err)
 	}
-	if b := (*wgot)[0]; len(toolNames(b)) != 0 || b["tool_choice"] != nil || !strings.Contains(systemText(b), "No game is attached") {
+	if b := (*wgot)[0]; strings.Join(toolNames(b), ",") != toolWrite || b["tool_choice"] != nil || !strings.Contains(systemText(b), "No game is attached") {
 		t.Fatalf("writer request %v", b)
 	}
 }
@@ -189,9 +195,14 @@ func (errView) Status(context.Context) (assist.TraderStatus, error) {
 	return assist.TraderStatus{}, errors.New("the game has ended")
 }
 
-// Drafting in a game: a tool phase (a known pair), then the script;
-// a draft with problems is repaired as before, with no more tool
-// rounds (tools still declared, as the history uses them).
+// writeCall is the model handing over src with write_script.
+func writeCall(id, src string) []map[string]any {
+	return toolUse(id, toolWrite, map[string]any{"source": src})
+}
+
+// Drafting in a game: a tool phase (a known pair), then write_script;
+// a script with problems goes back as the call's result, and the fixed
+// one is the draft, with what the model said after it as the reply.
 func TestWriteWithToolPhase(t *testing.T) {
 	typo := strings.Replace(good, "move(2)", "mvoe(2)", 1)
 	srv, got := scriptedAPI(t, func(body map[string]any, n int) []map[string]any {
@@ -199,30 +210,37 @@ func TestWriteWithToolPhase(t *testing.T) {
 		case 0:
 			return toolUse("t1", toolPairs, map[string]any{"max_hops": 3})
 		case 1:
-			return text(block(typo))
+			return writeCall("w1", typo)
+		case 2:
+			return writeCall("w2", good)
 		}
-		return text(block(good))
+		return text("Trades the pair.")
 	})
 	v := &fakeView{}
 	var used int
+	var notes []string
+	ctx := assist.WithProgress(context.Background(), func(n string) { notes = append(notes, n) })
 	ex, err := New("sk-ant-test", "", func(n int) { used += n }, WithBaseURL(srv.URL)).
-		Write(context.Background(), nil, "pair trade the nearest pair", v)
-	if err != nil || ex.Source != good || len(ex.Warnings) != 0 {
+		Write(ctx, nil, "pair trade the nearest pair", v)
+	if err != nil || ex.Source != good || len(ex.Warnings) != 0 || ex.Reply != "Trades the pair." {
 		t.Fatalf("%+v %v", ex, err)
 	}
-	if len(*got) != 3 || strings.Join(v.calls, ",") != "pairs" || used != 3*160 {
+	if len(*got) != 4 || strings.Join(v.calls, ",") != "pairs" || used != 4*160 {
 		t.Fatalf("%d calls, view %v, tokens %d", len(*got), v.calls, used)
 	}
-	first, second, repair := (*got)[0], (*got)[1], (*got)[2]
-	if names := strings.Join(toolNames(first), ","); names != "my_status,ports_near,known_pairs,path,hazards" ||
+	first := (*got)[0]
+	if names := strings.Join(toolNames(first), ","); names != "my_status,ports_near,known_pairs,path,hazards,write_script" ||
 		first["tool_choice"] != nil || !strings.Contains(systemText(first), "read live state") {
 		t.Fatalf("first request: tools %s, choice %v", names, first["tool_choice"])
 	}
-	if !strings.Contains(messages(second), `\"pairs\":[{\"buy\":3,\"sell\":2`) {
-		t.Fatalf("no pair result: %s", messages(second))
+	if !strings.Contains(messages((*got)[1]), `\"pairs\":[{\"buy\":3,\"sell\":2`) {
+		t.Fatalf("no pair result: %s", messages((*got)[1]))
 	}
-	tc, _ := repair["tool_choice"].(map[string]any)
-	if len(toolNames(repair)) == 0 || tc == nil || tc["type"] != "none" || !strings.Contains(messages(repair), "That script has problems") {
-		t.Fatalf("repair request: %v", repair["tool_choice"])
+	if !strings.Contains(messages((*got)[2]), "undefined: mvoe") {
+		t.Fatalf("problems not sent back: %s", messages((*got)[2]))
+	}
+	want := "Thinking…,Looking at your known pairs…,Writing the script…,Fixing 1 problem…,Writing the script…"
+	if strings.Join(notes, ",") != want {
+		t.Fatalf("progress %q", notes)
 	}
 }

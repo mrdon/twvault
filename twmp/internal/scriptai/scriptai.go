@@ -14,8 +14,10 @@ package scriptai
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strings"
 	"time"
 
@@ -68,11 +70,11 @@ const MaxAsk = 2000
 var ErrNotScript = errors.New("Ask only writes scripts")
 
 // chat is a conversation with the model: prime starts it with turns
-// already had, and each say adds the player's side and returns the
-// model's text.
+// already had, and say adds the player's side, runs the model's tool
+// calls (write_script through write) and returns its closing text.
 type chat interface {
 	prime(turns []turn)
-	say(ctx context.Context, text string) (string, error)
+	say(ctx context.Context, text string, write func(input json.RawMessage) (string, bool)) (string, error)
 }
 
 // turn is one earlier exchange, as the model sees it: what the player
@@ -100,32 +102,29 @@ func New(apiKey, model string, used func(tokens int), opts ...Option) *Writer {
 	}
 	c := newClient(apiKey, opts)
 	return &Writer{newChat: func(ctx context.Context, view assist.TraderView) chat {
-		cl := &claude{client: c, model: m, used: used, system: systemBlocks(view != nil)}
+		// Rounds for the trader tools, then a write_script and its
+		// repairs.
+		cl := &claude{client: c, model: m, used: used, system: systemBlocks(view != nil),
+			tools: []tool{writeTool}, rounds: maxRepairs + 1}
 		if view != nil {
-			// Only the first reply may call tools (rounds); repairs
-			// keep them declared, as the history uses them.
-			cl.tools, cl.rounds = traderTools, MaxToolRounds
-			cl.run = func(c contentBlock) (string, bool) { return runTrader(ctx, view, c) }
+			cl.tools, cl.rounds = append(slices.Clone(traderTools), writeTool), MaxToolRounds+maxRepairs+1
+			cl.trader = func(c contentBlock) (string, bool) { return runTrader(ctx, view, c) }
 		}
 		return cl
 	}}
 }
 
-// maxRepairs is how many times a draft with problems goes back.
-const maxRepairs = 2
-
-const wholeScript = "\nReply with the whole script in one ```starlark block."
-
 // Write writes a script: a new one for ask, or with history, the last
-// script in it changed as ask says. A script Lint finds problems in
-// goes back with them, up to maxRepairs times; one that still doesn't
-// load is an error, other problems left are the exchange's Warnings.
-// A reply with no code block (the refusal marker, or prose) is
-// ErrNotScript and isn't repaired or shown.
+// script in it changed as ask says. The model hands it over with
+// write_script (write_tool.go), fixing what the checks find; one that
+// still doesn't load is an error, other problems left are the
+// exchange's Warnings. No script handed over (the refusal marker, or
+// prose) is ErrNotScript. What the model says with it is the Reply.
 //
 // view, if not nil, is the player's own data in a game: the model may
-// read it with the trader tools before its first reply (to pick
-// defaults); the script still reads live state when it runs.
+// read it with the trader tools first (to pick defaults); the script
+// still reads live state when it runs. Each tool call is told to
+// ctx's assist.WithProgress.
 func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask string, view assist.TraderView) (assist.Exchange, error) {
 	if len(ask) > MaxAsk {
 		return assist.Exchange{}, fmt.Errorf("keep it under %d characters", MaxAsk)
@@ -134,31 +133,34 @@ func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask strin
 	c.prime(turns(history))
 	msg := goal(ask)
 	if len(history) > 0 {
-		msg = change(ask) + wholeScript
+		msg = change(ask)
 	}
-	reply, err := c.say(ctx, msg)
-	if err != nil {
+	assist.Progress(ctx, "Thinking…")
+	var d drafting
+	reply, err := c.say(ctx, msg, func(input json.RawMessage) (string, bool) {
+		assist.Progress(ctx, "Writing the script…")
+		out, isErr := d.write(input)
+		if isErr && d.tries <= maxRepairs {
+			assist.Progress(ctx, "Fixing "+plural(d.found, "problem")+"…")
+		}
+		return out, isErr
+	})
+	switch {
+	case err != nil:
 		return assist.Exchange{}, err
-	}
-	src, ok := extract(reply)
-	if !ok {
+	case d.src == "" && d.loadErr != nil:
+		return assist.Exchange{}, fmt.Errorf("the script it wrote doesn't load (%v)", d.loadErr)
+	case d.src == "":
 		return assist.Exchange{}, ErrNotScript
 	}
-	problems := assist.Lint(src)
-	for i := 0; i < maxRepairs && len(problems) > 0; i++ {
-		// The model sees only its own script's problems.
-		if reply, err = c.say(ctx, "That script has problems:\n- "+strings.Join(problems, "\n- ")+wholeScript); err != nil {
-			return assist.Exchange{}, err
-		}
-		if src, ok = extract(reply); !ok {
-			return assist.Exchange{}, ErrNotScript
-		}
-		problems = assist.Lint(src)
+	return assist.Exchange{Ask: ask, Reply: prose(reply), Source: d.src, Warnings: d.problems, At: time.Now()}, nil
+}
+
+func plural(n int, what string) string {
+	if n == 1 {
+		return "1 " + what
 	}
-	if _, err := assist.ParseScript(src); err != nil {
-		return assist.Exchange{}, fmt.Errorf("the script it wrote doesn't load (%v)", err)
-	}
-	return assist.Exchange{Ask: ask, Source: src, Warnings: problems, At: time.Now()}, nil
+	return fmt.Sprintf("%d %ss", n, what)
 }
 
 // turns is a script's conversation as the model's: each ask, then the
@@ -173,26 +175,30 @@ func turns(history []assist.Exchange) []turn {
 		case i == 0:
 			user = goal(ex.Ask)
 		}
-		out = append(out, turn{user, "```starlark\n" + ex.Source + "```"})
+		// As text: what it said, then the script it handed over (the
+		// history's write_script calls aren't replayed as calls).
+		said := ""
+		if ex.Reply != "" {
+			said = ex.Reply + "\n\n"
+		}
+		out = append(out, turn{user, said + "(Handed over with write_script:)\n```starlark\n" + ex.Source + "```"})
 	}
 	return out
 }
 
-// extract is the code block of a reply; false with none, or with the
-// refusal marker in it.
-func extract(reply string) (string, bool) {
-	_, rest, ok := strings.Cut(reply, "```")
-	if !ok {
-		return "", false
+// maxProse caps what the model says to the player: the rules ask for a
+// sentence or two, and the chat has no room for more.
+const maxProse = 400
+
+// prose is what a reply says, on one line, before any code it echoed,
+// cut to maxProse.
+func prose(reply string) string {
+	before, _, _ := strings.Cut(reply, "```")
+	s := strings.Join(strings.Fields(before), " ")
+	if r := []rune(s); len(r) > maxProse {
+		s = strings.TrimSpace(string(r[:maxProse])) + "…"
 	}
-	if nl := strings.IndexByte(rest, '\n'); nl >= 0 {
-		rest = rest[nl+1:] // past the fence's language
-	}
-	code, _, _ := strings.Cut(rest, "```")
-	if strings.TrimSpace(code) == notScript {
-		return "", false
-	}
-	return strings.TrimRight(code, " \n") + "\n", true
+	return s
 }
 
 // claude is a chat with the Messages API. With tools (a game's trader
@@ -206,7 +212,7 @@ type claude struct {
 	system []textBlock
 	tools  []tool
 	rounds int
-	run    func(contentBlock) (string, bool)
+	trader func(contentBlock) (string, bool) // nil with no game
 }
 
 func (c *claude) prime(turns []turn) {
@@ -215,9 +221,19 @@ func (c *claude) prime(turns []turn) {
 	}
 }
 
-func (c *claude) say(ctx context.Context, text string) (string, error) {
+func (c *claude) say(ctx context.Context, text string, write func(json.RawMessage) (string, bool)) (string, error) {
 	c.msgs = append(c.msgs, userText(text))
-	t := turnReq{system: c.system, tools: c.tools, rounds: c.rounds, run: c.run}
+	run := func(b contentBlock) (string, bool) {
+		if b.Name == toolWrite {
+			return write(b.Input)
+		}
+		if c.trader == nil {
+			return "No such tool.", true
+		}
+		assist.Progress(ctx, traderNote(b.Name))
+		return c.trader(b)
+	}
+	t := turnReq{system: c.system, tools: c.tools, rounds: c.rounds, run: run}
 	c.rounds = 0
 	resp, err := converse(ctx, c.client, c.model, t, &c.msgs, c.used)
 	if err != nil {
@@ -229,7 +245,6 @@ func (c *claude) say(ctx context.Context, text string) (string, error) {
 	if resp.StopReason == "max_tokens" {
 		return "", errors.New("the script ran too long")
 	}
-	// Kept whole (thinking blocks too) for a repair turn.
 	c.msgs = append(c.msgs, resp.param())
 	return resp.text(), nil
 }

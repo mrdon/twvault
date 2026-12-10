@@ -2,6 +2,7 @@ package assist_test
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"slices"
 	"strings"
@@ -50,9 +51,13 @@ func TestScriptConversation(t *testing.T) {
 	}
 	draft(assist.Input{Run: "ask", Answers: []string{"go to 2"}})
 	v := draft(assist.Input{Run: "draft:change", Answers: []string{"go to 3 instead"}})
-	if r := v.Report.Rows; !slices.Equal(r[:4], []string{"1. go to 2", "2. go to 3 instead", "Warning: version 2", ""}) ||
-		!slices.Contains(r, "    move(3)") {
-		t.Fatalf("report %q", r)
+	chat := v.Report.Chat
+	if len(chat) != 4 || chat[0].From != "you" || chat[0].Text != "go to 2" || chat[2].Text != "go to 3 instead" ||
+		chat[3].From != "claude" || chat[3].Text != "Here it is.\nWarning: version 2" || !strings.Contains(chat[3].Code, "move(3)") {
+		t.Fatalf("chat %+v", chat)
+	}
+	if !slices.Contains(v.Report.Rows, "    move(3)") || !slices.Contains(v.Report.Rows, "You: go to 3 instead") {
+		t.Fatalf("rows %q", v.Report.Rows)
 	}
 	if got := asks(w.sent[1]); !slices.Equal(got, []string{"go to 2"}) {
 		t.Fatalf("the follow-up was sent %q", got)
@@ -96,5 +101,44 @@ func TestSessionHelpers(t *testing.T) {
 	}
 	if got := assist.WithCurrent(s, "pasted"); len(got) != len(s)+1 || got[len(got)-1].Ask != "" {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// gatedWriter writes once let through, or fails with fail.
+type gatedWriter struct {
+	gate chan struct{}
+	fail error
+}
+
+func (w gatedWriter) Write(context.Context, []assist.Exchange, string, assist.TraderView) (assist.Exchange, error) {
+	<-w.gate
+	if w.fail != nil {
+		return assist.Exchange{}, w.fail
+	}
+	return assist.Exchange{Ask: "go to 2", Reply: "Moves to 2.", Source: "meta = {\"name\": \"Hop\"}\ndef main(a):\n    move(2)\n"}, nil
+}
+
+// The chat is up while the model writes (the ask, then Claude writing)
+// and shows the model's reply with its script, or why there is none.
+func TestChatWhileWriting(t *testing.T) {
+	for _, fail := range []error{nil, errors.New("the model is busy")} {
+		w := gatedWriter{gate: make(chan struct{}), fail: fail}
+		c := playWith(t, assist.Options{Scripts: scripts(), Writer: w})
+		n := c.quiet()
+		c.in <- assist.Input{Run: "ask", Answers: []string{"go to 2"}}
+		v := c.v.after(t, n, "writing", func(v assist.View) bool { return v.Report != nil })
+		if ch := v.Report.Chat; len(ch) != 2 || ch[0].Text != "go to 2" || !ch[1].Pending || v.Report.Title != "New script" {
+			t.Fatalf("while writing: %+v", v.Report)
+		}
+		n = c.quiet()
+		close(w.gate)
+		v = c.v.after(t, n, "written", func(v assist.View) bool { return v.Report != nil && !v.Report.Chat[1].Pending })
+		ch := v.Report.Chat
+		switch {
+		case fail == nil && (ch[1].Text != "Moves to 2." || !strings.Contains(ch[1].Code, "move(2)") || ch[1].Failed):
+			t.Fatalf("draft: %+v", ch)
+		case fail != nil && (ch[1].Text != "No script: the model is busy" || !ch[1].Failed || len(v.Report.Items) != 0):
+			t.Fatalf("failed: %+v", v.Report)
+		}
 	}
 }

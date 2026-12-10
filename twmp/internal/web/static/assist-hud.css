@@ -314,5 +314,25 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .hud-big .hud-md strong { color: var(--hs-title-fg, var(--vga-f)); }
 .hud-big .hud-md code { font-family: var(--vga, monospace); }
 .hud-big .hud-rlinks { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 8px; }
+/* A script's conversation (Report.chat): a log that scrolls, each
+   script folded under its reply, and the reply box under it. */
+.hud-big .hud-chat { display: flex; flex-direction: column; gap: 10px; overflow-y: auto; max-height: 62vh; padding-right: 4px; text-transform: none; }
+.hud-big .hud-chatmsg { max-width: 85%; padding: 6px 10px; border: 1px solid currentColor; }
+.hud-big .hud-from-you { align-self: flex-end; }
+.hud-big .hud-from-claude { align-self: flex-start; }
+.hud-big .hud-who { font-size: .8em; color: var(--hs-dim, var(--vga-8)); }
+.hud-big .hud-mtext { margin: 2px 0 0; white-space: pre-wrap; line-height: 1.35; }
+.hud-big .hud-failed .hud-mtext { color: var(--hs-value-neg, var(--vga-c)); }
+.hud-big .hud-writing { color: var(--hs-dim, var(--vga-8)); }
+.hud-big .hud-spin { display: inline-block; width: .8em; height: .8em; margin-right: .5em; vertical-align: -.1em;
+	border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: hud-spin .9s linear infinite; }
+@keyframes hud-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .hud-big .hud-spin { animation: none; } }
+.hud-big .hud-fold { margin-top: 6px; }
+.hud-big .hud-fold summary { cursor: pointer; color: var(--hs-dim, var(--vga-8)); }
+.hud-big .hud-fold .hud-code { margin-top: 4px; overflow-x: auto; }
+.hud-big .hud-compose { display: flex; gap: 8px; align-items: flex-end; flex: 1 1 100%; margin: 0; }
+.hud-big .hud-compose .hud-long { min-height: 3em; flex: 1; }
+.hud-big .hud-dfoot:has(.hud-compose) { flex-wrap: wrap; }
 /* The pair list's More / Fewer toggle. */
 .assist-hud .hud-more { margin: 3px 2px 0; }

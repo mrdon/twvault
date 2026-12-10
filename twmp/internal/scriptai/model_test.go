@@ -8,8 +8,8 @@ import (
 	"testing"
 )
 
-// fakeAPI is the Messages API, faked: it answers every request with
-// script and keeps each request's body.
+// fakeAPI is the Messages API, faked: it hands over script with
+// write_script, then says it did, and keeps each request's body.
 func fakeAPI(t *testing.T, script string) (*httptest.Server, *[]map[string]any) {
 	var got []map[string]any
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
@@ -21,8 +21,8 @@ func fakeAPI(t *testing.T, script string) (*httptest.Server, *[]map[string]any) 
 		w.Header().Set("Content-Type", "application/json")
 		_ = json.NewEncoder(w).Encode(map[string]any{
 			"id": "msg_1", "type": "message", "role": "assistant", "model": body["model"],
-			"content":     []map[string]any{{"type": "text", "text": block(script)}},
-			"stop_reason": "end_turn",
+			"content":     reply(len(got) == 1, script),
+			"stop_reason": map[bool]string{true: "tool_use", false: "end_turn"}[len(got) == 1],
 			"usage":       map[string]any{"input_tokens": 10, "output_tokens": 20},
 		})
 	}))
@@ -50,8 +50,8 @@ func TestWriteSendsTheChosenModel(t *testing.T) {
 			t.Fatalf("%q: %v", tc.choice, err)
 		}
 		body := (*got)[0]
-		if used != 30 {
-			t.Errorf("%q: used %d tokens, want 30", tc.choice, used)
+		if used != 60 {
+			t.Errorf("%q: used %d tokens, want 60", tc.choice, used)
 		}
 		if body["model"] != tc.want {
 			t.Errorf("%q: sent model %v, want %s", tc.choice, body["model"], tc.want)
@@ -87,4 +87,12 @@ func TestChoice(t *testing.T) {
 			t.Errorf("%s not offered", m.ID)
 		}
 	}
+}
+
+// reply is fakeAPI's content: the write_script call first, then text.
+func reply(first bool, script string) []map[string]any {
+	if first {
+		return []map[string]any{{"type": "tool_use", "id": "w1", "name": toolWrite, "input": map[string]any{"source": script}}}
+	}
+	return []map[string]any{{"type": "text", "text": "Done."}}
 }

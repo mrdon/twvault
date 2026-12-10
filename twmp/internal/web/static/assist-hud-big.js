@@ -3,7 +3,9 @@
 // That is a question in the player's own words (an Ask with long: what
 // Claude should write or answer), a script's source (Report.code, with
 // buttons for the items it names: a draft's Run, Save...), or the
-// model's answer (Report.markdown, rendered by assist-md.js).
+// model's answer (Report.markdown, rendered by assist-md.js), or a
+// script's conversation with Claude (Report.chat): a chat log, each
+// script folded under its reply, and a box to ask for the next change.
 (function () {
 	"use strict";
 	const { el, asksOf, sectionsOf, usable, reportCells, reportLinks } = window.TwHelperKit;
@@ -21,7 +23,11 @@
 			this.node.setAttribute("aria-modal", "true");
 			this.veil.hidden = this.node.hidden = true;
 			this.sig = "";
-			const dismiss = () => { if (this.h.asking) this.h.cancel(); else this.h.closeReport(); };
+			this.chat = null; // the chat shown, kept up while a change is sent
+			const dismiss = () => {
+				this.chat = null;
+				if (this.h.asking) this.h.cancel(); else this.h.closeReport();
+			};
 			this.node.addEventListener("keydown", (e) => {
 				if (e.key === "Escape") { e.preventDefault(); dismiss(); }
 			});
@@ -35,13 +41,19 @@
 			this.node.replaceChildren();
 			this.veil.hidden = this.node.hidden = true;
 			this.sig = "";
+			this.chat = null;
 		}
 
-		// of is what opens large in View v, or null.
+		// of is what opens large in View v, or null. A chat stays up
+		// between sending a change and the helper's answer (pending): it
+		// shows Claude writing then.
 		of(v) {
 			const h = this.h;
 			if (h.asking) return isLong(h.asking.item) ? { ask: h.asking.item } : null;
 			const r = v && v.report && h.reportOpen ? v.report : null;
+			if (r && r.chat) this.chat = r;
+			else if (!(h.pending && this.chat)) this.chat = null;
+			if (!r && this.chat) return { report: this.chat, sent: true };
 			return r && (r.code || r.markdown) ? { report: r } : null;
 		}
 
@@ -52,7 +64,7 @@
 			const big = this.of(v);
 			const acts = big && big.report ? this.items(big.report, v) : [];
 			const sig = !big ? "" : big.ask ? "ask:" + big.ask.id + "/" + big.ask.key :
-				JSON.stringify(big.report) + acts.map((it) => it.id + usable(v, it)).join();
+				JSON.stringify(big.report) + !!big.sent + acts.map((it) => it.id + usable(v, it)).join();
 			if (sig === this.sig) return !!big;
 			const was = this.sig;
 			this.sig = sig;
@@ -74,6 +86,10 @@
 				return true;
 			}
 			const r = big.report;
+			if (r.chat) {
+				this.chatLog(r, big.sent, acts, v, head, body);
+				return true;
+			}
 			if (r.markdown) {
 				const md = el("div", "hud-md");
 				md.append(window.TwMarkdown.render(r.rows));
@@ -98,6 +114,72 @@
 			this.node.replaceChildren(head, body, foot);
 			close.focus();
 			return true;
+		}
+
+		// chatLog draws Report.chat: the messages, the reply box (the
+		// report's item that asks in the player's own words: Change) and
+		// buttons for its other items. sent: a change is on its way, so
+		// Claude is writing and nothing can be sent.
+		chatLog(r, sent, acts, v, head, body) {
+			const log = el("div", "hud-chat");
+			const lines = sent ? [...r.chat, { from: "claude", pending: true }] : r.chat;
+			for (const m of lines) {
+				const msg = el("div", "hud-chatmsg hud-from-" + (m.from === "you" ? "you" : "claude") + (m.failed ? " hud-failed" : ""));
+				msg.append(el("div", "hud-who", m.from === "you" ? "You" : "Claude"));
+				if (m.pending) {
+					// What Claude is doing (a tool it calls), by a spinner.
+					const p = el("p", "hud-mtext hud-writing");
+					p.append(el("span", "hud-spin"), document.createTextNode(m.text || "Writing…"));
+					msg.append(p);
+				}
+				else if (m.text) msg.append(el("p", "hud-mtext", m.text));
+				if (m.code) {
+					const fold = el("details", "hud-fold");
+					const n = m.code.replace(/\n$/, "").split("\n").length;
+					fold.append(el("summary", "", `Script · ${n} line${n === 1 ? "" : "s"}`), el("pre", "hud-code", m.code));
+					msg.append(fold);
+				}
+				log.append(msg);
+			}
+			body.append(log);
+			const reply = acts.find(isLong);
+			const foot = el("div", "hud-dfoot");
+			let box = null;
+			if (reply) {
+				const f = el("form", "hud-compose");
+				box = el("textarea", "hud-long");
+				box.rows = 2;
+				box.placeholder = sent || lines.some((m) => m.pending) ? "Claude is writing…" : "Ask for a change";
+				const send = el("button", "hud-btn hud-default", reply.submit || "Send");
+				send.type = "submit";
+				box.disabled = send.disabled = sent || !usable(v, reply);
+				// Enter sends, Shift+Enter breaks the line, as in the ask box.
+				box.addEventListener("keydown", (e) => {
+					if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); f.requestSubmit(); }
+				});
+				f.addEventListener("submit", (e) => {
+					e.preventDefault();
+					const text = box.value.trim();
+					if (text) this.h.run(reply, [text]);
+				});
+				f.append(box, send);
+				foot.append(f);
+			}
+			for (const it of acts) {
+				if (it === reply) continue;
+				const b = el("button", "hud-btn", it.label);
+				b.type = "button";
+				b.disabled = sent || !usable(v, it);
+				b.addEventListener("click", () => this.h.choose(it));
+				foot.append(b);
+			}
+			const close = el("button", "hud-btn", "Close");
+			close.type = "button";
+			close.addEventListener("click", () => { this.chat = null; this.h.closeReport(); });
+			foot.append(close);
+			this.node.replaceChildren(head, body, foot);
+			log.scrollTop = log.scrollHeight;
+			(box && !box.disabled ? box : close).focus();
 		}
 
 		// items are the View's items a report names, those it still offers.

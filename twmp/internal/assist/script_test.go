@@ -278,7 +278,7 @@ func TestAskWritesADraft(t *testing.T) {
 	}
 	n := c.quiet()
 	c.in <- assist.Input{Run: "ask", Answers: []string{"go to 2"}}
-	v := c.v.after(t, n, "draft", func(v assist.View) bool { return v.Report != nil })
+	v := c.v.after(t, n, "draft", func(v assist.View) bool { return v.Report != nil && v.Report.Title != "New script" })
 	if !strings.HasPrefix(v.Report.Title, "Draft: Hop") || !slices.Contains(v.Report.Rows, "    move(2)") {
 		t.Fatalf("report %+v", v.Report)
 	}
@@ -391,7 +391,7 @@ func TestNewScriptAnywhere(t *testing.T) {
 	}
 	n := c.quiet()
 	c.in <- assist.Input{Run: "ask", Answers: []string{"go to 2"}}
-	v = c.v.after(t, n, "draft", func(v assist.View) bool { return v.Report != nil })
+	v = c.v.after(t, n, "draft", func(v assist.View) bool { return v.Report != nil && v.Report.Title != "New script" })
 	if !strings.HasPrefix(v.Report.Title, "Draft: Hop") {
 		t.Fatalf("report %+v", v.Report)
 	}

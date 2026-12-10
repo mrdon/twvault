@@ -24,6 +24,23 @@ const (
 	maxTraderResult = 4000
 )
 
+// traderNote is what the player sees while a tool runs.
+func traderNote(name string) string {
+	switch name {
+	case toolStatus:
+		return "Checking your ship…"
+	case toolPorts:
+		return "Looking at ports you know…"
+	case toolPairs:
+		return "Looking at your known pairs…"
+	case toolPath:
+		return "Plotting a route…"
+	case toolHazard:
+		return "Checking hazards…"
+	}
+	return "Reading your game…"
+}
+
 func intProp(desc string) map[string]any {
 	return map[string]any{"type": "integer", "description": desc}
 }

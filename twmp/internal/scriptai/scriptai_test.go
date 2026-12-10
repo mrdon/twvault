@@ -2,6 +2,7 @@ package scriptai
 
 import (
 	"context"
+	"encoding/json"
 	"slices"
 	"strings"
 	"testing"
@@ -9,20 +10,37 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/assist"
 )
 
-// fakeChat is the model, faked: no API calls in tests.
+// fakeChat is the model, faked: no API calls in tests. Each reply is
+// one turn of the model's: one with a code block hands that code to
+// write_script, and a call that fails goes on to the next reply, as
+// the model would fix it; the text before the block is what it says.
 type fakeChat struct {
 	replies []string
 	primed  []turn
 	said    []string
+	results []string // what write_script answered
 }
 
 func (f *fakeChat) prime(t []turn) { f.primed = t }
 
-func (f *fakeChat) say(_ context.Context, text string) (string, error) {
+func (f *fakeChat) say(_ context.Context, text string, write func(json.RawMessage) (string, bool)) (string, error) {
 	f.said = append(f.said, text)
-	r := f.replies[0]
-	f.replies = f.replies[1:]
-	return r, nil
+	for len(f.replies) > 0 {
+		r := f.replies[0]
+		f.replies = f.replies[1:]
+		before, rest, ok := strings.Cut(r, "```starlark\n")
+		if !ok {
+			return r, nil
+		}
+		code, _, _ := strings.Cut(rest, "```")
+		in, _ := json.Marshal(map[string]string{"source": code})
+		out, isErr := write(in)
+		f.results = append(f.results, out)
+		if !isErr {
+			return before, nil
+		}
+	}
+	return "", nil
 }
 
 func writer(f *fakeChat) *Writer {
@@ -42,8 +60,8 @@ func TestWriteRepairsAMisspelledBuiltin(t *testing.T) {
 	if err != nil || ex.Source != good || ex.Ask != "go to 2" || len(ex.Warnings) != 0 {
 		t.Fatalf("%+v %v", ex, err)
 	}
-	if len(f.said) != 2 || f.said[0] != goal("go to 2") || !strings.Contains(f.said[1], "undefined: mvoe") {
-		t.Fatalf("said %q", f.said)
+	if len(f.said) != 1 || f.said[0] != goal("go to 2") || len(f.results) != 2 || !strings.Contains(f.results[0], "undefined: mvoe") {
+		t.Fatalf("said %q, write_script answered %q", f.said, f.results)
 	}
 }
 
@@ -53,8 +71,8 @@ func TestWriteRepairsTwiceThenWarns(t *testing.T) {
 	bad := strings.Replace(good, "move(2)", "trade(sel = \"organics\")", 1)
 	f := &fakeChat{replies: []string{block(bad), block(bad), block(bad)}}
 	ex, err := writer(f).Write(context.Background(), nil, "sell", nil)
-	if err != nil || len(f.said) != 3 || len(ex.Warnings) != 1 || !strings.Contains(ex.Warnings[0], "trade has no argument sel") {
-		t.Fatalf("%+v %v (said %d)", ex, err, len(f.said))
+	if err != nil || len(f.results) != 3 || len(ex.Warnings) != 1 || !strings.Contains(ex.Warnings[0], "trade has no argument sel") {
+		t.Fatalf("%+v %v (write_script answered %q)", ex, err, f.results)
 	}
 	f = &fakeChat{replies: []string{block("nope"), block("still nope"), block("no")}}
 	_, err = writer(f).Write(context.Background(), nil, "x", nil)
@@ -63,8 +81,8 @@ func TestWriteRepairsTwiceThenWarns(t *testing.T) {
 	}
 }
 
-// The refusal marker, or any reply with no script in it, is
-// ErrNotScript at once: not repaired, and its text isn't shown.
+// The refusal marker, or any reply that hands over no script, is
+// ErrNotScript: its text isn't shown.
 func TestWriteNotAScript(t *testing.T) {
 	for _, reply := range []string{notScript, "NOT_A_SCRIPT\n", "```\nNOT_A_SCRIPT\n```", "The French Revolution began in 1789..."} {
 		f := &fakeChat{replies: []string{reply, block(good)}}
@@ -73,11 +91,11 @@ func TestWriteNotAScript(t *testing.T) {
 			t.Fatalf("%q: %v (said %d)", reply, err, len(f.said))
 		}
 	}
-	// A repair answered with no script is the same.
-	typo := strings.Replace(good, "move(2)", "mvoe(2)", 1)
-	f := &fakeChat{replies: []string{block(typo), notScript}}
-	if _, err := writer(f).Write(context.Background(), nil, "go to 2", nil); err != ErrNotScript {
-		t.Fatalf("repair: %v", err)
+	// A model that gives up after a script that doesn't load hands
+	// over nothing.
+	f := &fakeChat{replies: []string{block("nope("), notScript}}
+	if _, err := writer(f).Write(context.Background(), nil, "go to 2", nil); err == nil || !strings.Contains(err.Error(), "doesn't load") {
+		t.Fatalf("gave up: %v", err)
 	}
 }
 
@@ -110,8 +128,9 @@ func TestWriteFollowUpCarriesTheConversation(t *testing.T) {
 	if err != nil || ex.Source != two {
 		t.Fatalf("%+v %v", ex, err)
 	}
-	want := []turn{{goal("go to 2"), "```starlark\n" + good + "```"},
-		{"This is the script as it stands now (I may have edited it).", "```starlark\n" + good + "# mine\n```"}}
+	const handed = "(Handed over with write_script:)\n```starlark\n"
+	want := []turn{{goal("go to 2"), handed + good + "```"},
+		{"This is the script as it stands now (I may have edited it).", handed + good + "# mine\n```"}}
 	if !slices.Equal(f.primed, want) || !strings.HasPrefix(f.said[0], change("go to 3")) {
 		t.Fatalf("primed %q said %q", f.primed, f.said)
 	}
@@ -140,5 +159,24 @@ func TestSystemPrompt(t *testing.T) {
 		if strings.Contains(body, later) {
 			t.Errorf("facts mention %s", later)
 		}
+	}
+}
+
+// What the model says before its script is kept for the player, on
+// one line and cut short, and goes back with the script in a follow-up.
+func TestWriteKeepsTheReply(t *testing.T) {
+	f := &fakeChat{replies: []string{"Moves to 2;\n  stops if blocked.\n```starlark\n" + good + "```\n"}}
+	ex, err := writer(f).Write(context.Background(), nil, "go to 2", nil)
+	if err != nil || ex.Reply != "Moves to 2; stops if blocked." {
+		t.Fatalf("%+v %v", ex, err)
+	}
+	if got := turns([]assist.Exchange{ex}); !strings.HasPrefix(got[0].model, "Moves to 2; stops if blocked.\n\n(Handed over") {
+		t.Fatalf("turn %q", got[0].model)
+	}
+	if p := prose(strings.Repeat("word ", 200) + "```"); len([]rune(p)) > maxProse+1 || !strings.HasSuffix(p, "…") {
+		t.Fatalf("prose %d runes", len([]rune(p)))
+	}
+	if p := prose("```starlark\nx\n```"); p != "" {
+		t.Fatalf("no prose: %q", p)
 	}
 }

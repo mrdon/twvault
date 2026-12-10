@@ -97,7 +97,9 @@ no trader tools, and the prompt says no game is attached.
   `<request>` tags as data. Anything but a script to write or change
   gets the reply `NOT_A_SCRIPT`; that, or any reply with no code block,
   is `scriptai.ErrNotScript` ("Ask only writes scripts."), never
-  repaired or shown. Each reply is capped at `scriptai.MaxTokens`, each
+  repaired or shown. The model may say a sentence or two before the
+  code (what it does or changed, assumptions to check), kept as
+  `Exchange.Reply`, cut to 400 characters. Each reply is capped at `scriptai.MaxTokens`, each
   goal or change at `scriptai.MaxAsk` characters.
 * Daily limits, so one player's key isn't spent on much beyond scripts:
   Sysop → Settings "Script asks per player a day" (30) and "Script
@@ -113,13 +115,17 @@ no trader tools, and the prompt says no game is attached.
   arguments it has, and main reads only declared asks. Problems go back
   to the model, up to 2 repairs; a draft that still doesn't load is
   refused, other problems left show with it as warnings.
-* Conversation (`assist.Exchange`): each script keeps the player's asks
-  and each version of the script, never game text, the latest 10
+* Conversation (`assist.Exchange`): each script keeps the player's asks,
+  Claude's replies and each version of the script, never game text, the latest 10
   (`helper_scripts.session`). A follow-up is sent with it, so the model
   changes the current script instead of starting over; a script changed
   outside the conversation (pasted, or saved from an older version)
   joins it first. In the helper: "Change draft" while drafting, "Change
-  a script" for a saved one. On a script's page: the history and a box
+  a script" for a saved one. The helper shows it as a chat
+  (`Report.Chat`): the HUD's large dialog stays up from the ask to the
+  draft, Claude "writing" meanwhile, each script folded under its reply,
+  with a reply box for the next change and Run, Save and Discard; the
+  classic layout reads the same chat as text rows. On a script's page: the history and a box
   to ask; the new version is shown in full and "Save this version"
   replaces the source (the previous one stays in the history).
 
