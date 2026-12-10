@@ -25,6 +25,9 @@ import (
 	"path/filepath"
 	"syscall"
 	"time"
+	// The image (alpine) has no zoneinfo: embedded, $TZ sets the host's
+	// clock, and with it when the game's day turns (its midnight).
+	_ "time/tzdata"
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/apikeys"
