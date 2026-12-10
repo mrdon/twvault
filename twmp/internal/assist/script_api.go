@@ -145,7 +145,10 @@ which: a holo scan shows it); .destroyed: whose ships you destroyed):
                        {item: count or "max"}; items "holds", "fighters",
                        "shields", "genesis_torpedoes", "atomic_detonators",
                        "ether_probes", "mines", "beacons", "corbomite",
-                       "cloaks", "mine_disruptors"; .bought lists them
+                       "cloaks", "mine_disruptors", "photon_missiles";
+                       one each of "density_scanner", "holo_scanner",
+                       "planet_scanner", "psychic_probe", "transwarp" (an
+                       Imperial StarShip's only); .bought lists them
   genesis(name)        launch a Genesis torpedo here, making a planet of
                        that name (unique in the sector, up to 39 characters)
   destroy_planet()     landed on a planet, blow it up with an Atomic

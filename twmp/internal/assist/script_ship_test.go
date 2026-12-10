@@ -50,3 +50,20 @@ def main(a):
 		t.Fatalf("note %q", v.Note)
 	}
 }
+
+// buy passes the Emporium's other items through as the event API names
+// them.
+func TestScriptBuysGadgets(t *testing.T) {
+	src := `meta = {"name": "Shop"}
+
+def main(a):
+    buy({"holo_scanner": 1, "photon_missiles": 2, "planet_scanner": 1, "transwarp": 1})
+    return "ok"
+`
+	c := playWith(t, assist.Options{Scripts: scripts(src)})
+	c.runID(t, "script:1", "0")
+	want := `buy {"items":{"holo_scanner":1,"photon_missiles":2,"planet_scanner":1,"transwarp":1}}`
+	if got := c.g.commands(); len(got) == 0 || got[0] != want {
+		t.Fatalf("sent %q", got)
+	}
+}
