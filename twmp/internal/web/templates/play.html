@@ -42,6 +42,7 @@
 	<span class="playstatus" id="play-status" role="status"></span>
 	<span class="helperpicks" hidden id="helper-picks" data-prefs-url="/account/helper" data-csrf="{{.CSRF}}" data-layout="{{.Data.HelperLayout}}" data-skins="{{.Data.HelperSkins}}"><label class="helperpick">Helper <select id="helper-layout"></select></label>
 	<label class="helperpick" id="helper-skin-label">Skin <select id="helper-skin"></select></label></span>
+	<label class="helperpick termpick" title="The terminal's text size: Auto fits the window">Text <select id="term-font"></select></label>
 	<button class="btn sm danger" id="play-hangup" type="button" disabled>Hang up</button>{{end}}
 </div>
 {{if .Data.Wait}}{{with .Data.Wait}}

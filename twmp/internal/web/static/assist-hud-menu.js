@@ -106,6 +106,13 @@
 			settings.push({ sep: true },
 				{ label: "Layout", sub: pick(Object.keys(LAYOUT_LABELS).filter((n) => n in h.layouts), LAYOUT_LABELS, h.layoutName, (n) => h.setLayout(n)) },
 				{ label: "Skin", sub: pick(h.skins(), SKIN_LABELS, h.skin, (n) => h.setSkin(n)) });
+			// The terminal's text size (play.js): Auto fits the window.
+			const font = window.TwTermFont;
+			if (font) {
+				const sizes = [0, ...font.sizes];
+				const labels = Object.fromEntries(sizes.map((n) => [n, n ? n + "px" : "Auto"]));
+				settings.push({ label: "Terminal text", sub: pick(sizes, labels, font.get(), (n) => font.set(n)) });
+			}
 			const items = {
 				game, reports: fromView("reports"), settings,
 				help: [{ label: "Keys", run: () => this.showKeys() }, { label: "About", run: () => this.showAbout() }],

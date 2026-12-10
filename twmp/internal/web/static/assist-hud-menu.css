@@ -40,6 +40,6 @@
 .hud-dfoot { display: flex; justify-content: flex-end; padding: 0 12px 10px; }
 
 /* The pickers are the menu bar's Settings in the hud. */
-.page:has(> .playarea.withhud) > .playbar .helperpicks { display: none; }
+.page:has(> .playarea.withhud) > .playbar :is(.helperpicks, .termpick) { display: none; }
 /* The bar's key, at its right end (every letter is an item's). */
 .hud-mhint { margin-left: auto; align-self: center; padding: 0 10px; opacity: .8; white-space: nowrap; }

@@ -20,7 +20,7 @@
 		end: $("play-end"), endMsg: $("play-end-msg"),
 		area: $("play-area"), helperBar: $("helper-bar"), helperPicks: $("helper-picks"),
 		helperLayout: $("helper-layout"), helperSkin: $("helper-skin"), helperSkinLabel: $("helper-skin-label"),
-		port: $("port-panel"), feedback: $("feedback") };
+		port: $("port-panel"), feedback: $("feedback"), termFont: $("term-font") };
 
 	// Close codes the server uses for "you can't play now"; the terminal
 	// is hidden for these since nothing was ever on it.
@@ -139,12 +139,58 @@
 		if (term.rows !== n) term.resize(term.cols, n);
 	}
 
+	// The player may fix the terminal's text size instead (Settings in
+	// the HUD's menu, Text in the page's bar): that many CSS pixels, so
+	// the browser's zoom (Ctrl +/-) scales it as it does other text. Kept
+	// in this browser only: the right size depends on its screen. Bigger
+	// than the room scrolls (.crt.fixedfont).
+	const FONT_KEY = "twmp.termFont";
+	const FONT_SIZES = [12, 14, 16, 18, 20, 22, 24, 28, 32];
+
+	function fixedFont() {
+		let n = 0;
+		try { n = parseInt(localStorage.getItem(FONT_KEY), 10); } catch { /* private mode */ }
+		return FONT_SIZES.includes(n) ? n : 0;
+	}
+
+	// setFixedFont sets the size, 0 for auto (fit the room).
+	function setFixedFont(n) {
+		try {
+			if (FONT_SIZES.includes(n)) localStorage.setItem(FONT_KEY, String(n));
+			else localStorage.removeItem(FONT_KEY);
+		} catch { /* private mode: this page only */ }
+		if (els.termFont) els.termFont.value = String(fixedFont());
+		if (term) fit();
+	}
+	window.TwTermFont = { sizes: FONT_SIZES, get: fixedFont, set: setFixedFont };
+
+	function fontPicker() {
+		const sel = els.termFont;
+		if (!sel) return;
+		for (const n of [0, ...FONT_SIZES]) {
+			const o = document.createElement("option");
+			o.value = String(n);
+			o.textContent = n ? n + "px" : "Auto";
+			sel.append(o);
+		}
+		sel.value = String(fixedFont());
+		sel.addEventListener("change", () => { setFixedFont(parseInt(sel.value, 10)); sel.blur(); term.focus(); });
+	}
+
 	function fit() {
 		const screen = els.term.querySelector(".xterm-screen");
 		const cellW = screen.offsetWidth / term.cols / term.options.fontSize;
 		const cellH = screen.offsetHeight / term.rows / term.options.fontSize;
 		if (!cellW || !cellH) return;
 		const room = fillRoom();
+		const fixed = fixedFont();
+		root.classList.toggle("fixedfont", fixed > 0);
+		if (fixed) {
+			// The rows a fill asks for "auto" still follow the height.
+			setRows(room && room.rows === "auto" ? clampN(Math.floor(room.h / (fixed * cellH)), ROWS, MAX_ROWS) : ROWS);
+			if (fixed !== term.options.fontSize) term.options.fontSize = fixed;
+			return;
+		}
 		let size;
 		if (room) {
 			const byWidth = room.w / term.cols / cellW;
@@ -264,7 +310,7 @@
 	// the font would go under --term-min-font.
 	function shrinkToFit() {
 		const room = fillRoom();
-		if (!room) return;
+		if (!room || fixedFont()) return;
 		const screen = els.term.querySelector(".xterm-screen");
 		const size = term.options.fontSize;
 		const over = screen.offsetHeight - room.h;
@@ -374,6 +420,7 @@
 			feedback = new window.TwFeedback({ box: els.feedback, term, screen: els.term, helper: () => helper,
 				connected: () => online });
 		}
+		fontPicker();
 		fit();
 		addEventListener("resize", fit);
 		// A skin's own font (win95's) can arrive after the first fit and

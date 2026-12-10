@@ -161,6 +161,15 @@ first time.
   wide; lcars 21px inside its elbow). A report under the terminal
   keeps only the room it needs, up to 220px.
 
+  All of that is "Auto", the default. The player may fix the text size
+  instead (12 to 32px: "Text" in the page's bar, "Terminal text" in the
+  HUD's Settings menu), kept in this browser's localStorage
+  (`twmp.termFont`), not the account, since the right size depends on
+  the screen. A fixed size is in CSS pixels, so the browser's zoom
+  (Ctrl +/-) scales the terminal with the rest of the page; rows still
+  follow the height where the layout asks for `auto`, and a terminal
+  wider than its room scrolls.
+
   More rows only show more of what scrolled. 1.03d writes lines; its
   few positioned screens (the title's ANSI art, the planet and
   computer displays) clear the screen first (ESC[2J, which also homes
