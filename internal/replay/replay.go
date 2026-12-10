@@ -57,6 +57,7 @@ type Writer struct {
 	lastTk int64            // the previous tick's time
 	flushT time.Time
 	err    error
+	batch  bool // copying a journal (Tee): flush only every flushEvery
 }
 
 // flushEvery bounds how much of a session a crash can lose: the journal
@@ -90,8 +91,12 @@ func Create(path string, h Header, dir string) (*Writer, error) {
 		f.Close()
 		return nil, err
 	}
+	return newWriter(f), nil
+}
+
+func newWriter(f *os.File) *Writer {
 	gz, _ := gzip.NewWriterLevel(f, gzip.BestSpeed)
-	return &Writer{f: f, gz: gz, bw: bufio.NewWriter(gz), flushT: time.Now()}, nil
+	return &Writer{f: f, gz: gz, bw: bufio.NewWriter(gz), flushT: time.Now()}
 }
 
 // Put appends an event to the journal.
@@ -121,7 +126,7 @@ func (w *Writer) Put(e dos.JournalEvent) error {
 		writeUvarint(b, uint64(e.Val))
 	}
 	w.last = e
-	if e.Kind == dos.JKeys || e.Kind == dos.JEnd || time.Since(w.flushT) >= flushEvery {
+	if (e.Kind == dos.JKeys && !w.batch) || e.Kind == dos.JEnd || time.Since(w.flushT) >= flushEvery {
 		w.err = w.flush()
 	}
 	return w.err

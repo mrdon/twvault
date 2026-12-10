@@ -40,6 +40,9 @@ type Session struct {
 	// maintenance are not included), so it can be replayed exactly; see
 	// docs/replay.md and Replay.
 	Record string
+	// Resume, if set, makes Run carry on a suspended session from its
+	// recording instead of starting the game (resume.go).
+	Resume *Resume
 	// Helper, if set, puts the player at a PC running this terminal
 	// program (installed in HelperDir), wired to the game by null modem;
 	// see runWithHelper. Out and In are then the PC's screen and keyboard.
@@ -98,6 +101,9 @@ func (s *Session) Run() error {
 		}
 		code, err := s.runWin32(s.Version.Exe, win32Player, nil)
 		return exitErr(s.Version.Exe, code, err)
+	}
+	if s.Resume != nil {
+		return s.resume()
 	}
 	if s.Caller.Node < 1 {
 		s.Caller.Node = 1

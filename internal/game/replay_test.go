@@ -126,7 +126,8 @@ func play103d(t *testing.T, out *syncBuf, in *dos.Input, done chan error) {
 }
 
 // playPlan is play103d with the main-prompt steps given: "move", "trade",
-// "quit" or keys to type.
+// "quit", "stop" (return with the game at its main prompt) or keys to
+// type.
 func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan []string) {
 	t.Helper()
 	computer := []string{"t", "f", "q"}
@@ -209,6 +210,8 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 				}
 			case "quit":
 				keys = "q"
+			case "stop":
+				return
 			default:
 				keys = step
 			}

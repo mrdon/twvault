@@ -66,8 +66,9 @@ type Machine struct {
 	watch  watchState
 	// Requests from other goroutines (see Stop and Repaint).
 	stopReq    atomic.Bool
-	yieldedAt  time.Time // see yieldTick
-	goschedAt  time.Time // see yieldTick (js)
+	suspendReq atomic.Bool // see Suspend
+	yieldedAt  time.Time   // see yieldTick
+	goschedAt  time.Time   // see yieldTick (js)
 	repaintReq atomic.Bool
 	// TraceInts logs every interrupt call when debug logging is enabled.
 	TraceInts bool
@@ -153,7 +154,7 @@ func (m *Machine) run() error {
 	c := m.CPU
 	defer m.files.closeAll()
 	for !m.exited {
-		if m.stopReq.Load() {
+		if m.stopReq.Load() || m.suspendDue() {
 			m.scrapeFlush()
 			return ErrStopped
 		}

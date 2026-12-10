@@ -220,3 +220,84 @@ func TestJournalGoLive(t *testing.T) {
 		t.Errorf("clock jumped to %v", r.Now())
 	}
 }
+
+// A run suspended at a prompt is rebuilt by replaying its journal, then
+// goes live with the clock moved on, recording on: old and new journal
+// together replay as one run.
+func TestJournalSuspendResume(t *testing.T) {
+	dir := t.TempDir()
+	os.WriteFile(filepath.Join(dir, "CLOCK.COM"), clockProg, 0o644)
+	in := NewInput()
+	m, out := clockMachine(t, dir, in)
+	j := &memJournal{}
+	start := time.Date(2020, 1, 1, 0, 0, 0, 0, time.UTC)
+	m.Record(j, start)
+	in.Write([]byte("ab"))
+	go func() {
+		time.Sleep(100 * time.Millisecond)
+		m.Suspend()
+	}()
+	if err := m.Run(); err != ErrStopped {
+		t.Fatalf("suspended run: %v", err)
+	}
+	if e := j.evs[len(j.evs)-1]; e.Kind != JEnd || e.Val != 1 || e.At != m.CPU.Cycles {
+		t.Fatalf("journal ends %+v at %d", e, m.CPU.Cycles)
+	}
+
+	// Resume: copy the old journal as it replays, then record on.
+	j2 := &memJournal{}
+	live := NewInput()
+	r, rout := clockMachine(t, dir, live)
+	r.Replay(teeJournal{j, j2}, start)
+	r.ReplayDone = func() {
+		if r.CPU.Cycles != m.CPU.Cycles {
+			t.Errorf("caught up to %d, suspended at %d", r.CPU.Cycles, m.CPU.Cycles)
+		}
+		if rout.String() != out.String() {
+			t.Errorf("caught up to output %q, suspended with %q", rout.String(), out.String())
+		}
+		r.GoLiveRecording(j2, start.AddDate(1, 0, 0))
+		go func() {
+			// After a tick: the program sees the jump there.
+			time.Sleep(100 * time.Millisecond)
+			live.Write([]byte("cq"))
+		}()
+	}
+	if err := r.Run(); err != nil {
+		if _, ok := err.(*ErrExit); !ok {
+			t.Fatal(err)
+		}
+	}
+	if r.Now().Year() != 2021 {
+		t.Errorf("clock after resuming = %v", r.Now())
+	}
+	if got := rout.String(); len(got) != 18 || got[12] != 'c' {
+		t.Fatalf("output = %q", got)
+	}
+
+	c, cout := clockMachine(t, dir, nil)
+	c.Replay(j2, start)
+	if err := c.Run(); err != nil {
+		if _, ok := err.(*ErrExit); !ok {
+			t.Fatal(err)
+		}
+	}
+	if cout.String() != rout.String() || c.CPU.Cycles != r.CPU.Cycles {
+		t.Errorf("replayed %q at %d, resumed run %q at %d", cout.String(), c.CPU.Cycles, rout.String(), r.CPU.Cycles)
+	}
+}
+
+// teeJournal replays r while copying all but a stopped run's end into w,
+// as replay.Tee does.
+type teeJournal struct {
+	r JournalReader
+	w JournalWriter
+}
+
+func (t teeJournal) Next() (JournalEvent, error) {
+	e, err := t.r.Next()
+	if err == nil && (e.Kind != JEnd || e.Val == 0) {
+		t.w.Put(e)
+	}
+	return e, err
+}

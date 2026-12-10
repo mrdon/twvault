@@ -141,6 +141,50 @@ say), and `Fork` lets the run go on live where the recording ends.
 Recording costs a snapshot of the game directory per run, so leave it
 unset for normal play.
 
+### Resuming a run
+
+A server that restarts (a deploy) can carry a live session over instead
+of hanging up: the recording already holds everything needed to rebuild
+it. The old server suspends the game (`Machine.Suspend`): at the next
+batch boundary where the program waits for input it stops, with no
+hang-up the program could see, and the recording ends there (an end
+event with 1). The new server sets `Session.Resume` and runs the
+session as usual: `Run` restores the snapshot, replays the journal at
+full speed (`MaxBusy` held off) with the game's output going to
+`Resume.CatchUp` (a screen model, to repaint the player's terminal from
+one screen rather than the whole session's text), and at the end event
+goes live (`Machine.GoLiveRecording`): keys come from `Session.In`, and
+the run is recorded on.
+
+- **One recording.** The resumed run writes a new file
+  (`replay.CreateFrom`, `replay.Tee`): the old header and snapshot, the
+  old journal without its end event, then the live run, so it replays
+  start to finish as one session. Old files are never appended to: one
+  may end in a torn gzip block, and blobs are written once.
+- **The clock jumps.** Going live, the clock is set to the game's live
+  time (`Session.now`, the host's time on the game's calendar), which
+  is past the replayed time by however long the restart took. The
+  program sees it at its next timer tick, which the journal notes like
+  any tick, so the resumed recording replays; to the program it is a PC
+  whose clock was set forward. A live time behind the replayed one
+  (a pinned day across midnight, clock skew between hosts) is ignored.
+- **What is lost.** Keys the player typed that the program had not yet
+  looked at, and keys typed while catching up. A recording cut off
+  without an end event (the process was killed) resumes from its last
+  whole event, up to a second (`flushEvery`) before the program
+  stopped: the player sees the game step back that far.
+- **What cannot be resumed.** A session played through a helper: the
+  helper's PC is not recorded. A replay that diverges (the new server's
+  emulator runs the program differently, see Divergence) cannot resume
+  either; the caller should restore into a scratch directory so the
+  suspended game's files are still there to fall back on.
+
+A 1.03d session at a prompt runs about 125,000 instructions a second
+(idle polling, throttled by host sleeps), and a replay runs 60-70
+million a second, so a session idle for two hours catches up in about
+15 seconds; play that kept the CPU busy catches up at least twice as
+fast as it was played (live play is held to `MaxBusy`).
+
 ## File format
 
 Version 1. All integers are unsigned LEB128 varints unless noted.
@@ -266,6 +310,16 @@ two event streams to match turn for turn (all fields but `t` and
 `TestRecordReplayWithHelper` (about 20 s) does the same for a session
 played through Trade Wars Helper 8.8.
 
+`go test ./internal/dos -run TestJournalSuspendResume` suspends a small
+program, resumes it with the clock a year on, and replays the joined
+journal. `go test ./internal/game -run TestSuspendResume103d` (about
+35 s) plays a 1.03d session part way, suspends it, resumes it from the
+recording into a new directory, requires the files and the screen at the
+switch to be the suspended game's, plays on, and replays the resumed
+recording to the same files and event stream. `TWVAULT_RESUME_TIMING=60s
+go test ./internal/game -run TestResumeTiming` times the catch-up of a
+session left idle that long.
+
 `go test ./internal/game -run TestReplayClip103d` records a session,
 replays it with its output timed and renders half of it as a GIF;
 `go test ./internal/clip` renders that session's timed output
@@ -291,6 +345,8 @@ journal events carry absolute counts (as deltas), all host-dependent
 machine state is named above, and the gate's held keys and the journal's
 `pullAt` are the only replay state outside the machine.
 
+A keyframe would also bound how long resuming a run takes (above): a
+suspended session would replay from its last keyframe, not its start.
 A keyframe also makes a fork recordable on its own (start from the
 keyframe instead of a directory snapshot), and lets the server store
 per-session snapshots as the product plan has it.
