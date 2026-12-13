@@ -49,6 +49,10 @@ type World struct {
 	// (the Corporate FlagShip to a trader on no corporation): a
 	// refusal isn't retried until tomorrow. Not remembered.
 	Refused map[string]bool
+	// TerraEmpty: Terra gave no colonists today. Every trader shares
+	// its colonists and they come back only overnight, so no trip goes
+	// for more until tomorrow. Not remembered.
+	TerraEmpty bool
 	// Avoids is the sectors the game's course plotter avoids, as last
 	// listed: the game adds the sector where the ship was destroyed.
 	Avoids map[int]bool

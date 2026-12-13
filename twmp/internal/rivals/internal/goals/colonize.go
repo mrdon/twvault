@@ -57,6 +57,9 @@ func WantColonize(w *world.World, pr agent.Persona) *world.Planet {
 	if w.InPod() || w.Status.HoldsEmpty == nil {
 		return nil
 	}
+	if w.TerraEmpty && colonistsAboard(w) == 0 {
+		return nil
+	}
 	room := *w.Status.HoldsEmpty + colonistsAboard(w)
 	if Racing(w, pr) {
 		// The trip leaves a trade load on the planet first (dump), as
@@ -159,7 +162,15 @@ func (c *Colonize) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 			return agent.Done, err
 		}
 		d, err := r.Do(ctx, "planet", map[string]any{"take": map[string]any{"colonists": "max"}})
-		if err != nil || d == nil || len(d.Moved) == 0 {
+		if unsafe(err) || err == nil && (d == nil || len(d.Moved) == 0) {
+			// Terra is drained: the rivals and players before took its
+			// colonists, which come back overnight. Not a failure, but
+			// no trip until tomorrow (a retry lands for nothing again).
+			w.TerraEmpty = true
+			r.Logf("colonize: Terra has no colonists today: %v", err)
+			return agent.Done, nil
+		}
+		if err != nil {
 			r.Logf("colonize: no colonists: %v", err)
 			return agent.Done, err
 		}
