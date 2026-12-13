@@ -36,7 +36,10 @@ func TestBugsInGame(t *testing.T) {
 	}
 }
 
-func playBugs(t *testing.T, fixed bool) {
+// newGame makes the browser's pre-made universe, with every fix if
+// fixed, and logs in a new trader, Thief, so the game makes their
+// records. It returns the game directory and Thief's sessions.
+func newGame(t *testing.T, fixed bool) (string, func() *game.Session) {
 	v, _ := game.Lookup("1.03d")
 	dirs := game.Dirs{Data: t.TempDir()}
 	if err := dirs.Install(v, func(string) {}); err != nil {
@@ -62,10 +65,12 @@ func playBugs(t *testing.T, fixed bool) {
 			t.Fatal(err)
 		}
 	}
+	start(t, newSession()).quit()
+	return dir, newSession
+}
 
-	// A new trader logs in, so the game makes their records.
-	d := start(t, newSession())
-	d.quit()
+func playBugs(t *testing.T, fixed bool) {
+	dir, newSession := newGame(t, fixed)
 
 	// Make them an evil thief at the Jackpot port, with colonists
 	// aboard, room for a few lucky steals before the bust, and a
@@ -77,7 +82,7 @@ func playBugs(t *testing.T, fixed bool) {
 	})
 	setWords(t, filepath.Join(dir, "SHIPFILE.DAT"), rec*115, map[int]int{91: 1})
 
-	d = start(t, newSession())
+	d := start(t, newSession())
 
 	// Negatives, typed as a Real: stock takes a negative embezzlement
 	// as leaving; fixed, -5000 is 5,000, more than the port has.
@@ -98,24 +103,15 @@ func playBugs(t *testing.T, fixed bool) {
 		t.Fatalf("didn't reach sector 4:\n%s", out)
 	}
 
-	// Holds bug: steal 365 equipment and get busted.
-	out = d.steal("365\r")
+	// Holds bug: steal 365 equipment and get busted (the first try
+	// is, fixed or not): 365*90 wraps to -32,686, a fine of -32.
+	// Fixed, it is 32,850, and the prompt still takes three digits.
+	want = "fines you -32 Cargo Holds"
 	if fixed {
-		// The prompt takes two digits; a bust may take a few tries.
-		if !regexp.MustCompile(`(?m)^36\r?$`).MatchString(out) {
-			t.Errorf("the steal prompt took more than 2 digits:\n%s", out)
-		}
-		for i := 0; !strings.Contains(out, "Busted!"); i++ {
-			if i == 20 {
-				t.Fatal("never busted")
-			}
-			out = d.steal("99\r")
-		}
-		if regexp.MustCompile(`fines you -`).MatchString(out) {
-			t.Errorf("fined negative holds:\n%s", out)
-		}
-	} else if !strings.Contains(out, "fines you -32 Cargo Holds") {
-		t.Errorf("stock game didn't show the holds bug:\n%s", out)
+		want = "fines you 32 Cargo Holds"
+	}
+	if out := d.steal("365\r"); !echoed(out, "365") || !strings.Contains(out, want) {
+		t.Errorf("stealing 365 equipment (fixed=%v), want %q:\n%s", fixed, want, out)
 	}
 
 	// Colonist megaholds: the bust left the colonists aboard.
@@ -284,6 +280,12 @@ func (d *door) quit() {
 	case <-time.After(time.Minute):
 		d.t.Fatal("the game didn't end")
 	}
+}
+
+// echoed reports whether the game echoed count as what it read at a
+// prompt: the line its reply starts with.
+func echoed(out, count string) bool {
+	return regexp.MustCompile(`(?m)^` + count + `\r?$`).MatchString(out)
 }
 
 func lastLine(s string) string {

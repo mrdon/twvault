@@ -45,17 +45,32 @@ citadels and repeated colonist dumps (`103DNOTE.TXT`).
 | Bug | What players did | Fix |
 |---|---|---|
 | Fighter/shield overload | Gave a corp mate, or a planet's shield bank, a negative number of fighters or shields: up to 32,767 of each on any ship ("MegaScout"), enough to destroy StarDock | `negatives` |
-| Holds bug | As an evil trader, tried to steal 365 equipment or 660 organics and got busted: the fine is a 16-bit product that wraps, so they were fined -32 holds | `steal-holds` |
+| Holds bug | As an evil trader, tried to steal 365 equipment or 660 organics and got busted: the fine is a 16-bit product that wraps, so they were fined -32 holds | `steal-holds` (not AEDIT's: AEDIT cut the prompt to two digits, which left Enter open on ships with 365+ empty holds) |
 | Colonist (classic and super) megaholds | Carried colonists through busts, which don't confiscate them, to keep more cargo than holds | `colonists` |
 | Corporate megaholds (CMH) | Swapped corp ships in a citadel and loaded with the planet's (A) Take all, which skips the ship checks: up to 32,767 holds and goods from nothing, then port rejuvenation through 16-bit wrap | `take-all` |
 | Invincible planet | 1,639+ planetary shields can't be invaded | none; period players counted it as strategy |
 | 6666 | Landing with 26,215+ fighters makes all of a planet's fighters attack and die | none yet |
 | Heir to the throne, cloaked exchange, player #2 | Records a deleted player or a left citadel leave behind (TWUNBUG's checks) | none yet: data, not code |
 
-The fixes are AEDIT's four code patches, found again on the emulator;
+The fixes are AEDIT's four code patches (`steal-holds` done another way), found again on the emulator;
 see [docs/tw103d-edits.md](docs/tw103d-edits.md#bug-fixes-built).
 `internal/tw103d/fixes` plays each bug on stock 1.03d and shows it gone
 when fixed (`TestBugsInGame`).
+
+## TradeWars 2 v10.0
+
+- **TWRI garbles TWMAIN.DAT, and maintenance can then hang.** TWRI
+  writes the 375-byte TWMAIN.DAT record in binary, then reopens it in
+  text mode ("r+") to fill in the Cabal's sectors and writes the whole
+  record again, so every 0x0A byte goes out as 0x0D 0x0A. TWMAINT and
+  TW2 read it as binary, so each extra byte shifts every later field by
+  one. The idle minutes (10) always add one, garbling the settings after
+  them. A Cabal sector of 10, 266, 522 or 778 (about one new game in
+  40) adds one earlier: TWMAINT reads 1,538 Cabal groups, moves them past
+  the end of its group table into its sector lists, and loops for ever
+  walking a list that now has a cycle (CI, December 2026). twvault turns
+  each CR LF in TWMAIN.DAT back into LF after TWRI (`fixTW2v10Main`),
+  which restores the record exactly.
 
 ## Mods
 

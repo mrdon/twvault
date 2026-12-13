@@ -70,7 +70,7 @@ segment's offset in TW2002.OVR) and a disassembler:
 | Fix | Where | Change |
 |---|---|---|
 | `negatives` | TW2002.EXE, resident unit 0x5E2: `IntVal` at +0x695 (122 callers) and `InputReal` at +0x577C (17 callers), the two routines every typed number goes through | Integers come back as their absolute value (0 for -32768); Reals get their sign bit cleared before `Int` |
-| `steal-holds` | TW2002.OVR, port overlay (0x5E3F) +0xCCA: the steal prompt's input length | 3 → 2 digits, as AEDIT |
+| `steal-holds` (not as AEDIT) | TW2002.OVR, port overlay (0x5E3F) +0x1273, the busted path: `mul word [bp-2]` (the count tried times the product's worth per hold, ore 25, organics 50, equipment 90), then `cwd`, then LongInt to Real; the bust fines Trunc(worth/1000) holds | `cwd` → `nop`: the full 32-bit product goes to the Real, so 365 equipment fines 32 holds, not -32. AEDIT cut the prompt from 3 digits to 2 instead, which still wrapped on Enter (every empty hold) with 365+ empty holds; the prompt keeps its 3 digits |
 | `colonists` | TW2002.OVR, busted routine (0x4B752) +0x5724: zeroes ore, organics, equipment | Also zeroes colonists (player +108) |
 | `take-all` | TW2002.EXE image +0x4709: the planet menu's `cmp al,'A'; jnz` | Always jumps, so (A) shows the menu; MENUFILE.TXT still lists it, as under AEDIT |
 | `path-walk` (not AEDIT's) | TW2002.OVR 0x509AD and EXTERN.EXE segment 0x45E +0x9D1: "is the path to sector N clear of fighters and mines?", +0xD0 the loop's `cmp ax,[bp+6]` | `cmp ax,0`: the walk ends at the path's end, not past it (see KNOWN_BUGS.md) |

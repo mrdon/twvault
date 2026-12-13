@@ -47,13 +47,22 @@ var All = []Fix{
 	{
 		ID:   "steal-holds",
 		Name: "Free extra holds",
-		About: "Trying to steal 365 equipment or 660 organics and getting busted " +
-			"fined a negative number of holds, so the thief gained 32. The fine is " +
-			"a 16-bit product that wraps. Steals are now limited to two digits " +
-			"(99); Enter still takes as many as the holds allow.",
+		About: "Trying to steal 365 equipment or 656 organics and getting busted " +
+			"fined a negative number of holds, so the thief gained up to 32. The " +
+			"fine is the haul's worth, a 16-bit product that wrapped. It is now " +
+			"worked out in full, so a big haul costs more holds, not fewer; any " +
+			"count up to 999 can still be typed.",
 		patches: []patch{
-			// The steal prompt's input length.
-			bytesAt("TW2002.OVR", ovrSteal+0xCCA, hexb("b80300"), hexb("b80200")),
+			// Busted: the fine is Trunc(worth/1000) holds, worth being
+			// the product's per-hold value (organics 50, equipment 90)
+			// times the count tried. "mul word [bp-2]" leaves the full
+			// product in DX:AX, but the "cwd" after it replaced DX with
+			// AX's sign, so 365*90 = 32,850 became -32,686. Without it
+			// DX:AX is the true LongInt (at most 999 times a word, far
+			// under 2^31) that the Real conversion after it expects.
+			// AEDIT cut the prompt to two digits instead, which left
+			// Enter (every empty hold) wrapping on big ships.
+			bytesAt("TW2002.OVR", ovrSteal+0x1273, hexb("99"), hexb("90")),
 		},
 	},
 	{
