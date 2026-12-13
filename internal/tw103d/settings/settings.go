@@ -30,8 +30,8 @@ type Field struct {
 	Help string // a short explanation, "" if the name says it all
 	// Of is the field in the general record; nil for a Program field.
 	Of func(*twdata.Game) *int
-	// Program fields are constants in TW2002.OVR, patched (see
-	// programFields) rather than kept in the general record.
+	// Program fields are constants in TW2002.OVR, patched by Write
+	// (fixes.SetPortRegen) rather than kept in the general record.
 	Program  bool
 	Min, Max int
 	// Bool fields are yes/no: 0 or 1.
@@ -79,7 +79,8 @@ const (
 	keyPortRegenDays = "port_regen_days"
 )
 
-func portRegen(v Values) fixes.PortRegen {
+// PortRegen is the game's port regrowth, as the program fields hold it.
+func (v Values) PortRegen() fixes.PortRegen {
 	return fixes.PortRegen{Percent: v.Get(keyPortRegen), Days: v.Get(keyPortRegenDays)}
 }
 

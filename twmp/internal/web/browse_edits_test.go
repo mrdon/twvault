@@ -19,10 +19,11 @@ func TestGameEdits(t *testing.T) {
 	u.Settings["initial_credits"] = 5000
 	u.Settings["photon_duration"] = 20
 	u.Settings["fedspace_ship_limit"] = 151
+	u.Settings["port_regen"] = 10
 	u.Ships.PricePercent = 50
 	u.Fixes = []string{fixes.PortTrade}
 	u.DayEnds = universes.DayAllDone
-	want := "5,000 starting credits · No FedSpace limit · Photon waves 20s · Ship prices 50% · Port trades shown · Day ends when all are done · 2 rivals"
+	want := "5,000 starting credits · No FedSpace limit · Photon waves 20s · Ports regrow 10% a day · Ship prices 50% · Port trades shown · Day ends when all are done · 2 rivals"
 	if got := gameEdits(u, 2); got != want {
 		t.Errorf("got  %q\nwant %q", got, want)
 	}

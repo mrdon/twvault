@@ -143,7 +143,8 @@ func readTree(t *testing.T, dir string) map[string][]byte {
 	return out
 }
 
-// Ship edits, bug fixes and a mode patch the game programs, so the snapshot
+// Ship edits, bug fixes, a mode and port regeneration patch the game
+// programs, so the snapshot
 // carries the universe's own copies and a restore runs exactly those.
 func TestRealBangShips(t *testing.T) {
 	if testing.Short() {
@@ -157,7 +158,7 @@ func TestRealBangShips(t *testing.T) {
 	stats := ships.StockClasses()
 	stats[1].ComputerCost, stats[1].InitHolds, stats[1].MaxFighters, stats[1].MaxAttack = 20300, 30, 4000, 1250
 	stats[2].TransWarp = true
-	edits := universes.Edits{Settings: settings.Values{"turns_per_day": 150},
+	edits := universes.Edits{Settings: settings.Values{"turns_per_day": 150, "port_regen": 15, "port_regen_days": 4},
 		Ships: universes.Ships{Stats: &stats, PricePercent: 50, Names: ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan"}},
 		Fixes: append(fixes.IDs(), fixes.PortTrade, fixes.SingleStep)}
 	data, err := universes.Bang(ctx, bases, t.TempDir(), edits, func(string) {})
@@ -192,6 +193,9 @@ func TestRealBangShips(t *testing.T) {
 	}
 	if got, err := fixes.Applied(out); err != nil || !slices.Equal(got, edits.Fixes) {
 		t.Errorf("bug fixes, modes and backports %v, %v", got, err)
+	}
+	if r, err := fixes.ReadPortRegen(out); err != nil || r != (fixes.PortRegen{Percent: 15, Days: 4}) {
+		t.Errorf("port regeneration %+v, %v", r, err)
 	}
 }
 

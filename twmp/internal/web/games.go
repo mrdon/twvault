@@ -199,7 +199,8 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 		d.Ships = append(d.Ships, shipRow{Class: c, Stock: stock, Name: n, Stats: statCells(c, stats[c])})
 	}
 	for _, f := range settings.Fields {
-		d.Settings = append(d.Settings, settingRow{Field: f, Value: spec.Settings[f.Key]})
+		// Get: a preset made before a setting existed gives its default.
+		d.Settings = append(d.Settings, settingRow{Field: f, Value: spec.Settings.Get(f.Key)})
 	}
 	for _, m := range s.games.Mods.List() {
 		d.Mods = append(d.Mods, modRow{Mod: m, Checked: has(spec.Mods, m.Key)})
