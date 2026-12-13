@@ -15,6 +15,10 @@ import (
 // knobs.K.GearShare is the share of spare credits spent on fighters and
 // shields, once the holds are full: the rest stays as savings.
 
+// podHold is about what an escape pod's hold costs at a class 0 port
+// (four for 924, measured on TW Kelvin), padded a little.
+const podHold = 300
+
 // Shopping is what the rival should buy now at a class 0 port, by
 // item: holds first, as many as its credits cover above the goods to
 // fill them (load: holds pay best, so it spends down to that, below the
@@ -49,7 +53,7 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	defend := DefenceFighters(w, p, lim.Fighters) > 0
 	if room := lim.Holds - holds; room > 0 {
 		// The last few holds are worth a trip too, and in an escape pod
-		// (room for 4, about 1,000 credits each) every one: a pod's
+		// (room for 4, a few hundred credits each) every one: a pod's
 		// income is its holds, and it must earn a ship.
 		need := min(knobs.K.MinBuy, room)
 		if w.InPod() {
@@ -59,6 +63,13 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 		// its last credits on holds can't buy a load, and drops every
 		// pair it tries for the rest of the day.
 		each := price("holds") + 60
+		if w.InPod() {
+			// A pod's holds cost a fraction of a ship's, but the price
+			// remembered is the lost ship's: Careful Carl, podded with
+			// 1,813 credits, read a hold at 1,401 (it was 231), bought
+			// fighters instead, and kept one hold all day.
+			each = min(each, podHold+podHold/5+60)
+		}
 		n := int(min(int64(room), spare/each))
 		if held > 0 && holds < knobs.K.BaseHolds {
 			// A racing builder's first holds come before the race's
@@ -71,8 +82,10 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 			out["holds"] = n
 			spare -= int64(n) * each
 		}
-		if !defend {
-			return out // holds before anything else
+		if !defend || w.InPod() {
+			// Holds before anything else; in a pod even under threat:
+			// a pod's income is its holds, and it must earn a ship.
+			return out
 		}
 	}
 	// Under threat, a careful rival carries fighters against it even

@@ -219,3 +219,26 @@ func TestHostileTablePark(t *testing.T) {
 		t.Error("a hunter: no parking for the table")
 	}
 }
+
+// An escape pod under threat buys holds, not fighters, and judges a
+// hold by a pod's price, not the lost ship's. Careful Carl on TW
+// Kelvin, podded by a player with 1,813 credits and 1,401 remembered
+// for a hold, bought fighters three times and traded a day in one
+// hold for 8,000; buying the pod's holds, he bought a ship that day.
+func TestPodBuysHolds(t *testing.T) {
+	w := threatened(true)
+	w.Status.ShipType = "Provornyy *** Escape Pod ***"
+	c := int64(1813)
+	w.Status.Credits = &c
+	holds, fighters, shields := 1, 1, 30
+	w.Status.Holds, w.Status.Fighters, w.Status.Shields = &holds, &fighters, &shields
+	w.Status.ShipLimits = &events.ShipLimits{Holds: 5, Fighters: 50, Shields: 50}
+	w.Prices = map[string]int{"holds": 1401, "fighters": 160}
+	if !w.InPod() {
+		t.Fatal("not in a pod")
+	}
+	got := Shopping(w, agent.Presets["careful"])
+	if got["holds"] < 1 || got["fighters"] > 0 || got["shields"] > 0 {
+		t.Errorf("pod under threat shops %v, want holds only", got)
+	}
+}
