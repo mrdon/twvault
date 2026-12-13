@@ -59,6 +59,9 @@ type Estate struct {
 	// on, to take back in the morning (goals/remain.go).
 	BedFighters int  `json:"bed_fighters,omitempty"`
 	NoBed       bool `json:"-"`
+	// TerraDry is the days (dates) Terra ran out of colonists on the
+	// rival, latest last (terra.go).
+	TerraDry []string `json:"terra_dry,omitempty"`
 }
 
 // Planet is one of the rival's planets, as last displayed, on Seen.

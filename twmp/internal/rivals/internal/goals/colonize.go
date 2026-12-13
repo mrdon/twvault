@@ -83,6 +83,21 @@ func WantColonize(w *world.World, pr agent.Persona) *world.Planet {
 	return nil
 }
 
+// TerraContested says whether Terra ran dry on the rival lately
+// (knobs.TerraEarly days): the day's colonist trips then go first,
+// before the other traders take Terra's colonists (brain/merchant.go).
+func TerraContested(w *world.World) bool {
+	return w.TerraDryDays(knobs.K.TerraEarly) > 0
+}
+
+// TerraScarce says whether Terra ran dry on most recent days
+// (knobs.TerraScarce of the last 5): the rival then makes
+// knobs.TerraScarceTrips colonist trips a day at most, and a planet
+// short of colonists is no reason for a build day.
+func TerraScarce(w *world.World) bool {
+	return knobs.K.TerraScarce > 0 && w.TerraDryDays(5) >= knobs.K.TerraScarce
+}
+
 // ShortColonists is the first of the rival's planets short of its
 // colonistGoal (buildOrder), whatever the ship carries now: the day's
 // focus is chosen at login, often with a load aboard.
@@ -161,18 +176,27 @@ func (c *Colonize) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 		if _, err := r.Do(ctx, "land", nil); err != nil {
 			return agent.Done, err
 		}
+		room := 0
+		if w.Status.HoldsEmpty != nil {
+			room = *w.Status.HoldsEmpty
+		}
 		d, err := r.Do(ctx, "planet", map[string]any{"take": map[string]any{"colonists": "max"}})
 		if unsafe(err) || err == nil && (d == nil || len(d.Moved) == 0) {
 			// Terra is drained: the rivals and players before took its
 			// colonists, which come back overnight. Not a failure, but
 			// no trip until tomorrow (a retry lands for nothing again).
-			w.TerraEmpty = true
+			w.TerraRanDry()
 			r.Logf("colonize: Terra has no colonists today: %v", err)
 			return agent.Done, nil
 		}
 		if err != nil {
 			r.Logf("colonize: no colonists: %v", err)
 			return agent.Done, err
+		}
+		if took := d.Moved[0].Count; took < room {
+			// Fewer than the holds take: these were Terra's last.
+			w.TerraRanDry()
+			r.Logf("colonize: Terra's last %d colonists", took)
 		}
 		return agent.Running, nil
 	}
