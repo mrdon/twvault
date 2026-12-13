@@ -77,7 +77,8 @@ func (p *simPort) haggle(sector int, product string, bid func(*events.Trade) str
 			}
 			return res
 		}
-		t := math.Floor(p.x*(1-float64(p.m)/(250*float64(n))) + 0.5)
+		// The edge as 1.03d keeps it, in a 16-bit Integer.
+		t := float64(int16(int64(p.x*(1-float64(p.m)/(250*float64(n))) + 0.5)))
 		if p.buy && t > bf || !p.buy && t < bf {
 			return res // broke off
 		}
@@ -144,6 +145,11 @@ func (s *simStats) add(buy bool, r simResult) {
 // simulate runs haggles at ports of random m, price and patience;
 // visits is how many haggles each port gets in a row.
 func simulate(t *testing.T, mode string, buy bool, ports, visits int) simStats {
+	return simulateLots(t, mode, buy, ports, visits, 300, 6300)
+}
+
+// simulateLots is simulate with lots priced xlo to xhi.
+func simulateLots(t *testing.T, mode string, buy bool, ports, visits int, xlo, xhi float64) simStats {
 	rng := rand.New(rand.NewSource(1))
 	var s simStats
 	products := []string{"fuel_ore", "organics", "equipment"}
@@ -152,7 +158,7 @@ func simulate(t *testing.T, mode string, buy bool, ports, visits int) simStats {
 		product := products[i%3]
 		lo, hi := mPrior(product, buy)
 		m := lo + rng.Intn(hi-lo+1)
-		x := 300 + rng.Float64()*6000
+		x := xlo + rng.Float64()*(xhi-xlo)
 		for v := 0; v < visits; v++ {
 			p := &simPort{rng: rng, buy: buy, m: m, x: x * (0.9 + rng.Float64()*0.2), k: 1 + rng.Intn(6)}
 			r := p.haggle(i, product, simTrade(st, mode))
@@ -170,7 +176,7 @@ func simulate(t *testing.T, mode string, buy bool, ports, visits int) simStats {
 // loses a trade and beats best, more so once it has learnt the port.
 func TestExactHaggleSim(t *testing.T) {
 	for _, buy := range []bool{true, false} {
-		best := simulate(t, "best", buy, 3000, 1)
+		best := simulate(t, "good", buy, 3000, 1)
 		exact := simulate(t, "exact", buy, 3000, 1)
 		learnt := simulate(t, "exact", buy, 600, 5)
 		if exact.failed > 0 || learnt.failed > 0 {
@@ -185,6 +191,48 @@ func TestExactHaggleSim(t *testing.T) {
 		if exact.exp < best.exp {
 			t.Errorf("buy %v: exact earned %d experience, best %d", buy, exact.exp, best.exp)
 		}
+	}
+}
+
+// Lots past 1.03d's 16-bit break-off edge (a sale whose X*k reaches
+// 32,768 breaks off at any bid it refuses): exact never loses one.
+// Best, which bids blind to it, loses most big sales.
+func TestExactHaggleBigLots(t *testing.T) {
+	for _, buy := range []bool{true, false} {
+		best := simulateLots(t, "good", buy, 1500, 1, 20000, 50000)
+		exact := simulateLots(t, "exact", buy, 1500, 1, 20000, 50000)
+		learnt := simulateLots(t, "exact", buy, 300, 5, 20000, 50000)
+		if exact.failed > 0 || learnt.failed > 0 {
+			t.Errorf("buy %v: exact lost %d and %d trades", buy, exact.failed, learnt.failed)
+		}
+		if !buy && best.failed < best.n/2 {
+			t.Errorf("good lost %d of %d big sales; the sim misses the wrap", best.failed, best.n)
+		}
+		if g := exact.gain / float64(exact.n); g < 0 {
+			t.Errorf("buy %v: exact %.2f%% worse than the first offer", buy, -g)
+		}
+	}
+}
+
+// Every mode on sales of 250-hold equipment lots (25,000 to 40,000, as
+// in the prod sessions): only exact and none never break off, and
+// exact gains more than auto, which breaks off whenever its 4% is past
+// X.
+func TestBigSaleModes(t *testing.T) {
+	fails := map[string]int{}
+	gain := map[string]float64{}
+	for _, mode := range []string{"auto", "hard", "good", "exact", "none"} {
+		s := simulateLots(t, mode, false, 1500, 1, 25000, 40000)
+		fails[mode] = s.failed
+		if s.n > s.failed {
+			gain[mode] = s.gain / float64(s.n-s.failed)
+		}
+	}
+	if fails["exact"] > 0 || fails["none"] > 0 {
+		t.Errorf("broken off: %v", fails)
+	}
+	if fails["auto"] == 0 || gain["exact"] <= gain["none"] {
+		t.Errorf("broken off %v, gains %v", fails, gain)
 	}
 }
 

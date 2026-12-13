@@ -11,7 +11,7 @@ import (
 // The haggle action finishes the trade of the one product a port is
 // asking about, from the middle of trading the player started by hand:
 // at its quantity question it answers the amount, then haggles the
-// offers as the trade action does (the same modes, so "best" bids by
+// offers as the trade action does (the same modes, so "good" bids by
 // the measured algorithm). It types nothing past that product's trade:
 // the next product's question, or the command prompt, is the player's
 // again.
@@ -133,7 +133,7 @@ func (h *haggle) Step(tu *events.Turn, evs []events.Semantic) events.Step {
 }
 
 // firstOffer answers the offer the player left: a counter the player
-// already made counts as the opening bid, so "best" goes on from it, no
+// already made counts as the opening bid, so "good" goes on from it, no
 // further than the 10% the player's way it opens with itself (a bid
 // past the port's limit before its final offer moves the limit, but a
 // wild one may be called an insult).
