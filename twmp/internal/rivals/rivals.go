@@ -21,6 +21,7 @@ import (
 	_ "github.com/mrdon/twvault/internal/events/decoders" // the 1.03d decoder and actions
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/brain"
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/driver"
@@ -161,6 +162,12 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 		return rep, err
 	}
 	w.Date = d.Date
+	// The game's own regrowth, from its program: a rule every player is
+	// shown on the game page, not a peek at the game's data.
+	var err error
+	if w.Regrowth, err = fixes.ReadPortRegen(d.GameDir); err != nil {
+		return rep, err
+	}
 	w.ForgetCloak = lapses(d)
 	w.Wins = d.Wins
 	r := &agent.Rival{Name: d.Name, Ship: d.Ship, W: w, Rand: rand.New(seed(d)), P: persona(d),

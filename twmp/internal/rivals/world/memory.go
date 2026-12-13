@@ -17,7 +17,7 @@ import (
 const memoryFormat = 1
 
 // knobs.K.RetryAfter is how many days a dropped pair rests before it is tried
-// again: 1.03d's ports regrow about 5% a day.
+// again: 1.03d's ports regrow 5% a day unless the game changed it.
 
 // memory is what survives the night: the map and ports the rival was
 // shown, and what it learned about them. Today's events are not kept.

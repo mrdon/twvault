@@ -13,6 +13,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 )
 
 // World is a rival's beliefs.
@@ -80,6 +81,9 @@ type World struct {
 
 	// Date is the game day being played: it ages dropped pairs.
 	Date time.Time
+	// Regrowth is how fast the game's ports regrow, a rule of the game
+	// the sysop set (market.go). Not remembered: the caller sets it.
+	Regrowth fixes.PortRegen
 	// Dropped is the pairs that stopped paying, by key, with the date.
 	Dropped map[string]string
 	// LastPair is the pair being worked, so a rival keeps to it from

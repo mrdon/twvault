@@ -175,13 +175,13 @@ func RunWith(ctx context.Context, link Link, store Store, show func(View), input
 	// The game's date: the host's in 1.03d, run ahead by any fast
 	// forward. The helper's ages (port reports, scars, suspects' days)
 	// count in it, as the game and the rivals do.
-	h.w.Date = h.today0()
+	h.w.Date, h.w.Regrowth = h.today0(), opts.Regrowth
 	if b, err := store.Load(ctx); err != nil {
 		return fmt.Errorf("load notebook: %w", err)
 	} else if b != nil {
 		if err := h.recall(b); err != nil {
 			h.w, h.nb = world.New(), notes{}
-			h.w.Date = h.today0()
+			h.w.Date, h.w.Regrowth = h.today0(), opts.Regrowth
 			// A notebook it can't read is started afresh, not fatal: the
 			// player can still play, and the helper relearns.
 			log.Error("assist: notebook unreadable; starting a new one", "err", err)

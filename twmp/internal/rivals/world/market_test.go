@@ -5,7 +5,33 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 )
+
+// The game's own regrowth: faster ports regrow faster, and a port
+// stops growing at the game's day cap.
+func TestStockRegrowth(t *testing.T) {
+	w := New()
+	w.Date = time.Date(2026, 12, 1, 0, 0, 0, 0, time.UTC)
+	pi := &PortInfo{Sector: 5, Trade: "SBB"}
+	w.Ports[5] = pi
+	w.report(pi, []events.Product{{Product: "fuel_ore", Amount: 200, Percent: 10}})
+	w.Date = w.Date.AddDate(0, 0, 6)
+	for _, c := range []struct {
+		r    fixes.PortRegen
+		want int
+	}{
+		{fixes.PortRegen{}, 40},                      // unset: 1.03d's 5% a day
+		{fixes.PortRegen{Percent: 10, Days: 10}, 70}, // 10% a day
+		{fixes.PortRegen{Percent: 10, Days: 3}, 40},  // 3 days' worth
+		{fixes.PortRegen{Percent: 0, Days: 10}, 10},  // never
+	} {
+		w.Regrowth = c.r
+		if s := w.Stock(5, "fuel_ore"); s.Percent != c.want {
+			t.Errorf("%+v: %d%%, want %d%%", c.r, s.Percent, c.want)
+		}
+	}
+}
 
 // A port's report is dated and learns the port's capacity; a trade
 // there takes its units off; days later the stock has regrown.

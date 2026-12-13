@@ -15,8 +15,9 @@ organics, equipment: 1 BBS, 2 BSB, 3 SBB, 4 SSB, 5 SBS, 6 BSS, 7 SSS,
 8 BBB. Class 0 (Sol, Alpha Centauri, Rylos) sells holds, fighters and
 shields; class 9 is the StarDock. Good adjacent pairs: 1-2, 1-3, 1-4,
 2-3, 2-5, 3-6, 4-6, 5-6. Equipment and organics pay best; a class 1
-next to a class 4 trades all three. Ports regenerate about 5% a day,
-but only for 10 days after the last visit (unverified). Stop working a
+next to a class 4 trades all three. Ports regenerate 5% of their capacity
+a day, for at most 10 days since the last dock, unless the game's
+settings say otherwise (the game page lists them). Stop working a
 port once a product falls to about 30%.
 
 Haggling: the best price earns 5 experience, 99% earns 2 and 98% earns
