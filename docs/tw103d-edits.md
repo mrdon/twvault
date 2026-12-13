@@ -156,6 +156,55 @@ The event decoder's port pattern already took a bracket after the class
 decodes to the same `sector` event (`twtext.TestPortTradeDisplay`, from
 those sessions).
 
+### Backports (built; opt-in)
+
+Every patch set in `internal/tw103d/fixes` has a kind (`fixes.Kind`):
+**bug fixes** (`fixes.All`, on by default), **modes** (`fixes.Modes`,
+a different game) and **backports** (`fixes.Backports`): behaviours
+from later official TradeWars versions, patched into 1.03d. Modes and
+backports are opt-in. A new category (our own new features, say) is a
+new kind. `fixes.Of(kind)` lists a kind and `fixes.KindOf(id)` names
+one; `Kind.Title()` is its heading.
+
+#### Single-step autopilot (`single-step`)
+
+1.03d's autopilot asks `Engage the Autopilot? (Y/N/Single step/Express)`.
+**S** makes one hop ("Auto Warping to sector N"), shows the sector and
+drops back to the Command prompt. TradeWars 2002 2.0 beta 0.18 (8-15-93,
+README.WB2 in `archives/tw2002/2002V2B2.ZIP`) changed it: "Single step
+has been modified per user suggestion so that it doesn't drop out of
+Autopilot but instead drops to the function menu with each sector you
+enter". 3.09 does the same: **S** asks `Stop in this sector` at every
+sector on the course, empty ones too; the destination arrives without
+asking.
+
+The autopilot is resident code, TW2002.EXE's main segment (image
++0x2E63, `autopilot(single)`). After each hop, "if single: stop :=
+true; engaged := false; exit". Otherwise it asks when stop (`[9955]`)
+is set, which the sector display does for a port, planet or trader
+while an alert flag is on (`[9947]`, `[9952]`, `[9946]`: Y and S set
+all three, Express clears them).
+
+| Offset (TW2002.EXE) | Stock | Patched |
+|---|---|---|
+| 0x4F04 (image +0x2F74), 19 bytes | `mov byte [9955],1; mov byte [9941],0; mov ax,[34E0]; mov [3D88],ax; jmp exit` | `mov al,[9947]; or al,[9952]; or al,[9946]; or [9955],al; nop ×4` |
+
+Single step then goes on down Alert mode's path with stop forced on:
+it asks at every sector, N goes on, Y stops there, and the destination
+(which Alert never asks at) arrives silently. Express chosen at a stop
+clears the flags and runs on to the end, as Express does. The replaced
+code is DS-relative moves and a near jump, with no relocation, and no
+jump lands inside it. `TestSingleStepInGame` (internal/tw103d/fixes)
+plays Alert and Express (the same on stock and patched), stock Single
+step's one hop, and patched Single step: asked at empty sectors, S at
+the stop scans, Y stops, Express at a stop runs on.
+
+The event stream needs nothing new: the stops are the autopilot's
+usual prompt (`twtext.TestSingleStepBackport`, from a patched session).
+The helper's `move` action answers Express, and moves next door
+without the autopilot, so it and Kelvin Helper's Go to and Smart move
+are unchanged (`TestMoveWithSingleStep`).
+
 ### Other limits (not built; proposals)
 
 | Limit | Where | Patchable? |

@@ -329,6 +329,17 @@ displays read "Class 2 (BSB)", as later versions do. It is kept in
 and shown on the game page. The event decoder reads the line either
 way, so rivals and Kelvin Helper see the same events.
 
+## Backports (December 2026)
+
+Backports are behaviours from later official versions, patched into
+1.03d (`fixes.Backports`; docs/tw103d-edits.md). The new-game form's
+Backports section offers each, off by default (`backport=` fields,
+`universes.Spec.Backports`); the chosen ones are patched in at the Big
+Bang, kept in `universes.fixes` like the modes, and listed on the game
+page and in Browse games. The first is `single-step`: the autopilot's
+Single step asks "Stop in this sector" at every sector, as 2.0 does.
+Kelvin Helper's moves answer Express, so they are unchanged.
+
 ## Rivals (December 2026)
 
 A game's creator can add up to 10 computer rivals on the new-game form,

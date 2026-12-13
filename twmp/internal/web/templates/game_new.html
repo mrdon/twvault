@@ -111,6 +111,17 @@
 		</section>
 	</details>
 
+	<details class="advanced mt">
+		<summary>Backports</summary>
+		<section class="panel">
+		<p class="hint">Later versions of the game changed how some things work. Each of these patches one such change into this game's own copy of 1.03d. Set once: it can't be changed after.</p>
+		{{range .Data.Backports}}
+		<label class="toggle"><input type="checkbox" name="backport" value="{{.ID}}"{{if .Checked}} checked{{end}}><span class="sw"></span>
+			<span><b>{{.Name}}</b><small>{{.About}}</small></span></label>
+		{{end}}
+		</section>
+	</details>
+
 	<details class="advanced mt"{{if or .Data.AllowHelpers .Data.AllowAssist}} open{{end}}>
 		<summary>Helpers</summary>
 		<section class="panel">

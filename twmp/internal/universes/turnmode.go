@@ -80,13 +80,25 @@ func (m TurnMode) patches() []string {
 }
 
 // patches are the fixes IDs to patch into the game: the chosen bug
-// fixes, then the modes'.
+// fixes, then the modes', then the chosen backports.
 func (s Spec) patches() []string {
 	ids := append(s.Fixes[:len(s.Fixes):len(s.Fixes)], s.Turns.patches()...)
 	if s.PortTrades {
 		ids = append(ids, fixes.PortTrade)
 	}
-	return ids
+	return append(ids, s.Backports...)
+}
+
+// Backports are the later versions' behaviours patched into the game
+// (fixes.Backport), fixed once it is made like the modes.
+func (u *Universe) Backports() []fixes.Fix {
+	var out []fixes.Fix
+	for _, id := range u.Fixes {
+		if f, ok := fixes.Lookup(id); ok && f.Kind == fixes.Backport {
+			out = append(out, f)
+		}
+	}
+	return out
 }
 
 // PortTrades reports whether the game's sector displays show what each

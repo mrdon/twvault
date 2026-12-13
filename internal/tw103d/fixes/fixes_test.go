@@ -67,22 +67,28 @@ func TestCatalogue(t *testing.T) {
 		}
 	}
 	// IDs that games have been made with: they must stay.
-	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk", RollingTurns, PortTrade} {
+	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk", RollingTurns, PortTrade, SingleStep} {
 		if !seen[id] {
 			t.Errorf("fix %q is gone; games made with it need it", id)
 		}
 	}
-	// A mode is opt-in: never a default.
-	for _, m := range Modes {
-		if slices.Contains(IDs(), m.ID) || !IsMode(m.ID) {
-			t.Errorf("mode %q is listed as a fix", m.ID)
+	// Each list holds its own kind; only bug fixes are a default.
+	lists := map[Kind][]Fix{BugFix: All, Mode: Modes, Backport: Backports}
+	if len(lists) != len(Kinds) {
+		t.Errorf("kinds %v, lists for %d", Kinds, len(lists))
+	}
+	for k, list := range lists {
+		if k.Title() == string(k) || len(Of(k)) != len(list) {
+			t.Errorf("kind %q: no title, or Of lists %d of %d", k, len(Of(k)), len(list))
 		}
-		if _, ok := Lookup(m.ID); !ok {
-			t.Errorf("mode %q can't be looked up", m.ID)
+		for _, f := range list {
+			if f.Kind != k || KindOf(f.ID) != k || slices.Contains(IDs(), f.ID) != (k == BugFix) {
+				t.Errorf("%q is kind %q in the %q list, default %v", f.ID, f.Kind, k, slices.Contains(IDs(), f.ID))
+			}
 		}
 	}
-	if IsMode("negatives") {
-		t.Error("a fix counts as a mode")
+	if KindOf("nope") != "" {
+		t.Error("an unknown ID has a kind")
 	}
 }
 

@@ -1,24 +1,32 @@
-// Package fixes patches exploits out of TradeWars 2002 v1.03d, starting
+// Package fixes patches TradeWars 2002 v1.03d: bug fixes, starting
 // with the four "code patches" of the period sysop tool AEDIT (Jason
-// Boyd, 1992-93). AEDIT's patched build is lost, so the patches were
-// found again in the 1.03d programs on the emulator; docs/tw103d-edits.md
-// has the details.
+// Boyd, 1992-93), and opt-in changes to how the game plays. AEDIT's
+// patched build is lost, so its patches were found again in the 1.03d
+// programs on the emulator; docs/tw103d-edits.md has the details.
 //
-// The catalogue is All (catalogue.go). To add a fix:
+// Every patch set has a Kind, which is how the sysop sees it and how a
+// game gets it:
 //
-//   - Append a Fix with a new ID. IDs are stored with each universe, so
-//     never rename or reuse one, and never change what an existing ID
-//     patches: games made with it must keep replaying. A changed fix is
-//     a new ID.
+//   - BugFix (All, catalogue.go): a bug in 1.03d as shipped. New games
+//     get every one by default (IDs).
+//   - Mode (Modes, catalogue.go): a different game, such as rolling
+//     turns. Opt-in.
+//   - Backport (Backports, backports.go): a behaviour taken from a later
+//     official TradeWars version. Opt-in.
+//
+// A new category (our own new features, say) is a new Kind and list.
+// Lookup, Check, Apply and Applied know every kind; IDs lists bug fixes
+// only. To add a patch set:
+//
+//   - Append a Fix with a new ID to its kind's list. IDs are stored with
+//     each universe, so never rename or reuse one, and never change what
+//     an existing ID patches: games made with it must keep replaying. A
+//     changed fix is a new ID.
 //   - Make its changes from patches. bytesAt is the one kind so far: an
 //     in-place change that checks the bytes it replaces. Another kind
 //     (a text file, a data file) implements patch.
-//   - Show it in TestBugsInGame: the bug on stock, gone when fixed.
-//
-// New games get every fix in All by default (IDs). Modes (catalogue.go)
-// are patches of the same kind that change how the game plays rather
-// than fix it: Lookup, Check, Apply and Applied know them, IDs never
-// lists them, and each has its own game test.
+//   - Show it in a game test: a bug fix in TestBugsInGame, the bug on
+//     stock and gone when fixed; a mode or backport in its own test.
 package fixes
 
 import (
@@ -29,13 +37,57 @@ import (
 	"slices"
 )
 
-// Fix is one bug fix: what it stops, and the changes that stop it.
+// Fix is one patch set: what it changes in the game, and the changes.
 type Fix struct {
 	ID    string // stable: kept with each universe
+	Kind  Kind
 	Name  string // short, as the sysop sees it
-	About string // what the bug was and what the fix does
+	About string // the bug or behaviour, and what the patch does
 	// patches are applied in order; together they are the fix.
 	patches []patch
+}
+
+// Kind is what a patch set is to the sysop. Its value is a stable word,
+// safe to store or put in a form.
+type Kind string
+
+const (
+	BugFix   Kind = "fix"
+	Mode     Kind = "mode"
+	Backport Kind = "backport"
+)
+
+// Kinds are the kinds in the order the sysop sees them.
+var Kinds = []Kind{BugFix, Mode, Backport}
+
+// Title is the kind's heading where patch sets are listed.
+func (k Kind) Title() string {
+	switch k {
+	case BugFix:
+		return "Bug fixes"
+	case Mode:
+		return "Modes"
+	case Backport:
+		return "Backports"
+	}
+	return string(k)
+}
+
+// Of lists the patch sets of one kind, in catalogue order.
+func Of(k Kind) []Fix {
+	var out []Fix
+	for _, f := range catalogue() {
+		if f.Kind == k {
+			out = append(out, f)
+		}
+	}
+	return out
+}
+
+// KindOf is the kind of the patch set id, "" for an unknown ID.
+func KindOf(id string) Kind {
+	f, _ := Lookup(id)
+	return f.Kind
 }
 
 // patch is one change to a game file.
@@ -74,8 +126,8 @@ func Lookup(id string) (Fix, bool) {
 	return Fix{}, false
 }
 
-// catalogue is every patch set: the fixes, then the modes.
-func catalogue() []Fix { return append(All[:len(All):len(All)], Modes...) }
+// catalogue is every patch set: the fixes, the modes, the backports.
+func catalogue() []Fix { return slices.Concat(All, Modes, Backports) }
 
 // Check reports an unknown ID.
 func Check(ids []string) error {

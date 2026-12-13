@@ -12,6 +12,7 @@ import (
 	"github.com/mrdon/twvault/internal/dos"
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/game"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 )
 
 // play is a real 1.03d session in a new universe, driven through the
@@ -30,9 +31,10 @@ type play struct {
 	sectors map[int]*events.Sector // every sector displayed
 }
 
-// newPlay installs 1.03d in a scratch directory, starts a session as
-// user, and plays the new trader's login to the command prompt.
-func newPlay(t *testing.T, user string) *play {
+// newPlay installs 1.03d in a scratch directory, patches in the fixes
+// (internal/tw103d/fixes IDs) given, starts a session as user, and
+// plays the new trader's login to the command prompt.
+func newPlay(t *testing.T, user string, patches ...string) *play {
 	t.Helper()
 	if testing.Short() {
 		t.Skip("creates a 1.03d universe and plays it")
@@ -44,6 +46,9 @@ func newPlay(t *testing.T, user string) *play {
 	}
 	s := &game.Session{Version: v, GameDir: dirs.GameDir(v), Caller: game.Caller{Name: user, Node: 1}}
 	if err := s.Prepare(func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if err := fixes.Apply(s.GameDir, patches); err != nil {
 		t.Fatal(err)
 	}
 	pr, pw := io.Pipe()

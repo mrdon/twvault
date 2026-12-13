@@ -198,6 +198,9 @@ func TestSpecChecks(t *testing.T) {
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Names: ships.Renames{3: "~4Red"}}},
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Names: ships.Renames{16: "Ghost"}}},
 		{Name: "x", Visibility: universes.Public, Fixes: []string{"nope"}},
+		{Name: "x", Visibility: universes.Public, Fixes: []string{"single-step"}},
+		{Name: "x", Visibility: universes.Public, Backports: []string{"negatives"}},
+		{Name: "x", Visibility: universes.Public, Backports: []string{"rolling-turns"}},
 		{Name: "x", Visibility: universes.Public, Ships: universes.Ships{Stats: func() *[ships.Classes]ships.ClassStats {
 			s := ships.StockClasses()
 			s[4].MaxFighters = 40000

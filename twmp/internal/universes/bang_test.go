@@ -159,7 +159,7 @@ func TestRealBangShips(t *testing.T) {
 	stats[2].TransWarp = true
 	edits := universes.Edits{Settings: settings.Values{"turns_per_day": 150},
 		Ships: universes.Ships{Stats: &stats, PricePercent: 50, Names: ships.Renames{0: "*** Parachute ***", 1: "AT-6 Texan"}},
-		Fixes: append(fixes.IDs(), fixes.PortTrade)}
+		Fixes: append(fixes.IDs(), fixes.PortTrade, fixes.SingleStep)}
 	data, err := universes.Bang(ctx, bases, t.TempDir(), edits, func(string) {})
 	if err != nil {
 		t.Fatal(err)
@@ -191,7 +191,7 @@ func TestRealBangShips(t *testing.T) {
 		t.Errorf("ship names %q", names)
 	}
 	if got, err := fixes.Applied(out); err != nil || !slices.Equal(got, edits.Fixes) {
-		t.Errorf("bug fixes and modes %v, %v", got, err)
+		t.Errorf("bug fixes, modes and backports %v, %v", got, err)
 	}
 }
 
