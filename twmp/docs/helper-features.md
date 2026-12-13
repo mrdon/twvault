@@ -600,8 +600,9 @@ and skip any reserved key (see C1).
   empty or ideally at a configurable %".
 * **Watches:** each port's amount and percent of its most, as the
   player was shown them: the docking report (`port` event), less what
-  the trades since took (`trade` events), regrown about 5% a day
-  (`world.Stock`). A port never shown is not held against a pair.
+  the trades since took (`trade` events), regrown at the game's rate
+  (the `port_regen` setting, 5% a day for at most 10 days in stock
+  1.03d; `world.Stock`). A port never shown is not held against a pair.
 * **Stops:** Pair trade, before each dock at a port of the pair, when
   the port selling the product or the one buying it has less than a
   full load (holds less colonists) or is under the percent: that dock
@@ -612,8 +613,8 @@ and skip any reserved key (see C1).
   stop, while its ports are low; the sale at home then ends a round.
   Trade here, then at N buys no load when either port is low.
 * **Doesn't start** when a port is already low: "Not started: 3
-  Equipment at 18% (< 30%); regrows 5%/day, retry in ~3 days." Nothing
-  is sent.
+  Equipment at 18% (< 30%); regrows 5%/day, retry in ~3 days." (the
+  game's rate; "ports here never regrow" at 0%). Nothing is sent.
 * **Shows:** setting `stopat` "Stop at: 30%" (key C, ask "Stop at %",
   0-100, kept in the notebook as `stop_at`, in
   `View.settings.stop_at`). Pair items ask it second (Rounds, Stop at
@@ -624,7 +625,7 @@ and skip any reserved key (see C1).
   make an Equipment pair's margin about 15+0.41s+0.37b credits a unit
   (s, b the ports' percents): 93 full, 38 at 30/30 (40%), 30 at 20/20
   (32%); 30% is also what the rivals leave ports at (knobs.PortFloor),
-  so regrowth (5%/day) refills them in days, not a week.
+  so stock regrowth (5%/day) refills them in days, not a week.
 * **Accept (core):** `stock_test.go`: stops at the percent, stops at
   less than a load, sells the load back before stopping, refuses to
   start when low (and the pair says so), Trade here then at N refuses

@@ -144,7 +144,9 @@ sysop switch it on; it is off by default.
 Each of these sets a rival's numbers, so test before relying on it:
 
 * Steal and rob odds, holds lost in a bust, and the 14-day bust memory.
-* Port regeneration (5% a day, the 10-day limit).
+* Port regeneration (5% a day, the 10-day limit; both are game
+  settings now, `port_regen` and `port_regen_days`, and the rivals
+  read the game's).
 * Planet defenders' odds (3:1 or 4:1) and fighters a day from colonists.
 * Whether fleeing a Ferrengi creates a grudge.
 * The fighter and shield price calendar.
