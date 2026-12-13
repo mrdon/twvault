@@ -63,7 +63,7 @@ func init() {
 
 func actionLog(t *testing.T) (*Log, *game, func() []map[string]any) {
 	l, buf, _ := newTestLog()
-	l.Start("test-actions", "Tester", 1)
+	l.Start(Session{Version: "test-actions", Player: "Tester"}, 1)
 	g := &game{l: l}
 	l.SetInput(g.input)
 	return l, g, func() []map[string]any { return events(t, buf) }
@@ -171,7 +171,7 @@ func TestDoRejectAbortTimeout(t *testing.T) {
 	}
 
 	l2, buf2, clk := newTestLog()
-	l2.Start("test-actions", "Tester", 1)
+	l2.Start(Session{Version: "test-actions", Player: "Tester"}, 1)
 	l2.SetInput((&game{l: l2}).input)
 	l2.Output([]byte("Planet command (?=help) [D] "))
 	l2.Command([]byte(`{"type":"do","id":"t","action":"go","sector":"5","timeout_ms":1000}`))
@@ -186,7 +186,7 @@ func TestDoRejectAbortTimeout(t *testing.T) {
 
 func TestDoWithoutActions(t *testing.T) {
 	l, buf, _ := newTestLog()
-	l.Start("nosuch", "Tester", 1)
+	l.Start(Session{Version: "nosuch", Player: "Tester"}, 1)
 	if err := l.Do(Do{Type: TypeDo, Action: "go"}, nil); err == nil {
 		t.Error("want an error for a version without actions")
 	}

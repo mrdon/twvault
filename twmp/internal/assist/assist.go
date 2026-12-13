@@ -61,7 +61,6 @@ type helper struct {
 	start  bool   // the stream started: commands can be sent
 	nextID int
 	errand errand
-	looked bool    // lookIn ran this call (errand_look.go)
 	noted  int     // the sector whose note last showed on arrival
 	again  *again  // the last errand the player ran, to run again
 	note   end     // how the last errand ended
@@ -264,7 +263,6 @@ func (h *helper) event(line []byte) {
 	case events.TypeTurn:
 		h.turn(&hd)
 	case events.TypeTurnEnd:
-		h.lookOnEntry()
 		h.noteOnArrival()
 		h.publish() // once a wait's events are all in
 	case events.TypeExit:

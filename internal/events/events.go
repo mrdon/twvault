@@ -123,16 +123,17 @@ func (l *Log) OnTurn(f func(seq int64)) {
 	l.mu.Unlock()
 }
 
-// Start writes the start event and picks the decoder for the version.
-func (l *Log) Start(version, player string, node int) {
+// Start writes the start event and picks the decoder for the session's
+// version.
+func (l *Log) Start(s Session, node int) {
 	if l == nil {
 		return
 	}
 	l.mu.Lock()
 	defer l.mu.Unlock()
-	l.dec = decoderFor(Session{Version: version, Player: player})
-	l.acts = actionsFor(Session{Version: version, Player: player})
-	l.emit(TypeStart, &Start{Game: "tw2002", Version: version, Player: player,
+	l.dec = decoderFor(s)
+	l.acts = actionsFor(s)
+	l.emit(TypeStart, &Start{Game: "tw2002", Version: s.Version, Player: s.Player,
 		Node: node, Raw: l.opts.Raw})
 }
 
