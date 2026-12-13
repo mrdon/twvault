@@ -214,6 +214,38 @@ are unchanged (`TestMoveWithSingleStep`).
 | Turns per day, 9,999 | TEDIT's input limit; the field is 16-bit | Data file (route a) up to 32,767; no patch needed |
 | Planets per sector, corp size | TWDATA.DAT settings | Already settings |
 | Text in the overlay (messages) | TW2002.OVR, Pascal strings | Same-length patches only, or in-slot shorter ones; overlay sections are offset-addressed, so lengths can't grow |
+| Port regeneration, 5% of capacity a day | TW2002.OVR, port overlay (0x4B750), below | Yes: Real48 immediates. No setting holds it: TEDIT and the general record have none |
+
+#### Port regeneration
+
+Ports don't regrow overnight: EXTERN leaves the port records alone.
+TW2002 regrows a port when it loads it, in the routine at TW2002.OVR
+0x4B752, which ends by writing the record back. The port is in `ds:3502`.
+Its offsets match the record in TWDATA.DAT (port N at 145026 + N*126):
++86 is the day last regrown (days since 1988-01-01), +114 the minute
+of that day, +88/+90/+92 the ore, organics and equipment held, and
++94/+96/+98 each product's productivity. INITPORT sets productivity, and
+TEDIT's port editor can change it in registered copies. Per port, with
+`d` the days since the last regrowth:
+
+    d      = (today - [+86]) + (minuteOfDay - [+114]) / 1440   ; 0x4B93D-0x4B97B
+    if d < 0: no regrowth; if d > 10: d = 10                   ; 0x4B9A1, 0x4B9BA
+    held  += productivity * d * 0.5                            ; 0x4B9ED-0x4BA42
+    held   = min(held, 10 * productivity)                      ; 0x4BA51-0x4BAF1
+
+A day's growth is half the productivity: 5% of the port's 100%, which
+is 10 times its productivity. TEDIT.DOC says the most a port holds is
+20 times its productivity, but the code, and the port report's percent,
+use 10. A port idle 10 days or more gets 50%. Measured on the emulator:
+a drained port with productivity 294 docked 0, 1, 2, 4, 8 and 12 days
+after its stamp showed 121, 268, 415, 709, 1297 and 1470 (+147 a day,
+plus 0.82 of a day for the time, capped at 10 days).
+
+A mode could make the rate configurable with in-place patches: the 0.5
+at 0x4BA07 (`mov cx,0x80`, the Real48 exponent; 0x81 is 1.0, 10% a
+day), and the 10-day cap at 0x4B9BA and 0x4B9C9 (10.0 as `0x84`,
+`0x0000`, `0x2000`). Changing every port's productivity in TWDATA.DAT
+instead also changes how much the port holds, and so its prices.
 
 ## Design: patched programs as an engine feature
 
