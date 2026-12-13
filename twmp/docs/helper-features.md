@@ -664,8 +664,15 @@ and skip any reserved key (see C1).
   the ports' names, each one's equipment % from its latest report
   ("?" before one), a note, hops to the nearer end. A pair is two
   known ports a warp apart both ways that both buy equipment. The note
-  says "busted at 12" for a port that busted the player and "12 in
-  FedSpace" for one there; such pairs are listed, not hidden.
+  says "busted at 12" for a port that busted the player, "12 a hazard"
+  for one the helper keeps out of and "12 in FedSpace" for one there;
+  such pairs are listed, not hidden. The Sell-steal-move errand works
+  these same pairs (one finder), less those with such a note: it sells
+  and steals at one port, warps to the other, and back; a port that
+  won't buy (after one try at the port's price) or be stolen from
+  drops its pair for the next nearest; with none it stops and says so,
+  never going to a port outside a pair. At a port with no pair to work
+  its item reads "no SSM pair known".
 * **Ends / Note:** none known: "No SSM pairs known."
 * **Guardrail:** facts sorted by hops; no "best pair" pick; only ports
   and warps the player's session showed.
