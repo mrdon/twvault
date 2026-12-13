@@ -21,10 +21,11 @@ const (
 	externPath = 0x1490 + 0x45E*16 + 0x9D1
 )
 
-// All is every fix, in the order the sysop sees them.
+// All is every bug fix, in the order the sysop sees them.
 var All = []Fix{
 	{
 		ID:   "negatives",
+		Kind: BugFix,
 		Name: "Fighter/shield overload",
 		About: "Giving a corp mate, or a planet's shield bank, a negative number of " +
 			"fighters or shields took them instead, past the ship's limits: 32,767 " +
@@ -46,6 +47,7 @@ var All = []Fix{
 	},
 	{
 		ID:   "steal-holds",
+		Kind: BugFix,
 		Name: "Free extra holds",
 		About: "Trying to steal 365 equipment or 656 organics and getting busted " +
 			"fined a negative number of holds, so the thief gained up to 32. The " +
@@ -72,6 +74,7 @@ var All = []Fix{
 	},
 	{
 		ID:   "colonists",
+		Kind: BugFix,
 		Name: "Colonist megaholds",
 		About: "A busted thief lost their holds and cargo but kept their colonists, " +
 			"leaving more cargo than holds: \"imaginary\" holds to trade with. " +
@@ -85,6 +88,7 @@ var All = []Fix{
 	},
 	{
 		ID:   "take-all",
+		Kind: BugFix,
 		Name: "Corporate megaholds",
 		About: "Corp mates swapping ships in a citadel and loading with the planet's " +
 			"(A) Take all, which skips the ship's checks, got up to 32,767 holds " +
@@ -97,6 +101,7 @@ var All = []Fix{
 	},
 	{
 		ID:   "path-walk",
+		Kind: BugFix,
 		Name: "Escape pod and maintenance crash",
 		About: "Checking whether the way to a random sector was clear of fighters " +
 			"and mines (where an escape pod flees to, where the Feds tow ships out " +
@@ -186,6 +191,7 @@ const RollingTurns = "rolling-turns"
 var Modes = []Fix{
 	{
 		ID:   RollingTurns,
+		Kind: Mode,
 		Name: "Rolling turns",
 		About: "The game no longer refills turns on a trader's first call of a day; " +
 			"the host adds turns over time by editing the trader's record. The last-on " +
@@ -205,6 +211,7 @@ var Modes = []Fix{
 	},
 	{
 		ID:   PortTrade,
+		Kind: Mode,
 		Name: "Port trades",
 		About: "Sector displays show what a port buys (B) and sells (S) after its " +
 			"class, as later versions do: \"Gitosy, Class 2 (BSB)\" for fuel ore, " +
@@ -262,13 +269,3 @@ var portTradeCave = hexb("8b1e5635 4b 83fb07 772b 2e8a97e631 8a867afd 98 97 8dbb
 // portTradeTable is classes 1-8's trades, fuel ore in bit 7: BBS, BSB,
 // SBB, SSB, SBS, BSS, SSS, BBB, each with the end bit (0x10).
 var portTradeTable = hexb("30 50 90 d0 b0 70 f0 10")
-
-// IsMode reports whether id is one of Modes, not a bug fix.
-func IsMode(id string) bool {
-	for _, m := range Modes {
-		if m.ID == id {
-			return true
-		}
-	}
-	return false
-}

@@ -62,8 +62,8 @@ type Universe struct {
 	Settings    settings.Values
 	Ships       Ships
 	Mods        []string
-	// Fixes are the 1.03d bug fixes (internal/tw103d/fixes IDs) patched
-	// into the universe's copy of the game.
+	// Fixes are the internal/tw103d/fixes IDs patched into the
+	// universe's copy of the game: bug fixes, modes and backports.
 	Fixes []string
 	// AllowHelpers: the creator lets players play through a period
 	// helper (helpers.List).
@@ -160,6 +160,9 @@ type Spec struct {
 	// Fixes are the bug fixes to patch into the game (fixes.IDs()
 	// for all of them, as the form starts).
 	Fixes []string
+	// Backports are later versions' behaviours to patch in (of kind
+	// fixes.Backport); none unless chosen.
+	Backports []string
 	// AllowHelpers lets players play through a period helper.
 	AllowHelpers bool
 	// AllowAssist lets Kelvin Helper, the built-in helper, run.
@@ -211,12 +214,16 @@ func (s *Spec) Check(catalog mods.Catalog) error {
 	if err := s.Ships.Check(); err != nil {
 		return err
 	}
-	if err := fixes.Check(s.Fixes); err != nil {
-		return err
-	}
-	for _, id := range s.Fixes {
-		if fixes.IsMode(id) { // the modes' own choices decide those
-			return fmt.Errorf("unknown bug fix %q", id)
+	// Each list takes its own kind; the modes' own choices decide those.
+	for _, l := range []struct {
+		kind fixes.Kind
+		what string
+		ids  []string
+	}{{fixes.BugFix, "bug fix", s.Fixes}, {fixes.Backport, "backport", s.Backports}} {
+		for _, id := range l.ids {
+			if fixes.KindOf(id) != l.kind {
+				return fmt.Errorf("unknown %s %q", l.what, id)
+			}
 		}
 	}
 	if err := s.Turns.Check(); err != nil {

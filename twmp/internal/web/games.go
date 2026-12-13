@@ -133,6 +133,7 @@ type newGameData struct {
 	Settings    []settingRow
 	Mods        []modRow
 	Fixes       []fixRow
+	Backports   []fixRow // later versions' behaviours, off unless chosen
 	Presets     []presets.Preset
 	House       []presets.Preset // TW Kelvin's own presets, beside Classic
 	Preset      *presets.Preset  // the edit the settings started from, if any
@@ -207,6 +208,9 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	for _, f := range fixes.All {
 		d.Fixes = append(d.Fixes, fixRow{Fix: f, Checked: has(spec.Fixes, f.ID)})
 	}
+	for _, f := range fixes.Backports {
+		d.Backports = append(d.Backports, fixRow{Fix: f, Checked: has(spec.Backports, f.ID)})
+	}
 	d.Victory = victory.FormFor(spec.Victory, turnsPerDay(spec.Settings))
 	d.Turns = newTurnsForm(spec.Turns)
 	if spec.DayEnds != "" {
@@ -260,6 +264,7 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	if q.Has("fixes") {
 		spec.Fixes = q["fix"]
 	}
+	spec.Backports = q["backport"]
 	key := q.Get("preset")
 	if p, ok := presets.Lookup(key); ok {
 		spec.Settings = maps.Clone(p.Settings)
@@ -305,6 +310,7 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	}
 	spec.Mods = r.PostForm["mod"]
 	spec.Fixes = append([]string{}, r.PostForm["fix"]...)
+	spec.Backports = r.PostForm["backport"]
 	if p, ok := presets.Lookup(r.PostFormValue("preset")); ok {
 		spec.Preset = p.Key
 	}
@@ -475,7 +481,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	}
 	d.Rolling = rollingLine(u)
 	for _, id := range u.Fixes {
-		if f, ok := fixes.Lookup(id); ok && !fixes.IsMode(id) { // the modes show on their own
+		if f, ok := fixes.Lookup(id); ok && f.Kind == fixes.BugFix { // the others show on their own
 			d.Fixes = append(d.Fixes, f)
 		}
 	}

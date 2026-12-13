@@ -39,6 +39,9 @@ document.addEventListener("click", function (e) {
 	f.querySelectorAll("input[name=fix]:checked").forEach(function (m) {
 		u.searchParams.append("fix", m.value);
 	});
+	f.querySelectorAll("input[name=backport]:checked").forEach(function (m) {
+		u.searchParams.append("backport", m.value);
+	});
 	if (f.elements.allow_helpers) {
 		u.searchParams.set("allow_helpers", f.elements.allow_helpers.checked ? "1" : "0");
 	}

@@ -43,12 +43,15 @@ func gameEdits(u *universes.Universe, rivals int) string {
 	if u.PortTrades() {
 		parts = append(parts, "Port trades shown")
 	}
+	for _, b := range u.Backports() {
+		parts = append(parts, b.Name)
+	}
 	if u.DayEnds == universes.DayAllDone {
 		parts = append(parts, "Day ends when all are done")
 	}
 	n := 0
 	for _, id := range u.Fixes {
-		if !fixes.IsMode(id) {
+		if fixes.KindOf(id) == fixes.BugFix {
 			n++
 		}
 	}
