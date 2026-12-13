@@ -31,6 +31,9 @@ const reserve = 2
 type Outcome struct {
 	Failures int
 	Stopped  string // why the day ended
+	// LastFailure is the last failed step, "goal: error", so a day
+	// that gave up can be diagnosed from the server's log.
+	LastFailure string
 }
 
 // Planner picks the rival's next goal when the last is done, or nil
@@ -95,6 +98,7 @@ func play(ctx context.Context, r *agent.Rival, next Planner, b Budget, out *Outc
 		}
 		if err != nil {
 			out.Failures++
+			out.LastFailure = g.Name() + ": " + err.Error()
 			if !interrupted(err) {
 				hard++
 			}

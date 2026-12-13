@@ -85,6 +85,7 @@ type Report struct {
 	Prompts     int // turns of the event stream: waits for input
 	Failures    int
 	Stopped     string
+	LastFailure string // the last failed step, "goal: error"
 	Holds       int
 	Experience  int
 	Rank        string
@@ -217,6 +218,7 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 		}
 	}
 	rep.Actions, rep.Failures, rep.Stopped = r.D.Actions, out.Failures, out.Stopped
+	rep.LastFailure = out.LastFailure
 	rep.Prompts = r.D.Turns
 	rep.Holds, rep.Rank, rep.SectorsSeen = w.Holds(), w.Status.Rank, len(w.Sectors)
 	rep.Bank, rep.ShipType, rep.StarDock = w.Bank, w.Status.ShipType, w.StarDock()
