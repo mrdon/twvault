@@ -61,3 +61,11 @@ when fixed (`TestBugsInGame`).
 
 - **rmsg and romulan both ship SYSOP.DOC.** Installing both into one
   game leaves only whichever was copied last.
+- **TW Events hangs if it starts in an hour's last ten seconds.**
+  EVENTS.EXE (0.45, shareware) shows "Pausing for ten seconds" and
+  times the pause from the clock's minute and second alone, so a pause
+  that crosses the hour never ends (seen from 8:59:52 on; 8:59:45 and
+  earlier finish). A keypress doesn't end it. twvault starts
+  unattended programs at the next hour if they would start in its last
+  minute (`clearOfHourEnd`), and moves the clock on ten seconds when
+  the pause shows, so EVENTS doesn't wait at all.
