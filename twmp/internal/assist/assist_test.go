@@ -61,6 +61,21 @@ func TestExploreThenPairTrade(t *testing.T) {
 	}
 }
 
+// The game's status at login fills the sidebar's ship: the helper types
+// nothing at the first prompt (it once typed I there), so the player's
+// screen shows only what they asked for.
+func TestNothingTypedAtTheFirstPrompt(t *testing.T) {
+	c := play(t, &memStore{})
+	v := c.ready(t)
+	if got := c.g.commands(); len(got) != 0 {
+		t.Fatalf("sent at the first prompt: %q", got)
+	}
+	s := v.Ship
+	if s == nil || s.ShipType != "Merchant Cruiser" || s.Credits == nil || s.Fighters == nil || s.Holds == nil {
+		t.Fatalf("ship = %+v", s)
+	}
+}
+
 // C2: nothing runs away from the command prompt.
 func TestNotReadyAwayFromTheCommandPrompt(t *testing.T) {
 	c := play(t, &memStore{})

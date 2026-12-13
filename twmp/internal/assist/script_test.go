@@ -84,7 +84,6 @@ func playStore(t *testing.T, store *memStore, opts assist.Options, setup ...func
 	g.start()
 	c.ready(t)
 	c.quiet()
-	g.forget() // the helper's I at the first prompt, as in play
 	return c
 }
 
