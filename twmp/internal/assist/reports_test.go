@@ -87,7 +87,9 @@ func TestBubbleInDeadEnds(t *testing.T) {
 	})
 	c.g.reveal(2, 3, 4, 20, 21, 22, 23, 24)
 	r := rows(t, c.run(t, "D"))
-	if !slices.ContainsFunc(r, func(s string) bool { return strings.HasPrefix(s, "Bubble\t20\t4 sectors behind it: 21 22 23 24\t3\t1\t") }) {
+	if !slices.ContainsFunc(r, func(s string) bool {
+		return strings.HasPrefix(s, "Bubble\t20\t4 sectors behind it: 21 22 23 24\t3\t1\t")
+	}) {
 		t.Fatalf("no bubble: %q", r)
 	}
 }
