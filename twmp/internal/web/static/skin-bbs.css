@@ -81,6 +81,9 @@
 .assist-hud.skin-bbs .hud-btn:disabled .hud-key::before,
 .assist-hud.skin-bbs .hud-btn:disabled .hud-key::after { color: inherit; }
 .assist-hud.skin-bbs .hud-lrow .hud-key { color: var(--vga-e); }
+/* A keyless item's empty key column: no "<>". */
+.assist-hud.skin-bbs .hud-key:empty::before,
+.assist-hud.skin-bbs .hud-key:empty::after { content: none; }
 
 /* Title bars sit in the top border, ╡ like this ╞. */
 .assist-hud.skin-bbs .hud-title { justify-content: center; gap: 0; color: var(--vga-e); }

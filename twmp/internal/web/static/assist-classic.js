@@ -138,7 +138,7 @@
 				for (const it of hereItems(v)) {
 					const b = take("item:" + it.id, () => this.button(() => this.choose(b.item)));
 					b.item = it;
-					b.replaceChildren(el("span", "cb-key", it.key || ""), document.createTextNode(it.label));
+					b.replaceChildren(...(it.key ? [el("span", "cb-key", it.key)] : []), document.createTextNode(it.label));
 					b.title = it.detail || "";
 					window.TwTip.attach(b, it.more);
 					b.disabled = !!h.asking;
@@ -245,7 +245,8 @@
 				this.box.append(el("div", "cm-head", s.title));
 				for (const it of its) {
 					const row = el("div", "cm-item");
-					row.append(el("span", "cm-key", "<" + it.key + ">"), el("span", "cm-label", " " + it.label));
+					// A keyless item is picked by click; no "<>" for it.
+					row.append(el("span", "cm-key", it.key ? "<" + it.key + ">" : ""), el("span", "cm-label", " " + it.label));
 					if (it.detail) row.append(el("span", "cm-detail", "  " + it.detail));
 					row.addEventListener("click", (e) => { e.stopPropagation(); this.choose(it); });
 					// The highlighted entry's longer explanation goes in

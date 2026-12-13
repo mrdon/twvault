@@ -63,7 +63,7 @@ reference); Views and Inputs travel as JSON in `assist:` frames.
 
 An **item** is `{id, key, label, detail, more, note, submit, anytime, asks}`. `note`, optional, is one line a front end shows with the item's questions while it puts them. `submit` is the word on the button that sends the answers ("Ask", "Write"; default Run). `anytime` marks an item that sends the game nothing (reports, settings, writing a script): it runs even when the View is not Ready. Its `id` is a stable
 command name, the same in every View while what it names exists:
-`explore`, `goto`, `path`, `ports`, `deadends`, `ssmpairs`, `hazards`, `forget`, `note`,
+`explore`, `goto`, `path`, `ports`, `deadends`, `ssmpairs`, `tradepairs`, `hazards`, `forget`, `note`,
 `haggle`, `stopat`, `again`, `pair:<a>:<b>`, `colonize:<sector>:<number>:<name>`,
 `trade`, `tradeto:<sector>`, `autohaggle`, `buyscanner`.
 Its `asks` are its questions in order, each `{prompt, default,
@@ -692,13 +692,51 @@ and skip any reserved key (see C1).
   forget, remove; nothing sent), `TestSectorNoteOnArrival` (Go to's
   last note ends with the sector's note).
 
+### F21 Trading pairs (added after v1)
+
+* **Player:** "we have a ports report but I want to know where to pair
+  trade": every two-way pair known, not just the 8 the Pairs section
+  lists.
+* **Shows:** `reports` "Trading pairs", item `tradepairs`, with **no
+  key** (picked by click; keys are moving to starred items only).
+  Columns: pair ("12 ⇄ 13": buy the first product at 12, sell it at
+  13, carry the second back); trades, the combination in that order
+  ("Equipment ⇄ Organics"); stock, each way's seller % → buyer % from
+  the latest reports ("?" before one); units, what the pair can trade
+  now (each way the fewer of the seller's units on hand and the
+  buyer's units wanted, then the fewer of the two ways; "?" while any
+  amount is unknown); hops to the nearer end ("?" with no route); a
+  note: "busted at 12" (and the day, as SSM pairs says it), "avoided"
+  (a hazard), "12 low (8%)" (below Stop at %, as the Pairs item says
+  it), "12 in FedSpace", and the player's own note ("12: Ferrengal").
+* **Only two-way pairs:** one-way pairs, and pairs whose warp back
+  isn't known (seen by holo scan), are left out. A busted port's pair
+  is listed and noted, not hidden or demoted (`world.BustedPairs`; the
+  bots' `Pairs` still drops them).
+* **Order:** what it trades, at its best combination: equipment ⇄
+  organics, then equipment ⇄ fuel ore, then the rest (organics ⇄ fuel
+  ore); then hops to the nearer end, unknown routes last; then units,
+  most first, unknown last. The player chose this order; it ranks by
+  goods and stock, never by a profit figure (C9: the helper has none).
+* **Ends / Note:** none known: "No trading pairs known."
+* **Guardrail:** facts only; only ports and warps the player's session
+  showed (C5).
+* **Accept (core):** `TestTradingPairs`: three equipment ⇄ organics
+  pairs (the one with 300 units known before the one unknown at the
+  same hops, then the one 2 hops off with a sector note), then 3 ⇄ 2
+  (equipment ⇄ fuel ore, busted at 2), then organics ⇄ fuel ore; the
+  one-way 3 → 4 left out; nothing sent.
+
 ## Cross-cutting rules (all features)
 
 * **C1 Keys unique per View.** Fixed: `1`–`9` (`here`), `G X P R D T H C
   Z U M E Y Q S B N` (`C` is "Stop at %", F17; `T` SSM pairs, F19; `N`
   Note sector, F20); list keys are the letters left (`A F I J K L O V
-  W`), pairs first, then planets. Input sends the item ID, not the key.
-  Test: 8 pairs + 1 planet, all keys distinct, case-insensitive.
+  W`), pairs first, then planets. An item may have no key (Trading
+  pairs, F21): it is picked by click, and front ends show no key,
+  "Alt+" or "<>" for it. Input sends the item ID, not the key.
+  Test: 8 pairs + 1 planet, all non-empty keys distinct,
+  case-insensitive; keyless items allowed.
 * **C2 Command prompt only.** `Ready` only at `prompt.kind == command`
   with no errand, or at a port's question for Auto-haggle alone (F15);
   `Run` otherwise is ignored; every `do` has `elsewhere: fail`.

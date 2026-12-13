@@ -7,6 +7,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/twmp/internal/assist"
+	"github.com/mrdon/twvault/twmp/internal/assist/textui"
 )
 
 func rows(t *testing.T, v assist.View) []string {
@@ -207,4 +208,83 @@ func TestSectorNoteOnArrival(t *testing.T) {
 	if v := c.run(t, "G", "4"); !strings.HasSuffix(v.Note, "Sector 4: Ferrengal") {
 		t.Fatalf("note %q", v.Note)
 	}
+}
+
+// tradingPairs runs the Trading pairs report, which has no key.
+func tradingPairs(t *testing.T, c *call) assist.View {
+	t.Helper()
+	v := c.ready(t)
+	if !slices.Contains(section(t, v, assist.SectionReports), "Trading pairs") {
+		t.Fatal("no Trading pairs in Reports")
+	}
+	it, ok := textui.PickID(v, "tradepairs")
+	if !ok {
+		t.Fatalf("no tradepairs:\n%s", textui.Menu(v))
+	}
+	return c.runID(t, it.ID)
+}
+
+// F21: every known two-way pair, by what it trades (equipment ⇄
+// organics, equipment ⇄ fuel ore, the rest), then hops, then the units
+// it can trade (unknown last); one-way pairs left out, a busted port
+// noted, not hidden; nothing sent.
+func TestTradingPairs(t *testing.T) {
+	c := play(t, &memStore{}, func(g *fakeGame) {
+		g.warps[1] = []int{2, 20}
+		g.warps[20], g.warps[21], g.warps[25] = []int{1, 21, 22, 25}, []int{20}, []int{20}
+		g.warps[22], g.warps[23], g.warps[24] = []int{20, 23}, []int{22, 24}, []int{23}
+		g.trade[4] = "BBB" // buys 3's goods, sells nothing back: one-way, left out
+		g.trade[20], g.trade[21], g.trade[25] = "BSB", "SBS", "SBS"
+		g.trade[22], g.trade[23], g.trade[24] = "BSB", "SBS", "BSS"
+	})
+	if v := tradingPairs(t, c); v.Note != "No trading pairs known." {
+		t.Fatalf("note %q", v.Note)
+	}
+	c.g.reveal(2, 3, 4, 20, 21, 22, 23, 24, 25)
+	report := func(s int, status []string, amount, percent []int) map[string]any {
+		var ps []map[string]any
+		for i, prod := range []string{"fuel_ore", "organics", "equipment"} {
+			ps = append(ps, map[string]any{"product": prod, "status": status[i], "amount": amount[i], "percent": percent[i], "on_board": 0})
+		}
+		return map[string]any{"type": events.TypePort, "sector": s, "name": "Port", "products": ps}
+	}
+	// 25 ⇄ 20 can trade 300 units now (organics, 20 to 25); 21 ⇄ 20,
+	// as near and trading the same, has no report: after it.
+	c.g.wait([]map[string]any{
+		report(20, []string{"buying", "selling", "buying"}, []int{1000, 500, 800}, []int{100, 50, 40}),
+		report(25, []string{"selling", "buying", "selling"}, []int{900, 300, 2000}, []int{90, 30, 100})}, nil)
+	// Busted at 2, then home again.
+	c.run(t, "G", "2")
+	c.g.wait([]map[string]any{{"type": events.TypeNotice, "kind": "busted",
+		"text": "You start your droids loading the cargo and Suddenly you're Busted!"}}, nil)
+	c.run(t, "G", "1")
+	if v := c.run(t, "N", "22", "Ferrengal"); v.Note != "Noted 22: Ferrengal" {
+		t.Fatalf("note %q", v.Note)
+	}
+	c.g.forget()
+
+	v := tradingPairs(t, c)
+	if !slices.Equal(v.Report.Columns, []string{"Pair", "Trades", "Stock", "Units", "Hops", "Note"}) {
+		t.Fatalf("columns %q", v.Report.Columns)
+	}
+	r := rows(t, v)
+	want := []string{
+		"25 ⇄ 20\tEquipment ⇄ Organics\t100% → 40%, 50% → 30%\t300\t1\t",
+		"21 ⇄ 20\tEquipment ⇄ Organics\t? → 40%, 50% → ?\t?\t1\t",
+		"23 ⇄ 22\tEquipment ⇄ Organics\t? → ?, ? → ?\t?\t2\t22: Ferrengal",
+		"3 ⇄ 2\tEquipment ⇄ Fuel Ore\t",
+		"24 ⇄ 23\tOrganics ⇄ Fuel Ore\t? → ?, ? → ?\t?\t3\t",
+	}
+	if len(r) != len(want) {
+		t.Fatalf("rows\n%q\nwant\n%q", r, want)
+	}
+	for i, w := range want {
+		if !strings.HasPrefix(r[i], w) || i != 3 && r[i] != w {
+			t.Fatalf("row %d %q, want %q\nall %q", i, r[i], w, r)
+		}
+	}
+	if !strings.Contains(r[3], "\tbusted at 2") || !strings.HasSuffix(r[3], "3 in FedSpace, 2 in FedSpace") {
+		t.Fatalf("busted pair %q", r[3])
+	}
+	wantCommands(t, c.g)
 }

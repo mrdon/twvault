@@ -141,6 +141,13 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			h.setNote(done("No ports seen."))
 		}
 		return nil, nil
+	case "tradepairs":
+		h.report = h.tradingPairs()
+		if len(h.report.Rows) == 0 {
+			h.report = nil
+			h.setNote(done("No trading pairs known."))
+		}
+		return nil, nil
 	case "ssmpairs":
 		h.report = h.ssmPairs()
 		if len(h.report.Rows) == 0 {

@@ -170,10 +170,11 @@ type Section struct {
 
 // Item is one thing to run. Key picks it in a menu: keys are unique in
 // a View, case ignored. The fixed keys (1-9 for "here", G X P R D T H C Z U)
-// are reserved first; list items take the other letters in order.
+// are reserved first; list items take the other letters in order. Key
+// may be empty: the item is then picked by click only.
 //
 // ID names what it does and is what Input.Run sends back: "explore",
-// "goto", "path", "ports", "deadends", "ssmpairs", "hazards", "forget", "haggle",
+// "goto", "path", "ports", "deadends", "ssmpairs", "tradepairs", "hazards", "forget", "haggle",
 // "stopat" (the "Stop at %" setting, key C), "again",
 // "pair:<a>:<b>" (asks Rounds, Stop at %, Keep turns; its detail is
 // the products, "Equipment / Fuel Ore", then " · 308 low (12%)" for a

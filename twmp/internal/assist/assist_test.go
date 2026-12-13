@@ -128,7 +128,10 @@ func TestKeysAreUnique(t *testing.T) {
 	for _, s := range v.Sections {
 		for _, it := range s.Items {
 			k := strings.ToUpper(it.Key)
-			if k == "" || keys[k] != "" {
+			if k == "" {
+				continue // keyless: picked by click only
+			}
+			if keys[k] != "" {
 				t.Fatalf("key %q for %q and %q:\n%s", k, keys[k], it.Label, textui.Menu(v))
 			}
 			keys[k] = it.Label
@@ -136,6 +139,10 @@ func TestKeysAreUnique(t *testing.T) {
 	}
 	if keys["G"] != "Go to" || keys["H"] != "Haggle: EP's Perfect Haggle" {
 		t.Fatalf("a list took a fixed key:\n%s", textui.Menu(v))
+	}
+	// Keyless items are allowed: Trading pairs has none.
+	if it, ok := textui.PickID(v, "tradepairs"); !ok || it.Key != "" {
+		t.Fatalf("Trading pairs %+v, %v:\n%s", it, ok, textui.Menu(v))
 	}
 }
 
@@ -229,7 +236,9 @@ func TestKeysRunOut(t *testing.T) {
 	keys := map[string]bool{}
 	for _, s := range v.Sections {
 		for _, it := range s.Items {
-			if k := strings.ToUpper(it.Key); k == "" || keys[k] {
+			if k := strings.ToUpper(it.Key); k == "" {
+				continue // keyless: picked by click only
+			} else if keys[k] {
 				t.Fatalf("key %q for %q:\n%s", k, it.Label, textui.Menu(v))
 			} else {
 				keys[k] = true

@@ -104,11 +104,24 @@ func Ship(v assist.View) string {
 	return strings.Join(parts, ", ")
 }
 
-// Pick finds the item for a key, case ignored.
+// Pick finds the item for a key, case ignored. A keyless item is never
+// picked by key: PickID finds it.
 func Pick(v assist.View, key string) (assist.Item, bool) {
 	for _, s := range v.Sections {
 		for _, it := range s.Items {
-			if strings.EqualFold(it.Key, key) {
+			if it.Key != "" && strings.EqualFold(it.Key, key) {
+				return it, true
+			}
+		}
+	}
+	return assist.Item{}, false
+}
+
+// PickID finds the first item with an ID, as a click on it would.
+func PickID(v assist.View, id string) (assist.Item, bool) {
+	for _, s := range v.Sections {
+		for _, it := range s.Items {
+			if it.ID == id {
 				return it, true
 			}
 		}

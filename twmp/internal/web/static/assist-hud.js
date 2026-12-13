@@ -332,7 +332,7 @@
 			for (const it of s.items || []) {
 				const b = this.button(it, v);
 				if (wide && it.detail) b.append(el("span", "hud-detail", it.detail));
-				else if (it.detail) b.title = it.detail + " (Alt+" + it.key + ")";
+				else if (it.detail) b.title = it.detail + (it.key ? " (Alt+" + it.key + ")" : "");
 				window.TwTip.attach(b, it.more);
 				// The star sits beside the button: a button can't hold one.
 				const cell = el("div", "hud-cell");
@@ -356,9 +356,11 @@
 				const r = el("button", "hud-lrow");
 				r.type = "button";
 				r.disabled = !usable(v, it);
-				r.title = "Alt+" + it.key;
+				if (it.key) r.title = "Alt+" + it.key;
 				const parts = (it.detail || "").split(" · ");
-				r.append(el("span", "hud-key", it.key), el("span", "hud-lname", it.label),
+				// The key column keeps its place, empty for a keyless item,
+				// so the rows' columns still line up.
+				r.append(el("span", "hud-key", it.key || ""), el("span", "hud-lname", it.label),
 					el("span", "hud-lgoods", parts[0] || ""), el("span", "hud-lhops", parts.slice(1).join(" · ")));
 				r.addEventListener("click", () => this.h.choose(it));
 				window.TwTip.attach(r, it.more);
@@ -375,14 +377,15 @@
 		}
 
 		// button is an item's push button, its key shown as an accelerator:
-		// underlined in the label when the label has the letter.
+		// underlined in the label when the label has the letter. An item
+		// with no key is a plain button, picked by click only.
 		button(it, v) {
 			const b = el("button", "hud-btn hud-item");
 			b.type = "button";
 			b.disabled = !usable(v, it);
-			b.title = "Alt+" + it.key;
+			if (it.key) b.title = "Alt+" + it.key;
 			const head = el("span", "hud-head");
-			head.append(el("span", "hud-key", it.key));
+			if (it.key) head.append(el("span", "hud-key", it.key));
 			const label = el("span", "hud-label");
 			const key = String(it.key || "");
 			const at = /^[A-Za-z]$/.test(key) ? it.label.toUpperCase().indexOf(key.toUpperCase()) : -1;

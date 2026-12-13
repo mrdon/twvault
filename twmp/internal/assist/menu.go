@@ -176,6 +176,8 @@ func (h *helper) reportsAndSettings(v *View) {
 			Asks: []Ask{{Prompt: "Sector"}}},
 		{ID: "ports", Key: "R", Label: "Ports", More: "Ports you know: what they trade, how full, how far."},
 		{ID: "deadends", Key: "D", Label: "Dead ends", More: "Dead ends and tunnels you know: good places to hide or guard."},
+		// No key: keys are moving to starred items only.
+		{ID: "tradepairs", Label: "Trading pairs", More: "Every port pair you know, two-way first: what each way trades, how full, how far."},
 		{ID: "ssmpairs", Key: "T", Label: "SSM pairs", More: "Ports a warp apart, both ways, that both buy equipment: for sell-steal-move."},
 		{ID: "hazards", Key: "Z", Label: "Hazards", More: "Sectors the helper keeps out of, and why."},
 		h.readItem(),
@@ -338,9 +340,14 @@ func (h *helper) colonizeItem(p world.Planet, hops map[int]int) Item {
 // trades both ways is listed from either end), nearest first: a fact
 // about the map, not advice on which pays best.
 func (h *helper) knownPairs(hops map[int]int) []world.Pair {
+	return uniquePairs(h.w.SeenPairs(), hops)
+}
+
+// uniquePairs keeps each pair of ports once, nearest first.
+func uniquePairs(pairs []world.Pair, hops map[int]int) []world.Pair {
 	seen := map[[2]int]bool{}
 	var out []world.Pair
-	for _, p := range h.w.SeenPairs() {
+	for _, p := range pairs {
 		k := [2]int{min(p.Buy, p.Sell), max(p.Buy, p.Sell)}
 		if seen[k] {
 			continue

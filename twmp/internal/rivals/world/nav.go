@@ -24,23 +24,29 @@ func value(p string) int { return slices.Index(Products, p) }
 // Pairs lists every pair of adjacent known ports, warps both ways, where
 // one sells what the other buys, best first: both ways loaded, then by
 // the product's value, then by sector.
-func (w *World) Pairs() []Pair { return w.pairs(false) }
+func (w *World) Pairs() []Pair { return w.pairs(false, false) }
 
 // SeenPairs is Pairs and also the pairs whose far port was seen only
 // from afar (a holo scan): a warp to it is known, but not whether one
 // comes back, since the scan doesn't list its warps. Those are Unsure.
-func (w *World) SeenPairs() []Pair { return w.pairs(true) }
+func (w *World) SeenPairs() []Pair { return w.pairs(true, false) }
 
-func (w *World) pairs(unsure bool) []Pair {
+// BustedPairs is Pairs with busted ports kept: for a report that lists
+// them as facts (a bust stops stealing there, not trading), never for
+// choosing where to trade.
+func (w *World) BustedPairs() []Pair { return w.pairs(false, true) }
+
+func (w *World) pairs(unsure, busted bool) []Pair {
+	skip := func(s int) bool { return w.Busted[s] && !busted || w.Unsafe(s) }
 	var out []Pair
 	for _, a := range w.SectorIDs() {
 		pa := w.Ports[a]
-		if pa == nil || len(pa.Trade) != 3 || w.Busted[a] || w.Unsafe(a) {
+		if pa == nil || len(pa.Trade) != 3 || skip(a) {
 			continue
 		}
 		for _, b := range w.Sectors[a].Warps {
 			pb := w.Ports[b]
-			if pb == nil || len(pb.Trade) != 3 || w.Busted[b] || w.Unsafe(b) {
+			if pb == nil || len(pb.Trade) != 3 || skip(b) {
 				continue
 			}
 			if slices.Contains(w.warps(b), a) {
