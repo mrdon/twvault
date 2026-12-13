@@ -257,9 +257,9 @@ func (t *trade) hard(o *events.Trade, p int64) string {
 	var next int64
 	switch {
 	case o.Counter == nil && o.Side == "buy":
-		next = p * 93 / 100
+		next = opening(p, 93)
 	case o.Counter == nil:
-		next = p * 107 / 100
+		next = opening(p, 107)
 	default:
 		next = *o.Counter + (p-*o.Counter)/3
 	}
@@ -267,6 +267,20 @@ func (t *trade) hard(o *events.Trade, p int64) string {
 		return "\r"
 	}
 	return fmt.Sprint(next, "\r")
+}
+
+// opening is pct percent of the port's price. Truncating rounds a
+// buy's bid the player's way, by under a unit: nothing on a big lot,
+// but on a small one it bids past pct, and a port breaks off (measured
+// December 2026: 1 Equipment at 72 or 73, best's 90% truncated to 64
+// or 65, 11% under, broke off 3 times in 3). Past half a percent it
+// rounds up instead. A sale's truncates toward the port already.
+func opening(p, pct int64) int64 {
+	b := p * pct / 100
+	if pct < 100 && (p*pct-b*100)*2 > p {
+		b++
+	}
+	return b
 }
 
 // bestSteps is how far best bids from the port's counter back toward
@@ -298,9 +312,9 @@ func (t *trade) best(o *events.Trade, p int64) string {
 			return "\r"
 		}
 		if o.Side == "buy" {
-			return fmt.Sprint(p*90/100, "\r")
+			return fmt.Sprint(opening(p, 90), "\r")
 		}
-		return fmt.Sprint(p*110/100, "\r")
+		return fmt.Sprint(opening(p, 110), "\r")
 	}
 	if t.offers > bestMaxOffers {
 		return "\r"

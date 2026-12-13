@@ -70,6 +70,31 @@ func TestTradeOverCredits(t *testing.T) {
 	}
 }
 
+// Best's opening bid on one Equipment, from TestActions103d sessions:
+// 72 and 73 truncated to 64 and 65 (11% under) and the port broke off
+// each time; rounded up they stay within 10%. A big lot's bid is as
+// truncated (103d_trade_best.jsonl: 1,825 against 2,028).
+func TestTradeBestSmallLot(t *testing.T) {
+	for _, c := range []struct {
+		price   int64
+		qty     int
+		credits int64
+		want    string
+	}{{72, 1, 110, "65\r"}, {73, 1, 110, "66\r"}, {2028, 40, 100000, "1825\r"}} {
+		a := newActions()
+		a.st.credits = events.Ptr(c.credits)
+		act, err := a.New("trade", []byte(`{"buy":{"equipment":"max"},"haggle":"best"}`))
+		if err != nil {
+			t.Fatal(err)
+		}
+		got := act.(*trade).offer(&events.Trade{Step: events.TradeOffer, Product: "equipment", Side: "buy",
+			Sector: events.Ptr(863), Quantity: events.Ptr(c.qty), Price: events.Ptr(c.price)})
+		if got != c.want {
+			t.Errorf("opening at %d: %q, want %q", c.price, got, c.want)
+		}
+	}
+}
+
 // Hard haggling against offers a 1.03d port made in a real session
 // (twtext/testdata/103d_trades.want): opens 7% the player's way, closes
 // a third of the gap while the port counters, takes a final offer.

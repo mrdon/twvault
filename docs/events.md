@@ -1038,7 +1038,8 @@ on a buy 3-7% under, and each refused bid moves the limit toward the
 bid. A refused bid never ended the haggling before the port called its
 offer final (none of over 2,000); after a final offer a refused bid
 always did. So `best` opens 10% the player's way (no port broke off a
-10% opening in 640; at 11-12% a fifth of buys did), then, while the
+10% opening in 640; at 11-12% a fifth of buys did; a small lot's
+bid is rounded so it stays within 10.5%), then, while the
 port counters, bids 80%, 60%, then 45% of the way from the port's
 counter back to the bid it refused (45% was always taken), up to 9
 offers; past a final offer it bids 20% of the way once (15-25% never
