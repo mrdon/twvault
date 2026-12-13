@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"slices"
+	"strconv"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -42,6 +43,9 @@ type state struct {
 	// swipeDigits is how many digits the steal prompt reads, learned
 	// from its echo; 0 until known (swipeCap).
 	swipeDigits int
+	// terra is the colonists Terra has ready to leave, from the landing
+	// text; nil when not on Terra.
+	terra *int
 }
 
 type priceKey struct {
@@ -67,7 +71,11 @@ func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 		st.question = nil
 	}
 	if t.Prompt.Kind == events.PromptCommand {
-		st.planet, st.guard = nil, nil // back in space
+		st.planet, st.guard, st.terra = nil, nil, nil // back in space
+	}
+	if m := terraColonistsRe.FindStringSubmatch(t.Text); m != nil {
+		n, _ := strconv.Atoi(strings.ReplaceAll(m[1], ",", ""))
+		st.terra = &n
 	}
 	for _, e := range evs {
 		switch e := e.(type) {

@@ -38,6 +38,7 @@ type planet struct {
 	ops   []planetOp // still to do
 	cur   *planetOp
 	terra bool
+	ready *int // Terra's colonists ready to leave, when taking them
 	moved []events.MoveResult
 	tried []planetOp
 }
@@ -126,6 +127,11 @@ func (p *planet) Start() []string { return []string{events.PromptPlanet, events.
 
 var (
 	terraMenuRe = regexp.MustCompile(`^Do you wish to \(L\)eave or \(T\)ake Colonists\?`)
+	// Landing on Terra: "There are currently 19 colonists ready to
+	// leave Terra." Taking's default is the empty holds, however few
+	// are ready, and more than Terra has moves none ("There aren't
+	// that many on Terra!").
+	terraColonistsRe = regexp.MustCompile(`There are currently ([\d,]+) colonists ready to leave Terra\.`)
 	// "How many holds of Fuel Ore do you want to take ([36] empty
 	// holds) ?", "How many Fighters do you want to leave (2500 on
 	// board) [2500] ?": the default is the most there is room for, or
@@ -243,6 +249,10 @@ func (p *planet) count(def string) string {
 	if have, ok := p.onPlanet(); ok && p.cur.side == "take" {
 		n = min(n, have)
 	}
+	if p.terra && p.cur.side == "take" && p.st.terra != nil {
+		p.ready = p.st.terra
+		n = min(n, *p.ready)
+	}
 	if n == d {
 		return "\r"
 	}
@@ -302,7 +312,10 @@ func (p *planet) end() events.Step {
 		}
 	}
 	s := ok()
-	if len(missed) > 0 {
+	switch {
+	case len(missed) > 0 && p.ready != nil && *p.ready == 0:
+		s = fail(events.ReasonRefused, "Terra has no colonists ready to leave")
+	case len(missed) > 0:
 		s = fail(events.ReasonRefused, "not moved: "+strings.Join(missed, ", "))
 	}
 	s.Done.Moved = p.moved
