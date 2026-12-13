@@ -52,7 +52,7 @@ func TestPlayTurnWithHelper(t *testing.T) {
 		t.Error("a helper ran for a player who chose none")
 	}
 	turn.Hangup()
-	if err := turn.Wait(); err != nil {
+	if err := waitTurn(t, turn, nil); err != nil {
 		t.Fatal(err)
 	}
 

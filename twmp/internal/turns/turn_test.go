@@ -124,14 +124,10 @@ func endTurn(t *testing.T, scr *screen, turn *Turn) {
 	t.Helper()
 	start := time.Now()
 	turn.Hangup()
-	if err := turn.Wait(); err != nil {
+	if err := waitTurn(t, turn, scr); err != nil {
 		t.Fatal(err)
 	}
-	select {
-	case <-scr.eof:
-	case <-time.After(10 * time.Second):
-		t.Fatal("Read never returned io.EOF")
-	}
+	scr.waitEOF(t, 10*time.Second)
 	t.Logf("hang-up to saved: %v", time.Since(start))
 	if _, err := turn.Write([]byte("x")); !errors.Is(err, io.ErrClosedPipe) {
 		t.Errorf("Write after the end: %v", err)
@@ -316,13 +312,13 @@ func TestShutdown(t *testing.T) {
 	if err := svc.Shutdown(sctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := turn.Wait(); err != nil {
+	if err := waitTurn(t, turn, scr); err != nil {
 		t.Fatal(err)
 	}
 	if turn.SavedKey() == "" {
 		t.Error("shutdown didn't save the turn")
 	}
-	<-scr.eof
+	scr.waitEOF(t, 10*time.Second)
 	if _, err := svc.Open(ctx, id, owner); !errors.Is(err, ErrShuttingDown) {
 		t.Errorf("Open after shutdown: %v", err)
 	}
