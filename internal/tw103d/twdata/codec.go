@@ -84,6 +84,9 @@ func putReal48(b []byte, v float64) {
 	}
 }
 
+// PutReal48 encodes v as a Turbo Pascal Real at b, rounding to nearest.
+func PutReal48(b []byte, v float64) { putReal48(b, v) }
+
 // Credits is a Real48 amount as the game shows it: whole credits. The
 // game keeps fractions (from trades and interest) and cuts them off.
 func Credits(v float64) int64 { return int64(math.Floor(v + 1e-6)) }
