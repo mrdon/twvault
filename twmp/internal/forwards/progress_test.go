@@ -59,3 +59,12 @@ func TestTrackerNoRivals(t *testing.T) {
 		t.Errorf("failed: %+v", tr.p)
 	}
 }
+
+// The bar shows a tenth from the start, so it moves at once.
+func TestShownStartsAtATenth(t *testing.T) {
+	for _, c := range []struct{ v, max, want int }{{0, 0, 100}, {0, 50, 100}, {25, 50, 550}, {50, 50, 1000}, {60, 50, 1000}} {
+		if got := (Progress{Value: c.v, Max: c.max}).Shown(); got != c.want {
+			t.Errorf("Shown(%d of %d) = %d, want %d", c.v, c.max, got, c.want)
+		}
+	}
+}

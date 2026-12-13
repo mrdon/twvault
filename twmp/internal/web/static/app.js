@@ -167,10 +167,8 @@ document.addEventListener("click", function (e) {
 				return;
 			}
 			if (j) {
-				if (j.max > 0) {
-					bar.max = j.max;
-					bar.value = j.value;
-				}
+				// As Progress.Shown: a tenth at once, the rest as work is done.
+				bar.value = j.max > 0 ? 100 + Math.floor(900 * Math.min(j.value, j.max) / j.max) : 100;
 				list.replaceChildren.apply(list, (j.lines || []).map(function (l) {
 					var li = document.createElement("li");
 					li.className = l.state;
@@ -184,4 +182,29 @@ document.addEventListener("click", function (e) {
 		});
 	};
 	setTimeout(poll, 1000);
+})();
+
+// The game page while a call holds the game (often the player's own,
+// still saving after they hung up): reload once it's free, so Play and
+// Fast forward come back without clicking around.
+(function () {
+	var el = document.querySelector("[data-busy]");
+	if (!el) {
+		return;
+	}
+	var url = el.getAttribute("data-busy");
+	var poll = function () {
+		fetch(url, {credentials: "same-origin", cache: "no-store"}).then(function (r) {
+			return r.ok ? r.json() : null;
+		}).then(function (j) {
+			if (j && !j.on_now) {
+				window.location.reload();
+				return;
+			}
+			setTimeout(poll, 2000);
+		}, function () {
+			setTimeout(poll, 5000);
+		});
+	};
+	setTimeout(poll, 2000);
 })();

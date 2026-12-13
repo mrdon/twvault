@@ -60,6 +60,16 @@ func (p Progress) Percent() int {
 	return p.Value * 100 / p.Max
 }
 
+// Shown is the bar's fill in thousandths. It starts at a tenth so the
+// bar visibly moves the moment the work starts: the first rival's day
+// can take a minute before Value grows, and an empty bar looked stuck.
+func (p Progress) Shown() int {
+	if p.Max <= 0 {
+		return 100
+	}
+	return 100 + 900*min(p.Value, p.Max)/p.Max
+}
+
 // Get is the game's latest fast forward, nil if it never had one.
 func Get(ctx context.Context, db users.DB, universeID string) (*Job, error) {
 	var j Job

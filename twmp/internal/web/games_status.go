@@ -14,11 +14,15 @@ type bangProgress struct {
 	Detail string `json:"detail"` // what it's doing now
 	Step   int    `json:"step"`
 	Steps  int    `json:"steps"`
+	// OnNow: someone's call (perhaps the asker's own, still saving)
+	// holds the game; the game page reloads once it's free.
+	OnNow bool `json:"on_now"`
 }
 
 func progressOf(u *universes.Universe) bangProgress {
 	p := bangProgress{Status: u.Status, Detail: u.StatusDetail,
-		Step: universes.BangStep(u.Status, u.StatusDetail), Steps: universes.BangSteps}
+		Step: universes.BangStep(u.Status, u.StatusDetail), Steps: universes.BangSteps,
+		OnNow: u.OnNow != ""}
 	if u.Status == universes.StatusNew || p.Detail == "" {
 		p.Detail = "Waiting for the games ahead of it..."
 	}
