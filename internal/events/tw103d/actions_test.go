@@ -144,16 +144,18 @@ func TestActions103d(t *testing.T) {
 	}
 
 	wantOK(t, "land on Terra", p.do("land", nil))
-	// Colonists, if the trading left a hold empty; Terra lifts off after.
+	wantOK(t, "liftoff", p.do("liftoff", nil))
+	wantOK(t, "land on Terra again", p.do("land", nil))
+	// Colonists, if the trading left a hold empty. Terra lifts off
+	// either way: with no empty hold too (TestReplayTerraNoHolds), so a
+	// liftoff after a refusal would wait for a prompt that never comes.
 	d = p.do("planet", map[string]any{"take": map[string]any{"colonists": 1}})
 	switch {
 	case d["ok"] == true:
 		if mv, _ := d["moved"].([]any); len(mv) != 1 {
 			t.Errorf("colonists: %v", d)
 		}
-	case d["reason"] == events.ReasonRefused:
-		wantOK(t, "liftoff", p.do("liftoff", nil))
-	default:
+	case d["reason"] != events.ReasonRefused:
 		t.Errorf("colonists: %v", d)
 	}
 	if p.prompt.Kind != events.PromptCommand {

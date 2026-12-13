@@ -32,6 +32,27 @@ func TestReplayTerra(t *testing.T) {
 	}
 }
 
+// Terra with every hold full (a test trader's cargo of fuel ore): the
+// game offers [0] groups, and Enter lifts off with none aboard. The
+// action is refused at the command prompt, where a liftoff cannot start.
+func TestReplayTerraNoHolds(t *testing.T) {
+	d := replay(t, "103d_terra_no_holds.jsonl", 40, "planet", `{"take":{"colonists":1}}`)
+	if d.OK || d.Reason != events.ReasonRefused || len(d.Moved) != 0 {
+		t.Errorf("Terra: %+v", d)
+	}
+	acts := newActions()
+	for _, tr := range capture(t, "103d_terra_no_holds.jsonl") {
+		acts.Turn(tr, nil)
+	}
+	act, err := acts.New("liftoff", []byte(`{}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if k := acts.st.prompt.Kind; contains(act.Start(), k) {
+		t.Errorf("liftoff can start at the %s prompt Terra left", k)
+	}
+}
+
 // A planet made with a Genesis torpedo: the game asks which planet to
 // land on though it lists one; colonists left to work fuel ore, and
 // fighters, then the fighters taken back ("max": all ten).
