@@ -89,7 +89,7 @@ func TestSalvageCrashedCall(t *testing.T) {
 
 	// The crashed server's call can't save over it.
 	turn.Hangup()
-	if err := turn.Wait(); !errors.Is(err, errLostTurn) {
+	if err := waitTurn(t, turn, nil); !errors.Is(err, errLostTurn) {
 		t.Errorf("the lost call's end: %v", err)
 	}
 
