@@ -1,4 +1,4 @@
-.PHONY: build build-all release-check test test-short test-cpu vet run web-site web-build web-serve seeds
+.PHONY: build build-all release-check test test-short test-cpu vet run web-site web-build web-serve seeds pgo
 
 build:
 	@mkdir -p bin
@@ -20,6 +20,19 @@ test-short:
 # fixtures). Point SST_DIR at a checkout of github.com/SingleStepTests/8088/v2.
 test-cpu:
 	SST_DIR=$(SST_DIR) go test -timeout 30m ./internal/cpu/
+
+# Profile-guided optimisation: go build uses a main package's
+# default.pgo by default. The profile is of rivals playing 1.03d, which
+# is almost all emulator time, and makes the emulator about 11% faster.
+# Rerun and commit after big changes to internal/cpu or internal/dos.
+PGO_MAINS = cmd/twvault cmd/twweb-wasm twmp/cmd/twmp
+
+pgo:
+	cd twmp/internal/rivals && TWMP_RIVALS_BENCH=1 TWMP_RIVALS_N=5 \
+		XDG_DATA_HOME=$$(mktemp -d) go test -count=1 -run TestBenchmarkRivals \
+		-cpuprofile $(CURDIR)/default.pgo .
+	for d in $(PGO_MAINS); do cp default.pgo $$d/default.pgo; done
+	rm -f default.pgo twmp/internal/rivals/rivals.test
 
 vet:
 	test -z "$$(gofmt -l .)" && go vet ./...
