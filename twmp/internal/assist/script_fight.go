@@ -113,9 +113,11 @@ func (h *helper) markFight() fightMark {
 
 // fightFields are an action's .combat (the attack's report: None if
 // it made none), .left (who left the sector meanwhile) and .destroyed
-// (whose ships the player destroyed).
+// (whose ships the player destroyed), and .stolen: the holds a steal
+// took, as the game echoed them, which can be fewer than asked.
 func fightFields(h *helper, m fightMark) map[string]starlark.Value {
-	out := map[string]starlark.Value{"combat": starlark.None, "left": starlark.Tuple(nil), "destroyed": starlark.Tuple(nil)}
+	out := map[string]starlark.Value{"combat": starlark.None, "left": starlark.Tuple(nil), "destroyed": starlark.Tuple(nil),
+		"stolen": starlark.MakeInt(0)}
 	if !m.set {
 		return out
 	}
@@ -125,14 +127,19 @@ func fightFields(h *helper, m fightMark) map[string]starlark.Value {
 			"killed": optInt(c.Killed), "enemy_left": optInt(c.EnemyLeft)})
 	}
 	var left, destroyed starlark.Tuple
+	stolen := 0
 	for _, n := range h.w.Notices[min(m.notices, len(h.w.Notices)):] {
 		switch n.Kind {
+		case "stole":
+			if n.Count != nil {
+				stolen += *n.Count
+			}
 		case "left_sector":
 			left = append(left, starlark.String(n.Who))
 		case "destroyed_ship":
 			destroyed = append(destroyed, starlark.String(n.Who))
 		}
 	}
-	out["left"], out["destroyed"] = left, destroyed
+	out["left"], out["destroyed"], out["stolen"] = left, destroyed, starlark.MakeInt(stolen)
 	return out
 }

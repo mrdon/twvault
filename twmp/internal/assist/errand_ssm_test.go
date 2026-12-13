@@ -12,7 +12,12 @@ import (
 // enough to steal (alignment -150, experience 200: 10 safe holds), at a
 // port that buys equipment; 14 buys it too. Ports in bust catch every
 // steal there; ports in refuse won't be stolen from.
-func thief(bust, refuse map[int]bool) func(*fakeGame) {
+func thief(bust, refuse map[int]bool) func(*fakeGame) { return thiefCut(bust, refuse, 0) }
+
+// thiefCut is thief at a game whose swipe prompt takes at most cut
+// holds (0: no limit), as twvault's steal-holds fix once cut it to two
+// digits. "max" takes every empty hold, as the game's default does.
+func thiefCut(bust, refuse map[int]bool, cut int) func(*fakeGame) {
 	return func(g *fakeGame) {
 		outside(g)
 		g.here, g.trade = 12, map[int]string{12: "SBB", 14: "SSB"}
@@ -32,10 +37,21 @@ func thief(bust, refuse map[int]bool) func(*fakeGame) {
 				return nil
 			}
 			prod, _ := args["product"].(string)
-			n, _ := args["count"].(float64)
-			g.cargo[prod] += int(n)
+			f, _ := args["count"].(float64)
+			n := int(f)
+			if args["count"] == "max" {
+				total, ok := g.status["holds"].(int)
+				if !ok {
+					total = holds
+				}
+				n = total - g.cargo["fuel_ore"] - g.cargo["organics"] - g.cargo["equipment"]
+			}
+			if cut > 0 {
+				n = min(n, cut)
+			}
+			g.cargo[prod] += n
 			g.turns--
-			return []map[string]any{{"type": events.TypeNotice, "kind": "stole"}}
+			return []map[string]any{{"type": events.TypeNotice, "kind": "stole", "count": n, "product": prod}}
 		}
 	}
 }
@@ -92,21 +108,37 @@ func TestSSMMovesOnAndStopsBusted(t *testing.T) {
 	}
 }
 
-// A steal takes at most 99 holds: 1.03d reads two digits at its swipe
-// prompt, so SSM's "100" after selling 250 stole 10 (a player's call).
-// With experience for 200 a steal and 250 empty holds, each steal is 99.
-func TestSSMStealsAtMost99(t *testing.T) {
-	c := play(t, &memStore{}, thief(nil, nil), func(g *fakeGame) {
-		g.status["experience"], g.status["holds"] = 4000, 250
-		g.cargo["equipment"] = 250
-	})
-	it, ok := item(c.ready(t), assist.SectionHere, "ssm")
-	if !ok || it.Detail != "Equipment · 99 holds a steal" {
-		t.Fatalf("item %+v", it)
-	}
-	v := c.runID(t, "ssm", "2", "20", "0")
-	cmds := strings.Join(c.g.commands(), "\n")
-	if v.Note != "Stole 198 holds in 2 rounds." || strings.Count(cmds, `steal {"count":99,"product":"equipment"}`) != 2 {
-		t.Fatalf("note %q\n%s", v.Note, cmds)
+// A steal is the safe size (experience / the divisor) while that is
+// fewer than the empty holds, else every empty hold ("max", the game's
+// default). The game may take fewer than asked: with twvault's
+// steal-holds fix as first written its swipe prompt read two digits
+// ("100" stole 10), so a steal of 200 took 99. The note counts what the
+// game took.
+func TestSSMStealSizes(t *testing.T) {
+	for _, c := range []struct {
+		name         string
+		exp, holds   int
+		cut          int
+		detail, call string
+		note         string
+	}{
+		{"safe under 99", 1000, 250, 0, "50 holds", `steal {"count":50,"product":"equipment"}`, "Stole 100 holds in 2 rounds."},
+		{"safe covers the holds", 4000, 150, 0, "150 holds", `steal {"count":"max","product":"equipment"}`, "Stole 300 holds in 2 rounds."},
+		{"safe cut to 99", 4000, 250, 99, "200 holds", `steal {"count":200,"product":"equipment"}`, "Stole 198 holds in 2 rounds."},
+	} {
+		c := c
+		g := play(t, &memStore{}, thiefCut(nil, nil, c.cut), func(g *fakeGame) {
+			g.status["experience"], g.status["holds"] = c.exp, c.holds
+			g.cargo["equipment"] = c.holds
+		})
+		it, ok := item(g.ready(t), assist.SectionHere, "ssm")
+		if !ok || it.Detail != "Equipment · "+c.detail+" a steal" {
+			t.Fatalf("%s: item %+v", c.name, it)
+		}
+		v := g.runID(t, "ssm", "2", "20", "0")
+		cmds := strings.Join(g.g.commands(), "\n")
+		if v.Note != c.note || strings.Count(cmds, c.call) != 2 {
+			t.Fatalf("%s: note %q\n%s", c.name, v.Note, cmds)
+		}
 	}
 }

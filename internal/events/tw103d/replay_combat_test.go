@@ -141,22 +141,27 @@ func TestReplayAttackHail(t *testing.T) {
 	}
 }
 
-// 1.03d's swipe prompt reads two digits: SSM's "100" stole 10 (a
-// captured session). A count above 99 types 99.
+// With twvault's steal-holds fix as first written, the swipe prompt
+// read two digits: SSM's "100" stole 10 (a captured session; 1.03d
+// itself reads three). Once the session has seen that cut echo, a
+// count above 99 types 99, with Enter.
 func TestStealTypesTwoDigits(t *testing.T) {
 	dec := &twtext.Decoder{}
 	acts := newActions()
 	turns := capture(t, "103d_steal_two_digits.jsonl")
 	i := 0
-	for ; turns[i].Seq <= 7; i++ { // back at the command prompt
+	for ; turns[i].Seq <= 20; i++ { // past the first steal, at the command prompt
 		acts.Turn(turns[i], dec.Turn(turns[i]))
+	}
+	if acts.st.swipeDigits != 2 {
+		t.Fatalf("learned %d digits from \"100\" echoed as 10, want 2", acts.st.swipeDigits)
 	}
 	act, err := acts.New("steal", []byte(`{"product":"equipment","count":100}`))
 	if err != nil {
 		t.Fatal(err)
 	}
 	s := act.Step(nil, nil)
-	for ; turns[i].Seq < 13; i++ {
+	for ; turns[i].Seq < 26; i++ {
 		if s.Keys != turns[i].Keys {
 			t.Fatalf("typed %q at seq %d; the player typed %q", s.Keys, turns[i].Seq, turns[i].Keys)
 		}

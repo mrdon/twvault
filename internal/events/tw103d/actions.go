@@ -39,6 +39,9 @@ type state struct {
 	// at, from the last turn; nil at any other prompt (haggle starts
 	// from it).
 	question *events.Trade
+	// swipeDigits is how many digits the steal prompt reads, learned
+	// from its echo; 0 until known (swipeCap).
+	swipeDigits int
 }
 
 type priceKey struct {
@@ -56,6 +59,7 @@ func newActions() *Actions {
 // Turn keeps the state up to date.
 func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 	st := a.st
+	st.learnSwipe(strings.TrimSpace(st.prompt.Line), t)
 	st.prompt = t.Prompt
 	if t.Prompt.Kind != events.PromptPortHaggle || t.Keys == "" || strings.ContainsAny(t.Keys, "\r\n") {
 		// Kept over turns of the player typing (or erasing) an answer:

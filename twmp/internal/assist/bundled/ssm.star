@@ -4,7 +4,11 @@
 # trade or be stolen from is left for the nearest other port outside
 # FedSpace that buys, never one that busted the player. Steals are the
 # "safe" size, experience / the divisor (20 is about 1-3% a bust).
-# Getting busted ends it: the port took holds and cargo.
+# Getting busted ends it: the port took holds and cargo. When the safe
+# size covers every empty hold, the steal takes them all ("max": the
+# game's own default); otherwise it asks for the safe size, which the
+# game may cut (its swipe prompt reads three digits, or two with an
+# early twvault fix), so the tally counts what each steal took.
 meta = {
     "name": "Sell-steal-move",
     "description": "Sell a product, steal it back, again; move on when a port refuses.",
@@ -18,9 +22,6 @@ meta = {
 # Equipment pays most.
 PRODUCTS = ["equipment", "organics", "fuel_ore"]
 COLUMN = {"fuel_ore": 0, "organics": 1, "equipment": 2}
-
-# The most one steal takes: 1.03d's swipe prompt reads two digits.
-MAX_STEAL = 99
 
 def bought_here(n):
     # The best product the port in n buys, or None if it won't do.
@@ -96,19 +97,22 @@ def main(a):
             if not r.ok:
                 prod = None  # the port won't trade: the next one
                 continue
-        # The game reads two digits when told how many to steal: 100
-        # typed steals 10.
-        n = min(n, empty(), MAX_STEAL)
-        if n < 1:
+        e = empty()
+        if e < 1:
             stop("Stole %d holds. No empty holds to steal into." % stolen, kind = "stopped")
+        count = n
+        if n >= e:
+            count, n = "max", e
         status("Stealing %d %s at %d (round %d)" % (n, prod, port, rounds + 1))
-        r = steal(prod, n)
+        r = steal(prod, count)
         if r.reason == "busted":
             stop("Busted at %d after %d rounds, %d holds stolen." % (port, rounds, stolen), kind = "stopped")
         if not r.ok:
             prod = None
             continue
-        stolen += n
+        if r.stolen < n:
+            status("Stole %d %s at %d, not %d: the game took no more" % (r.stolen, prod, port, n))
+        stolen += r.stolen
         rounds += 1
     # Sell the last haul here.
     if prod != None and aboard(prod) > 0:

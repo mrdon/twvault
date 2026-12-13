@@ -2,6 +2,7 @@ package tw103d
 
 import (
 	"fmt"
+	"math"
 	"regexp"
 	"slices"
 	"strconv"
@@ -73,6 +74,9 @@ type steal struct {
 	count   amount
 	th      thievery
 	asked   bool
+	stock   int    // the product's on-dock stock, from the steal screen; -1 unknown
+	want    int    // the holds to steal, once the swipe prompt is seen
+	typed   string // a count typed without Enter, to see what the game echoes
 }
 
 func newSteal(st *state, product string, count amount) (events.Actor, error) {
@@ -82,21 +86,60 @@ func newSteal(st *state, product string, count amount) (events.Actor, error) {
 	if count == 0 {
 		return nil, fmt.Errorf("steal needs a count above 0, or \"max\"")
 	}
-	return &steal{st: st, product: product, count: count}, nil
+	return &steal{st: st, product: product, count: count, stock: -1}, nil
 }
 
 func (s *steal) Start() []string { return []string{events.PromptCommand} }
 
-// "How many holds of Fuel Ore to swipe? [42]": the default is the
-// empty holds.
-var swipeRe = regexp.MustCompile(`^How many holds of .+ to swipe\? \[([\d,]+)\]`)
+var (
+	// "How many holds of Fuel Ore to swipe? [42]": the default is the
+	// empty holds. What follows the bracket is the count typed so far.
+	swipeRe = regexp.MustCompile(`^How many holds of .+ to swipe\? \[([\d,]+)\]\s*(\S*)`)
+	// The steal screen's rows: "Equipment  Buying     837     883       0",
+	// trading, on dock, on board.
+	dockRe = regexp.MustCompile(`(?m)^(Fuel Ore|Organics|Equipment)\s+\S+\s+[\d,]+\s+([\d,]+)\s+[\d,]+\s*$`)
+)
 
-// maxSwipe is the most a typed count can steal: the swipe prompt reads
-// two digits and drops the rest, so "100" stole 10 (measured December
-// 2026: SSM's steals of 100 and more took 10 holds each). "max" takes
-// the default with Enter, typing no digits; whether the game then
-// steals more than 99 is not measured.
-const maxSwipe = 99
+// swipeCap is the longest count the swipe prompt takes. 1.03d reads
+// three digits; twvault's steal-holds fix once cut that to two, so the
+// session learns it from the game's echo (state.swipeDigits) rather
+// than trusting either.
+func (st *state) swipeCap() int {
+	d := st.swipeDigits
+	if d == 0 {
+		d = 3
+	}
+	return int(math.Pow10(d)) - 1
+}
+
+// learnSwipe reads the swipe prompt's input length from t, the turn
+// after a swipe prompt at line, when a count was typed into an empty
+// field: a shorter echo is the field's length (digits dropped unechoed:
+// "100" typed showed "10" and stole 10), a whole echo of three digits
+// shows the stock game's length.
+func (st *state) learnSwipe(line string, t *events.Turn) {
+	m := swipeRe.FindStringSubmatch(line)
+	if m == nil || m[2] != "" {
+		return
+	}
+	typed := strings.TrimRight(t.Keys, "\r\n")
+	if typed == "" || strings.Trim(typed, "0123456789") != "" {
+		return
+	}
+	echo := ""
+	if e := swipeRe.FindStringSubmatch(strings.TrimSpace(t.Prompt.Line)); e != nil {
+		echo = e[2] // still at the prompt: typed without Enter
+	} else if ls := strings.SplitN(t.Text, "\n", 2); len(ls) > 0 {
+		echo = strings.TrimSpace(ls[0])
+	}
+	switch {
+	case echo == "" || !strings.HasPrefix(typed, echo):
+	case len(echo) < len(typed):
+		st.swipeDigits = len(echo)
+	case len(echo) >= 3:
+		st.swipeDigits = len(echo)
+	}
+}
 
 func (s *steal) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	if t == nil {
@@ -116,20 +159,66 @@ func (s *steal) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		}
 		if strings.HasPrefix(line, "Which product?") && !s.asked {
 			s.asked = true
+			s.stock = onDock(t.Text, s.product)
 			return keys(strconv.Itoa(slices.Index(products, s.product) + 1))
 		}
 	case events.PromptNumber:
 		if m := swipeRe.FindStringSubmatch(line); m != nil {
-			if s.count == most {
-				return keys("\r") // the default: every empty hold
-			}
-			n, _ := strconv.Atoi(strings.ReplaceAll(m[1], ",", ""))
-			return keys(fmt.Sprint(min(n, int(s.count), maxSwipe), "\r"))
+			return s.swipe(m)
 		}
 	case events.PromptCommand:
 		return crimeEnd(&s.th, t, evs, "stole")
 	}
 	return unexpected(t)
+}
+
+// swipe answers the swipe prompt, m its match. Enter steals the
+// default, every empty hold, but only when the port has that many on
+// dock: otherwise the game refuses and steals nothing, as it does for
+// any count above the stock. A count longer than the game is known to
+// read is typed without Enter first, to see the echo: a field shorter
+// than the count drops the rest, and Enter would steal the cut number.
+func (s *steal) swipe(m []string) events.Step {
+	if s.typed != "" {
+		echo := m[2]
+		if echo == s.typed {
+			return keys("\r")
+		}
+		s.typed = ""
+		limit := s.st.swipeCap()
+		if s.st.swipeDigits == 0 {
+			limit = 99 // an echo that says nothing: the shorter field
+		}
+		return keys(strings.Repeat("\b", len(echo)) + fmt.Sprint(min(s.want, limit), "\r"))
+	}
+	empty, _ := strconv.Atoi(strings.ReplaceAll(m[1], ",", ""))
+	s.want = empty
+	if s.count != most {
+		s.want = min(empty, int(s.count))
+	} else if s.stock < 0 || s.stock >= empty {
+		return keys("\r") // the default: every empty hold
+	}
+	if s.stock >= 0 {
+		s.want = min(s.want, s.stock)
+	}
+	n := fmt.Sprint(min(s.want, s.st.swipeCap()))
+	if s.st.swipeDigits == 0 && len(n) > 2 {
+		s.typed = n
+		return keys(n)
+	}
+	return keys(n + "\r")
+}
+
+// onDock is the product's on-dock stock on the steal screen in text,
+// -1 if it isn't shown.
+func onDock(text, product string) int {
+	for _, m := range dockRe.FindAllStringSubmatch(text, -1) {
+		if strings.ReplaceAll(strings.ToLower(m[1]), " ", "_") == product {
+			n, _ := strconv.Atoi(strings.ReplaceAll(m[2], ",", ""))
+			return n
+		}
+	}
+	return -1
 }
 
 // rob embezzles the port's credits: R at the thievery menu.

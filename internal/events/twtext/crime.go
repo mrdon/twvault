@@ -10,6 +10,9 @@ import (
 var (
 	// "How many holds of Equipment to swipe? [42]"
 	swipeRe = regexp.MustCompile(`^How many holds of (.+?) to swipe\?`)
+	// The count typed so far: "How many holds of Organics to swipe?
+	// [250] 150".
+	typedRe = regexp.MustCompile(`to swipe\? \[[\d,]+\] (\d+)$`)
 	// "You start your droids loading the cargo and Success!"
 	stoleRe = regexp.MustCompile(`and Success!$`)
 	// Robbing: "How many credits do you want to try to embezzle ? (0 to
@@ -62,13 +65,21 @@ func (d *Decoder) crimes(t *events.Turn, prev *events.Turn) []*events.Notice {
 }
 
 // swiped is how many holds a steal took: the number the game echoed,
-// which is what it read. 1.03d reads two digits at its swipe prompt
-// and drops the rest unechoed, so "100" typed steals 10 (measured
-// December 2026, testdata/103d_steal_two_digits.jsonl).
+// which is what it read. The prompt drops digits past its field
+// unechoed: in stock 1.03d three, but twvault's steal-holds fix once
+// cut it to two, so "100" typed stole 10 (measured December 2026,
+// testdata/103d_steal_two_digits.jsonl). A count typed before Enter
+// shows on the prompt's own line; Enter alone takes the bracketed
+// default.
 func swiped(prev *events.Turn, t *events.Turn) (int, bool) {
 	if ls := lines(t.Text); len(ls) > 0 {
 		if n, ok := atoi(strings.TrimSpace(ls[0])); ok {
 			return n, true
+		}
+	}
+	if strings.TrimSpace(t.Keys) == "" {
+		if m := typedRe.FindStringSubmatch(strings.TrimSpace(prev.Prompt.Line)); m != nil {
+			return atoi(m[1])
 		}
 	}
 	return answer(prev, t.Keys)

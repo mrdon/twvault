@@ -40,6 +40,15 @@ func TestEvilNotices(t *testing.T) {
 	if got := read("103d_steal_two_digits.jsonl", "stole"); len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
 		t.Errorf("stole: %+v", got)
 	}
+	// Enter takes the default, every empty hold; a count typed and seen
+	// before Enter is on the prompt's line, and one cut by a two-digit
+	// field (seen, erased, 99 typed) steals what was typed last.
+	for name, n := range map[string]int{"103d_steal_enter_default.jsonl": 250, "103d_steal_typed_full.jsonl": 150,
+		"103d_steal_typed_cut.jsonl": 99, "103d_steal_max_short_stock.jsonl": 99} {
+		if got := read(name, "stole"); len(got) != 1 || got[0].Count != n || got[0].Sector != 24 {
+			t.Errorf("%s: stole %+v, want %d", name, got, n)
+		}
+	}
 }
 
 // A planet bust is news, but not a kill: the Daily Journal the next

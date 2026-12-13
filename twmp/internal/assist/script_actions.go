@@ -47,7 +47,7 @@ var gameActions = []gameAction{
 	{name: "escape", doc: `back to the command prompt from any prompt, spending nothing (at an encounter it ends blocked: choose attack, retreat or pay_toll)`},
 	// Crime.
 	{name: "steal", params: []gameParam{p("product", "str"), opt("count", "amount")},
-		doc: `steal a product from the port here: count a number or "max" (every empty hold). .reason "busted" when caught`},
+		doc: `steal a product from the port here: count a number or "max" (every empty hold), never more than the port has on dock. .stolen is the holds the game took: fewer than asked when its swipe prompt reads only two digits (99 at most). .reason "busted" when caught`},
 	{name: "rob", params: []gameParam{opt("credits", "amount")},
 		doc: `rob the port here of credits (a number, or "max": what it likely has). .reason "busted" when caught`},
 	// Planets.

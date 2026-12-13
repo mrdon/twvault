@@ -113,13 +113,14 @@ Queries (no turns; only what the player has seen):
 Actions (each waits for the game; returns .ok .action .reason .error
 .sector .planet .path .trades [.product .side .quantity .price]
 .moved [.product .side .count .group] .bought [.item .count .price]
-.combat .left .destroyed; check .ok. .combat: None, or the attack's
+.combat .left .destroyed .stolen; check .ok. .combat: None, or the attack's
 report .who .sent .lost .left .killed .enemy_left (None when the game
 didn't say); .left: who left the sector meanwhile (a ship that
 survives an attack warps to a neighbouring sector; the game doesn't say
 which: density-scan before the attack and again after, and the one
 neighbour whose .density rose is where it went; a holo scan (1 turn)
-shows it too); .destroyed: whose ships you destroyed):
+shows it too); .destroyed: whose ships you destroyed; .stolen: the
+holds a steal took):
   move(n)              one warp toward n along the game's course (plotted
                        first, no turns); call again until here() == n. Not
                        ok, reason "hazard", when the course runs through a
