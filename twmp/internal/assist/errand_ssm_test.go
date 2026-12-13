@@ -116,6 +116,36 @@ func TestSSMStaysOnPairs(t *testing.T) {
 	}
 }
 
+// SSM sells with exact whatever the haggle setting (here quick): the
+// one mode that gains and never breaks off on 250-hold equipment lots,
+// past 1.03d's 16-bit break-off edge. A sale broken off anyway is tried
+// again at the port's price, the last resort; so is the last haul.
+func TestSSMSellsExact(t *testing.T) {
+	var steals []int
+	c := kelvin16Play(t, kelvin16(nil, nil, &steals), func(g *fakeGame) { g.breakOff = map[int]bool{379: true} })
+	if v := c.run(t, "H", "quick"); v.Settings.Haggle != "quick" {
+		t.Fatalf("settings %+v", v.Settings)
+	}
+	c.runID(t, "ssm", "2", "20", "0")
+	var sells []string
+	for _, cmd := range c.g.commands() {
+		if strings.HasPrefix(cmd, "trade ") && strings.Contains(cmd, `"sell":{"equipment":"all"}`) {
+			sells = append(sells, cmd)
+		}
+	}
+	// 16, then 379 (broken off, again at its price), then the last haul
+	// at 379 the same way.
+	want := []string{`"haggle":"exact"`, `"haggle":"exact"`, `"haggle":"none"`, `"haggle":"exact"`, `"haggle":"none"`}
+	if len(sells) != len(want) {
+		t.Fatalf("sales %q\n%s", sells, strings.Join(c.g.commands(), "\n"))
+	}
+	for i, w := range want {
+		if !strings.Contains(sells[i], w) {
+			t.Errorf("sale %d: %s, want %s", i, sells[i], w)
+		}
+	}
+}
+
 // Away from the pair SSM goes to its nearer port first; with no pair
 // known the item says so and running it sends nothing.
 func TestSSMGoesToThePair(t *testing.T) {

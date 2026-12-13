@@ -136,9 +136,9 @@ holds a steal took):
   trade(buy=None, sell=None, haggle=None)
                        dock at the port here and trade; buy/sell: a product,
                        a list of products (as many as possible), or a dict
-                       {product: count or "max"/"all"}; haggle: "best",
-                       "quick", "auto", "hard", "none" (default: the
-                       player's setting)
+                       {product: count or "max"/"all"}; haggle: "best"
+                       (EP's exact), "good" (stepwise), "quick", "auto",
+                       "hard", "none" (default: the player's setting)
   scan(kind="density") long range scan, "density" (free) or "holo" (1 turn)
   plot(to)             the computer's course to a sector (no turns), .path;
                        not ok, reason "hazard", when it runs through a

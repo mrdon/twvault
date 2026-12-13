@@ -286,13 +286,19 @@ and skip any reserved key (see C1).
   (the player's own haggles too), so the next visit opens harder. In
   the real game (500 trade actions, 40 holds) buys came 12.9% under
   the port's first price and sales 18.0% over, none lost, 2 experience
-  nearly every time; the old `"best"` (open 10%, re-bid 80/60/45% back,
-  one bid past the final offer) got 4.9% and 5.1%. When the offers fit
-  no m and X, it bids as `"best"`. `quick` = `"none"`. When the game
+  nearly every time; the engine's stepwise mode, `"good"` (called
+  `"best"` until exact beat it; open 10%, re-bid 80/60/45% back, one bid
+  past the final offer) got 4.9% and 5.1%. When the offers fit no m and
+  X, it bids as `"good"`. 1.03d keeps the break-off edge in a 16-bit
+  Integer, so a sale whose edge reaches 32,768 (250 holds of equipment)
+  breaks off at any bid it refuses; exact then bids only what the
+  port's least possible X takes, and a trade the port broke off docks
+  again once at the port's price. `quick` = `"none"`. When the game
   refuses `"exact"` (an `error` naming the haggle, on a build without
   it), the pair trade goes on with `"auto"`, and so do the call's later
   pair trades; the setting stays `best`. A script's `trade(haggle="best")`
-  sends `"exact"` too.
+  sends `"exact"` too; `trade(haggle="good")` sends the stepwise
+  `"good"`.
 * **Ends:** as F5. 1.03d pays 1 or 2 experience for a close bid; the
   Note adds it ("+2 exp") when `trade.done.experience` reported any.
 * **Guardrail:** haggles the trade the player chose; picks nothing.
@@ -303,7 +309,7 @@ and skip any reserved key (see C1).
   as typed in the real game, each trade at least 9% better than the
   first price, second visits bidding from the m learnt) and
   `TestExactHaggleSim` (ports simulated by the decoded rules: never
-  broken off, twice `best`'s gain, more once the port is learnt).
+  broken off, twice `good`'s gain, more once the port is learnt).
   **Accept (core, helper):** pair trade sends `haggle: "exact"` or
   `"none"` per the setting; the setting survives a new call.
 * **Accept (page):** setting changeable in command and HUD; shown in
@@ -492,7 +498,7 @@ and skip any reserved key (see C1).
   with the game's suggestion, then bids by the `exact` model (F9). The
   session followed the player's own offers and counters before the
   click, so it bids on from them; a haggle it did not see from the
-  first offer bids as `best`, taking a counter the player already made
+  first offer bids as `good`, taking a counter the player already made
   as its opening bid. It types
   nothing for the next product: that question, or the command prompt,
   is the player's again, and the item comes back at the next question.

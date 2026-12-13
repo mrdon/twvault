@@ -5,7 +5,8 @@
 # it sells the equipment aboard and steals it back, warps to the other
 # and does the same, and back. In 1.03d stealing back what was just
 # sold leaves the port's buying amount where it was. A port that won't
-# buy (a sale the haggle lost is tried once more at the port's price)
+# buy (sales haggle exact, whatever the haggle setting; a sale the
+# haggle lost is tried once more at the port's price)
 # or be stolen from is left, with its pair, for the next nearest pair;
 # with none left it stops and says so. It never goes to a port outside
 # a pair. Steals are the "safe" size, experience / the divisor (20 is
@@ -49,7 +50,12 @@ def sell(port, rounds):
     # Sell the equipment aboard: True if sold (or none aboard).
     if aboard() < 1:
         return True
-    r = trade(sell = {"equipment": "all"})
+    # Always exact ("best"), whatever the haggle setting: on lots past
+    # 1.03d's 16-bit break-off edge (250 holds of equipment) it is the
+    # one mode that still gains and never breaks off (docs/events.md: in
+    # a scratch universe auto, hard and good broke off 12 of 12 such
+    # sales, exact none).
+    r = trade(sell = {"equipment": "all"}, haggle = "best")
     if r.reason == "busted":
         stop("Busted docking at %d, after %d rounds." % (port, rounds), kind = "stopped")
     if not r.ok and aboard() > 0:
@@ -110,6 +116,5 @@ def main(a):
         rounds += 1
         port, other = other, port
     # Sell the last haul here.
-    if aboard() > 0:
-        trade(sell = {"equipment": "all"})
+    sell(here(), rounds)
     return "Stole %d holds in %d rounds." % (stolen, rounds)

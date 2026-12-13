@@ -80,7 +80,7 @@ func (n *notes) haggleMode() string {
 
 // refusable says whether a game may refuse the haggle mode, and the
 // helper then haggles "auto" instead.
-func refusable(mode string) bool { return mode == haggleExact || mode == "best" }
+func refusable(mode string) bool { return mode == haggleExact }
 
 func (n *notes) trips() int {
 	if n.Trips > 0 {

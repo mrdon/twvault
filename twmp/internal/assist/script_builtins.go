@@ -306,9 +306,9 @@ var actions = map[string]builtinFn{
 			haggle = "none"
 		case haggleBest:
 			haggle = haggleExact
-		case "auto", "hard", "none":
+		case "good", "auto", "hard", "none":
 		default:
-			return nil, errors.New("trade: haggle is best, quick, auto, hard or none")
+			return nil, errors.New("trade: haggle is best, good, quick, auto, hard or none")
 		}
 		if refusable(haggle) && h.bestRefused {
 			haggle = "auto"
