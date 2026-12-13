@@ -62,6 +62,7 @@ type helper struct {
 	nextID int
 	errand errand
 	looked bool    // lookIn ran this call (errand_look.go)
+	noted  int     // the sector whose note last showed on arrival
 	again  *again  // the last errand the player ran, to run again
 	note   end     // how the last errand ended
 	report *Report // the last report asked for, until the next input
@@ -71,8 +72,8 @@ type helper struct {
 	// the player's record) comes before the trade events of its turn
 	// and already counts them.
 	self *world.World
-	// bestRefused: this game's trade action has no "best" haggle; pair
-	// trades haggle "auto" for the rest of the call.
+	// bestRefused: this game's trade action has no "exact" haggle (the
+	// best setting's); trades haggle "auto" for the rest of the call.
 	bestRefused bool
 	steps       int // actions the errand under way has sent
 	// harm is what hurt the ship while the errand ran (mines, fighters
@@ -107,7 +108,7 @@ type helper struct {
 	// lastAsked is the last port question, for its amount.
 	lastAsked *events.Trade
 	// Scanning ahead (scan.go): noScanner once a density scan was
-	// refused this call; scannedAt and holoAt the sector the errand last
+	// refused this call while the gear was unknown; scannedAt and holoAt the sector the errand last
 	// scanned from since arriving; wanted the warp the scan came before;
 	// scanning the kind of scan under way; told what the scans said.
 	noScanner         bool
@@ -264,6 +265,7 @@ func (h *helper) event(line []byte) {
 		h.turn(&hd)
 	case events.TypeTurnEnd:
 		h.lookOnEntry()
+		h.noteOnArrival()
 		h.publish() // once a wait's events are all in
 	case events.TypeExit:
 		h.start = false
@@ -400,7 +402,7 @@ func (h *helper) drain(inputs <-chan Input) {
 }
 
 // noBest falls back to the "auto" haggle when the game refused a pair
-// trade's "best" (a build without it), and trades again. It says
+// trade's "exact" (a build without it), and trades again. It says
 // whether it did.
 func (h *helper) noBest(why string) bool {
 	if !strings.Contains(why, "haggle") {
@@ -408,7 +410,7 @@ func (h *helper) noBest(why string) bool {
 	}
 	if s, ok := h.errand.(*scriptErrand); ok && s.pend != nil && s.sub == nil {
 		// The script's own trade: again, haggling auto.
-		if s.pend.s.args["haggle"] != "best" {
+		if mode, _ := s.pend.s.args["haggle"].(string); !refusable(mode) {
 			return false
 		}
 		h.bestRefused = true
@@ -417,17 +419,17 @@ func (h *helper) noBest(why string) bool {
 	}
 	switch e := inner(h.errand).(type) {
 	case *pairTrade:
-		if e.haggle != "best" {
+		if !refusable(e.haggle) {
 			return false
 		}
 		e.haggle = "auto"
 	case *tradeHere:
-		if e.haggle != "best" {
+		if !refusable(e.haggle) {
 			return false
 		}
 		e.haggle = "auto"
 	case *autoHaggle:
-		if e.mode != "best" {
+		if !refusable(e.mode) {
 			return false
 		}
 	default:
@@ -513,6 +515,7 @@ func (h *helper) finish(note end) {
 	if len(h.told) > 0 && note.note != "" {
 		note.note += " " + strings.Join(h.told, " ")
 	}
+	note.note = h.arrivalNote(note.note)
 	if s, ok := h.errand.(*scriptErrand); ok && s.goes && note.kind == NoteFailed && !s.moved {
 		h.again = nil // refused before a warp: Again would only refuse again (QA)
 	}

@@ -116,12 +116,12 @@ func TestPortsReport(t *testing.T) {
 		{"product": "organics", "status": "selling", "amount": 2610, "percent": 90, "on_board": 0},
 		{"product": "equipment", "status": "selling", "amount": 1860, "percent": 80, "on_board": 0}}}}, nil)
 	v := c.run(t, "R")
-	if !slices.Equal(v.Report.Columns, []string{"Sector", "Port", "Class", "Trades", "Fuel Ore", "Organics", "Equipment", "Seen", "Hops"}) {
+	if !slices.Equal(v.Report.Columns, []string{"Sector", "Port", "Class", "Trades", "Fuel Ore", "Organics", "Equipment", "Seen", "Hops", "Note"}) {
 		t.Fatalf("columns %q", v.Report.Columns)
 	}
 	r := rows(t, v)
-	if len(r) != 2 || r[0] != "2\tPort\t1\tSBB\tS\tB\tB\t\t1" ||
-		!strings.HasPrefix(r[1], "3\tPort\t1\tBSS\tB 2710 100%\tS 2610 90%\tS 1860 80%\t") || !strings.HasSuffix(r[1], "\t2") {
+	if len(r) != 2 || r[0] != "2\tPort\t1\tSBB\tS\tB\tB\t\t1\t" ||
+		!strings.HasPrefix(r[1], "3\tPort\t1\tBSS\tB 2710 100%\tS 2610 90%\tS 1860 80%\t") || !strings.HasSuffix(r[1], "\t2\t") {
 		t.Fatalf("rows %q", r)
 	}
 	wantCommands(t, c.g)
@@ -169,4 +169,42 @@ func TestBustInHazards(t *testing.T) {
 		t.Fatalf("still listed: %q %+v", v.Note, v.Report)
 	}
 	wantCommands(t, c.g)
+}
+
+// A note shows in the reports; an "avoid" note is a hazard until
+// forgotten, which drops the note too.
+func TestSectorNotes(t *testing.T) {
+	c := play(t, &memStore{})
+	c.g.reveal(2, 3)
+	if v := c.run(t, "N", "2", "  Ferrengal   home "); v.Note != "Noted 2: Ferrengal home" {
+		t.Fatalf("note %q", v.Note)
+	}
+	if r := rows(t, c.run(t, "R")); !slices.ContainsFunc(r, func(s string) bool { return strings.HasPrefix(s, "2\t") && strings.HasSuffix(s, "\tFerrengal home") }) {
+		t.Fatalf("no note in Ports: %q", r)
+	}
+	if v := c.run(t, "N", "4", "Avoid: Pete's mines"); v.Note != "Noted 4: Avoid: Pete's mines" {
+		t.Fatalf("note %q", v.Note)
+	}
+	if r := rows(t, c.run(t, "Z")); !slices.Contains(r, "4\tyour note: Avoid: Pete's mines\t") {
+		t.Fatalf("avoid note not a hazard: %q", r)
+	}
+	if v := c.run(t, "U", "4"); v.Note != "Forgot 4." {
+		t.Fatalf("note %q", v.Note)
+	}
+	if v := c.run(t, "Z"); v.Note != "No hazards." {
+		t.Fatalf("still listed: %q %+v", v.Note, v.Report)
+	}
+	if v := c.run(t, "N", "2", ""); v.Note != "Removed the note on 2." {
+		t.Fatalf("note %q", v.Note)
+	}
+	wantCommands(t, c.g)
+}
+
+// A note shows on arrival: at the end of the errand that flew there.
+func TestSectorNoteOnArrival(t *testing.T) {
+	c := play(t, &memStore{})
+	c.run(t, "N", "4", "Ferrengal")
+	if v := c.run(t, "G", "4"); !strings.HasSuffix(v.Note, "Sector 4: Ferrengal") {
+		t.Fatalf("note %q", v.Note)
+	}
 }

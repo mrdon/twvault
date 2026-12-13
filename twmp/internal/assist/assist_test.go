@@ -41,10 +41,10 @@ func TestExploreThenPairTrade(t *testing.T) {
 	want := []string{
 		`move {"sector":2}`, `move {"sector":3}`, `move {"sector":4}`,
 		`move {"sector":3}`,
-		`trade {"buy":{"equipment":"max"},"haggle":"best"}`, `move {"sector":2}`,
-		`trade {"buy":{"fuel_ore":"max"},"haggle":"best","sell":{"equipment":"all"}}`, `move {"sector":3}`,
-		`trade {"buy":{"equipment":"max"},"haggle":"best","sell":{"fuel_ore":"all"}}`, `move {"sector":2}`,
-		`trade {"haggle":"best","sell":{"equipment":"all"}}`, // the last sale buys nothing
+		`trade {"buy":{"equipment":"max"},"haggle":"exact"}`, `move {"sector":2}`,
+		`trade {"buy":{"fuel_ore":"max"},"haggle":"exact","sell":{"equipment":"all"}}`, `move {"sector":3}`,
+		`trade {"buy":{"equipment":"max"},"haggle":"exact","sell":{"fuel_ore":"all"}}`, `move {"sector":2}`,
+		`trade {"haggle":"exact","sell":{"equipment":"all"}}`, // the last sale buys nothing
 	}
 	if got := c.g.commands(); !slices.Equal(got, want) {
 		t.Fatalf("commands:\n%s\nwant:\n%s", strings.Join(got, "\n"), strings.Join(want, "\n"))
@@ -121,8 +121,8 @@ func TestKeysAreUnique(t *testing.T) {
 			"name": "Colony", "owner": "Ann", "products": []any{}})
 	}
 	c.g.wait(planets, nil)
-	v := c.v.until(t, "8 pairs and 2 planets (the letters left)", func(v assist.View) bool {
-		return len(section(t, v, assist.SectionPairs)) == 8 && len(section(t, v, assist.SectionPlanets)) == 2
+	v := c.v.until(t, "8 pairs and 1 planet (the letters left)", func(v assist.View) bool {
+		return len(section(t, v, assist.SectionPairs)) == 8 && len(section(t, v, assist.SectionPlanets)) == 1
 	})
 	keys := map[string]string{}
 	for _, s := range v.Sections {
@@ -134,7 +134,7 @@ func TestKeysAreUnique(t *testing.T) {
 			keys[k] = it.Label
 		}
 	}
-	if keys["G"] != "Go to" || keys["H"] != "Haggle: best" {
+	if keys["G"] != "Go to" || keys["H"] != "Haggle: EP's Perfect Haggle" {
 		t.Fatalf("a list took a fixed key:\n%s", textui.Menu(v))
 	}
 }

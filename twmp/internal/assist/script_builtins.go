@@ -304,11 +304,13 @@ var actions = map[string]builtinFn{
 			haggle = h.nb.haggleMode()
 		case haggleQuick:
 			haggle = "none"
-		case "best", "auto", "hard", "none":
+		case haggleBest:
+			haggle = haggleExact
+		case "auto", "hard", "none":
 		default:
 			return nil, errors.New("trade: haggle is best, quick, auto, hard or none")
 		}
-		if haggle == "best" && h.bestRefused {
+		if refusable(haggle) && h.bestRefused {
 			haggle = "auto"
 		}
 		return do("trade", map[string]any{"buy": b, "sell": s, "haggle": haggle}), nil

@@ -77,10 +77,10 @@ func TestPairTrade(t *testing.T) {
 		t.Fatalf("note %q", v.Note)
 	}
 	wantCommands(t, c.g,
-		`trade {"buy":{"fuel_ore":"max"},"haggle":"best"}`, `move {"sector":3}`,
-		`trade {"buy":{"equipment":"max"},"haggle":"best","sell":{"fuel_ore":"all"}}`, `move {"sector":2}`,
-		`trade {"buy":{"fuel_ore":"max"},"haggle":"best","sell":{"equipment":"all"}}`, `move {"sector":3}`,
-		`trade {"haggle":"best","sell":{"fuel_ore":"all"}}`)
+		`trade {"buy":{"fuel_ore":"max"},"haggle":"exact"}`, `move {"sector":3}`,
+		`trade {"buy":{"equipment":"max"},"haggle":"exact","sell":{"fuel_ore":"all"}}`, `move {"sector":2}`,
+		`trade {"buy":{"fuel_ore":"max"},"haggle":"exact","sell":{"equipment":"all"}}`, `move {"sector":3}`,
+		`trade {"haggle":"exact","sell":{"fuel_ore":"all"}}`)
 
 	c.g.mu.Lock()
 	c.g.dead[2] = true
@@ -132,8 +132,8 @@ func TestTurnReserve(t *testing.T) {
 	if !strings.HasPrefix(v.Note, "Stopped: keep 10 turns, 11 left. 1 of 30 rounds") || v.NoteKind != assist.NoteDone {
 		t.Fatalf("note %q", v.Note)
 	}
-	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"best"}`, `move {"sector":3}`,
-		`trade {"haggle":"best","sell":{"fuel_ore":"all"}}`)
+	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"exact"}`, `move {"sector":3}`,
+		`trade {"haggle":"exact","sell":{"fuel_ore":"all"}}`)
 	if v.Settings.Keep != 10 {
 		t.Fatalf("keep not remembered: %+v", v.Settings)
 	}

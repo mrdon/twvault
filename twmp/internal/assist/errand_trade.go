@@ -324,7 +324,7 @@ func (h *helper) tradeErrand(kind, rest string, answers []string) (*tradeHere, s
 		return nil, "", fmt.Errorf("Nothing to trade: %s.", pl.why)
 	}
 	mode := h.nb.haggleMode()
-	if mode == "best" && h.bestRefused {
+	if refusable(mode) && h.bestRefused {
 		mode = "auto"
 	}
 	e := &tradeHere{haggle: mode}

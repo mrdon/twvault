@@ -263,7 +263,7 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 		return step{}, false
 	}
 	if !p.move {
-		if h.bestRefused && p.s.args["haggle"] == "best" {
+		if mode, _ := p.s.args["haggle"].(string); h.bestRefused && refusable(mode) {
 			p.s.args["haggle"] = "auto"
 		}
 		if !p.mark.set {

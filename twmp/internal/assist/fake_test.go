@@ -40,7 +40,7 @@ type fakeGame struct {
 	owner   string       // Home's owner, as its display shows it
 	onHome  map[string]int
 	gate    chan struct{}            // when set, each action waits for it
-	noBest  bool                     // the trade action has no "best" haggle
+	noBest  bool                     // the trade action has no "exact" haggle
 	arrive  map[int][]map[string]any // notices a move into the sector meets
 	deadly  map[int]bool             // mines there destroy the ship
 	death   []map[string]any         // the notices a deadly sector gives, if not the default
@@ -223,9 +223,9 @@ func (g *fakeGame) command(line []byte) {
 	g.argName, g.argItems, g.extArgs = c.Name, c.Items, args
 	gate, noBest := g.gate, g.noBest
 	g.mu.Unlock()
-	if noBest && (c.Action == "trade" || c.Action == "haggle") && c.Haggle == "best" {
+	if noBest && (c.Action == "trade" || c.Action == "haggle") && c.Haggle == "exact" {
 		// As events.Log rejects an action's bad argument: an error, no done.
-		g.emit(map[string]any{"type": events.TypeError, "id": c.ID, "error": `haggle "best" is not auto, hard or none`})
+		g.emit(map[string]any{"type": events.TypeError, "id": c.ID, "error": `haggle "exact" is not auto, hard, best or none`})
 		return
 	}
 	if c.Elsewhere != events.ElsewhereFail {

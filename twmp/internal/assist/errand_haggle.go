@@ -10,7 +10,7 @@ import (
 
 // Auto-haggle (F15): the player docked and began trading by hand, and
 // the port asks how many or names its price. One click finishes that
-// product's trade with the haggle action ("best", whatever the haggle
+// product's trade with the haggle action ("exact", whatever the haggle
 // setting: it is what the player asked for), and nothing more: the
 // next product's question, or the command prompt, is the player's.
 
@@ -94,7 +94,7 @@ func (*autoHaggle) progress() string { return "" }
 
 func (e *autoHaggle) next(h *helper, d *events.Done) (step, end) {
 	if d == nil {
-		if e.tried { // the game refused "best": again with "auto"
+		if e.tried { // the game refused "exact": again with "auto"
 			e.mode = "auto"
 		}
 		e.tried = true

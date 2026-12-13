@@ -91,6 +91,13 @@ func (s *steal) Start() []string { return []string{events.PromptCommand} }
 // empty holds.
 var swipeRe = regexp.MustCompile(`^How many holds of .+ to swipe\? \[([\d,]+)\]`)
 
+// maxSwipe is the most a typed count can steal: the swipe prompt reads
+// two digits and drops the rest, so "100" stole 10 (measured December
+// 2026: SSM's steals of 100 and more took 10 holds each). "max" takes
+// the default with Enter, typing no digits; whether the game then
+// steals more than 99 is not measured.
+const maxSwipe = 99
+
 func (s *steal) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	if t == nil {
 		if f := atTradingPort(s.st); f != nil {
@@ -117,7 +124,7 @@ func (s *steal) Step(t *events.Turn, evs []events.Semantic) events.Step {
 				return keys("\r") // the default: every empty hold
 			}
 			n, _ := strconv.Atoi(strings.ReplaceAll(m[1], ",", ""))
-			return keys(fmt.Sprint(min(n, int(s.count)), "\r"))
+			return keys(fmt.Sprint(min(n, int(s.count), maxSwipe), "\r"))
 		}
 	case events.PromptCommand:
 		return crimeEnd(&s.th, t, evs, "stole")

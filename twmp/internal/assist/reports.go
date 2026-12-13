@@ -68,7 +68,7 @@ func (h *helper) portsReport() *Report {
 		return cmp.Or(cmp.Compare(hopsTo(hops, a.Sector), hopsTo(hops, b.Sector)), cmp.Compare(a.Sector, b.Sector))
 	})
 	r := &Report{Title: "Ports",
-		Columns: []string{"Sector", "Port", "Class", "Trades", "Fuel Ore", "Organics", "Equipment", "Seen", "Hops"}}
+		Columns: []string{"Sector", "Port", "Class", "Trades", "Fuel Ore", "Organics", "Equipment", "Seen", "Hops", "Note"}}
 	for _, p := range ports {
 		cells := []string{fmt.Sprint(p.Sector), p.Name, fmt.Sprint(p.Class), p.Trade}
 		for i, prod := range world.Products {
@@ -84,7 +84,7 @@ func (h *helper) portsReport() *Report {
 		if len(p.Report) > 0 {
 			seen = cmp.Or(p.ReportDate, "yes")
 		}
-		cells = append(cells, seen, hopsText(hops, p.Sector))
+		cells = append(cells, seen, hopsText(hops, p.Sector), h.sectorNote(p.Sector))
 		r.Rows = append(r.Rows, strings.Join(cells, "\t"))
 	}
 	return r
@@ -116,6 +116,7 @@ func (h *helper) deadEnds() *Report {
 		if depth > 0 {
 			d = fmt.Sprint(depth)
 		}
+		cells[2] = h.withNote(cells[2], at) // the Detail
 		rows = append(rows, row{at, depth, kind, append(cells, d, hopsText(hops, at), fmt.Sprintf("%d%%", known(w, at)))})
 	}
 	for _, s := range w.SectorIDs() {
@@ -304,6 +305,9 @@ func (h *helper) ssmPairs() *Report {
 			}
 			if h.fedSpace(x.Sector) {
 				notes = append(notes, fmt.Sprintf("%d in FedSpace", x.Sector))
+			}
+			if n := h.sectorNote(x.Sector); n != "" {
+				notes = append(notes, fmt.Sprintf("%d: %s", x.Sector, n))
 			}
 		}
 		near := "?"

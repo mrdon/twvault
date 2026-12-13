@@ -4,6 +4,7 @@ import (
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/internal/events/twtext"
 )
 
 // Thievery, combat and equipment actions replayed on sessions a person
@@ -137,5 +138,33 @@ func TestReplayAttackHail(t *testing.T) {
 	d = replay(t, "103d_ferrengi_attack.jsonl", 1803, "attack", `{"who":"Bob","fighters":100}`)
 	if d.OK || d.Reason != events.ReasonUnexpected {
 		t.Errorf("attack the hail with who: %+v", d)
+	}
+}
+
+// 1.03d's swipe prompt reads two digits: SSM's "100" stole 10 (a
+// captured session). A count above 99 types 99.
+func TestStealTypesTwoDigits(t *testing.T) {
+	dec := &twtext.Decoder{}
+	acts := newActions()
+	turns := capture(t, "103d_steal_two_digits.jsonl")
+	i := 0
+	for ; turns[i].Seq <= 7; i++ { // back at the command prompt
+		acts.Turn(turns[i], dec.Turn(turns[i]))
+	}
+	act, err := acts.New("steal", []byte(`{"product":"equipment","count":100}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	s := act.Step(nil, nil)
+	for ; turns[i].Seq < 13; i++ {
+		if s.Keys != turns[i].Keys {
+			t.Fatalf("typed %q at seq %d; the player typed %q", s.Keys, turns[i].Seq, turns[i].Keys)
+		}
+		evs := dec.Turn(turns[i])
+		acts.Turn(turns[i], evs)
+		s = act.Step(turns[i], evs)
+	}
+	if s.Keys != "99\r" {
+		t.Fatalf("at the swipe prompt typed %q, want 99", s.Keys)
 	}
 }

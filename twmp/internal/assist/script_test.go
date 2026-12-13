@@ -124,8 +124,8 @@ func TestScriptMovesAndTrades(t *testing.T) {
 	if v.Note != "Sold 20 in 3, 10400 cr." || v.NoteKind != assist.NoteDone {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
-	want := []string{`move {"sector":2}`, `trade {"buy":{"fuel_ore":"max"},"haggle":"best","sell":{}}`,
-		`move {"sector":3}`, `trade {"buy":{},"haggle":"best","sell":{"fuel_ore":"all"}}`}
+	want := []string{`move {"sector":2}`, `trade {"buy":{"fuel_ore":"max"},"haggle":"exact","sell":{}}`,
+		`move {"sector":3}`, `trade {"buy":{},"haggle":"exact","sell":{"fuel_ore":"all"}}`}
 	if got := c.g.commands(); !slices.Equal(got, want) {
 		t.Fatalf("sent %q", got)
 	}

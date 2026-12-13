@@ -30,7 +30,7 @@ type trade struct {
 	st     *state
 	buy    map[string]amount
 	sell   map[string]amount
-	haggle string // auto, hard, best, none
+	haggle string // auto, hard, best, exact, none
 
 	docked  bool
 	retries int // docks again for buys the credits did not cover
@@ -65,16 +65,16 @@ func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor
 	return t, nil
 }
 
-// haggleMode reads a haggle argument: auto (the default), hard, best or
-// none.
+// haggleMode reads a haggle argument: auto (the default), hard, best,
+// exact or none.
 func haggleMode(haggle string) (string, error) {
 	switch haggle {
 	case "":
 		return "auto", nil
-	case "auto", "hard", "best", "none":
+	case "auto", "hard", "best", "exact", "none":
 		return haggle, nil
 	}
-	return "", fmt.Errorf("haggle %q is not auto, hard, best or none", haggle)
+	return "", fmt.Errorf("haggle %q is not auto, hard, best, exact or none", haggle)
 }
 
 // amounts reads {"organics": 20, "fuel_ore": "max"}. word is the
@@ -229,6 +229,8 @@ func (t *trade) offer(o *events.Trade) string {
 		return t.hard(o, p)
 	case "best":
 		return t.best(o, p)
+	case "exact":
+		return t.exact(o, p)
 	}
 	if t.haggle == "none" || o.Counter != nil || o.Final || t.offers > maxOffers {
 		return "\r"
@@ -315,6 +317,22 @@ func (t *trade) best(o *events.Trade, p int64) string {
 		return "\r"
 	}
 	return fmt.Sprint(next, "\r")
+}
+
+// exact bids by the model of 1.03d's haggling (haggle_model.go), when
+// the session showed this haggle from its first offer; as best does
+// otherwise.
+func (t *trade) exact(o *events.Trade, p int64) string {
+	tk := &t.st.hag
+	if tk.model != nil && tk.key.product == o.Product && tk.key.side == o.Side {
+		if b, ok := tk.model.bid(p, o.Final); ok {
+			if b == p {
+				return "\r"
+			}
+			return fmt.Sprint(b, "\r")
+		}
+	}
+	return t.best(o, p)
 }
 
 // end reports the dock, back at the command prompt.

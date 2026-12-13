@@ -60,7 +60,7 @@ func (h *helper) ssmItem() (Item, bool) {
 	}
 	div := h.lastCount(lastSSMDiv, defaultSSMDiv)
 	return Item{ID: "ssm", Label: "Sell-steal-move",
-		Detail: fmt.Sprintf("%s · %s a steal", product(prod), plural(exp/div, "hold")),
+		Detail: fmt.Sprintf("%s · %s a steal", product(prod), plural(min(exp/div, maxSteal), "hold")),
 		More: "Sell " + product(prod) + " here, steal it back, and again. When a port won't trade or be stolen from, " +
 			"on to the nearest other port outside FedSpace that buys, never one that busted you. A bust stops it. " +
 			"Reports › Scripts shows how.",
@@ -71,6 +71,10 @@ func (h *helper) ssmItem() (Item, bool) {
 			h.keepAsk(),
 		}}, true
 }
+
+// maxSteal is the most one steal takes: 1.03d's swipe prompt reads two
+// digits, so 100 typed stole 10 (bundled/ssm.star's MAX_STEAL).
+const maxSteal = 99
 
 const (
 	lastSSMRounds    = "ssm.rounds"

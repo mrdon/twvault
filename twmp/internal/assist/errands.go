@@ -132,6 +132,8 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		return nil, nil
 	case "forget":
 		return nil, h.forget(answer(answers, 0))
+	case "note":
+		return nil, h.setSectorNote(answer(answers, 0), answer(answers, 1))
 	case "ports":
 		h.report = h.portsReport()
 		if len(h.report.Rows) == 0 {
@@ -176,7 +178,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		if !h.atQuestion() {
 			return nil, errors.New("The port isn't asking.")
 		}
-		mode := "best"
+		mode := haggleExact
 		if h.bestRefused {
 			mode = "auto"
 		}
@@ -281,7 +283,7 @@ func (h *helper) buildErrand(kind, rest string, answers []string) (errand, strin
 			return nil, "", err
 		}
 		mode := h.nb.haggleMode()
-		if mode == "best" && h.bestRefused {
+		if refusable(mode) && h.bestRefused {
 			mode = "auto"
 		}
 		h.remember(lastRounds, n)

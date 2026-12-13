@@ -137,3 +137,42 @@ func TestReplayTradeBest(t *testing.T) {
 		}
 	}
 }
+
+// Exact haggling, replayed against a session the trade action played
+// with it in a scratch universe (twtext/testdata/103d_trade_exact.jsonl,
+// December 2026): every key it types must be the key typed then. The
+// second visits to sectors 6, 644 and 904 bid from the m the first
+// visits there learnt: the replay feeds the session from its start.
+func TestReplayTradeExact(t *testing.T) {
+	buy := func(p string) string { return `{"buy":{"` + p + `":"max"},"haggle":"exact"}` }
+	sell := func(p string) string { return `{"sell":{"` + p + `":"all"},"haggle":"exact"}` }
+	for _, c := range []struct {
+		start int64
+		args  string
+		side  string
+		price int64
+		first int64 // the port's first price
+	}{
+		// 552, bids 448 467 469 468, final 501: 482 taken (2 exp).
+		{111, buy("fuel_ore"), "buy", 482, 552},
+		{123, sell("fuel_ore"), "sell", 1799, 1640},
+		{133, buy("fuel_ore"), "buy", 174, 215},
+		{146, sell("fuel_ore"), "sell", 1765, 1508},
+		// Sector 6 again: the first bid 132, 37% under 210.
+		{160, buy("fuel_ore"), "buy", 163, 210},
+		{171, sell("fuel_ore"), "sell", 1943, 1584},
+		{185, buy("fuel_ore"), "buy", 513, 598},
+		{199, sell("fuel_ore"), "sell", 1673, 1502},
+	} {
+		d := replay(t, "103d_trade_exact.jsonl", c.start, "trade", c.args)
+		if !d.OK || len(d.Trades) != 1 || d.Trades[0].Side != c.side || d.Trades[0].Price != c.price {
+			t.Errorf("trade from seq %d: %+v, want a %s at %d", c.start, d, c.side, c.price)
+			continue
+		}
+		// At least 9% better than the first price: twice what best
+		// gets on average.
+		if gain := (c.price - c.first) * 100 / c.first; c.side == "buy" && gain > -9 || c.side == "sell" && gain < 9 {
+			t.Errorf("trade from seq %d: %d against a first price of %d", c.start, c.price, c.first)
+		}
+	}
+}

@@ -181,14 +181,15 @@ func (h *helper) reportsAndSettings(v *View) {
 		h.readItem(),
 	})
 	v.add(SectionSettings, "Settings", []Item{
-		{ID: "haggle", Key: "H", Label: "Haggle: " + h.nb.haggle(),
-			More: "How the helper's trades haggle: best bids every offer for the best price; quick takes the first.",
+		{ID: "haggle", Key: "H", Label: "Haggle: " + haggleName(h.nb.haggle()),
+			More: "How the helper's trades haggle: best is EP's Perfect Haggle, Elder Prophet's: it works out the port's hidden price from its offers and bids it; quick takes the first price.",
 			Asks: []Ask{{Prompt: "Haggle", Default: h.nb.haggle(), Choices: []string{haggleBest, haggleQuick}}}},
 		{ID: "stopat", Key: "C", Label: fmt.Sprintf("Stop at: %d%%", h.nb.stopAt()),
 			More: "Pair trades stop when a port drops below this % of its most, or can't fill a load. Ports regrow about 5% a day.",
 			Asks: []Ask{{Prompt: "Stop at %", Default: fmt.Sprint(h.nb.stopAt())}}},
 		{ID: "forget", Key: "U", Label: "Forget hazard", More: "Let errands into a sector the Hazards report lists again; for a busted port, Sell-steal-move works it again.",
 			Asks: []Ask{{Prompt: "Sector"}}},
+		h.noteItem(),
 	})
 }
 
@@ -472,4 +473,14 @@ func (h *helper) againUseless() bool {
 		}
 	}
 	return false
+}
+
+// haggleName is the haggle setting as the menu shows it. Best is Elder
+// Prophet's Perfect Haggle (Mombot's ephaggle), which the exact haggle
+// follows: his name stays on it.
+func haggleName(mode string) string {
+	if mode == haggleBest {
+		return "EP's Perfect Haggle"
+	}
+	return mode
 }

@@ -138,18 +138,54 @@ func TestExploreNoScanner(t *testing.T) {
 	wantCommands(t, c.g, `move {"sector":2}`)
 }
 
-// F16: a scan the game refuses (the gear said a scanner was aboard)
-// stops the errand before any warp, and Explore warns from then on.
+// F16: a scan the game refuses while the gear shows a scanner stops
+// the errand before any warp. The gear still says, not the refusal:
+// once the game scans again, Smart move runs.
 func TestScanRefused(t *testing.T) {
-	c := play(t, &memStore{}, withScanner("density"), func(g *fakeGame) { g.refuseScan = true })
+	c := play(t, &memStore{}, withScanner("density"), outside, func(g *fakeGame) { g.refuseScan = true })
 	v := c.run(t, "X", "3")
 	if !strings.HasPrefix(v.Note, "Stopped: scan refused") || v.NoteKind != assist.NoteFailed {
 		t.Fatalf("note %q", v.Note)
 	}
 	wantCommands(t, c.g, `scan {"kind":"density"}`)
-	if it, _ := textui.Pick(c.ready(t), "X"); !strings.Contains(it.Detail, "no scanner") {
+	if it, _ := textui.Pick(c.ready(t), "X"); strings.Contains(it.Detail, "no scanner") {
 		t.Fatalf("explore after a refused scan: %+v", it)
 	}
+	c.g.mu.Lock()
+	c.g.refuseScan = false
+	c.g.mu.Unlock()
+	if v := c.run(t, "M", "14"); v.Note != "Arrived at 14." {
+		t.Fatalf("smart move after a refused scan: %q", v.Note)
+	}
+}
+
+// A scan refused while the gear was unknown says there is no scanner,
+// until a status shows the gear: here the player buys a holo scanner by
+// hand and types I. The helper used to keep saying no scanner (Smart
+// move: "it needs a long range scanner") for the rest of the call.
+func TestScannerBoughtByHand(t *testing.T) {
+	c := play(t, &memStore{}, outside, func(g *fakeGame) { g.gear = false })
+	if v := c.run(t, "X", "1"); !strings.HasPrefix(v.Note, "No scanner: answer Yes") {
+		t.Fatalf("note %q", v.Note)
+	}
+	if v := c.run(t, "M", "14"); !strings.Contains(v.Note, "needs a long range scanner") {
+		t.Fatalf("smart move with no scanner: %q", v.Note)
+	}
+	c.g.mu.Lock()
+	c.g.gear, c.g.scanner = true, "holo"
+	c.g.mu.Unlock()
+	c.g.typed("i", "Command [TL=00:00:00] (?=Help)?") // the info display, back at the prompt
+	c.v.until(t, "scanner seen", func(v assist.View) bool {
+		it, _ := textui.Pick(v, "X")
+		return v.Ready && !strings.Contains(it.Detail, "no scanner")
+	})
+	c.quiet()
+	c.g.forget()
+	if v := c.run(t, "M", "14"); v.Note != "Arrived at 14." {
+		t.Fatalf("smart move after buying a scanner: %q", v.Note)
+	}
+	wantCommands(t, c.g, `plot {"to":14}`, `scan {"kind":"density"}`, `move {"sector":12}`, `scan {"kind":"density"}`,
+		`move {"sector":13}`, `scan {"kind":"density"}`, `move {"sector":14}`)
 }
 
 // F16: at the StarDock with no scanner, the helper offers to buy one.
@@ -184,8 +220,8 @@ func TestPairTradeScans(t *testing.T) {
 	if v := c.runID(t, "pair:12:13", "1"); !strings.HasPrefix(v.Note, "Done. 1 of 1 rounds") {
 		t.Fatalf("note %q", v.Note)
 	}
-	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"best"}`, `scan {"kind":"density"}`,
-		`move {"sector":13}`, `trade {"haggle":"best","sell":{"fuel_ore":"all"}}`)
+	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"exact"}`, `scan {"kind":"density"}`,
+		`move {"sector":13}`, `trade {"haggle":"exact","sell":{"fuel_ore":"all"}}`)
 }
 
 // F16: while the ship's gear is unknown (a status without it, as 1.03d's

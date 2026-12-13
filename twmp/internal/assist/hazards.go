@@ -31,7 +31,10 @@ const (
 
 // hazard says whether the ship was hurt or destroyed in a sector, or
 // the game avoids it.
-func (h *helper) hazard(s int) bool { _, ok := h.nb.Hazards[s]; return ok || h.w.Avoids[s] }
+func (h *helper) hazard(s int) bool {
+	_, ok := h.nb.Hazards[s]
+	return ok || h.w.Avoids[s] || h.avoidNote(s)
+}
 
 // unsafe says whether routes keep out of a sector: a hazard, or seen
 // holding someone else's mines or fighters.
@@ -127,6 +130,7 @@ func (h *helper) hazardsReport() *Report {
 	}
 	r.Rows = append(r.Rows, h.suspectRows()...)
 	r.Rows = append(r.Rows, h.bustRows()...)
+	r.Rows = append(r.Rows, h.avoidRows()...)
 	return r
 }
 
@@ -138,6 +142,28 @@ func (h *helper) bustRows() []string {
 	for _, s := range h.bustedSectors() {
 		out = append(out, fmt.Sprintf("%d\tbusted (SSM skips it)\t%s", s, h.w.BustedOn[s]))
 	}
+	return out
+}
+
+// avoidRows lists the sectors the player's notes fence off.
+func (h *helper) avoidRows() []string {
+	var out []string
+	for _, s := range h.avoidSectors() {
+		if _, ok := h.nb.Hazards[s]; !ok && !h.w.Avoids[s] { // listed once
+			out = append(out, fmt.Sprintf("%d\tyour note: %s\t", s, h.nb.SectorNotes[s]))
+		}
+	}
+	return out
+}
+
+func (h *helper) avoidSectors() []int {
+	var out []int
+	for s := range h.nb.SectorNotes {
+		if h.avoidNote(s) {
+			out = append(out, s)
+		}
+	}
+	slices.Sort(out)
 	return out
 }
 
@@ -199,6 +225,9 @@ func (h *helper) forget(a string) error {
 	delete(h.w.Avoids, s)
 	delete(h.w.Busted, s)
 	delete(h.w.BustedOn, s)
+	if h.avoidNote(s) {
+		delete(h.nb.SectorNotes, s) // the note was the hazard
+	}
 	h.setNote(done(fmt.Sprintf("Forgot %d.", s)))
 	return nil
 }

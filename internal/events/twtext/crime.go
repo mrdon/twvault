@@ -29,7 +29,7 @@ func (d *Decoder) crimes(t *events.Turn, prev *events.Turn) []*events.Notice {
 	var out []*events.Notice
 	if m := promptMatch(prev, swipeRe); m != nil {
 		if l, ok := findLine(t.Text, stoleRe); ok != nil {
-			if n, ok := answer(prev, t.Keys); ok {
+			if n, ok := swiped(prev, t); ok {
 				no := notice("stole", l)
 				no.Count, no.Product, no.Sector = &n, productName(m[1]), sectorOf(d.sector)
 				out = append(out, no)
@@ -59,4 +59,17 @@ func (d *Decoder) crimes(t *events.Turn, prev *events.Turn) []*events.Notice {
 		d.wanted = ""
 	}
 	return out
+}
+
+// swiped is how many holds a steal took: the number the game echoed,
+// which is what it read. 1.03d reads two digits at its swipe prompt
+// and drops the rest unechoed, so "100" typed steals 10 (measured
+// December 2026, testdata/103d_steal_two_digits.jsonl).
+func swiped(prev *events.Turn, t *events.Turn) (int, bool) {
+	if ls := lines(t.Text); len(ls) > 0 {
+		if n, ok := atoi(strings.TrimSpace(ls[0])); ok {
+			return n, true
+		}
+	}
+	return answer(prev, t.Keys)
 }

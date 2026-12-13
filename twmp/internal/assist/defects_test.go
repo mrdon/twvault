@@ -20,9 +20,9 @@ func TestPairTradeStartsLoaded(t *testing.T) {
 		dockFar string
 	}{
 		{"at the port it was bought", 3, "equipment", `move {"sector":2}`,
-			`trade {"haggle":"best","sell":{"equipment":"all"}}`},
+			`trade {"haggle":"exact","sell":{"equipment":"all"}}`},
 		{"at a port that doesn't buy it", 2, "fuel_ore", `move {"sector":3}`,
-			`trade {"haggle":"best","sell":{"fuel_ore":"all"}}`},
+			`trade {"haggle":"exact","sell":{"fuel_ore":"all"}}`},
 	} {
 		t.Run(tc.name, func(t *testing.T) {
 			c := play(t, &memStore{}, func(g *fakeGame) { g.here, g.cargo[tc.load] = tc.here, holds })

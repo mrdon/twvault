@@ -48,13 +48,18 @@ func (h *helper) suspected(s int) bool {
 
 // scanner is the ship's long range scanner, "" with none or while the
 // gear is unknown (a status may come without it, as 1.03d's first
-// after login does); a density scan that worked says there is one.
+// after login does). Once a status has shown the gear it alone says:
+// 1.03d's comes from the ship's record every turn, and the info display
+// shows it too, so it follows a scanner bought by hand or a new ship.
+// What this call's scans found out (noScanner, hasScanner) stands in
+// only while the gear is unknown: a refused scan kept after the gear
+// showed a scanner made the helper insist there was none, I or not.
 func (h *helper) scanner() string {
 	switch {
+	case h.self.Status.Gear != nil:
+		return h.self.Status.Gear.Scanner
 	case h.noScanner:
 		return ""
-	case h.self.Scanner() != "":
-		return h.self.Scanner()
 	case h.hasScanner:
 		return "density"
 	}
@@ -276,7 +281,7 @@ func (h *helper) scanDone(d *events.Done) (end, bool) {
 		if strings.Contains(d.Error, "turns") {
 			return fail("Stopped: out of turns." + h.errand.summary()), true
 		}
-		if !h.gearKnown() {
+		if !h.gearKnown() && d.Reason == events.ReasonRefused {
 			// It was finding out: there is no scanner. Explore goes on
 			// only if told to go blind; other errands keep to known
 			// space and go on as before.
@@ -286,7 +291,9 @@ func (h *helper) scanDone(d *events.Done) (end, bool) {
 			}
 			return end{}, true
 		}
-		h.noScanner = true
+		// The gear says there is a scanner, or the scan failed for
+		// another reason (a timeout, a stray prompt): that says nothing
+		// of the gear, so this errand stops and the next scans again.
 		return fail("Stopped: scan refused (" + cmp.Or(d.Error, d.Reason) + ")." + h.errand.summary()), true
 	}
 	if kind == "holo" {

@@ -46,6 +46,9 @@ type notes struct {
 	// Last is the player's last answer to each remembered question:
 	// its next default (remember.go).
 	Last map[string]string `json:"last,omitempty"`
+	// SectorNotes is the player's own note on each sector
+	// (sector_notes.go).
+	SectorNotes map[int]string `json:"sector_notes,omitempty"`
 }
 
 const (
@@ -60,13 +63,24 @@ func (n *notes) haggle() string {
 	return haggleBest
 }
 
+// haggleExact is the trade action's haggle for the "best" setting: it
+// works out the port's hidden price from its counters (1.03d's own
+// formula) and bids it, as Elder Prophet's Perfect Haggle does for 2002
+// v3 (docs/events.md). A game without it refuses it, and the helper
+// haggles "auto" instead (assist.go noBest).
+const haggleExact = "exact"
+
 // haggleMode is the trade action's haggle value for the setting.
 func (n *notes) haggleMode() string {
 	if n.haggle() == haggleQuick {
 		return "none"
 	}
-	return "best"
+	return haggleExact
 }
+
+// refusable says whether a game may refuse the haggle mode, and the
+// helper then haggles "auto" instead.
+func refusable(mode string) bool { return mode == haggleExact || mode == "best" }
 
 func (n *notes) trips() int {
 	if n.Trips > 0 {

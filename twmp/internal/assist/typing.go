@@ -58,7 +58,7 @@ func (h *helper) midAnswer() bool {
 func sends(id string) bool {
 	kind, rest, _ := strings.Cut(id, ":")
 	switch kind {
-	case "hazards", "ports", "deadends", "ssmpairs", "stopat", "haggle", "forget", "path",
+	case "hazards", "ports", "deadends", "ssmpairs", "stopat", "haggle", "forget", "note", "path",
 		"scriptsrc", "ask", "change", "question":
 		return false
 	case "draft":

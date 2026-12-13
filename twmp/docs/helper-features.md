@@ -63,7 +63,7 @@ reference); Views and Inputs travel as JSON in `assist:` frames.
 
 An **item** is `{id, key, label, detail, more, note, submit, anytime, asks}`. `note`, optional, is one line a front end shows with the item's questions while it puts them. `submit` is the word on the button that sends the answers ("Ask", "Write"; default Run). `anytime` marks an item that sends the game nothing (reports, settings, writing a script): it runs even when the View is not Ready. Its `id` is a stable
 command name, the same in every View while what it names exists:
-`explore`, `goto`, `path`, `ports`, `deadends`, `ssmpairs`, `hazards`, `forget`,
+`explore`, `goto`, `path`, `ports`, `deadends`, `ssmpairs`, `hazards`, `forget`, `note`,
 `haggle`, `stopat`, `again`, `pair:<a>:<b>`, `colonize:<sector>:<number>:<name>`,
 `trade`, `tradeto:<sector>`, `autohaggle`, `buyscanner`.
 Its `asks` are its questions in order, each `{prompt, default,
@@ -272,22 +272,39 @@ and skip any reserved key (see C1).
 * **Player:** a setting, `settings` item `H` "Haggle: best / quick"
   (Ask with choices `best`, `quick`; default best). Pair trading and
   trade at this port (F14) use it; Auto-haggle (F15) always bids best.
-* **Behaviour:** `do trade` haggle mode `"best"` (`docs/events.md`,
-  `internal/events/tw103d`; additive, schema `v` unchanged), fixed from
-  about 5,000 measured 1.03d haggles: open 10% the player's way, re-bid
-  toward the port's counters, one small bid past its final offer, then
-  take the price; it never ends a trade with no deal when the plain
-  price was there. `quick` = `"none"`. When the game refuses `"best"`
-  (an `error` naming the haggle, on a build without it), the pair trade
-  goes on with `"auto"`, and so do the call's later pair trades; the
-  setting stays `best`.
+* **Behaviour:** the `best` setting sends `do trade` haggle mode
+  `"exact"` (`docs/events.md`, `internal/events/tw103d/haggle_model.go`;
+  additive, schema `v` unchanged). It is Elder Prophet's "Perfect
+  Haggle" (Mombot `ephaggle.ts`, written for 2002 v3) fitted to 1.03d,
+  whose port formula, read from TW2002.OVR, is the same shape: each
+  offer is the port's hidden price X times 1 + (m ± 3)/1000, m a number
+  the port keeps per product; a refused bid moves X 30% toward it, and
+  breaks off only past X(1 - m/(250n)) for bid n. So it keeps every m
+  and X the offers allow, bids each round at that edge (dragging X down
+  the most it can safely), and at the final offer bids the most X can
+  still be. What a haggle shows of a port's m is kept for the session
+  (the player's own haggles too), so the next visit opens harder. In
+  the real game (500 trade actions, 40 holds) buys came 12.9% under
+  the port's first price and sales 18.0% over, none lost, 2 experience
+  nearly every time; the old `"best"` (open 10%, re-bid 80/60/45% back,
+  one bid past the final offer) got 4.9% and 5.1%. When the offers fit
+  no m and X, it bids as `"best"`. `quick` = `"none"`. When the game
+  refuses `"exact"` (an `error` naming the haggle, on a build without
+  it), the pair trade goes on with `"auto"`, and so do the call's later
+  pair trades; the setting stays `best`. A script's `trade(haggle="best")`
+  sends `"exact"` too.
 * **Ends:** as F5. 1.03d pays 1 or 2 experience for a close bid; the
   Note adds it ("+2 exp") when `trade.done.experience` reported any.
 * **Guardrail:** haggles the trade the player chose; picks nothing.
 * **Accept (core, 1.03d decoder):** from captured testdata, `best`
   never pays more (buy) or receives less (sell) than `auto` on the same
   port state, and reports `experience` when the game awards it.
-  **Accept (core, helper):** pair trade sends `haggle: "best"` or
+  `exact`: `TestReplayTradeExact` (`103d_trade_exact.jsonl`, every bid
+  as typed in the real game, each trade at least 9% better than the
+  first price, second visits bidding from the m learnt) and
+  `TestExactHaggleSim` (ports simulated by the decoded rules: never
+  broken off, twice `best`'s gain, more once the port is learnt).
+  **Accept (core, helper):** pair trade sends `haggle: "exact"` or
   `"none"` per the setting; the setting survives a new call.
 * **Accept (page):** setting changeable in command and HUD; shown in
   HUD's status bar.
@@ -460,7 +477,7 @@ and skip any reserved key (see C1).
 
 * **Player:** docked and trading by hand (`P`, `T`), at the port's
   "How many holds…" or "Your offer […]" question: one click finishes
-  that product's trade with the best haggle.
+  that product's trade with the best (`exact`) haggle.
 * **Shows:** while the last turn was the port's quantity or offer
   question (`port_haggle` prompt and a `trade` event `quantity` or
   `offer`) and no errand runs, the View is `ready` with `here` holding
@@ -470,10 +487,13 @@ and skip any reserved key (see C1).
   and are refused mid-trade: "Finish trading first."). A turn at
   the same prompt with no question in it (the player typing an answer)
   withdraws it: it never types into a half answer.
-* **Steps:** one `haggle{haggle: "best"}` (`docs/events.md`; `"auto"`
-  on a build that refuses `"best"`, as F9): it answers the quantity
-  with the game's suggestion, then bids by the `best` algorithm, taking
-  a counter the player already made as its opening bid. It types
+* **Steps:** one `haggle{haggle: "exact"}` (`docs/events.md`; `"auto"`
+  on a build that refuses `"exact"`, as F9): it answers the quantity
+  with the game's suggestion, then bids by the `exact` model (F9). The
+  session followed the player's own offers and counters before the
+  click, so it bids on from them; a haggle it did not see from the
+  first offer bids as `best`, taking a counter the player already made
+  as its opening bid. It types
   nothing for the next product: that question, or the command prompt,
   is the player's again, and the item comes back at the next question.
 * **Ends:** "Bought 20 Fuel Ore for 400." (", +1 exp"); "The port isn't
@@ -502,8 +522,9 @@ and skip any reserved key (see C1).
   pause no longer records a "sale" at the digits so far nor drops the
   quantity from the port's next offer, and haggle reports the sale.
 * **Accept (events):** `tw103d/act_haggle_test.go` replays the action
-  against real captures: `103d_trade_best.jsonl` (from the quantity,
-  the first offer, after a counter) and `103d_haggle*.jsonl` (a player
+  against real captures: `103d_trade_best.jsonl` and
+  `103d_trade_exact.jsonl` (from the quantity, the first offer, after
+  a counter) and `103d_haggle*.jsonl` (a player
   docked, answered and countered by hand, then the action finished).
   **Accept (core):** `trade_test.go` `TestAutoHaggle*`.
 * **Accept (page):** the item shows at the port's questions in every
@@ -651,13 +672,33 @@ and skip any reserved key (see C1).
 * **Accept (core):** fake 2 (SBB) and 3 (BSB), a warp apart: one row,
   both in FedSpace; nothing sent.
 
+### F20 Sector notes (added after v1)
+
+* **Player:** marks sectors in their own words ("Ferrengal", "avoid:
+  Pete's mines") and sees the mark again where it matters.
+* **Shows:** `settings` `N` "Note sector", asking the sector (default:
+  here) and the note; its More lists the notes, nearest first (12, then
+  "and N more"). A blank note removes one. Notes are kept in the
+  notebook (`sector_notes`) for good.
+* **Where they show:** on arriving by hand ("Sector 4: Ferrengal"), or
+  at the end of the errand that arrived; the Ports report's Note
+  column; the Dead ends report's Detail; the SSM pairs report's note.
+* **Avoid:** a note starting "avoid" (any case) is a hazard: routes keep
+  out, Hazards lists it ("your note: ..."), and Forget hazard drops it
+  with the note.
+* **Ends / Note:** "Noted 4: Ferrengal", "Removed the note on 4.",
+  "No note on 4 to remove.", "Sector? A sector number."
+* **Accept (core):** `TestSectorNotes` (Ports column, avoid as hazard,
+  forget, remove; nothing sent), `TestSectorNoteOnArrival` (Go to's
+  last note ends with the sector's note).
+
 ## Cross-cutting rules (all features)
 
 * **C1 Keys unique per View.** Fixed: `1`–`9` (`here`), `G X P R D T H C
-  Z U M E Y Q S B` (`C` is "Stop at %", F17; `T` SSM pairs, F19); list
-  keys are the letters left (`A F I J K L N O V W`), pairs first, then
-  planets. Input sends the item ID, not the key. Test: 8 pairs + 2
-  planets, all keys distinct, case-insensitive.
+  Z U M E Y Q S B N` (`C` is "Stop at %", F17; `T` SSM pairs, F19; `N`
+  Note sector, F20); list keys are the letters left (`A F I J K L O V
+  W`), pairs first, then planets. Input sends the item ID, not the key.
+  Test: 8 pairs + 1 planet, all keys distinct, case-insensitive.
 * **C2 Command prompt only.** `Ready` only at `prompt.kind == command`
   with no errand, or at a port's question for Auto-haggle alone (F15);
   `Run` otherwise is ignored; every `do` has `elsewhere: fail`.

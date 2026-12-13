@@ -54,7 +54,7 @@ func TestTradeHere(t *testing.T) {
 	if v := c.runID(t, "trade"); v.Note != "Bought 20 Fuel Ore for 400, +2 exp." || v.NoteKind != assist.NoteDone {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
-	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"best"}`)
+	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"exact"}`)
 
 	// Holds full of what 2 doesn't buy: the item stays and says why,
 	// and running it says so without docking (no turn).
@@ -87,7 +87,7 @@ func TestTradeHereSellOnly(t *testing.T) {
 	if v := c.runID(t, "trade", "nothing"); v.Note != "Sold 20 Fuel Ore for 800." {
 		t.Fatalf("note %q", v.Note)
 	}
-	wantCommands(t, c.g, `trade {"haggle":"best","sell":{"fuel_ore":"all"}}`)
+	wantCommands(t, c.g, `trade {"haggle":"exact","sell":{"fuel_ore":"all"}}`)
 }
 
 // F14: "Trade here, then at 3": buys what 3 buys, sails, sells it and
@@ -103,8 +103,8 @@ func TestTradeThenNextDoor(t *testing.T) {
 	if v := c.runID(t, "tradeto:3"); v.Note != want {
 		t.Fatalf("note %q", v.Note)
 	}
-	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"best"}`, `move {"sector":3}`,
-		`trade {"buy":{"equipment":"max"},"haggle":"best","sell":{"fuel_ore":"all"}}`)
+	wantCommands(t, c.g, `trade {"buy":{"fuel_ore":"max"},"haggle":"exact"}`, `move {"sector":3}`,
+		`trade {"buy":{"equipment":"max"},"haggle":"exact","sell":{"fuel_ore":"all"}}`)
 }
 
 // F14: in a sector the helper keeps out of, the item says so and
@@ -151,7 +151,7 @@ func TestAutoHaggle(t *testing.T) {
 	if v := c.runID(t, "autohaggle"); v.Note != "Bought 20 Fuel Ore for 400." {
 		t.Fatalf("note %q", v.Note)
 	}
-	wantCommands(t, c.g, `haggle {"haggle":"best"}`)
+	wantCommands(t, c.g, `haggle {"haggle":"exact"}`)
 
 	// At an offer: the port's price in the detail.
 	c.run(t, "G", "3")
@@ -203,7 +203,7 @@ func TestTradeHereReserve(t *testing.T) {
 	if v := c.runID(t, "tradeto:3", "97"); v.Note != "Stopped: keep 97 turns, 98 left. At 2: sold 20 Organics for 1,200." {
 		t.Fatalf("note %q", v.Note)
 	}
-	wantCommands(t, c.g, `trade {"haggle":"best","sell":{"organics":"all"}}`)
+	wantCommands(t, c.g, `trade {"haggle":"exact","sell":{"organics":"all"}}`)
 }
 
 // F15 (QA D2, D3): the player's first key at the port's question

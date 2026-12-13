@@ -33,6 +33,8 @@ type state struct {
 	// prices are the last price per unit paid for a product at a port,
 	// so a later "max" buy there fits the credits.
 	prices map[priceKey]float64
+	// hag follows the session's haggling for the "exact" haggle.
+	hag tracker
 	// question is the port's quantity or offer question the game waits
 	// at, from the last turn; nil at any other prompt (haggle starts
 	// from it).
@@ -93,6 +95,7 @@ func (a *Actions) Turn(t *events.Turn, evs []events.Semantic) {
 		case *events.Notice:
 			st.planetMoved(e)
 		case *events.Trade:
+			st.hag.trade(e, st.sector, st.credits)
 			st.question = nil
 			if t.Prompt.Kind == events.PromptPortHaggle && (e.Step == events.TradeQuantity || e.Step == events.TradeOffer) {
 				st.question = e

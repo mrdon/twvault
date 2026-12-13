@@ -91,3 +91,22 @@ func TestSSMMovesOnAndStopsBusted(t *testing.T) {
 		t.Fatal("offered at the port that busted the player")
 	}
 }
+
+// A steal takes at most 99 holds: 1.03d reads two digits at its swipe
+// prompt, so SSM's "100" after selling 250 stole 10 (a player's call).
+// With experience for 200 a steal and 250 empty holds, each steal is 99.
+func TestSSMStealsAtMost99(t *testing.T) {
+	c := play(t, &memStore{}, thief(nil, nil), func(g *fakeGame) {
+		g.status["experience"], g.status["holds"] = 4000, 250
+		g.cargo["equipment"] = 250
+	})
+	it, ok := item(c.ready(t), assist.SectionHere, "ssm")
+	if !ok || it.Detail != "Equipment · 99 holds a steal" {
+		t.Fatalf("item %+v", it)
+	}
+	v := c.runID(t, "ssm", "2", "20", "0")
+	cmds := strings.Join(c.g.commands(), "\n")
+	if v.Note != "Stole 198 holds in 2 rounds." || strings.Count(cmds, `steal {"count":99,"product":"equipment"}`) != 2 {
+		t.Fatalf("note %q\n%s", v.Note, cmds)
+	}
+}

@@ -142,3 +142,19 @@ func TestReplayHaggleAfterSlowCounter(t *testing.T) {
 		t.Fatalf("%+v", d)
 	}
 }
+
+// Exact from mid-trade (twtext/testdata/103d_trade_exact.jsonl): the
+// session's haggle model followed the offers and counters before the
+// action started, so it bids on as the trade action did.
+func TestReplayHaggleExact(t *testing.T) {
+	for _, start := range []int64{
+		113, // "How many holds of Fuel Ore do you want to buy [40]?"
+		114, // the first offer, 552: the opening bid, 448
+		116, // after the counters 448 and 467: 469 next
+	} {
+		d := replay(t, "103d_trade_exact.jsonl", start, "haggle", `{"haggle":"exact"}`)
+		if !d.OK || len(d.Trades) != 1 || d.Trades[0].Side != "buy" || d.Trades[0].Price != 482 {
+			t.Errorf("haggle from seq %d: %+v, want a buy at 482", start, d)
+		}
+	}
+}

@@ -34,6 +34,12 @@ func TestEvilNotices(t *testing.T) {
 	if got := read("103d_planet_bust.jsonl", "planet_destroyed"); len(got) != 1 || got[0] != (notice{Kind: "planet_destroyed", Seq: 35, Sector: 230, Planet: "Rock"}) {
 		t.Errorf("planet_destroyed: %+v", got)
 	}
+	// SSM typed 100 at the swipe prompt; the game read "10" and stole
+	// 10. The notice counts what the game read, not what was typed.
+	want := []notice{{Kind: "stole", Seq: 13, Count: 10, Product: "equipment", Sector: 668}, {Kind: "stole", Seq: 26, Count: 10, Product: "equipment", Sector: 668}}
+	if got := read("103d_steal_two_digits.jsonl", "stole"); len(got) != 2 || got[0] != want[0] || got[1] != want[1] {
+		t.Errorf("stole: %+v", got)
+	}
 }
 
 // A planet bust is news, but not a kill: the Daily Journal the next

@@ -70,7 +70,7 @@ func TestPairStopDoesNotStrand(t *testing.T) {
 		t.Fatalf("note %q", v.Note)
 	}
 	cmds := c.g.commands()
-	if last := cmds[len(cmds)-1]; last != `trade {"haggle":"best","sell":{"fuel_ore":"all"}}` {
+	if last := cmds[len(cmds)-1]; last != `trade {"haggle":"exact","sell":{"fuel_ore":"all"}}` {
 		t.Fatalf("last %s of %q", last, cmds)
 	}
 	if c.g.cargo["fuel_ore"] != 0 {

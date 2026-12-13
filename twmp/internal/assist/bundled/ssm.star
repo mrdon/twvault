@@ -19,6 +19,9 @@ meta = {
 PRODUCTS = ["equipment", "organics", "fuel_ore"]
 COLUMN = {"fuel_ore": 0, "organics": 1, "equipment": 2}
 
+# The most one steal takes: 1.03d's swipe prompt reads two digits.
+MAX_STEAL = 99
+
 def bought_here(n):
     # The best product the port in n buys, or None if it won't do.
     s = sector(n)
@@ -93,7 +96,9 @@ def main(a):
             if not r.ok:
                 prod = None  # the port won't trade: the next one
                 continue
-        n = min(n, empty())
+        # The game reads two digits when told how many to steal: 100
+        # typed steals 10.
+        n = min(n, empty(), MAX_STEAL)
         if n < 1:
             stop("Stole %d holds. No empty holds to steal into." % stolen, kind = "stopped")
         status("Stealing %d %s at %d (round %d)" % (n, prod, port, rounds + 1))

@@ -81,7 +81,7 @@ func TestShipCargoNotCountedTwice(t *testing.T) {
 	}
 }
 
-// A game without the "best" haggle refuses it: the pair trade goes on
+// A game without the "exact" haggle refuses it: the pair trade goes on
 // with "auto".
 func TestHaggleFallsBack(t *testing.T) {
 	c := play(t, &memStore{}, func(g *fakeGame) { g.here, g.noBest = 2, true })
@@ -91,12 +91,12 @@ func TestHaggleFallsBack(t *testing.T) {
 		t.Fatalf("note %q", v.Note)
 	}
 	got := c.g.commands()
-	if !strings.Contains(got[0], `"haggle":"best"`) || !strings.Contains(got[1], `"haggle":"auto"`) {
+	if !strings.Contains(got[0], `"haggle":"exact"`) || !strings.Contains(got[1], `"haggle":"auto"`) {
 		t.Fatalf("sent %q", got)
 	}
 	for _, s := range got[2:] {
-		if strings.Contains(s, `"best"`) {
-			t.Fatalf("tried best again: %q", got)
+		if strings.Contains(s, `"exact"`) {
+			t.Fatalf("tried exact again: %q", got)
 		}
 	}
 }
