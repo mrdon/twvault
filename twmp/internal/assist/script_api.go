@@ -102,6 +102,10 @@ Queries (no turns; only what the player has seen):
                adjacent known ports where one sells what the other buys;
                .low is "" or why pair() would refuse it now (a port's
                product under a load or under the player's "Stop at" %)
+  ssm_pairs() -> [.a .b] the SSM pairs report's pairs (ports a warp apart
+               both ways that both buy equipment) sell-steal-move may
+               work: neither busted, in FedSpace or a hazard; nearest
+               first, .a the nearer port
   path_to(n, through_suspects=False) -> [sectors from here to n] or None
                (known warps, around hazards; through_suspects: through
                sectors only a density scan doubts, never known hazards)

@@ -1,41 +1,104 @@
 package assist
 
 import (
+	"cmp"
 	"fmt"
+	"slices"
+
+	"github.com/canonical/starlark/starlark"
 
 	"github.com/mrdon/twvault/twmp/internal/rivals/world"
 )
 
-// Sell-steal-move (bundled/ssm.star): sell a product to the port here,
-// steal it back, again; on to the next port that buys when one won't
-// play, stopping at a bust. Offered where it can start: at a port that
-// buys a product, outside FedSpace, that hasn't busted the player,
-// with the thievery menu open (alignment -100 or lower).
+// Sell-steal-move (bundled/ssm.star) works an SSM pair: two known ports
+// a warp apart both ways that both buy equipment. At one it sells the
+// equipment aboard and steals it back, warps to the other and does the
+// same, and back. The pairs are the SSM pairs report's (ssmPairList),
+// less any it must not work (ssmWorkable): the errand and the report
+// can't disagree on what a pair is. A player once sent from one to a
+// port that sells equipment, because the errand looked for "the nearest
+// port that buys anything" instead.
 
-// ssmProducts is the order SSM works products in: equipment pays most.
-var ssmProducts = []string{"equipment", "organics", "fuel_ore"}
+// ssmPair is an SSM pair, a < b, and the hops from here to its nearer
+// port (unreachable if neither is).
+type ssmPair struct{ a, b, near int }
 
-// ssmProduct is the product SSM would work at the port in n, "" if
-// none (no port, or one it can't work).
-func (h *helper) ssmProduct(n int) string {
-	if h.w.Busted[n] || h.fedSpace(n) || h.unsafe(n) {
-		return ""
-	}
+// ssmBuys says whether the port in n buys equipment, as the player last
+// saw it.
+func (h *helper) ssmBuys(n int) bool {
 	trade := ""
-	if v := h.sectorView(n); v != nil && v.Port != nil && !v.PortDestroyed {
+	if v := h.sectorView(n); v != nil && v.Port != nil {
+		if v.PortDestroyed {
+			return false
+		}
 		trade = v.Port.Trade
 	} else if p := h.w.Ports[n]; p != nil {
 		trade = p.Trade
 	}
-	if len(trade) != 3 {
-		return ""
-	}
-	for _, prod := range ssmProducts {
-		if trade[groupIndex(prod)] == 'B' {
-			return prod
+	return len(trade) == 3 && trade[groupIndex("equipment")] == 'B'
+}
+
+// ssmPairList is every SSM pair the known map shows, nearest first.
+func (h *helper) ssmPairList(hops map[int]int) []ssmPair {
+	w := h.w
+	var pairs []ssmPair
+	for _, s := range w.SectorIDs() {
+		if !h.ssmBuys(s) {
+			continue
+		}
+		for _, t := range w.Sectors[s].Warps {
+			if t <= s || w.Sectors[t] == nil || !slices.Contains(w.Sectors[t].Warps, s) || !h.ssmBuys(t) {
+				continue
+			}
+			pairs = append(pairs, ssmPair{s, t, min(hopsTo(hops, s), hopsTo(hops, t))})
 		}
 	}
-	return ""
+	slices.SortStableFunc(pairs, func(x, y ssmPair) int {
+		return cmp.Or(cmp.Compare(x.near, y.near), cmp.Compare(x.a, y.a))
+	})
+	return pairs
+}
+
+// ssmWorkable says whether SSM may work a pair: it can get there, and
+// neither port busted the player, lies in FedSpace or is a hazard (the
+// report notes each of these).
+func (h *helper) ssmWorkable(p ssmPair) bool {
+	if p.near == unreachable {
+		return false
+	}
+	for _, n := range []int{p.a, p.b} {
+		if h.w.Busted[n] || h.fedSpace(n) || h.unsafe(n) {
+			return false
+		}
+	}
+	return true
+}
+
+// ssmPairsHere is the pairs SSM may work, nearest first, each with its
+// nearer port first (here, if here is in it).
+func (h *helper) ssmPairsHere() [][2]int {
+	hops := h.hopsFrom(h.w.Here)
+	var out [][2]int
+	for _, p := range h.ssmPairList(hops) {
+		if !h.ssmWorkable(p) {
+			continue
+		}
+		if hopsTo(hops, p.b) < hopsTo(hops, p.a) {
+			p.a, p.b = p.b, p.a
+		}
+		out = append(out, [2]int{p.a, p.b})
+	}
+	return out
+}
+
+func init() {
+	queries["ssm_pairs"] = noArgs("ssm_pairs", func(h *helper) starlark.Value {
+		var out []starlark.Value
+		for _, p := range h.ssmPairsHere() {
+			out = append(out, record(map[string]starlark.Value{"a": starlark.MakeInt(p[0]), "b": starlark.MakeInt(p[1])}))
+		}
+		return starlark.NewList(out)
+	})
 }
 
 // groupIndex is a product's column in a port's trade letters.
@@ -48,11 +111,21 @@ func groupIndex(prod string) int {
 	return -1
 }
 
+// ssmItem is offered at a port while the thievery menu is open
+// (alignment -100 or lower), naming the pair it would work.
 func (h *helper) ssmItem() (Item, bool) {
 	s := h.self.Status
-	prod := h.ssmProduct(h.w.Here)
-	if h.wrecked || prod == "" || s.Alignment == nil || *s.Alignment > world.EvilAlignment {
+	if p := h.w.Ports[h.w.Here]; h.wrecked || p == nil || len(p.Trade) != 3 ||
+		s.Alignment == nil || *s.Alignment > world.EvilAlignment {
 		return Item{}, false
+	}
+	more := "Works an SSM pair (Reports › SSM pairs): sell equipment at one port, steal it back, warp to the other, " +
+		"and again. It skips pairs with a port that busted you, in FedSpace or a hazard. When a port won't buy or " +
+		"be stolen from, on to the next nearest pair. A bust stops it. Reports › Scripts shows how."
+	pairs := h.ssmPairsHere()
+	if len(pairs) == 0 {
+		return Item{ID: "ssm", Label: "Sell-steal-move", Detail: "no SSM pair known",
+			More: more + " Running it says so and sends nothing."}, true
 	}
 	exp := 0
 	if s.Experience != nil {
@@ -67,12 +140,11 @@ func (h *helper) ssmItem() (Item, bool) {
 		safe = min(safe, *s.Holds)
 	}
 	return Item{ID: "ssm", Label: "Sell-steal-move",
-		Detail: fmt.Sprintf("%s · %s a steal", product(prod), plural(safe, "hold")),
-		More: "Sell " + product(prod) + " here, steal it back, and again. When a port won't trade or be stolen from, " +
-			"on to the nearest other port outside FedSpace that buys, never one that busted you. A bust stops it. " +
-			"Reports › Scripts shows how.",
+		Detail: fmt.Sprintf("%d ⇄ %d · %s a steal", pairs[0][0], pairs[0][1], plural(safe, "hold")),
+		More:   more,
 		Asks: []Ask{
-			{Prompt: "Rounds", Default: fmt.Sprint(h.lastCount(lastSSMRounds, defaultSSMRounds)), More: "A round is a sale and a steal: 2 turns."},
+			{Prompt: "Rounds", Default: fmt.Sprint(h.lastCount(lastSSMRounds, defaultSSMRounds)),
+				More: "A round is a sale and a steal at one port, then the warp to the other: 3 turns."},
 			{Prompt: "Safe holds: experience /", Default: fmt.Sprint(div),
 				More: fmt.Sprintf("Steal experience / this many holds at a time. 20 is about 1-3%% a bust, 15 about 4%%, 10 far more. You have %s experience.", num(exp))},
 			h.keepAsk(),

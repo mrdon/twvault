@@ -35,16 +35,19 @@ type fakeGame struct {
 	warps   map[int][]int
 	trade   map[int]string
 	dead    map[int]bool // ports that trade nothing
-	blockAt int          // a move into this sector is blocked
-	exp     int          // experience each trade earns
-	owner   string       // Home's owner, as its display shows it
-	onHome  map[string]int
-	gate    chan struct{}            // when set, each action waits for it
-	noBest  bool                     // the trade action has no "exact" haggle
-	arrive  map[int][]map[string]any // notices a move into the sector meets
-	deadly  map[int]bool             // mines there destroy the ship
-	death   []map[string]any         // the notices a deadly sector gives, if not the default
-	avoid   map[int]bool             // the game marks these to be avoided
+	// breakOff is ports that break off every haggle: only a trade at
+	// their price (haggle "none") goes through.
+	breakOff map[int]bool
+	blockAt  int    // a move into this sector is blocked
+	exp      int    // experience each trade earns
+	owner    string // Home's owner, as its display shows it
+	onHome   map[string]int
+	gate     chan struct{}            // when set, each action waits for it
+	noBest   bool                     // the trade action has no "exact" haggle
+	arrive   map[int][]map[string]any // notices a move into the sector meets
+	deadly   map[int]bool             // mines there destroy the ship
+	death    []map[string]any         // the notices a deadly sector gives, if not the default
+	avoid    map[int]bool             // the game marks these to be avoided
 	// question is the port's quantity or offer question the player
 	// left the game at, trading by hand (haggle answers it).
 	question map[string]any
@@ -297,7 +300,11 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave
 		if st := g.stock[g.here]; st != nil {
 			l2 = append(l2, g.report(st)) // the docking report, before the trades
 		}
-		if !g.dead[g.here] {
+		switch {
+		case g.breakOff[g.here] && g.extArgs["haggle"] != "none":
+			// As 1.03d's port breaking off the haggle: nothing traded.
+			fail(events.ReasonRefused)
+		case !g.dead[g.here]:
 			trades = g.deal(buy, sell)
 		}
 		// After the status: 1.03d's comes from the player's record,
