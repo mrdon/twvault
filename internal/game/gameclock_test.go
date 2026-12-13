@@ -82,3 +82,17 @@ func TestPinnedNextDay(t *testing.T) {
 		t.Errorf("turns %d on the pinned next day, %d before", fresh, spent)
 	}
 }
+
+func TestClearOfHourEnd(t *testing.T) {
+	at := func(h, m, s int) time.Time { return time.Date(2026, 12, 12, h, m, s, 0, time.UTC) }
+	for _, c := range []struct{ in, want time.Time }{
+		{at(8, 58, 59), at(8, 58, 59)},
+		{at(8, 59, 0), at(9, 0, 0)},
+		{at(8, 59, 55), at(9, 0, 0)},
+		{at(23, 59, 50), time.Date(2026, 12, 13, 0, 0, 0, 0, time.UTC)},
+	} {
+		if got := clearOfHourEnd(c.in); !got.Equal(c.want) {
+			t.Errorf("clearOfHourEnd(%v) = %v, want %v", c.in, got, c.want)
+		}
+	}
+}

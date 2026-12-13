@@ -2,6 +2,7 @@ package game
 
 import (
 	"net/url"
+	"time"
 
 	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
@@ -146,9 +147,10 @@ var mods = []Mod{
 		Archives: []Archive{modZip("tweve045.zip", "c57a5d00afce5350d807b34bba04dfa976b5dcc2f0a27447107a4f53a5f97dd2")},
 		Files:    []string{"EVINSTAL.EXE", "EVENTS.DOC"},
 		// The installer writes EVENTS.EXE and deletes itself.
-		Install:      []Step{{Exe: "EVINSTAL.EXE", Answers: []Answer{{"Proceed (Y/N)?", "Y"}}}},
-		Daily:        []ModStep{{Step: Step{Exe: "EVENTS.EXE", Tail: " DAILY"}}},
-		AfterSession: []ModStep{{Step: Step{Exe: "EVENTS.EXE", Tail: " RUNTIME"}}},
+		Install: []Step{{Exe: "EVINSTAL.EXE", Answers: []Answer{{"Proceed (Y/N)?", "Y"}}}},
+		// Unregistered, it pauses ten seconds on its terms each run.
+		Daily:        []ModStep{{Step: Step{Exe: "EVENTS.EXE", Tail: " DAILY", Waits: eventsNag}}},
+		AfterSession: []ModStep{{Step: Step{Exe: "EVENTS.EXE", Tail: " RUNTIME", Waits: eventsNag}}},
 	},
 	{
 		ID: "missions", Name: "TW Missions", Author: "Brandon Bannerman", Year: 1993,
@@ -161,6 +163,10 @@ var mods = []Mod{
 		AfterSession: []ModStep{{Step: Step{Exe: "MISSIONS.EXE"}}},
 	},
 }
+
+// eventsNag is TW Events' shareware pause, skipped: an unregistered copy
+// waits ten seconds on its terms screen each run, and nobody reads it.
+var eventsNag = []Wait{{Prompt: "Pausing for ten seconds", For: 10 * time.Second}}
 
 var hoomanZip = modZip("hooman!2.zip", "4cdda1afea35dbb6b7837158d8df0f0df561bcffe5aba664e6a6651f5ccce484")
 

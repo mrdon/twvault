@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"sort"
 	"strings"
+	"time"
 )
 
 // Archive is an original distribution file embedded in the binary
@@ -80,6 +81,10 @@ type Step struct {
 	// Prompt: for setup programs that clear the keyboard before asking, so
 	// typed-ahead Keys would be lost.
 	Answers []Answer
+	// Waits are pauses to skip: once Prompt shows, the program's clock
+	// moves on by For, as if the pause had been sat through (e.g. a
+	// shareware nag's, which no key cuts short).
+	Waits []Wait
 	// Batch runs the program without idle throttling, for utilities that
 	// poll the keyboard during long computations.
 	Batch bool
@@ -90,6 +95,12 @@ type Step struct {
 	// AnyExit accepts a non-zero exit code (e.g. an installer whose last
 	// act, chaining to another program, needs DOS EXEC).
 	AnyExit bool
+}
+
+// Wait is a pause of For that a program announces with Prompt.
+type Wait struct {
+	Prompt string
+	For    time.Duration
 }
 
 // Answer is keystrokes to type once Prompt appears on the local screen.

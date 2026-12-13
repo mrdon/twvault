@@ -57,3 +57,27 @@ func TestModsRunAfterSession(t *testing.T) {
 		t.Error("TW Events did not run after the session")
 	}
 }
+
+// TW Events' shareware pause never ends if it starts in an hour's last
+// ten seconds (it ignores the hour), as one twmp game's maintenance did
+// at 08:59:50: a night starting then must still end, and quickly, with
+// the pause skipped rather than sat through.
+func TestEventsAtHourEnd(t *testing.T) {
+	s := modGame(t)
+	enable(t, s, "events")
+	now := time.Now()
+	s.asOf = time.Date(now.Year(), now.Month(), now.Day(), 8, 59, 55, 0, time.Local)
+	defer func() { s.asOf = time.Time{} }()
+	var events *dos.Machine // the night's last program: the only add-on's
+	s.Started = func(m *dos.Machine) { events = m }
+	if _, err := s.maintain(func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	if events == nil {
+		t.Fatal("TW Events did not run")
+	}
+	// Sitting through the pause takes hundreds of millions.
+	if n := events.CPU.Cycles; n > 100_000_000 {
+		t.Errorf("TW Events ran %d instructions: its pause was not skipped", n)
+	}
+}

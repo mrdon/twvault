@@ -165,6 +165,16 @@ func (m *Machine) SetClock(t time.Time) {
 	m.updateTicks()
 }
 
+// Advance moves the program's clock on by d from its next timer tick,
+// as if d had passed: to skip a wait no one needs to sit through. The
+// tick that applies it is journaled like any other, so a replay sees
+// the jump at the same point without calling Advance itself.
+func (m *Machine) Advance(d time.Duration) {
+	if !m.Replaying() {
+		m.clockOff += d
+	}
+}
+
 // Now is the time the program sees. It moves at timer ticks, as DOS's
 // clock did.
 func (m *Machine) Now() time.Time { return m.clock }

@@ -132,6 +132,18 @@ const unattendedInputTimeout = time.Minute
 // billion, BIGBANG at 0.94 billion: this leaves over ten times that.
 const unattendedMaxInstructions = 20_000_000_000
 
+// clearOfHourEnd is t, or the next hour's start if t is in an hour's
+// last minute. TW Events 0.45 times its ten-second pause by the minute
+// and second alone, so a pause begun in an hour's last ten seconds never
+// ends (it hung a twmp game's maintenance in December 2026); a sysop
+// program starting at :59 would run into it.
+func clearOfHourEnd(t time.Time) time.Time {
+	if t.Minute() < 59 {
+		return t
+	}
+	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour()+1, 0, 0, 0, t.Location())
+}
+
 // local runs a sysop program with no player attached.
 func (s *Session) local(st Step) error {
 	if s.Version.Win32 {
@@ -158,6 +170,7 @@ func (s *Session) local(st Step) error {
 	var mach *dos.Machine
 	err := s.execHook(st.Exe, tail, `C:\`, false, func(m *dos.Machine) {
 		mach = m
+		m.SetClock(clearOfHourEnd(m.Now()))
 		m.MaxInstructions = unattendedMaxInstructions
 		if s.Screen != nil {
 			m.AttachLocalScreen(s.Screen)
@@ -179,6 +192,10 @@ func (s *Session) local(st Step) error {
 				log.Info("answering setup prompt", "exe", st.Exe, "prompt", a.Prompt)
 				in.Write([]byte(keys))
 			})
+		}
+		for _, w := range st.Waits {
+			d := w.For
+			m.OnScreen(w.Prompt, func() { m.Advance(d) })
 		}
 		if st.Until != "" { // after the answers: watches fire in order
 			m.OnScreen(st.Until, func() {
