@@ -31,6 +31,17 @@ running them here. TradeWars 2.x bugs found in its Pascal source are in
   many ships at StarDock, so about one first night in 80 hit it. The
   `path-walk` fix (`internal/tw103d/fixes`) ends the walk at the path's
   end.
+- **Big sales break off on any counter-bid (1.03d).** While haggling a
+  sale, the port works out how far a refused bid may go and stores the
+  limit in a 16-bit Integer (TW2002.OVR, `ds:3D76`). For lots worth
+  more than about 32,767 credits, such as 250 holds of equipment, the
+  limit wraps negative, so any bid the port refuses ends the haggle:
+  "I see you are as stupid as you look". 247 holds traded at +10% at a
+  port where 250 holds broke off. Planet trading compares against the
+  same value without setting it, so it uses whatever the last ship
+  trade left there. twvault leaves the game alone. Its exact haggle bids
+  only what the port must accept once the limit can wrap, and a trade
+  that is broken off docks again and takes the port's price.
 
 ## TradeWars 2002 1.03d exploits
 
