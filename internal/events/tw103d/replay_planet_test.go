@@ -53,6 +53,24 @@ func TestReplayTerraNoHolds(t *testing.T) {
 	}
 }
 
+// Terra drained by other traders (a TW Kelvin rival's day): 21 ready,
+// but the default is the 69 empty holds, which moves none ("There
+// aren't that many on Terra!"). "max" takes the 21.
+func TestReplayTerraShort(t *testing.T) {
+	d := replay(t, "103d_terra_short.jsonl", 37, "planet", `{"take":{"colonists":"max"}}`)
+	if !d.OK || len(d.Moved) != 1 || d.Moved[0].Count != 21 {
+		t.Errorf("Terra: %+v", d)
+	}
+}
+
+// Terra with none ready: refused, saying why.
+func TestReplayTerraEmpty(t *testing.T) {
+	d := replay(t, "103d_terra_empty.jsonl", 264, "planet", `{"take":{"colonists":"max"}}`)
+	if d.OK || d.Reason != events.ReasonRefused || d.Error != "Terra has no colonists ready to leave" {
+		t.Errorf("Terra: %+v", d)
+	}
+}
+
 // A planet made with a Genesis torpedo: the game asks which planet to
 // land on though it lists one; colonists left to work fuel ore, and
 // fighters, then the fighters taken back ("max": all ten).

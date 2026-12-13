@@ -20,6 +20,13 @@ import (
 //   - It refuses any other bid n (counting from 1), and breaks off
 //     ("TOOLOW"/"TOOHI") when the bid is past round(X*(1 - m/(250n))).
 //     Otherwise X moves 30% of the way to the bid.
+//   - That edge is kept in a 16-bit Integer (Trunc(X*k + 0.5) stored
+//     to ds:0x3d76, compared sign-extended to the bid), so from 32,768
+//     it wraps negative: a sale then breaks off at any bid it does not
+//     take, and a buy never breaks off. Equipment lots of 250 holds
+//     pass it (found in a prod session, December 2026: six sales broken
+//     off at a first bid 9.9% over offers of 30,000 to 33,000, where
+//     102 and 247 holds had haggled at the same 9.9%).
 //   - It allows K+1 bids, K random 1 to 6, and calls its offer before
 //     the last one final; refusing that one ends the haggling.
 //   - A bid beyond X/1.5 or 1.5X (or a buy above the credits) is an
@@ -152,6 +159,12 @@ func (h *haggleModel) keep(f func(c mCand) []span) {
 // k is the break-off factor of bid n for m.
 func k(m, n int) float64 { return 1 - float64(m)/(250*float64(n)) }
 
+// wrapAt is the least X whose break-off edge for bid n overflows the
+// game's 16-bit Integer: X*k + 0.5 reaches 32,768. (Past 65,536 it
+// wraps again, positive, but still never breaks off a buy nor spares a
+// sale for lots under about 190,000 credits.)
+func wrapAt(m, n int) float64 { return 32767.5 / k(m, n) }
+
 // insult says whether bid b is outside X/1.5..1.5X for every X the
 // model allows (true) or inside for every one (false); ok is false when
 // it can't tell.
@@ -177,12 +190,15 @@ func (h *haggleModel) insult(b int64) (insult, ok bool) {
 func (h *haggleModel) refused(b int64) {
 	bf, n := float64(b), h.n
 	h.keep(func(c mCand) []span {
-		kk := k(c.m, n)
+		kk, t := k(c.m, n), wrapAt(c.m, n)
 		xs := clip(c.xs, bf/1.5, bf*1.5)
 		if h.buy {
-			xs = clip(xs, bf, (bf+0.5)/kk)
+			// Past t the edge wrapped: no bid breaks off a buy.
+			xs = merge(append(clip(xs, bf, min((bf+0.5)/kk, t*(1+eps))),
+				clip(xs, max(bf, t*(1-eps)), math.Inf(1))...))
 		} else {
-			xs = clip(xs, (bf-0.5)/kk, bf)
+			// Past t any refused bid breaks off a sale.
+			xs = clip(xs, (bf-0.5)/kk, min(bf, t*(1+eps)))
 		}
 		for i := range xs {
 			xs[i] = span{0.7*xs[i].lo + 0.3*bf, 0.7*xs[i].hi + 0.3*bf}
@@ -223,13 +239,14 @@ func (h *haggleModel) bid(offer int64, final bool) (b int64, ok bool) {
 	if len(h.cands) == 0 {
 		return 0, false
 	}
-	// The X the port could hold, and the break-off edge of this bid.
+	// The X the port could hold, and a buy's break-off edge for this bid
+	// (of the most X: past its wrap no X breaks a buy off, so the edge
+	// overstates it, which only bids safe).
 	lo, hi := math.Inf(1), math.Inf(-1)
-	edgeLo, edgeHi := math.Inf(1), math.Inf(-1)
+	edgeHi := math.Inf(-1)
 	for _, c := range h.cands {
-		kk := k(c.m, h.n)
 		lo, hi = min(lo, c.xs[0].lo), max(hi, c.xs[len(c.xs)-1].hi)
-		edgeLo, edgeHi = min(edgeLo, c.xs[0].lo*kk), max(edgeHi, c.xs[len(c.xs)-1].hi*kk)
+		edgeHi = max(edgeHi, c.xs[len(c.xs)-1].hi*k(c.m, h.n))
 	}
 	if h.buy {
 		sure := int64(math.Ceil(hi)) // taken whatever X is
@@ -247,10 +264,29 @@ func (h *haggleModel) bid(offer int64, final bool) (b int64, ok bool) {
 	if final {
 		b = sure
 	} else {
-		b = int64(math.Ceil(edgeLo+0.5)) - 1
-		b = max(min(b, int64(math.Floor(lo*1.5))), sure)
+		b = min(h.sellEdge(), int64(math.Floor(lo*1.5)))
+		b = max(b, sure)
 	}
 	return max(b, offer), true
+}
+
+// sellEdge is the most a sale can bid with no X breaking off: the
+// edge of the least X, or, for an X whose edge wrapped (so any refused
+// bid breaks off), that X itself, where the port takes the bid.
+func (h *haggleModel) sellEdge() int64 {
+	b := int64(math.MaxInt64)
+	for _, c := range h.cands {
+		kk, t := k(c.m, h.n), wrapAt(c.m, h.n)*(1-eps)
+		for _, s := range c.xs {
+			if s.lo < t {
+				b = min(b, int64(math.Ceil(s.lo*kk+0.5))-1)
+			}
+			if s.hi > t {
+				b = min(b, int64(math.Floor(max(s.lo, t))))
+			}
+		}
+	}
+	return b
 }
 
 // haggleKey names the haggle a model follows.

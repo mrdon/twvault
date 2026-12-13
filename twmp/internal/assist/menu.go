@@ -187,7 +187,7 @@ func (h *helper) reportsAndSettings(v *View) {
 			More: "How the helper's trades haggle: best is EP's Perfect Haggle, Elder Prophet's: it works out the port's hidden price from its offers and bids it; quick takes the first price.",
 			Asks: []Ask{{Prompt: "Haggle", Default: h.nb.haggle(), Choices: []string{haggleBest, haggleQuick}}}},
 		{ID: "stopat", Key: "C", Label: fmt.Sprintf("Stop at: %d%%", h.nb.stopAt()),
-			More: "Pair trades stop when a port drops below this % of its most, or can't fill a load. Ports regrow about 5% a day.",
+			More: fmt.Sprintf("Pair trades stop when a port drops below this %% of its most, or can't fill a load. Ports here regrow %d%% a day.", h.w.RegrowPercent()),
 			Asks: []Ask{{Prompt: "Stop at %", Default: fmt.Sprint(h.nb.stopAt())}}},
 		{ID: "forget", Key: "U", Label: "Forget hazard", More: "Let errands into a sector the Hazards report lists again; for a busted port, Sell-steal-move works it again.",
 			Asks: []Ask{{Prompt: "Sector"}}},

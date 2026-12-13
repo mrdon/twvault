@@ -250,64 +250,50 @@ func known(w *world.World, s int) int {
 
 // ssmPairs lists the sell-steal-move pairs the known map shows: two
 // ports a warp apart both ways that both buy equipment, so a sale and a
-// steal at one and a warp to the other cost a turn each. A pair that
-// busted the player (and when) or lies in FedSpace says so rather than
-// being left out: facts, not a pick. Forget hazard clears a bust.
+// steal at one and a warp to the other cost a turn each: the pairs the
+// Sell-steal-move errand works (ssmPairList). A pair that busted the
+// player (and when), lies in FedSpace or is a hazard says so rather
+// than being left out: facts, not a pick. Forget hazard clears a bust.
 func (h *helper) ssmPairs() *Report {
 	w := h.w
-	hops := h.hopsFrom(w.Here)
-	eq := groupIndex("equipment")
-	buys := func(s int) *world.PortInfo {
-		if p := w.Ports[s]; p != nil && len(p.Trade) == 3 && p.Trade[eq] == 'B' {
-			return p
-		}
-		return nil
-	}
-	type pair struct {
-		a, b *world.PortInfo
-		near int
-	}
-	var pairs []pair
-	for _, s := range w.SectorIDs() {
-		a := buys(s)
-		if a == nil {
-			continue
-		}
-		for _, t := range w.Sectors[s].Warps {
-			b := buys(t)
-			if b == nil || t <= s || w.Sectors[t] == nil || !slices.Contains(w.Sectors[t].Warps, s) {
-				continue
-			}
-			pairs = append(pairs, pair{a, b, min(hopsTo(hops, s), hopsTo(hops, t))})
-		}
-	}
-	slices.SortStableFunc(pairs, func(x, y pair) int {
-		return cmp.Or(cmp.Compare(x.near, y.near), cmp.Compare(x.a.Sector, y.a.Sector))
-	})
+	pairs := h.ssmPairList(h.hopsFrom(w.Here))
 	r := &Report{Title: "SSM pairs", Columns: []string{"Pair", "Ports", "Equipment", "Note", "Hops"}}
-	stock := func(p *world.PortInfo) string {
-		for _, rp := range p.Report {
-			if rp.Product == "equipment" {
-				return fmt.Sprintf("%d%%", rp.Percent)
+	name := func(s int) string {
+		if p := w.Ports[s]; p != nil {
+			return p.Name
+		}
+		if v := h.sectorView(s); v != nil && v.Port != nil {
+			return v.Port.Name
+		}
+		return "?"
+	}
+	stock := func(s int) string {
+		if p := w.Ports[s]; p != nil {
+			for _, rp := range p.Report {
+				if rp.Product == "equipment" {
+					return fmt.Sprintf("%d%%", rp.Percent)
+				}
 			}
 		}
 		return "?"
 	}
 	for _, p := range pairs {
 		var notes []string
-		for _, x := range []*world.PortInfo{p.a, p.b} {
-			if w.Busted[x.Sector] {
-				note := fmt.Sprintf("busted at %d", x.Sector)
-				if on := w.BustedOn[x.Sector]; on != "" {
+		for _, x := range []int{p.a, p.b} {
+			if w.Busted[x] {
+				note := fmt.Sprintf("busted at %d", x)
+				if on := w.BustedOn[x]; on != "" {
 					note += " " + on
 				}
 				notes = append(notes, note)
+			} else if h.unsafe(x) {
+				notes = append(notes, fmt.Sprintf("%d a hazard", x))
 			}
-			if h.fedSpace(x.Sector) {
-				notes = append(notes, fmt.Sprintf("%d in FedSpace", x.Sector))
+			if h.fedSpace(x) {
+				notes = append(notes, fmt.Sprintf("%d in FedSpace", x))
 			}
-			if n := h.sectorNote(x.Sector); n != "" {
-				notes = append(notes, fmt.Sprintf("%d: %s", x.Sector, n))
+			if n := h.sectorNote(x); n != "" {
+				notes = append(notes, fmt.Sprintf("%d: %s", x, n))
 			}
 		}
 		near := "?"
@@ -315,8 +301,8 @@ func (h *helper) ssmPairs() *Report {
 			near = fmt.Sprint(p.near)
 		}
 		r.Rows = append(r.Rows, strings.Join([]string{
-			fmt.Sprintf("%d ⇄ %d", p.a.Sector, p.b.Sector),
-			p.a.Name + " / " + p.b.Name,
+			fmt.Sprintf("%d ⇄ %d", p.a, p.b),
+			name(p.a) + " / " + name(p.b),
 			stock(p.a) + " / " + stock(p.b),
 			strings.Join(notes, ", "), near}, "\t"))
 	}

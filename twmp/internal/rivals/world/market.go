@@ -5,6 +5,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 )
 
@@ -13,22 +14,39 @@ import (
 // at most). Both sides regrow toward full, and prices follow how full a
 // port is: a full port sells cheap and buys dear.
 //
-// Facts about 1.03d, measured from seasons' trades (December 2026,
-// 60,000 trades haggled hard): ports regrow about regrowth percent of
-// their capacity a day, however full; a unit bought costs about buyBase
+// Ports regrow a set percent of their capacity a day, however full, for
+// at most a set number of days since last docked at: 1.03d's 5% for 10
+// days, unless the sysop changed them (World.Regrowth). Facts about
+// 1.03d, measured from seasons' trades (December 2026, 60,000 trades
+// haggled hard): a unit bought costs about buyBase
 // less buySwing*percent/100. A unit sold fetches about 96+0.41p credits
 // for equipment, 60+0.24p for organics and 35+0.14p for fuel ore, so
 // drained ports still pay 40-80% of what full ones do. Pairs are ranked
 // by Margin, which instead counts only how full the ports are: seasons
 // earned 4-7% more with it than with the measured prices, since it
 // sends rivals to full ports and leaves drained ones to regrow.
-const regrowth = 5
 
 var (
 	swing    = map[string]int{"fuel_ore": 16, "organics": 27, "equipment": 40}
 	buyBase  = map[string]int{"fuel_ore": 13, "organics": 43, "equipment": 81}
 	buySwing = map[string]int{"fuel_ore": 8, "organics": 29, "equipment": 37}
 )
+
+// RegrowPercent is the game's port regrowth, percent of capacity a day.
+func (w *World) RegrowPercent() int { return w.regrowth().Percent }
+
+// regrowth is the game's, or 1.03d's own when unset (Days 0: no game
+// has fewer than 1).
+func (w *World) regrowth() fixes.PortRegen {
+	if w.Regrowth.Days == 0 {
+		return fixes.StockPortRegen
+	}
+	return w.Regrowth
+}
+
+// regrowDays is the days of regrowth a port gets after days without a
+// dock: the game stops counting at its cap.
+func (w *World) regrowDays(days int) int { return min(days, w.regrowth().Days) }
 
 // Stock is what a port is believed to have of a product to trade now:
 // the latest report, regrown for the days since.
@@ -66,8 +84,8 @@ func (w *World) Stock(sector int, product string) Stock {
 	// Others trading the port take some of the regrowth: the forecast
 	// counts what they took a day before, never below the floor
 	// rivals leave ports at (or the report, if under it).
-	grow := regrowth*10 - pi.Draw[product]
-	pct := min(100, max(min(s.Percent, knobs.K.PortFloor), s.Percent+grow*days/10))
+	grow := w.RegrowPercent()*10 - pi.Draw[product]
+	pct := min(100, max(min(s.Percent, knobs.K.PortFloor), s.Percent+grow*w.regrowDays(days)/10))
 	if c := pi.capacity(product); c > 0 {
 		s.Amount = min(c, max(0, s.Amount+c*(pct-s.Percent)/100))
 	}
@@ -115,8 +133,8 @@ func (w *World) report(pi *PortInfo, ps []events.Product) {
 			if i < 0 || p.Percent <= 0 {
 				continue
 			}
-			want := min(100, pi.Report[i].Percent+regrowth*days)
-			took := max(0, min(regrowth*10, (want-p.Percent)*10/days))
+			want := min(100, pi.Report[i].Percent+w.RegrowPercent()*w.regrowDays(days))
+			took := max(0, min(w.RegrowPercent()*10, (want-p.Percent)*10/days))
 			if pi.Draw == nil {
 				pi.Draw = map[string]int{}
 			}

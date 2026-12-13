@@ -23,11 +23,9 @@ import (
 // The default is 30%: what the rivals leave ports at (knobs.PortFloor),
 // where an Equipment pair still makes about 40% of a full one's margin
 // (15+0.41s+0.37b: 38 at 30/30 against 93 at 100/100) while each round
-// below it costs turns for ever less; ports regrow about 5% a day.
+// below it costs turns for ever less; ports regrow 5% a day unless the
+// sysop changed it (world.World.Regrowth).
 const defaultStopAt = 30
-
-// regrowPerDay is 1.03d's regrowth, percent of capacity a day.
-const regrowPerDay = 5
 
 func (n *notes) stopAt() int {
 	if n.StopAt != nil {
@@ -91,12 +89,15 @@ func (h *helper) pairLow(p world.Pair, stopAt int) string {
 
 // regrows says how long until a port's product is back over stopAt.
 func (h *helper) regrows(s int, prod string, stopAt int) string {
-	st := h.w.Stock(s, prod)
-	days := max(1, (stopAt-st.Percent+regrowPerDay-1)/regrowPerDay)
+	st, per := h.w.Stock(s, prod), h.w.RegrowPercent()
+	if per == 0 {
+		return "ports here never regrow"
+	}
+	days := max(1, (stopAt-st.Percent+per-1)/per)
 	if st.Percent >= stopAt {
 		days = 1 // short of a load: a day's regrowth
 	}
-	return fmt.Sprintf("regrows %d%%/day, retry in ~%s", regrowPerDay, plural(days, "day"))
+	return fmt.Sprintf("regrows %d%%/day, retry in ~%s", per, plural(days, "day"))
 }
 
 // lowError is a pair trade refused because a port is low: a script's
@@ -151,7 +152,7 @@ func (h *helper) pairStock(p world.Pair) string {
 	}
 	if len(seen) > 0 {
 		s := strings.Join(seen, ", ")
-		out += "\n" + strings.ToUpper(s[:1]) + s[1:] + "; ports regrow about 5% a day."
+		out += "\n" + strings.ToUpper(s[:1]) + s[1:] + fmt.Sprintf("; ports regrow %d%% a day.", h.w.RegrowPercent())
 	}
 	return out
 }

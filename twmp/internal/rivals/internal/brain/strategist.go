@@ -124,7 +124,9 @@ func FocusScores(p agent.Persona, w *world.World) []agent.Option {
 			// A planet short of colonists, whatever the holds carry at
 			// login: seasons scored it 0 on most days with a load
 			// aboard, and a baron traded 29 days of 30.
-			{"colonists", on(goals.ShortColonists(w, p) != nil, 20)},
+			// Not while Terra runs dry most days: the colonists aren't there
+			// to be had (goals.TerraScarce).
+			{"colonists", on(goals.ShortColonists(w, p) != nil && !goals.TerraScarce(w), 20)},
 			{"bases", on(goals.Racing(w, p), 25)},
 			{"products", on(goals.WantHaul(w, p), 10)},
 			{"waiting", on(knobs.K.RestTurns > 0 && goals.Waiting(w, p), 15)}}},

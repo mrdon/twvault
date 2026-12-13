@@ -60,7 +60,7 @@ func TestTurnKeptOnlyForRivals(t *testing.T) {
 		}
 		go io.Copy(io.Discard, turn)
 		turn.Hangup()
-		if err := turn.Wait(); err != nil {
+		if err := waitTurn(t, turn, nil); err != nil {
 			t.Fatal(err)
 		}
 		if len(ref.held) == 0 || ref.held[0] != due {

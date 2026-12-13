@@ -140,11 +140,17 @@ version's records hold, sent when it changes. A `text` status has only
 what that screen showed (the `I` display, or "You have 263 credits and 15
 empty cargo holds.").
 
+Where a version has `file` statuses, the game reads the player's records
+as they log in, so a full status comes before the first command prompt,
+with every field the `I` display shows. A helper has the player's state
+from the start without typing `I`.
+
 | field | type | |
 |-------|------|-|
 | `trader` | string | trader name, rank title removed |
 | `rank` | string | rank title ("Civilian") |
-| `ship`, `ship_type` | string | |
+| `ship` | string | the ship's name, as christened |
+| `ship_type` | string | as the `I` display shows it: in 1.03d the ship's maker, then its class ("Bofors Merchant Cruiser"), with the game's class names (a game may rename them) |
 | `sector` | int | current sector (a ship left overnight in a citadel: the planet's sector; 1.03d's record holds it plus 1,000 until the next login) |
 | `turns` | int | turns left |
 | `credits` | int | |
@@ -174,6 +180,29 @@ comes from a whole info display.
 carry a `holo_scanner`, a `planet_scanner` and a `transwarp` drive
 (bools). These are the class's, not what is left to buy: compare them
 with the fields above.
+
+What the `I` display shows that no status carries: the ship's
+build date, times ported and kills, and the alignment's word
+("Neutral").
+
+Later, the start could also give what the player has deployed in
+space, so a helper knows its fighters and mines without `G`. That would
+be a `deployed` event with source `file`, not more `status` fields. It
+is not built. Fog of war limits it:
+
+- It means scanning the sector records for the player's own
+  deployments. Only the player's (or their corp's, where the game
+  lists those to them) count and mode may be decoded. Never another
+  trader's, nor anything else in a sector record: ports, planets, other
+  ships, the sector's warps if unexplored.
+- A sector holding someone else's fighters next to the player's: the
+  game shows the player only theirs, so only theirs go out.
+- Give no more than the game's own lists would show the player. 1.03d's
+  `G` lists fighters; find how (and whether) it shows a player their
+  own mines before decoding mines.
+- The game reads the whole sector file at times the player sees none of
+  it, so decode from those reads, never read the file directly: the
+  decoder only sees what the game read, and replays stay exact.
 
 ### sector
 
@@ -984,12 +1013,12 @@ Actions (1.03d):
 |--------|-----------|-----------|------|
 | `move` | `command` | `sector`; optional `avoided` | warps there: next door with `M`, farther by the autopilot in express mode. Answers "Mined Sector: Do you wish to Avoid this sector in the future?" and pauses with yes. A `sector` the player marked to avoid ("DANGER! You have marked sector 571 to be avoided! Do you really want to warp there?"; the game also marks one where the ship was destroyed or the trader retreated) is declined: `avoided`, still in the sector it started from. Only `avoided: true` warps on, for a player who chose to knowingly: an escape pod flown on into the sector where mines had destroyed the ship was destroyed too, killing the trader (December 2026). Ends at the command prompt in `sector`. Stops with `blocked` at enemy fighters or a ship's hail (an `encounter` event says which), `no_turns`, `exited` when an escape pod is destroyed on the way (`ship_destroyed`: the game exits); `no_route` when the course plotter finds no way around the avoided sectors (it offers to clear them all: no). 1.03d keeps the last course: asked for its destination again, it may engage that course without plotting one (no "Computed.", no `course`), even after the ship left it a sector at a time; the autopilot then cannot warp and asks "Stop in this sector" for ever (measured December 2026, after tolls paid on next-door moves). The move declines such a course, plots one with the computer (`C`, `F`) and moves again; a "Stop in this sector" asked three times with no warp between is answered yes (`stopped`). Optional `transwarp`: true jumps with a TransWarp drive when the game offers (an Imperial StarShip's, 50,000 at the Emporium; 3 fuel ore a hop; the drive locks on to the player's own fighters deployed in the sector: not a planet's fighters, and not in FedSpace, where none can be deployed, commission or not; measured December 2026); otherwise the drive is declined and the autopilot warps. A jump with no lock would be blind: declined, `refused` (a blind jump into FedSpace, 1-10 or the StarDock's sector, lands "IN A SOLID MASS" and destroys the ship, commissioned Imperial StarShip or not: 280 of 280 from 2 to 11 hops, December 2026; blind jumps elsewhere arrived, 60 of 60); too little fuel ore: `stopped` |
 | `plot` | `command`, `computer` | `to`, optional `from` (default: here) | the computer's course plotter; `path` in `done` and a `course` event. Ends at the prompt it started from. `no_route` when there is none around the avoided sectors (declining to clear them) |
-| `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price), `"hard"` (open 7% the player's way and, while the port counters, close a third of the gap each time; take the port's price at its final offer), `"best"` (below), `"exact"` (below: the port's own formula, solved) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. Not ok (`refused`) when a product asked for was offered and not traded. Prices per port and product are remembered for the session, so `"max"` buys no more than the credits cover; when the first price for a buy is more than the player has (1.03d would ask it again forever), it offers 0, which ends the haggling (an offer of the credits far below the price only gets insults), then docks again, up to 3 times, for fewer than that (`credits` if none goes through). `busted` when a port that caught the player stealing busts them again on docking (it may, until it forgets) |
-| `haggle` | `port_haggle` (a `quantity` or `offer` question of the last turn) | optional `haggle`: as `trade`'s (`"auto"` default, `"hard"`, `"best"`, `"exact"`, `"none"`); optional `quantity`: the amount to answer at a quantity question (default: the game's suggestion, the most the player can trade, fitted to the credits as `trade`'s `"max"` is) | finishes the trade of the one product the port is asking about, for a player who docked and began trading by hand: answers the quantity, then haggles each offer as `trade` does. At an offer the player already countered, that counter counts as the opening bid (no further than 10% the player's way). Ends once that product's trade is `done` or `failed`, at whatever the port asks next (the next product's quantity question) or the command prompt: it types nothing for another product. `trades` in `done`. Not ok: `wrong_prompt` when the last turn asked no quantity or offer, or when the player has begun typing an answer (the prompt line runs on past the question's `?`: typing after "4" would make another number; the error says what is typed), `refused` when nothing was traded, `credits` when the price was more than the player has |
+| `trade` | `command` | `buy`, `sell`: `{product: amount}`, amount a number, `"max"` (buy as many as the holds take, or the credits, once a price is known) or `"all"` (sell every hold); `haggle`: `"auto"` (default: counter once 5% the player's way, then take the port's price), `"hard"` (open 7% the player's way and, while the port counters, close a third of the gap each time; take the port's price at its final offer), `"good"` (below; `"best"`, its old name, is still taken), `"exact"` (below: the port's own formula, solved) or `"none"` (take the first price) | docks (`P`, `T`), answers every `trade` step (0 for products not asked for), ends at the command prompt. A product the port broke off is tried again once: it docks again and takes the port's price (a break-off costs that dock's turn, and the port trades the lot as if sold: one buying up to 1,149 equipment bought up to 899 after a 250-hold sale broke off, then 649, so the next price is a little worse; nothing else changed, December 2026). Not ok (`refused`) when a product asked for was offered and not traded. Prices per port and product are remembered for the session, so `"max"` buys no more than the credits cover; when the first price for a buy is more than the player has (1.03d would ask it again forever), it offers 0, which ends the haggling (an offer of the credits far below the price only gets insults), then docks again, up to 3 times, for fewer than that (`credits` if none goes through). `busted` when a port that caught the player stealing busts them again on docking (it may, until it forgets) |
+| `haggle` | `port_haggle` (a `quantity` or `offer` question of the last turn) | optional `haggle`: as `trade`'s (`"auto"` default, `"hard"`, `"good"` or `"best"`, `"exact"`, `"none"`); optional `quantity`: the amount to answer at a quantity question (default: the game's suggestion, the most the player can trade, fitted to the credits as `trade`'s `"max"` is) | finishes the trade of the one product the port is asking about, for a player who docked and began trading by hand: answers the quantity, then haggles each offer as `trade` does. At an offer the player already countered, that counter counts as the opening bid (no further than 10% the player's way). Ends once that product's trade is `done` or `failed`, at whatever the port asks next (the next product's quantity question) or the command prompt: it types nothing for another product. `trades` in `done`. Not ok: `wrong_prompt` when the last turn asked no quantity or offer, or when the player has begun typing an answer (the prompt line runs on past the question's `?`: typing after "4" would make another number; the error says what is typed), `refused` when nothing was traded, `credits` when the price was more than the player has |
 | `land` | `command` | optional `planet`: the number to pick when the sector has several, or `name`: the planet's name (one just made has no known number) | lands (the game may list a lone planet and ask for it: its number is given); ends at the planet prompt, or on Terra at its colonists `menu`. `planet` in `done` is the planet's number, from its display. `blocked` (with `sector`) when the planet's fighters stop the landing: it ends at their `encounter` prompt, for `attack` or `retreat` |
 | `planet_scan` | `command` | | reads the sector's planets with the ship's planet scanner: `L`, a `planet_scan` event, then `Q` at "Land on which planet <Q to abort> ?"; ends at the command prompt without landing. Not ok: `refused` when the ship is not known to carry a planet scanner (nothing is typed: the game would land on a lone planet at once, into its quasar cannon); `no_planet` when the sector has none |
 | `liftoff` | `planet`, `menu` (Terra's) | | leaves the planet; ends at the command prompt. Stops with `blocked` at enemy fighters or a ship's hail met on lifting off (an `encounter` event says which; seen: toll fighters another trader left in the sector while the player slept in its citadel), as `move` does |
-| `planet` | `planet`, `menu` (Terra's) | `take`, `leave`: `{good: amount}`, goods `fuel_ore`, `organics`, `equipment`, `fighters`, `colonists`; amount a number or `"max"`/`"all"` (the most the game offers). On a planet, colonists are by production: `{"colonists": {"organics": 10}}`; on Terra a plain amount, alone | leaves first (to free holds), then takes, in the order of the goods above; takes no more than the planet's last display showed. Ends at the planet prompt, or (Terra, which lifts off) the command prompt; `moved` in `done`. Not ok (`refused`) when a move asked for did not happen; `no_planet` when not landed |
+| `planet` | `planet`, `menu` (Terra's) | `take`, `leave`: `{good: amount}`, goods `fuel_ore`, `organics`, `equipment`, `fighters`, `colonists`; amount a number or `"max"`/`"all"` (the most the game offers). On a planet, colonists are by production: `{"colonists": {"organics": 10}}`; on Terra a plain amount, alone | leaves first (to free holds), then takes, in the order of the goods above; takes no more than the planet's last display showed, nor on Terra more than the colonists its landing said are ready to leave (the game's default is the empty holds, and more than Terra has moves none: other traders drain it, and it refills overnight). Ends at the planet prompt, or (Terra, which lifts off) the command prompt; `moved` in `done`. Not ok (`refused`) when a move asked for did not happen (error "Terra has no colonists ready to leave" when it had none); `no_planet` when not landed |
 | `claim` | `planet` | optional `corp`: true claims it for the player's corporation | takes ownership of the planet landed on (`O`); a corporation's member is asked "Should this be a (C)orporate or (P)ersonal planet?": personal unless `corp`. Ends at the planet prompt. Not ok (`refused`) when the game does not say `Done!` |
 | `build_citadel` | `planet`, `citadel` | | builds the planet's citadel (`C`, yes), or from inside it the next level (`U`, yes), from what is on the planet; a `citadel_building` notice. Ends at the planet prompt. Not ok (`refused`, the game's words: "You need 250 units of Equipment.", "Be patient, your Citadel is not yet finished", "You may not upgrade while the Combat Control Computer is being built.", "This Citadel cannot be upgraded further.") when nothing was begun |
 | `treasury` | `planet`, `citadel` | `deposit` or `withdraw`: credits or `"all"` (all aboard; the whole balance) | enters the citadel (`C`), moves the credits (`T`, then `T`o or `F`rom the treasury), leaves it; `treasury` events. Ends at the planet prompt. Not ok (`refused`): no citadel, one not finished, or the game's words ("There isn't that much in the Treasury.") |
@@ -1031,13 +1060,14 @@ Actions (1.03d):
 | `attack` | `command`, `menu` (the `encounter` prompt) | `who` (at the command prompt: the trader whose ship to attack), `fighters` (a number, or `"max"`: the most one attack allows) | at the command prompt, A, then no to every other ship the game asks about and yes to `who`'s; `no_target` if none is theirs (a ship that lives through an attack warps out to a neighbouring sector, a `left_sector` notice, so a second attack there gets `no_target`). At the `encounter` prompt (no `who`), A against the fighters that stopped the ship, or against the ship hailing it (a Ferrengi; it ends at the command prompt, the Ferrengi destroyed or gone); at a planet's, `max` sends all the ship's fighters up to 9,999 (the prompt reads four digits), and the last round lands the ship: it ends at the planet prompt, `planet` in `done` its number. Ends at the command prompt, or back at the `encounter` prompt when fighters are left; `blocked` (with `sector`) when the fighters are destroyed and a ship in the sector hails (a Ferrengi whose guards they were; measured December 2026): the game waits at the hail. The `combat` event and notices say how it went |
 | `attack_port` | `command` | `fighters` (per round: a number, or `"max"`), `rounds` (default 1) | P, A, Y, then `fighters` each round for `rounds` rounds, then 0 to break off (unless the port or the ship was destroyed first). Ends at the command prompt |
 
-`"best"` haggling, from 1.03d ports measured in December 2026 (about
+`"good"` haggling (called `"best"` until `"exact"` beat it; that name
+is still taken), from 1.03d ports measured in December 2026 (about
 5,000 haggles in scratch universes, 40 holds). A port takes any bid
 within a hidden limit, on a sale about 4-8% over its first price and
 on a buy 3-7% under, and each refused bid moves the limit toward the
 bid. A refused bid never ended the haggling before the port called its
 offer final (none of over 2,000); after a final offer a refused bid
-always did. So `best` opens 10% the player's way (no port broke off a
+always did. So `good` opens 10% the player's way (no port broke off a
 10% opening in 640; at 11-12% a fifth of buys did; a small lot's
 bid is rounded so it stays within 10.5%), then, while the
 port counters, bids 80%, 60%, then 45% of the way from the port's
@@ -1071,17 +1101,31 @@ so far allow, bids each round at the break-off edge for all of them
 can still be. The session remembers what each haggle showed of a
 port's m (from the player's own haggles too), so the next one there
 starts from it. When the offers fit no m and X (a haggle not seen from
-its first offer, or not 1.03d's rules) it bids as `best`. Measured on
+its first offer, or not 1.03d's rules) it bids as `good`. Measured on
 the trade action in scratch universes (500 haggles, 40 holds), against
 the port's first price: buys 12.9% cheaper (worst 4.0%), sales 18.0%
 dearer (worst 4.3%), none broken off, 2 experience nearly every time;
-`best` on the same runs 4.9% and 5.1%.
+`good` on the same runs 4.9% and 5.1%.
+
+1.03d keeps the break-off edge, round(X(1 - m/(250n))), in a 16-bit
+Integer: from 32,768 it wraps negative. A sale whose edge wraps (250
+holds of equipment, offers of 30,000 and more) then breaks off at any
+bid the port refuses, and a buy whose edge wraps never breaks off.
+`exact` allows for it, bidding such a sale only what the least X the
+offers allow takes. On 250-hold equipment sales (lots of 25,000 to
+40,000, by the decoded rules) `auto` broke off 14%, `hard` 61%, `good`
+84%, `exact` and `none` never; six real ones (December 2026, prod)
+broke off the old `exact`'s first bid, 9.9% over the offer. In the
+real game (scratch universe, 12 sales a mode of 250 holds at offers of
+about 29,500, alignment -1,740): `auto`, `hard` and `good` broke off
+all 12, `exact` none (1.95% over the offer), and the trade action's
+dock again at the port's price then sold 2-3% under the first offer.
 
 ## Versions
 
 | version | decoder | L2 sources |
 |---------|---------|------------|
-| 1.03d | `internal/events/tw103d` | text; status from the player's records in TWDATA.DAT and SHIPFILE.DAT (gear) |
+| 1.03d | `internal/events/tw103d` | text; status from the player's records in TWDATA.DAT and SHIPFILE.DAT (ship, gear), with the class names from TW2002.EXE |
 | others | `internal/events/twtext` | text only |
 
 Adding a version: write a decoder (implementing `events.Decoder`) in
@@ -1091,6 +1135,12 @@ actions are registered the same way (`events.RegisterActions`), in the
 version's package. A registered copy (`1.03d-reg`) uses its game's
 decoder and actions unless it registers its own: registering unlocks
 features of the same program.
+
+A decoder learns the game's data only from the reads and writes the
+game makes (`File`). It may read the program's own constant tables
+from the game's directory (`Session.Dir`), once, when the session
+starts: they never change during play and hold nothing of the
+universe.
 
 1.03d has no computer interrogation mode to use: its program holds the
 strings of one ("ENDINTERROG", "Invalid interrogation mode", the sysop

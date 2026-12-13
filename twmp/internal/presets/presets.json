@@ -20,6 +20,8 @@
       "max_corp_members": 5,
       "max_planets_sector": 5,
       "photon_duration": 2,
+      "port_regen": 5,
+      "port_regen_days": 10,
       "show_stardock": 1,
       "turns_per_day": 3000
     },
@@ -376,6 +378,8 @@
       "max_corp_members": 5,
       "max_planets_sector": 5,
       "photon_duration": 2,
+      "port_regen": 5,
+      "port_regen_days": 10,
       "show_stardock": 1,
       "turns_per_day": 1250
     },
@@ -722,6 +726,8 @@
       "max_corp_members": 15,
       "max_planets_sector": 5,
       "photon_duration": 2,
+      "port_regen": 5,
+      "port_regen_days": 10,
       "show_stardock": 1,
       "turns_per_day": 1200
     },
@@ -1066,6 +1072,8 @@
       "max_corp_members": 4,
       "max_planets_sector": 4,
       "photon_duration": 2,
+      "port_regen": 5,
+      "port_regen_days": 10,
       "show_stardock": 1,
       "turns_per_day": 1666
     },
@@ -1423,6 +1431,8 @@
       "max_corp_members": 4,
       "max_planets_sector": 4,
       "photon_duration": 2,
+      "port_regen": 5,
+      "port_regen_days": 10,
       "show_stardock": 1,
       "turns_per_day": 2000
     },
@@ -1790,6 +1800,8 @@
       "max_corp_members": 4,
       "max_planets_sector": 5,
       "photon_duration": 2,
+      "port_regen": 5,
+      "port_regen_days": 10,
       "show_stardock": 1,
       "turns_per_day": 9999
     },
@@ -2167,6 +2179,8 @@
       "max_corp_members": 5,
       "max_planets_sector": 10,
       "photon_duration": 7,
+      "port_regen": 5,
+      "port_regen_days": 10,
       "show_stardock": 1,
       "turns_per_day": 9999
     },

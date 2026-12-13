@@ -150,12 +150,14 @@ var Ships = Kind[Ship]{Table{File: ShipFile, Size: ShipSize, First: 2, Last: 151
 const ShipSize = 115
 
 // Ship record fields, mapped by buying each item at the StarDock's
-// Hardware Emporium and diffing the record. The ship's name is in the
-// record too, not yet mapped.
+// Hardware Emporium and diffing the record; the name and maker by
+// christening ships and reading the info display.
 const (
+	ShipName     = 0   // String[41]: the name the player christened it
 	ShipPorted   = 77  // word: times docked
 	ShipKills    = 79  // word
 	ShipClassNum = 81  // word: the class, SHIPSTAT.DAT's record
+	ShipMakerNum = 83  // word: the maker, an index into Makers
 	ShipCloaks   = 87  // word
 	ShipScanner  = 89  // word: 1 density, 2 holographic
 	ShipGenesis  = 91  // word
@@ -178,8 +180,10 @@ const (
 
 // Ship is a ship record.
 type Ship struct {
+	Name          string
 	Ported, Kills int
 	Class         int // the ship class, a record of ShipClasses
+	Maker         int // an index into Makers
 	Cloaks        int
 	Scanner       int // ScannerNone, ScannerDensity or ScannerHolo
 	Genesis       int
@@ -202,6 +206,7 @@ var shipWords = []struct {
 	{ShipPorted, func(s *Ship) *int { return &s.Ported }},
 	{ShipKills, func(s *Ship) *int { return &s.Kills }},
 	{ShipClassNum, func(s *Ship) *int { return &s.Class }},
+	{ShipMakerNum, func(s *Ship) *int { return &s.Maker }},
 	{ShipCloaks, func(s *Ship) *int { return &s.Cloaks }},
 	{ShipScanner, func(s *Ship) *int { return &s.Scanner }},
 	{ShipGenesis, func(s *Ship) *int { return &s.Genesis }},
@@ -217,7 +222,7 @@ var shipWords = []struct {
 
 // DecodeShip decodes a ship record.
 func DecodeShip(b []byte) Ship {
-	var s Ship
+	s := Ship{Name: PString(b[ShipName : ShipName+NameMax+1])}
 	copy(s.raw[:], b)
 	for _, f := range shipWords {
 		*f.get(&s) = Word(b, f.off)
@@ -229,6 +234,9 @@ func DecodeShip(b []byte) Ship {
 // decoded from.
 func (s Ship) Encode() ([]byte, error) {
 	b := s.raw[:]
+	if err := putPString(b[ShipName:], NameMax, s.Name); err != nil {
+		return nil, err
+	}
 	for _, f := range shipWords {
 		if err := putWord(b, f.off, *f.get(&s)); err != nil {
 			return nil, err

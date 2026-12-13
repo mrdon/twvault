@@ -102,6 +102,10 @@ Queries (no turns; only what the player has seen):
                adjacent known ports where one sells what the other buys;
                .low is "" or why pair() would refuse it now (a port's
                product under a load or under the player's "Stop at" %)
+  ssm_pairs() -> [.a .b] the SSM pairs report's pairs (ports a warp apart
+               both ways that both buy equipment) sell-steal-move may
+               work: neither busted, in FedSpace or a hazard; nearest
+               first, .a the nearer port
   path_to(n, through_suspects=False) -> [sectors from here to n] or None
                (known warps, around hazards; through_suspects: through
                sectors only a density scan doubts, never known hazards)
@@ -132,9 +136,9 @@ holds a steal took):
   trade(buy=None, sell=None, haggle=None)
                        dock at the port here and trade; buy/sell: a product,
                        a list of products (as many as possible), or a dict
-                       {product: count or "max"/"all"}; haggle: "best",
-                       "quick", "auto", "hard", "none" (default: the
-                       player's setting)
+                       {product: count or "max"/"all"}; haggle: "best"
+                       (EP's exact), "good" (stepwise), "quick", "auto",
+                       "hard", "none" (default: the player's setting)
   scan(kind="density") long range scan, "density" (free) or "holo" (1 turn)
   plot(to)             the computer's course to a sector (no turns), .path;
                        not ok, reason "hazard", when it runs through a

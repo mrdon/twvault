@@ -7,11 +7,16 @@
 // twdata, which knows where each field is. Only fields checked against
 // TEDIT are listed (see Fields; twdata.Game says how). testdata holds
 // the general records the checks used.
+//
+// A few settings TEDIT has no field for are constants in the game's
+// program instead (Field.Program): writing one patches the game's copy
+// of TW2002.OVR (package fixes), so the sysop sets them the same way.
 package settings
 
 import (
 	"fmt"
 
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
 
@@ -23,8 +28,11 @@ type Field struct {
 	Key  string // stable name, e.g. "turns_per_day"
 	Name string // plain words for a form
 	Help string // a short explanation, "" if the name says it all
-	// Of is the field in the general record.
-	Of       func(*twdata.Game) *int
+	// Of is the field in the general record; nil for a Program field.
+	Of func(*twdata.Game) *int
+	// Program fields are constants in TW2002.OVR, patched by Write
+	// (fixes.SetPortRegen) rather than kept in the general record.
+	Program  bool
 	Min, Max int
 	// Bool fields are yes/no: 0 or 1.
 	Bool bool
@@ -59,6 +67,21 @@ var Fields = []Field{
 		Help: "0 evicts everyone; 151 turns the limit off."},
 	{Key: "photon_duration", Name: "Photon wave length (seconds)", Of: func(g *twdata.Game) *int { return &g.PhotonDuration }, Min: 0, Max: 60,
 		Help: "0 turns Photon Missiles off."},
+	{Key: "port_regen", Name: "Port regeneration (percent of capacity a day)", Program: true, Min: 0, Max: fixes.MaxPortRegenPercent,
+		Help: "How fast a port's stock grows back once traded down. 0 means ports never regrow."},
+	{Key: "port_regen_days", Name: "Days of regrowth a port catches up", Program: true, Min: 1, Max: fixes.MaxPortRegenDays,
+		Help: "A port left alone longer than this grows no more."},
+}
+
+// Program fields' keys, as fixes.PortRegen holds them.
+const (
+	keyPortRegen     = "port_regen"
+	keyPortRegenDays = "port_regen_days"
+)
+
+// PortRegen is the game's port regrowth, as the program fields hold it.
+func (v Values) PortRegen() fixes.PortRegen {
+	return fixes.PortRegen{Percent: v.Get(keyPortRegen), Days: v.Get(keyPortRegenDays)}
 }
 
 // Values maps Field.Key to a value (0 or 1 for Bool fields).
@@ -83,6 +106,7 @@ func Defaults() Values {
 		"ferrengi_move": 30, "alien_move": 30, "lock_aliases": 0, "show_stardock": 0,
 		"max_corp_members": 5, "max_planets_sector": 5, "colonist_regen": 750,
 		"fedspace_ship_limit": 0, "photon_duration": 0,
+		keyPortRegen: fixes.StockPortRegen.Percent, keyPortRegenDays: fixes.StockPortRegen.Days,
 	}
 }
 
@@ -115,15 +139,25 @@ func Read(gameDir string) (Values, error) {
 	if err != nil {
 		return nil, err
 	}
-	return values(g), nil
+	r, err := fixes.ReadPortRegen(gameDir)
+	if err != nil {
+		return nil, err
+	}
+	v := values(g)
+	v[keyPortRegen], v[keyPortRegenDays] = r.Percent, r.Days
+	return v, nil
 }
 
 // Decode reads the fields from a general record (at least 248 bytes).
+// Program fields aren't in it, so it leaves them out.
 func Decode(rec []byte) Values { return values(twdata.DecodeGame(rec)) }
 
 func values(g twdata.Game) Values {
 	out := Values{}
 	for _, f := range Fields {
+		if f.Program {
+			continue
+		}
 		n := *f.Of(&g)
 		if n == 0 && f.ZeroMeans != 0 {
 			n = f.ZeroMeans
@@ -139,7 +173,7 @@ func set(g *twdata.Game, v Values) error {
 		return err
 	}
 	for _, f := range Fields {
-		if n, ok := v[f.Key]; ok {
+		if n, ok := v[f.Key]; ok && !f.Program {
 			*f.Of(g) = n
 		}
 	}
@@ -147,7 +181,7 @@ func set(g *twdata.Game, v Values) error {
 }
 
 // Encode writes the given values into a general record in place; fields
-// not in v are left alone.
+// not in v, and Program fields, are left alone.
 func Encode(rec []byte, v Values) error {
 	if err := v.Validate(); err != nil {
 		return err
@@ -168,7 +202,9 @@ func Encode(rec []byte, v Values) error {
 }
 
 // Write sets the given values in the game in gameDir. Run it only while
-// no game program has the files open.
+// no game program has the files open, and, for a Program field, before
+// the session that should see it is recorded: a recording holds the
+// files it starts from, programs included.
 func Write(gameDir string, v Values) error {
 	g, err := twdata.ReadGame(gameDir)
 	if err != nil {
@@ -177,5 +213,24 @@ func Write(gameDir string, v Values) error {
 	if err := set(&g, v); err != nil {
 		return err
 	}
-	return twdata.WriteGame(gameDir, g)
+	if err := twdata.WriteGame(gameDir, g); err != nil {
+		return err
+	}
+	_, percent := v[keyPortRegen]
+	_, days := v[keyPortRegenDays]
+	if !percent && !days {
+		return nil
+	}
+	// Only what v holds changes; the other comes from the program.
+	r, err := fixes.ReadPortRegen(gameDir)
+	if err != nil {
+		return err
+	}
+	if percent {
+		r.Percent = v[keyPortRegen]
+	}
+	if days {
+		r.Days = v[keyPortRegenDays]
+	}
+	return fixes.SetPortRegen(gameDir, r)
 }

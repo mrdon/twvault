@@ -79,10 +79,46 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 		s.stash++
 		return &goals.Stash{}
 	}
+	trips, hauls, sells := s.budget(r)
+	if pl := goals.WantColonize(w, p); pl != nil && s.colonize < trips {
+		if s.haul < hauls && goals.HaulFirst(w, p, pl) {
+			s.haul++
+			return &goals.Haul{}
+		}
+		s.colonize++
+		return &goals.Colonize{Planet: pl}
+	}
+	if s.sell < sells && goals.WantSell(w, p) {
+		s.sell++
+		return &goals.Sell{}
+	}
+	if s.haul < hauls && goals.WantHaul(w, p) {
+		s.haul++
+		return &goals.Haul{}
+	}
+	if r.Focus == agent.Build && goals.Builder(p) && goals.Waiting(w, p) && knobs.K.RestTurns > 0 && w.TurnsUsed() >= knobs.K.RestTurns {
+		// Nothing to do for the estate but wait on a citadel: a builder
+		// plays a short day, as players do, after parking or going to its
+		// citadel's bed if it would.
+		if g := goals.Night(r); !s.parked && g != nil {
+			s.parked = true
+			return g // in a citadel when it can (remain.go), or parked
+		}
+		w.Estate.Resting = true
+		r.Logf("rest: waiting on a citadel, %d turns played", w.TurnsUsed())
+		return &goals.Rest{} // ends the trading under way; the planner then ends the day
+	}
+	return nil
+}
+
+// budget is the day's colonist trips, hauls and product sales at most.
+func (s *estate) budget(r *agent.Rival) (trips, hauls, sells int) {
+	w, p := r.W, r.P
+	racing := goals.Racing(w, p)
 	// A build day's turns go to the estate first; any other day spares
 	// it a trip or two, so a planet kept for its treasury still grows to
 	// the citadel that makes it safe.
-	trips, hauls, sells := 2, 1, 0
+	trips, hauls, sells = 2, 1, 0
 	if r.Focus == agent.Build {
 		trips, hauls = knobs.K.ColonizeTrips, 3
 	}
@@ -126,33 +162,30 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 			trips, hauls = 0, 0
 		}
 	}
-	if pl := goals.WantColonize(w, p); pl != nil && s.colonize < trips {
-		if s.haul < hauls && goals.HaulFirst(w, p, pl) {
-			s.haul++
-			return &goals.Haul{}
-		}
+	if goals.TerraScarce(w) {
+		// Terra runs dry most days (world/terra.go): a trip or two at
+		// the day's start gets what there is, and the turns go to the
+		// products and trading instead of landings for nothing.
+		trips = min(trips, knobs.K.TerraScarceTrips)
+	}
+	return trips, hauls, sells
+}
+
+// early is a colonist trip before the day's other errands, when Terra
+// ran dry lately (goals.TerraContested): its colonists go to whoever
+// comes first after the night's growth, so the trips go first.
+func (s *estate) early(r *agent.Rival) agent.Goal {
+	w, p := r.W, r.P
+	if !goals.TerraContested(w) || !goals.Vaults(w, p) || w.InPod() {
+		return nil
+	}
+	if trips, _, _ := s.budget(r); s.colonize >= trips {
+		return nil
+	}
+	if pl := goals.WantColonize(w, p); pl != nil {
 		s.colonize++
+		r.Logf("colonize: early, Terra ran dry lately %v", w.Estate.TerraDry)
 		return &goals.Colonize{Planet: pl}
-	}
-	if s.sell < sells && goals.WantSell(w, p) {
-		s.sell++
-		return &goals.Sell{}
-	}
-	if s.haul < hauls && goals.WantHaul(w, p) {
-		s.haul++
-		return &goals.Haul{}
-	}
-	if r.Focus == agent.Build && goals.Builder(p) && goals.Waiting(w, p) && knobs.K.RestTurns > 0 && w.TurnsUsed() >= knobs.K.RestTurns {
-		// Nothing to do for the estate but wait on a citadel: a builder
-		// plays a short day, as players do, after parking or going to its
-		// citadel's bed if it would.
-		if g := goals.Night(r); !s.parked && g != nil {
-			s.parked = true
-			return g // in a citadel when it can (remain.go), or parked
-		}
-		w.Estate.Resting = true
-		r.Logf("rest: waiting on a citadel, %d turns played", w.TurnsUsed())
-		return &goals.Rest{} // ends the trading under way; the planner then ends the day
 	}
 	return nil
 }

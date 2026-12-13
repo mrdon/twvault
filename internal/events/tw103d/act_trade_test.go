@@ -70,11 +70,11 @@ func TestTradeOverCredits(t *testing.T) {
 	}
 }
 
-// Best's opening bid on one Equipment, from TestActions103d sessions:
+// Good's opening bid on one Equipment, from TestActions103d sessions:
 // 72 and 73 truncated to 64 and 65 (11% under) and the port broke off
 // each time; rounded up they stay within 10%. A big lot's bid is as
 // truncated (103d_trade_best.jsonl: 1,825 against 2,028).
-func TestTradeBestSmallLot(t *testing.T) {
+func TestTradeGoodSmallLot(t *testing.T) {
 	for _, c := range []struct {
 		price   int64
 		qty     int
@@ -83,7 +83,7 @@ func TestTradeBestSmallLot(t *testing.T) {
 	}{{72, 1, 110, "65\r"}, {73, 1, 110, "66\r"}, {2028, 40, 100000, "1825\r"}} {
 		a := newActions()
 		a.st.credits = events.Ptr(c.credits)
-		act, err := a.New("trade", []byte(`{"buy":{"equipment":"max"},"haggle":"best"}`))
+		act, err := a.New("trade", []byte(`{"buy":{"equipment":"max"},"haggle":"good"}`))
 		if err != nil {
 			t.Fatal(err)
 		}

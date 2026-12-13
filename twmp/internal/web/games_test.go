@@ -34,7 +34,7 @@ func newGameForm(name string) url.Values {
 func formFor(name string, vals settings.Values) url.Values {
 	f := url.Values{"name": {name}, "visibility": {"invite"}, "mod": {"twbank", "romulan"}}
 	for _, fd := range settings.Fields {
-		if v := vals[fd.Key]; !fd.Bool || v != 0 {
+		if v := vals.Get(fd.Key); !fd.Bool || v != 0 {
 			f.Set(fd.Key, strconv.Itoa(v))
 		}
 	}
@@ -75,7 +75,9 @@ func TestCreateShareAndJoinGame(t *testing.T) {
 		t.Fatalf("bad settings: %d", code)
 	}
 	name := "Sector " + uniqueHandle()
-	code, loc, _ := owner.post("/games", newGameForm(name))
+	form := newGameForm(name)
+	form.Set("port_regen", "20") // patched into the program at the Big Bang
+	code, loc, _ := owner.post("/games", form)
 	if code != http.StatusSeeOther || !strings.HasPrefix(loc, "/games/") {
 		t.Fatalf("create: %d %s", code, loc)
 	}
@@ -85,7 +87,7 @@ func TestCreateShareAndJoinGame(t *testing.T) {
 	}
 	st.waitReady(t, id)
 	_, _, body := owner.get(loc)
-	for _, want := range []string{"Ready", "250", "Romulan"} {
+	for _, want := range []string{"Ready", "250", "Romulan", "<dt>Port regeneration (percent of capacity a day)</dt><dd>20</dd>"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("game page lacks %q", want)
 		}
@@ -197,6 +199,8 @@ func TestCreateGameFromPreset(t *testing.T) {
 		// The edit's ship names fill in the form, with renaming on.
 		`name="ship_name_1" value="AT-6 Texan"`, `name="ship_name_11" value="StarMaster"`,
 		`name="price_percent" value="100"`,
+		// Made before the setting existed, so 1.03d's own rate.
+		`name="port_regen" value="5"`, `name="port_regen_days" value="10"`,
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("preset form lacks %q", want)
@@ -222,7 +226,8 @@ func TestCreateGameFromPreset(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if u.Settings["turns_per_day"] != 3000 || u.Settings["initial_holds"] != 35 || u.Settings["photon_duration"] != 2 {
+	if u.Settings["turns_per_day"] != 3000 || u.Settings["initial_holds"] != 35 || u.Settings["photon_duration"] != 2 ||
+		u.Settings["port_regen"] != 5 {
 		t.Errorf("settings = %v", u.Settings)
 	}
 	if u.Ships.Patched() || u.Ships.PricePercent != 0 {

@@ -36,6 +36,11 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 	switch {
 	case goals.WantUnpark(r.W):
 		return &goals.Unpark{} // before anything moves the ship
+	}
+	if g := e.estate.early(r); g != nil {
+		return g // Terra ran dry lately: colonists before the others take them
+	}
+	switch {
 	case (e.yards < knobs.K.ShipyardTrips || r.W.InPod() && e.yards <= knobs.K.ShipyardTrips) && goals.WantShipyard(r.W, r.P):
 		// An escape pod gets a trip more: the trips may have gone on
 		// the ship it lost today.
@@ -78,7 +83,7 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		}
 		return &goals.Scout{Turns: turns}
 	}
-	if g := e.estate.next(r); g != nil { // builder.go
+	if g := e.estate.next(r); g != nil { // builder.go (early ones above)
 		return g
 	}
 	if g := e.plunder.next(r); g != nil { // plunder.go

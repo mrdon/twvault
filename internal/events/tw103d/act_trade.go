@@ -30,7 +30,7 @@ type trade struct {
 	st     *state
 	buy    map[string]amount
 	sell   map[string]amount
-	haggle string // auto, hard, best, exact, none
+	haggle string // auto, hard, good, exact, none
 
 	docked  bool
 	retries int // docks again for buys the credits did not cover
@@ -38,12 +38,16 @@ type trade struct {
 	// credits, so a dock again asks for fewer.
 	tooMany map[string]int
 	offers  int // offers made for the product being traded
-	// pastFinal: best bid past the port's final offer for the product
+	// pastFinal: good bid past the port's final offer for the product
 	// being traded; another final is taken.
 	pastFinal bool
 	asked     map[string]bool   // products a quantity was given for
 	failed    map[string]string // products the port broke off, and why
 	done      []events.TradeResult
+	// redocked: docked again for the products the port broke off, which
+	// then take the port's price (taken).
+	redocked bool
+	taken    map[string]bool
 }
 
 func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor, error) {
@@ -65,16 +69,18 @@ func newTrade(st *state, buy, sell json.RawMessage, haggle string) (events.Actor
 	return t, nil
 }
 
-// haggleMode reads a haggle argument: auto (the default), hard, best,
-// exact or none.
+// haggleMode reads a haggle argument: auto (the default), hard, good,
+// exact or none. "best" is good's old name, still taken.
 func haggleMode(haggle string) (string, error) {
 	switch haggle {
 	case "":
 		return "auto", nil
-	case "auto", "hard", "best", "exact", "none":
+	case "best":
+		return "good", nil
+	case "auto", "hard", "good", "exact", "none":
 		return haggle, nil
 	}
-	return "", fmt.Errorf("haggle %q is not auto, hard, best, exact or none", haggle)
+	return "", fmt.Errorf("haggle %q is not auto, hard, good, exact or none", haggle)
 }
 
 // amounts reads {"organics": 20, "fuel_ore": "max"}. word is the
@@ -224,11 +230,14 @@ func (t *trade) offer(o *events.Trade) string {
 		}
 		return "0\r"
 	}
+	if t.taken[o.Product] {
+		return "\r"
+	}
 	switch t.haggle {
 	case "hard":
 		return t.hard(o, p)
-	case "best":
-		return t.best(o, p)
+	case "good":
+		return t.good(o, p)
 	case "exact":
 		return t.exact(o, p)
 	}
@@ -272,7 +281,7 @@ func (t *trade) hard(o *events.Trade, p int64) string {
 // opening is pct percent of the port's price. Truncating rounds a
 // buy's bid the player's way, by under a unit: nothing on a big lot,
 // but on a small one it bids past pct, and a port breaks off (measured
-// December 2026: 1 Equipment at 72 or 73, best's 90% truncated to 64
+// December 2026: 1 Equipment at 72 or 73, good's 90% truncated to 64
 // or 65, 11% under, broke off 3 times in 3). Past half a percent it
 // rounds up instead. A sale's truncates toward the port already.
 func opening(p, pct int64) int64 {
@@ -283,30 +292,31 @@ func opening(p, pct int64) int64 {
 	return b
 }
 
-// bestSteps is how far best bids from the port's counter back toward
+// goodSteps is how far good bids from the port's counter back toward
 // its own refused bid (percent), counter by counter; the last repeats.
-var bestSteps = []int64{80, 60, 45}
+var goodSteps = []int64{80, 60, 45}
 
-// bestFinal is how far best bids past a final offer toward its refused
+// goodFinal is how far good bids past a final offer toward its refused
 // bid (percent).
-const bestFinal = 20
+const goodFinal = 20
 
-// bestMaxOffers is how many offers best makes before it takes the price.
-const bestMaxOffers = 9
+// goodMaxOffers is how many offers good makes before it takes the price.
+const goodMaxOffers = 9
 
-// best haggles from what 1.03d ports were measured to do (December
+// good (called best until exact beat it) haggles from what 1.03d
+// ports were measured to do (December
 // 2026, scratch universes; numbers in docs/events.md). A port takes any
 // bid within a hidden limit, about 4-8% over its first price on a sale
 // and 3-7% under on a buy, and each refused bid moves the limit toward
 // the bid. A refused bid never ended the haggling before the port
 // called its offer final (none of over 2,000); after that, one did
-// every time. So best opens 10% the player's way (no port broke off at
+// every time. So good opens 10% the player's way (no port broke off at
 // 10%; at 11-12% a fifth of buys did), then, while the port counters,
 // bids 80%, 60%, then 45% of the way from its counter back to the bid
 // it refused (45% was always within the limit). Past a final offer it
 // bids only 20% of the way: 15-25% never broke off in 550 tries, 35%
 // did 7% of the time.
-func (t *trade) best(o *events.Trade, p int64) string {
+func (t *trade) good(o *events.Trade, p int64) string {
 	if o.Counter == nil {
 		if t.offers > 1 {
 			return "\r"
@@ -316,15 +326,15 @@ func (t *trade) best(o *events.Trade, p int64) string {
 		}
 		return fmt.Sprint(opening(p, 110), "\r")
 	}
-	if t.offers > bestMaxOffers {
+	if t.offers > goodMaxOffers {
 		return "\r"
 	}
-	z := bestSteps[min(t.offers-2, len(bestSteps)-1)]
+	z := goodSteps[min(t.offers-2, len(goodSteps)-1)]
 	if o.Final {
 		if t.pastFinal {
 			return "\r"
 		}
-		t.pastFinal, z = true, bestFinal
+		t.pastFinal, z = true, goodFinal
 	}
 	next := p + (*o.Counter-p)*z/100
 	if next == p || next == *o.Counter {
@@ -334,7 +344,7 @@ func (t *trade) best(o *events.Trade, p int64) string {
 }
 
 // exact bids by the model of 1.03d's haggling (haggle_model.go), when
-// the session showed this haggle from its first offer; as best does
+// the session showed this haggle from its first offer; as good does
 // otherwise.
 func (t *trade) exact(o *events.Trade, p int64) string {
 	tk := &t.st.hag
@@ -346,7 +356,7 @@ func (t *trade) exact(o *events.Trade, p int64) string {
 			return fmt.Sprint(b, "\r")
 		}
 	}
-	return t.best(o, p)
+	return t.good(o, p)
 }
 
 // end reports the dock, back at the command prompt.
@@ -366,6 +376,37 @@ func (t *trade) end() events.Step {
 			t.retries++
 			t.docked = false
 			t.buy, t.sell, t.asked, t.failed = again, map[string]amount{}, map[string]bool{}, map[string]string{}
+			return keys("p")
+		}
+	}
+	// A product the port broke off: dock again, once, and take its
+	// price, so a bad bid never loses the trade. A break-off costs only
+	// the dock's turn and the port's stock: 1.03d trades the lot as if
+	// sold (a port buying up to 1,149 then bought up to 899, then 649
+	// after a second; a prod session, December 2026), so the price is a
+	// little worse; the haggling after it is as before.
+	if !t.redocked {
+		again := map[string]bool{}
+		for p, why := range t.failed {
+			if why == events.ReasonRefused && t.asked[p] &&
+				!slices.ContainsFunc(t.done, func(r events.TradeResult) bool { return r.Product == p }) {
+				again[p] = true
+			}
+		}
+		if len(again) > 0 {
+			t.redocked, t.taken, t.docked = true, again, false
+			buy, sell := map[string]amount{}, map[string]amount{}
+			for p := range again {
+				if a, ok := t.buy[p]; ok {
+					buy[p] = a
+				}
+				if a, ok := t.sell[p]; ok {
+					sell[p] = a
+				}
+			}
+			// asked stays: a product the port no longer asks about is
+			// still missed.
+			t.buy, t.sell = buy, sell
 			return keys("p")
 		}
 	}

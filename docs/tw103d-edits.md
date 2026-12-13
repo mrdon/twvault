@@ -214,6 +214,80 @@ are unchanged (`TestMoveWithSingleStep`).
 | Turns per day, 9,999 | TEDIT's input limit; the field is 16-bit | Data file (route a) up to 32,767; no patch needed |
 | Planets per sector, corp size | TWDATA.DAT settings | Already settings |
 | Text in the overlay (messages) | TW2002.OVR, Pascal strings | Same-length patches only, or in-slot shorter ones; overlay sections are offset-addressed, so lengths can't grow |
+| Port regeneration, 5% of capacity a day | TW2002.OVR, port overlay (0x4B750), below | Yes: the settings `port_regen` and `port_regen_days` patch it (below). TEDIT and the general record have none |
+
+#### Port regeneration
+
+Ports don't regrow overnight: EXTERN leaves the port records alone.
+TW2002 regrows a port when it loads it, in the routine at TW2002.OVR
+0x4B752, which ends by writing the record back. The port is in `ds:3502`.
+Its offsets match the record in TWDATA.DAT (port N at 145026 + N*126):
++86 is the day last regrown (days since 1988-01-01), +114 the minute
+of that day, +88/+90/+92 the ore, organics and equipment held, and
++94/+96/+98 each product's productivity. INITPORT sets productivity, and
+TEDIT's port editor can change it in registered copies. Per port, with
+`d` the days since the last regrowth:
+
+    d      = (today - [+86]) + (minuteOfDay - [+114]) / 1440   ; 0x4B93D-0x4B97B
+    if d < 0: no regrowth; if d > 10: d = 10                   ; 0x4B9A1, 0x4B9BA
+    held  += productivity * d * 0.5                            ; 0x4B9ED-0x4BA42
+    held   = min(held, 10 * productivity)                      ; 0x4BA51-0x4BAF1
+
+A day's growth is half the productivity: 5% of the port's 100%, which
+is 10 times its productivity. TEDIT.DOC says the most a port holds is
+20 times its productivity, but the code, and the port report's percent,
+use 10. A port idle 10 days or more gets 50%. Measured on the emulator:
+a drained port with productivity 294 docked 0, 1, 2, 4, 8 and 12 days
+after its stamp showed 121, 268, 415, 709, 1297 and 1470 (+147 a day,
+plus 0.82 of a day for the time, capped at 10 days).
+
+Changing every port's productivity in TWDATA.DAT (TEDIT's way) also
+changes how much the port holds, and so its prices. So the rate and the
+cap are settings instead, beside TEDIT's (`internal/tw103d/settings`,
+`Program` fields): `port_regen`, percent of capacity a day (0-100,
+default 5), and `port_regen_days`, the days a port catches up (1-100,
+default 10). They patch the game's copy of TW2002.OVR
+(`fixes.SetPortRegen`); the stock values put back the stock bytes, so
+such a game's program stays the stock file. Setting them again on a
+patched program rewrites only the constants.
+
+The 0.5 at 0x4BA07 can't carry an arbitrary rate: it sits in 7 bytes
+between two far calls (`mov cx,0x80; xor si,si; xor di,di`), and a full
+Real48 needs `mov cx; mov si; mov di`, 9 bytes. Only powers of two fit
+(2.5%, 5%, 10%, 20%, 40%, 80%). The patch scales d instead, in the 84
+bytes from 0x4B984 to the loop's start at 0x4B9D8:
+
+    d := min(d, Days) * (Percent / 5)    ; the loop's 0.5 makes Percent/10
+
+The stock block reloads d into DX:BX:AX twice though it is already
+there, which frees room. The new block tests d's sign bit inline (a
+negative Real has it set; stock compared with 0.0 through the System
+unit), which frees the first Real compare call (0DD8:3CB2) for the cap;
+the second call becomes the Real multiply (0DD8:3CA2), by changing only
+its offset word. The overlay's fixups are the calls' segment words,
+which keep their places and values. Both calls stay where they were.
+
+    mov [3DD2],ax; mov [3DD4],bx; mov [3DD6],dx     a3d23d 891ed43d 8916d63d
+    test dx,dx; jns +3; jmp 4BAFE                   85d2 7903 e96801
+    mov cx,C0; mov si,C1; mov di,C2; nop x8         b9.... be.... bf.... 90...
+    call far 0DD8:3CB2  (compare d, cap)            9ab23cd80d
+    jbe +9; mov ax,C0; mov bx,C1; mov dx,C2         7609 b8.... bb.... ba....
+    mov cx,K0; mov si,K1; mov di,K2; nop x2         b9.... be.... bf.... 9090
+    call far 0DD8:3CA2  (d * k)                     9aa23cd80d
+    mov [bp-16h],ax; [bp-14h],bx; [bp-12h],dx; nop x8   8946ea 895eec 8956ee 90...
+
+C is Days and K is Percent/5, each a full Real48 (CX the exponent and
+lowest mantissa byte, DI the top with the sign), rounded to nearest as
+Turbo Pascal rounds a constant. Days is a whole number, so it is exact;
+K is exact for every multiple of 5 percent (100% is 20.0, 0% a Real
+zero, which the multiply returns at once: ports never regrow). Other
+percents are rounded to Real48's 40 bits, as `0.7` in Pascal source
+would be, far below a unit of cargo. Measured on the emulator
+(`TestPortRegenInGame`), a drained port with productivity 113, 131 and
+144 docked n days after its stamp held exactly productivity * min(n,
+Days) * Percent/10, at most 10 times productivity: 5% for 2 and 12
+days, 10% for 3, 20% for 2, 100% for 1 (full), 0% for 5 (empty), and
+10% with a 3-day cap after 6 days.
 
 ## Design: patched programs as an engine feature
 

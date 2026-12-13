@@ -4,6 +4,7 @@ import (
 	"context"
 	"io"
 	"regexp"
+	"runtime"
 	"strings"
 	"sync"
 	"testing"
@@ -119,6 +120,49 @@ func (s *screen) next(t *testing.T, within time.Duration) (last, fresh string) {
 	}
 	t.Fatalf("no new output in %v:\n%s", within, tail(s.plain()))
 	return "", ""
+}
+
+// playedWithin bounds each wait on a played call, well inside go test's
+// own timeout, so a stall fails its test with the screen and every
+// goroutine's stack instead of timing the whole package out.
+const playedWithin = 4 * time.Minute
+
+// waitTurn waits for turn to end and returns Wait's error; scr, if
+// given, is shown if it stalls.
+func waitTurn(t *testing.T, turn *Turn, scr *screen) error {
+	t.Helper()
+	done := make(chan error, 1)
+	go func() { done <- turn.Wait() }()
+	select {
+	case err := <-done:
+		return err
+	case <-time.After(playedWithin):
+		stalled(t, "the call didn't end", scr)
+		return nil
+	}
+}
+
+// waitEOF waits for the turn's output to end.
+func (s *screen) waitEOF(t *testing.T, within time.Duration) {
+	t.Helper()
+	select {
+	case <-s.eof:
+	case <-time.After(within):
+		stalled(t, "Read never returned io.EOF", s)
+	}
+}
+
+// stalled fails t with what it was waiting for, the screen so far and
+// every goroutine's stack.
+func stalled(t *testing.T, what string, scr *screen) {
+	t.Helper()
+	shown := "(not watched)"
+	if scr != nil {
+		shown = tail(scr.plain())
+	}
+	buf := make([]byte, 1<<20)
+	buf = buf[:runtime.Stack(buf, true)]
+	t.Fatalf("%s in time; screen:\n%s\ngoroutines:\n%s", what, shown, buf)
 }
 
 func tail(s string) string {

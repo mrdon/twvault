@@ -286,13 +286,19 @@ and skip any reserved key (see C1).
   (the player's own haggles too), so the next visit opens harder. In
   the real game (500 trade actions, 40 holds) buys came 12.9% under
   the port's first price and sales 18.0% over, none lost, 2 experience
-  nearly every time; the old `"best"` (open 10%, re-bid 80/60/45% back,
-  one bid past the final offer) got 4.9% and 5.1%. When the offers fit
-  no m and X, it bids as `"best"`. `quick` = `"none"`. When the game
+  nearly every time; the engine's stepwise mode, `"good"` (called
+  `"best"` until exact beat it; open 10%, re-bid 80/60/45% back, one bid
+  past the final offer) got 4.9% and 5.1%. When the offers fit no m and
+  X, it bids as `"good"`. 1.03d keeps the break-off edge in a 16-bit
+  Integer, so a sale whose edge reaches 32,768 (250 holds of equipment)
+  breaks off at any bid it refuses; exact then bids only what the
+  port's least possible X takes, and a trade the port broke off docks
+  again once at the port's price. `quick` = `"none"`. When the game
   refuses `"exact"` (an `error` naming the haggle, on a build without
   it), the pair trade goes on with `"auto"`, and so do the call's later
   pair trades; the setting stays `best`. A script's `trade(haggle="best")`
-  sends `"exact"` too.
+  sends `"exact"` too; `trade(haggle="good")` sends the stepwise
+  `"good"`.
 * **Ends:** as F5. 1.03d pays 1 or 2 experience for a close bid; the
   Note adds it ("+2 exp") when `trade.done.experience` reported any.
 * **Guardrail:** haggles the trade the player chose; picks nothing.
@@ -303,7 +309,7 @@ and skip any reserved key (see C1).
   as typed in the real game, each trade at least 9% better than the
   first price, second visits bidding from the m learnt) and
   `TestExactHaggleSim` (ports simulated by the decoded rules: never
-  broken off, twice `best`'s gain, more once the port is learnt).
+  broken off, twice `good`'s gain, more once the port is learnt).
   **Accept (core, helper):** pair trade sends `haggle: "exact"` or
   `"none"` per the setting; the setting survives a new call.
 * **Accept (page):** setting changeable in command and HUD; shown in
@@ -492,7 +498,7 @@ and skip any reserved key (see C1).
   with the game's suggestion, then bids by the `exact` model (F9). The
   session followed the player's own offers and counters before the
   click, so it bids on from them; a haggle it did not see from the
-  first offer bids as `best`, taking a counter the player already made
+  first offer bids as `good`, taking a counter the player already made
   as its opening bid. It types
   nothing for the next product: that question, or the command prompt,
   is the player's again, and the item comes back at the next question.
@@ -600,8 +606,9 @@ and skip any reserved key (see C1).
   empty or ideally at a configurable %".
 * **Watches:** each port's amount and percent of its most, as the
   player was shown them: the docking report (`port` event), less what
-  the trades since took (`trade` events), regrown about 5% a day
-  (`world.Stock`). A port never shown is not held against a pair.
+  the trades since took (`trade` events), regrown at the game's rate
+  (the `port_regen` setting, 5% a day for at most 10 days in stock
+  1.03d; `world.Stock`). A port never shown is not held against a pair.
 * **Stops:** Pair trade, before each dock at a port of the pair, when
   the port selling the product or the one buying it has less than a
   full load (holds less colonists) or is under the percent: that dock
@@ -612,8 +619,8 @@ and skip any reserved key (see C1).
   stop, while its ports are low; the sale at home then ends a round.
   Trade here, then at N buys no load when either port is low.
 * **Doesn't start** when a port is already low: "Not started: 3
-  Equipment at 18% (< 30%); regrows 5%/day, retry in ~3 days." Nothing
-  is sent.
+  Equipment at 18% (< 30%); regrows 5%/day, retry in ~3 days." (the
+  game's rate; "ports here never regrow" at 0%). Nothing is sent.
 * **Shows:** setting `stopat` "Stop at: 30%" (key C, ask "Stop at %",
   0-100, kept in the notebook as `stop_at`, in
   `View.settings.stop_at`). Pair items ask it second (Rounds, Stop at
@@ -624,7 +631,7 @@ and skip any reserved key (see C1).
   make an Equipment pair's margin about 15+0.41s+0.37b credits a unit
   (s, b the ports' percents): 93 full, 38 at 30/30 (40%), 30 at 20/20
   (32%); 30% is also what the rivals leave ports at (knobs.PortFloor),
-  so regrowth (5%/day) refills them in days, not a week.
+  so stock regrowth (5%/day) refills them in days, not a week.
 * **Accept (core):** `stock_test.go`: stops at the percent, stops at
   less than a load, sells the load back before stopping, refuses to
   start when low (and the pair says so), Trade here then at N refuses
@@ -664,8 +671,15 @@ and skip any reserved key (see C1).
   the ports' names, each one's equipment % from its latest report
   ("?" before one), a note, hops to the nearer end. A pair is two
   known ports a warp apart both ways that both buy equipment. The note
-  says "busted at 12" for a port that busted the player and "12 in
-  FedSpace" for one there; such pairs are listed, not hidden.
+  says "busted at 12" for a port that busted the player, "12 a hazard"
+  for one the helper keeps out of and "12 in FedSpace" for one there;
+  such pairs are listed, not hidden. The Sell-steal-move errand works
+  these same pairs (one finder), less those with such a note: it sells
+  and steals at one port, warps to the other, and back; a port that
+  won't buy (after one try at the port's price) or be stolen from
+  drops its pair for the next nearest; with none it stops and says so,
+  never going to a port outside a pair. At a port with no pair to work
+  its item reads "no SSM pair known".
 * **Ends / Note:** none known: "No SSM pairs known."
 * **Guardrail:** facts sorted by hops; no "best pair" pick; only ports
   and warps the player's session showed.

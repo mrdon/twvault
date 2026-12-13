@@ -10,6 +10,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 )
 
 // Options are what a call's helper offers beyond the built-in errands.
@@ -30,6 +31,9 @@ type Options struct {
 	// the universe's day offset (fast forward runs its calendar ahead).
 	// Zero: the host's.
 	Today time.Time
+	// Regrowth is how fast the game's ports regrow (its settings): the
+	// stock forecasts and "retry in" days use it. Zero: 1.03d's.
+	Regrowth fixes.PortRegen
 	// Stars keeps the items the player starred (stars.go); nil: the
 	// defaults, and changes last the call.
 	Stars Stars

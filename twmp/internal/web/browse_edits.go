@@ -111,6 +111,13 @@ func settingEdit(f settings.Field, n int) string {
 			return "No photon missiles"
 		}
 		return "Photon waves " + num + "s"
+	case "port_regen":
+		if n == 0 {
+			return "Ports never regrow"
+		}
+		return "Ports regrow " + num + "% a day"
+	case "port_regen_days":
+		return "Ports catch up " + plural(n, "day")
 	}
 	if f.Bool {
 		return f.Name + yesNo(n, ": yes", ": no")

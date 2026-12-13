@@ -4,6 +4,7 @@ import (
 	"strings"
 	"testing"
 
+	"github.com/mrdon/twvault/internal/tw103d/fixes"
 	"github.com/mrdon/twvault/twmp/internal/assist"
 )
 
@@ -102,6 +103,25 @@ func TestPairLowAtStart(t *testing.T) {
 		t.Fatalf("note %q", v.Note)
 	}
 	wantCommands(t, c.g)
+}
+
+// In a game whose ports regrow faster, the helper says so and counts
+// the days with the game's rate.
+func TestPairLowGameRegrowth(t *testing.T) {
+	three := full()
+	three["equipment"] = 200
+	c := playWith(t, assist.Options{Regrowth: fixes.PortRegen{Percent: 10, Days: 10}}, stocked(full(), three))
+	pairUp(t, c)
+	c.run(t, "1", "1", "0")
+	c.g.forget()
+	v := c.ready(t)
+	if it, _ := item(v, assist.SectionHere, "pair:3:2"); !strings.Contains(it.More, "ports regrow 10% a day.") {
+		t.Fatalf("pair hover %q", it.More)
+	}
+	v = c.run(t, "1", "10")
+	if want := "Not started: 3 Equipment at 18% (< 30%); regrows 10%/day, retry in ~2 days."; v.Note != want {
+		t.Fatalf("note %q", v.Note)
+	}
 }
 
 // F17: "Stop at port %" is a setting, kept in the notebook, and the

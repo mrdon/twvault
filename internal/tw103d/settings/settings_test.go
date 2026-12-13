@@ -5,6 +5,8 @@ import (
 	"os"
 	"path/filepath"
 	"testing"
+
+	"github.com/mrdon/twvault/internal/game"
 )
 
 func load(t *testing.T, name string) []byte {
@@ -16,10 +18,14 @@ func load(t *testing.T, name string) []byte {
 	return b
 }
 
-// The defaults are what a fresh BIGBANG leaves, as TEDIT showed them.
+// The defaults are what a fresh BIGBANG leaves, as TEDIT showed them
+// (the program fields are the stock program's: TestWriteProgram).
 func TestDecodeBigBang(t *testing.T) {
 	got := Decode(load(t, "bigbang.gen"))
 	for k, want := range Defaults() {
+		if f, _ := Lookup(k); f.Program {
+			continue
+		}
 		if got[k] != want {
 			t.Errorf("%s = %d, want %d", k, got[k], want)
 		}
@@ -68,13 +74,28 @@ func TestDecodeMorePatched(t *testing.T) {
 	}
 }
 
-func TestWriteRoundTrip(t *testing.T) {
-	dir := t.TempDir()
-	data := append(load(t, "bigbang.gen"), make([]byte, 1000)...)
+// gameDir is a game with the stock program and BIGBANG's general record.
+func gameDir(t *testing.T) (dir string, data []byte) {
+	t.Helper()
+	v, err := game.Lookup("1.03d")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirs := game.Dirs{Data: t.TempDir()}
+	if err := dirs.Install(v, func(string) {}); err != nil {
+		t.Fatal(err)
+	}
+	dir = dirs.GameDir(v)
+	data = append(load(t, "bigbang.gen"), make([]byte, 1000)...)
 	if err := os.WriteFile(filepath.Join(dir, DataFile), data, 0o644); err != nil {
 		t.Fatal(err)
 	}
-	v := Values{"turns_per_day": 250, "show_stardock": 1, "initial_credits": 32767}
+	return dir, data
+}
+
+func TestWriteRoundTrip(t *testing.T) {
+	dir, data := gameDir(t)
+	v := Values{"turns_per_day": 250, "show_stardock": 1, "initial_credits": 32767, "port_regen": 12}
 	if err := Write(dir, v); err != nil {
 		t.Fatal(err)
 	}
@@ -87,8 +108,8 @@ func TestWriteRoundTrip(t *testing.T) {
 			t.Errorf("%s = %d, want %d", k, got[k], n)
 		}
 	}
-	if got["initial_holds"] != 20 {
-		t.Errorf("untouched field changed: %d", got["initial_holds"])
+	if got["initial_holds"] != 20 || got["port_regen_days"] != 10 {
+		t.Errorf("untouched field changed: %d, %d", got["initial_holds"], got["port_regen_days"])
 	}
 	after, _ := os.ReadFile(filepath.Join(dir, DataFile))
 	if len(after) != len(data) || !bytes.Equal(after[recordSize:], data[recordSize:]) {
@@ -96,8 +117,40 @@ func TestWriteRoundTrip(t *testing.T) {
 	}
 }
 
+// Program fields patch the game's program: a game re-set to their stock
+// values has the stock program back, and the general record never holds
+// them.
+func TestWriteProgram(t *testing.T) {
+	dir, _ := gameDir(t)
+	ovr := filepath.Join(dir, "TW2002.OVR")
+	stock, _ := os.ReadFile(ovr)
+	if err := Write(dir, Values{"port_regen": 20, "port_regen_days": 3}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(ovr); bytes.Equal(b, stock) {
+		t.Fatal("the program wasn't patched")
+	}
+	rec, _ := os.ReadFile(filepath.Join(dir, DataFile))
+	if !bytes.Equal(rec[:recordSize], load(t, "bigbang.gen")[:recordSize]) {
+		t.Error("a program field changed the general record")
+	}
+	// Changing one keeps the other.
+	if err := Write(dir, Values{"port_regen": 30}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := Read(dir); got["port_regen"] != 30 || got["port_regen_days"] != 3 {
+		t.Errorf("read %d%%, %d days", got["port_regen"], got["port_regen_days"])
+	}
+	if err := Write(dir, Values{"port_regen": 5, "port_regen_days": 10}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(ovr); !bytes.Equal(b, stock) {
+		t.Error("stock values left a patched program")
+	}
+}
+
 func TestValidate(t *testing.T) {
-	for _, v := range []Values{{"turns_per_day": 0}, {"initial_credits": 40000}, {"show_stardock": 2}, {"nope": 1}} {
+	for _, v := range []Values{{"turns_per_day": 0}, {"initial_credits": 40000}, {"show_stardock": 2}, {"nope": 1}, {"port_regen": 101}, {"port_regen_days": 0}} {
 		if v.Validate() == nil {
 			t.Errorf("%v accepted", v)
 		}

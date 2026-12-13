@@ -78,7 +78,7 @@ func TestResumeDiverged(t *testing.T) {
 	if len(matches) != 1 {
 		t.Fatalf("recordings %q", matches)
 	}
-	shiftAKey(t, matches[0])
+	moveATick(t, matches[0])
 
 	svc2 := c.next()
 	turn, err := svc2.OpenTurn(ctx, c.id, c.owner)
@@ -86,10 +86,10 @@ func TestResumeDiverged(t *testing.T) {
 		t.Fatal(err)
 	}
 	scr := watchScreen(turn)
-	if err := turn.Wait(); err != nil {
+	if err := waitTurn(t, turn, scr); err != nil {
 		t.Fatal(err)
 	}
-	<-scr.eof
+	scr.waitEOF(t, 10*time.Second)
 	if !strings.Contains(scr.plain(), "couldn't pick up your call") {
 		t.Errorf("screen:\n%s", tail(scr.plain()))
 	}
@@ -175,10 +175,10 @@ func suspendedCall(t *testing.T, window time.Duration) *restartCall {
 	if err := svc.Shutdown(sctx); err != nil {
 		t.Fatal(err)
 	}
-	if err := turn.Wait(); err != nil || !turn.Suspended() || turn.SavedKey() != "" {
+	if err := waitTurn(t, turn, scr); err != nil || !turn.Suspended() || turn.SavedKey() != "" {
 		t.Fatalf("shutdown: %v, suspended %v, saved %q", err, turn.Suspended(), turn.SavedKey())
 	}
-	<-scr.eof
+	scr.waitEOF(t, 10*time.Second)
 	var suspended bool
 	var server *int32
 	if err := svc.Pool.QueryRow(ctx, `SELECT suspended_at IS NOT NULL, server_id FROM universe_turns
@@ -201,10 +201,13 @@ func (c *restartCall) next() *Service {
 	return svc
 }
 
-// shiftAKey rewrites a recording with its last keystroke noted a few
-// instructions later than it reached the game, so it no longer
-// replays.
-func shiftAKey(t *testing.T, path string) {
+// moveATick rewrites a recording with its last timer tick noted at
+// another instruction address than the game was at, so it can't replay:
+// a replay checks every tick's CS:IP. (Moving a keystroke a few
+// instructions later isn't enough: when the game is polling the
+// keyboard in a loop that many instructions long, it takes the key one
+// pass later and the replay goes live, waiting for a player.)
+func moveATick(t *testing.T, path string) {
 	t.Helper()
 	r, err := replay.Open(path)
 	if err != nil {
@@ -220,14 +223,14 @@ func shiftAKey(t *testing.T, path string) {
 	}
 	last := -1
 	for i, e := range evs {
-		if e.Kind == dos.JKeys && i+1 < len(evs) && evs[i+1].At > e.At+3 {
+		if e.Kind == dos.JTick {
 			last = i
 		}
 	}
 	if last < 0 {
-		t.Fatal("no keystroke to move")
+		t.Fatal("no timer tick to move")
 	}
-	evs[last].At += 3
+	evs[last].Val ^= 1 // one byte off in IP
 	w, err := replay.CreateFrom(path+".new", r)
 	if err != nil {
 		t.Fatal(err)

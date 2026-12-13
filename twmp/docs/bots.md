@@ -1285,7 +1285,9 @@ Seasons showed merchants changing pairs about 20 times a day and
 spending about half their trading turns between pairs: with several
 traders, ports sit near `PortFloor` and a pair gives one or two loads.
 Port regrowth was measured flat at 5% of capacity a day however full,
-so this churn is partly the market. Built since (`goals/pairs.go`,
+so this churn is partly the market. (Since then the rate and its
+10-day cap are game settings; rivals read them from the game's
+program, `world.World.Regrowth`.) Built since (`goals/pairs.go`,
 `goals/trade.go`, `world/market.go`):
 
 * **Mixed loads:** a leg carries every product the port sells and the

@@ -84,7 +84,9 @@ type mapper struct {
 // move odds) keep their BIGBANG defaults. So does Terra's colonist rate:
 // TWGS edits set it for universes 5 to 30 times larger (often 65,535,
 // the largest value it holds), and copying that would flood 1.03d's
-// 1,000 sectors with colonists.
+// 1,000 sectors with colonists. Port regeneration keeps 1.03d's 5% a day
+// for up to 10 days: TWGS regrows ports by its own model (Production
+// Rate, Max Production Regen), whose numbers don't mean the same thing.
 var mappings = map[string]mapper{
 	"General Info/Turn Base":           {"turns_per_day", turns},
 	"Startup/Initial Fighters":         {"initial_fighters", clamped},
