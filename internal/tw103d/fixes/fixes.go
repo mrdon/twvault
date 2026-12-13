@@ -7,9 +7,11 @@
 // The catalogue is All (catalogue.go). To add a fix:
 //
 //   - Append a Fix with a new ID. IDs are stored with each universe, so
-//     never rename or reuse one, and never change what an existing ID
-//     patches: games made with it must keep replaying. A changed fix is
-//     a new ID.
+//     never rename or reuse one. Changing what an existing ID patches
+//     needs upgrades: patches that take the earlier patches back to
+//     stock, so Upgrade can move games made with them on. Recordings
+//     hold the files they started from, so those games' earlier
+//     sessions still replay.
 //   - Make its changes from patches. bytesAt is the one kind so far: an
 //     in-place change that checks the bytes it replaces. Another kind
 //     (a text file, a data file) implements patch.
@@ -36,6 +38,10 @@ type Fix struct {
 	About string // what the bug was and what the fix does
 	// patches are applied in order; together they are the fix.
 	patches []patch
+	// upgrades undo patches earlier builds made for this fix: each
+	// changes what such a patch wrote back to stock. Upgrade applies
+	// them, then patches, to a game made with those builds.
+	upgrades []patch
 }
 
 // patch is one change to a game file.
@@ -111,6 +117,45 @@ func Apply(gameDir string, ids []string) error {
 		}
 	}
 	return fs.write()
+}
+
+// Upgrade moves a game made with an earlier build's patches for its
+// fixes (ids, as stored with the universe) to the current ones: a fix
+// with an upgrade not yet in place gets its upgrades, then its patches.
+// Fixes not in ids are never touched, and a game already up to date is
+// not written; upgraded reports whether anything changed. Like Apply,
+// run it only while no game program runs, and before the session that
+// should see it is recorded (a recording holds the files it starts
+// from). Every patch is checked before any file is written.
+func Upgrade(gameDir string, ids []string) (upgraded bool, err error) {
+	if err := Check(ids); err != nil {
+		return false, err
+	}
+	fs := &files{dir: gameDir}
+	for _, id := range ids {
+		f, _ := Lookup(id)
+		stale := false
+		for _, u := range f.upgrades {
+			done, err := u.applied(fs)
+			if err != nil {
+				return false, err
+			}
+			stale = stale || !done
+		}
+		if !stale {
+			continue
+		}
+		for _, p := range append(f.upgrades[:len(f.upgrades):len(f.upgrades)], f.patches...) {
+			if err := p.apply(fs); err != nil {
+				return false, fmt.Errorf("bug fix %s: %w", id, err)
+			}
+		}
+		upgraded = true
+	}
+	if !upgraded {
+		return false, nil
+	}
+	return true, fs.write()
 }
 
 // Applied lists the fixes in place in gameDir.

@@ -64,6 +64,11 @@ var All = []Fix{
 			// Enter (every empty hold) wrapping on big ships.
 			bytesAt("TW2002.OVR", ovrSteal+0x1273, hexb("99"), hexb("90")),
 		},
+		upgrades: []patch{
+			// Games made before 12 December 2026 have AEDIT's fix
+			// instead: the steal prompt's input length, 3, cut to 2.
+			bytesAt("TW2002.OVR", ovrSteal+0xCCA, hexb("b80200"), hexb("b80300")),
+		},
 	},
 	{
 		ID:   "colonists",

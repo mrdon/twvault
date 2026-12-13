@@ -144,6 +144,7 @@ func (s *Service) forward(ctx context.Context, l *lease, version string, gs *gam
 	if err := s.restore(ctx, key, gs.GameDir); err != nil {
 		return err
 	}
+	s.upgradeFixes(ctx, id, gs.GameDir)
 	if _, err := setCalendar(ctx, s, id, gs.GameDir); err != nil {
 		return err
 	}

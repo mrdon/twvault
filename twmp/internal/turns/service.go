@@ -195,6 +195,7 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	var day *time.Time
 	err = s.restore(ctx, u.blobKey, dir)
 	if err == nil {
+		s.upgradeFixes(ctx, universeID, dir)
 		day, err = setCalendar(ctx, s, universeID, dir)
 	}
 	if err != nil {
