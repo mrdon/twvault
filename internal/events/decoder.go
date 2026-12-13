@@ -30,6 +30,12 @@ type FileOp struct {
 type Session struct {
 	Version string // twvault version ID
 	Player  string // the BBS user name; the game may use an alias
+	// Dir is the game's directory (the emulated C:), or "" when not
+	// known. A decoder may read the program's own constant tables
+	// there (1.03d's ship class names, which a game may patch), once, at
+	// the start. Never data files: what the game reads of those comes
+	// through File, which keeps fog of war and replays exact.
+	Dir string
 }
 
 // Factory makes a decoder for a session.

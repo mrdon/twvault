@@ -222,7 +222,7 @@ func (s *Session) runDOS(l launch, setup func(*dos.Machine)) error {
 			ev.SetClock(m.Now)
 			inner(m)
 		}
-		ev.Start(s.Version.ID, s.Caller.Name, s.Caller.Node)
+		ev.Start(events.Session{Version: s.Version.ID, Player: s.Caller.Name, Dir: s.GameDir}, s.Caller.Node)
 		defer ev.Exit()
 	}
 	if s.Version.WWIVCodes {

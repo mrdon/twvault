@@ -7,7 +7,12 @@
 // decoded: everything else in the files is hidden from the player, and
 // decoding it would break fog of war. SHIPSTAT.DAT, the ship classes'
 // stats, is the shipyard's public catalog; the status carries the
-// player's class's limits from it.
+// player's class's limits from it. The class names are the program's
+// (a game may rename them), read once from TW2002.EXE.
+//
+// The game reads both records at login, before its first command
+// prompt, so the status sent by then is everything the info display (I)
+// shows: nobody needs to type I to fill a helper's view.
 package tw103d
 
 import (
@@ -17,6 +22,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/events/twtext"
+	"github.com/mrdon/twvault/internal/tw103d/ships"
 	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
 
@@ -24,7 +30,16 @@ import (
 var Versions = []string{"1.03d"}
 
 func init() {
-	events.Register(func(s events.Session) events.Decoder { return New(s.Player) }, Versions...)
+	events.Register(func(s events.Session) events.Decoder {
+		d := New(s.Player)
+		if s.Dir != "" {
+			// Unreadable (no program there): the stock names.
+			if names, err := ships.Names(s.Dir); err == nil {
+				d.classes = names
+			}
+		}
+		return d
+	}, Versions...)
 }
 
 // Decoder is the 1.03d decoder.
@@ -38,11 +53,13 @@ type Decoder struct {
 	// statBuf gathers SHIPSTAT.DAT: the game reads it a record at a
 	// time. statHave marks the bytes read so far.
 	statBuf, statHave []byte
+	classes           [ships.Classes]string // the class names the game shows
 	sent              *events.Status
 }
 
-// New returns a decoder for the BBS user player.
-func New(player string) *Decoder { return &Decoder{player: player} }
+// New returns a decoder for the BBS user player, in a game with the
+// stock class names.
+func New(player string) *Decoder { return &Decoder{player: player, classes: ships.StockNames} }
 
 // File watches TWDATA.DAT for the player's record, and SHIPFILE.DAT
 // for their ship's.
@@ -115,9 +132,11 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	}
 	s := Status(d.rec)
 	if d.ship != nil {
+		sh := twdata.DecodeShip(d.ship)
+		s.Ship, s.ShipType = sh.Name, sh.Type(d.classes[:])
 		s.Gear = Gear(d.ship)
-		if c := twdata.DecodeShip(d.ship).Class; c < len(d.stats) {
-			s.ShipLimits = Limits(d.stats[c])
+		if sh.Class < len(d.stats) {
+			s.ShipLimits = Limits(d.stats[sh.Class])
 		}
 	}
 	if *s.Sector == 0 { // a new player's record, not yet in the game
@@ -138,6 +157,7 @@ func Status(rec []byte) *events.Status {
 	holds, col := p.Holds, p.Colonists
 	s := &events.Status{
 		Trader:       p.Name,
+		Rank:         p.Rank(),
 		Sector:       events.Ptr(p.InSector()),
 		Turns:        events.Ptr(p.Turns),
 		Credits:      events.Ptr(int64(p.Credits)),

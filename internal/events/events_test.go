@@ -31,7 +31,7 @@ func run(t *testing.T, opts Options) []map[string]any {
 	Register(func(Session) Decoder { return &fakeDecoder{} }, "test-version")
 	var buf bytes.Buffer
 	l := New(&buf, opts)
-	l.Start("test-version", "Tester", 1)
+	l.Start(Session{Version: "test-version", Player: "Tester"}, 1)
 	l.Output([]byte("\x1b[2J\x1b[1;1HSector  : 1\r\n"))
 	l.File("write", "TWDATA.DAT", 252, []byte{1, 2})
 	l.File("write", "TWDATA.DAT", 254, []byte{3})

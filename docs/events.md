@@ -140,11 +140,17 @@ version's records hold, sent when it changes. A `text` status has only
 what that screen showed (the `I` display, or "You have 263 credits and 15
 empty cargo holds.").
 
+Where a version has `file` statuses, the game reads the player's records
+as they log in, so a full status comes before the first command prompt,
+with every field the `I` display shows. A helper has the player's state
+from the start without typing `I`.
+
 | field | type | |
 |-------|------|-|
 | `trader` | string | trader name, rank title removed |
 | `rank` | string | rank title ("Civilian") |
-| `ship`, `ship_type` | string | |
+| `ship` | string | the ship's name, as christened |
+| `ship_type` | string | as the `I` display shows it: in 1.03d the ship's maker, then its class ("Bofors Merchant Cruiser"), with the game's class names (a game may rename them) |
 | `sector` | int | current sector (a ship left overnight in a citadel: the planet's sector; 1.03d's record holds it plus 1,000 until the next login) |
 | `turns` | int | turns left |
 | `credits` | int | |
@@ -174,6 +180,29 @@ comes from a whole info display.
 carry a `holo_scanner`, a `planet_scanner` and a `transwarp` drive
 (bools). These are the class's, not what is left to buy: compare them
 with the fields above.
+
+What the `I` display shows that no status carries: the ship's
+build date, times ported and kills, and the alignment's word
+("Neutral").
+
+Later, the start could also give what the player has deployed in
+space, so a helper knows its fighters and mines without `G`. That would
+be a `deployed` event with source `file`, not more `status` fields. It
+is not built. Fog of war limits it:
+
+- It means scanning the sector records for the player's own
+  deployments. Only the player's (or their corp's, where the game
+  lists those to them) count and mode may be decoded. Never another
+  trader's, nor anything else in a sector record: ports, planets, other
+  ships, the sector's warps if unexplored.
+- A sector holding someone else's fighters next to the player's: the
+  game shows the player only theirs, so only theirs go out.
+- Give no more than the game's own lists would show the player. 1.03d's
+  `G` lists fighters; find how (and whether) it shows a player their
+  own mines before decoding mines.
+- The game reads the whole sector file at times the player sees none of
+  it, so decode from those reads, never read the file directly: the
+  decoder only sees what the game read, and replays stay exact.
 
 ### sector
 
@@ -1080,7 +1109,7 @@ dearer (worst 4.3%), none broken off, 2 experience nearly every time;
 
 | version | decoder | L2 sources |
 |---------|---------|------------|
-| 1.03d | `internal/events/tw103d` | text; status from the player's records in TWDATA.DAT and SHIPFILE.DAT (gear) |
+| 1.03d | `internal/events/tw103d` | text; status from the player's records in TWDATA.DAT and SHIPFILE.DAT (ship, gear), with the class names from TW2002.EXE |
 | others | `internal/events/twtext` | text only |
 
 Adding a version: write a decoder (implementing `events.Decoder`) in
@@ -1090,6 +1119,12 @@ actions are registered the same way (`events.RegisterActions`), in the
 version's package. A registered copy (`1.03d-reg`) uses its game's
 decoder and actions unless it registers its own: registering unlocks
 features of the same program.
+
+A decoder learns the game's data only from the reads and writes the
+game makes (`File`). It may read the program's own constant tables
+from the game's directory (`Session.Dir`), once, when the session
+starts: they never change during play and hold nothing of the
+universe.
 
 1.03d has no computer interrogation mode to use: its program holds the
 strings of one ("ENDINTERROG", "Invalid interrogation mode", the sysop
