@@ -244,10 +244,12 @@ func playPlan(t *testing.T, out *syncBuf, in *dos.Input, done chan error, plan [
 }
 
 // quiet waits until the game's output stops growing, and returns it; ""
-// if the game exited first.
+// if the game exited first. No output yet is not quiet: a resumed game
+// writes nothing until it has caught up, which can take longer than the
+// quiet spell, and callers take "" to mean the game is gone.
 func quiet(out *syncBuf, done chan error) string {
 	last := out.String()
-	for still := 0; still < 4; {
+	for still := 0; still < 4 || last == ""; {
 		select {
 		case err := <-done:
 			done <- err
@@ -269,4 +271,22 @@ func quiet(out *syncBuf, done chan error) string {
 func tail(s string) string {
 	s = ansiRE.ReplaceAllString(s, "")
 	return s[max(0, len(s)-1500):]
+}
+
+// A game that is silent at first, as a resumed one is while it catches
+// up, is still running: quiet waits for its first output rather than
+// report it gone (which left playPlan waiting on done forever).
+func TestQuietWaitsForFirstOutput(t *testing.T) {
+	out, done := &syncBuf{}, make(chan error, 1)
+	go func() {
+		time.Sleep(600 * time.Millisecond) // past quiet's 400ms spell
+		out.Write([]byte("Command [TL=00:00:00]:[1] (?=Help)? :"))
+	}()
+	if got := quiet(out, done); got == "" {
+		t.Fatal("quiet took a slow start for the game's exit")
+	}
+	done <- nil
+	if got := quiet(&syncBuf{}, done); got != "" {
+		t.Fatalf("quiet after the game exited: %q", got)
+	}
 }
