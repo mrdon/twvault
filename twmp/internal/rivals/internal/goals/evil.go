@@ -125,7 +125,7 @@ func bustLoops(w *world.World, p agent.Persona) int {
 // day's one jettison that counts.
 func WantJettison(w *world.World, p agent.Persona) bool {
 	return p.Evil() && !Evil(w) && w.Status.Alignment != nil && w.Experience() >= StealExp(p) &&
-		w.Holds() >= knobs.K.StealHolds && !w.Crime.Jettisoned && !w.InPod() && w.Turns() > 30
+		w.Holds() >= knobs.K.StealHolds && !w.Crime.Jettisoned && !w.TerraEmpty && !w.InPod() && w.Turns() > 30
 }
 
 // CanSteal says whether the rival can sell-steal now.
@@ -200,6 +200,13 @@ func (g *Jettison) Step(ctx context.Context, r *agent.Rival) (agent.Status, erro
 			return agent.Done, err
 		}
 		_, err := r.Do(ctx, "planet", map[string]any{"take": map[string]any{"colonists": "max"}})
+		if unsafe(err) {
+			// Terra drained by the other traders (world/terra.go): no
+			// jettison today, and not a failure.
+			w.TerraRanDry()
+			r.Logf("jettison: Terra has no colonists today: %v", err)
+			return agent.Done, nil
+		}
 		return agent.Running, err
 	}
 	if WantRemain(r) || WantPark(r) {

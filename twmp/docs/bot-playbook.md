@@ -124,7 +124,12 @@ something to notice and exploit.
 * **Planet Baron.** Trades to afford a Genesis torpedo, picks a dead
   end, ferries colonists from Terra in a high-hold ship, takes the
   planet's fighters daily until level 2, then guards it. Its grudges
-  are about its planets.
+  are about its planets. Terra's colonists are shared (750 thousand
+  grow back each night by default), so when Terra runs dry the
+  rival stops landing there for the day and trades or hauls instead.
+  After a dry day it ferries colonists first thing, before the others.
+  When Terra is dry most days, it makes two trips at most and builds
+  with products and trade.
 
 ## Never used, at any level
 

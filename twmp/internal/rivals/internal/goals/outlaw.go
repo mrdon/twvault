@@ -44,6 +44,6 @@ func Outlaw(p agent.Persona) bool {
 // it is above outlawLine, today's jettison would count, and it will
 // carry enough tonight to be taxed.
 func WantOutlaw(w *world.World, p agent.Persona) bool {
-	return Outlaw(p) && w.Status.Alignment != nil && w.Alignment() > outlawLine && !w.Crime.Jettisoned &&
+	return Outlaw(p) && w.Status.Alignment != nil && w.Alignment() > outlawLine && !w.Crime.Jettisoned && !w.TerraEmpty &&
 		!w.InPod() && w.Turns() > 30 && w.Wealth() >= taxedFrom/2
 }
