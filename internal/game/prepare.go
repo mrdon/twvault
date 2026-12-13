@@ -144,8 +144,18 @@ func clearOfHourEnd(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour()+1, 0, 0, 0, t.Location())
 }
 
-// local runs a sysop program with no player attached.
+// local runs a sysop program with no player attached, then its After.
 func (s *Session) local(st Step) error {
+	if err := s.runLocal(st); err != nil {
+		return err
+	}
+	if st.After != nil {
+		return st.After(s.GameDir)
+	}
+	return nil
+}
+
+func (s *Session) runLocal(st Step) error {
 	if s.Version.Win32 {
 		return s.localWin32(st)
 	}

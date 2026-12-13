@@ -95,6 +95,10 @@ type Step struct {
 	// AnyExit accepts a non-zero exit code (e.g. an installer whose last
 	// act, chaining to another program, needs DOS EXEC).
 	AnyExit bool
+	// After, if set, runs once the program has ended successfully: to
+	// repair what a buggy setup program wrote before the next step reads
+	// it.
+	After func(gameDir string) error
 }
 
 // Wait is a pause of For that a program announces with Prompt.

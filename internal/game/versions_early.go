@@ -93,6 +93,7 @@ var earlyVersions = []Version{
 				// event time, no network mode.
 				Keys:    "SYSOP\r100\rC:\\TOPTEN.TXT\r10\r1\r60\r" + sysopName + "\r" + bbsName + "\r0\r7\r1\r0\r",
 				AnyExit: true,
+				After:   fixTW2v10Main,
 			},
 			{Exe: "TWMAINT.EXE", Tail: " /L /B"},
 		},
