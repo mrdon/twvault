@@ -8,7 +8,8 @@ import (
 // Facts the Strategist weighs at login (brain/strategist.go), here
 // because they share the goals' own judgement of ships and pairs.
 
-// UpgradeCost is the wealth the next better ship takes (shipCash),
+// UpgradeCost is the wealth the next better ship takes (shipCash, less
+// the trade-in expected),
 // the cheapest upgrade the Shipyards errand would buy once the money is
 // there, if the rival can't afford one yet; 0 when NextShip finds one
 // today, or there is none, or the catalogue is unread. It judges ships
@@ -29,7 +30,7 @@ func UpgradeCost(w *world.World, p agent.Persona) int64 {
 		}
 		// One in reach that NextShip passed over waits on more than
 		// money (the ISS stage's treasuries): nothing to save for.
-		if c := shipCash(w, s, reserve); c > w.Wealth() && (cheapest == 0 || c < cheapest) {
+		if c := shipCash(w, s, reserve) - TradeIn(w); c > w.Wealth() && (cheapest == 0 || c < cheapest) {
 			cheapest = c
 		}
 	}

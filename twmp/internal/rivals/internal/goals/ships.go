@@ -16,9 +16,9 @@ import (
 // more each (a hold's price rises with the holds aboard), while every
 // extra move is another dock: so a Merchant Freighter (60 holds, 375
 // moves) out-earns a Colonial Transport (250 holds, 146 moves). It
-// changes ship only for a clear gain, with what it has on hand (the
-// trade-in, which it can't see in advance, is a bonus) and enough left
-// over to buy holds.
+// changes ship only for a clear gain, with what it has on hand and the
+// least trade-in it expects (tradein.go), and enough left over to buy
+// holds.
 func score(s events.ShipSpec) int {
 	h := s.MaxHolds
 	if c := knobs.K.ScoreHolds; c > 0 {
@@ -82,16 +82,29 @@ func sortedShips(w *world.World) []int {
 }
 
 // NextShip is the ship the rival should buy now, if any, judged by
-// worth: the best upgrade it can pay for (shipCash).
+// worth: the best upgrade it can pay for (shipCash) with its wealth and
+// the trade-in. An escape pod that can't keep its reserve takes the
+// best ship it can pay for at all: any ship out-earns a pod, and Carl,
+// podded with 25 credits, still had 1,027 left after a Scout Marauder
+// to fill its holds.
 func NextShip(w *world.World, p agent.Persona) (events.ShipSpec, bool) {
 	if w.NoShipyards || len(w.Ships) == 0 {
 		return events.ShipSpec{}, false
 	}
 	cur, reserve := flown(w, p)
+	s, ok := nextShip(w, p, cur, reserve)
+	if !ok && w.InPod() {
+		s, ok = nextShip(w, p, cur, 0)
+	}
+	return s, ok
+}
+
+func nextShip(w *world.World, p agent.Persona, cur, reserve int) (events.ShipSpec, bool) {
+	money := purse(w)
 	var best events.ShipSpec
 	for _, n := range sortedShips(w) {
 		s := w.Ships[n]
-		if !upgrade(w, p, s, cur) || shipCash(w, s, reserve) > w.Wealth() || !mayBuy(w, p, s) {
+		if !upgrade(w, p, s, cur) || shipCash(w, s, reserve) > money || !mayBuy(w, p, s) {
 			continue
 		}
 		if best.Class == "" || worth(w, p, s) > worth(w, p, best) {
@@ -183,7 +196,7 @@ func BestShip(w *world.World, p agent.Persona) bool {
 // may buy, but the Imperial StarShip only counts once its price is in
 // reach (a builder's ISS is a stage, not a saving goal for gear).
 func shipAffordable(w *world.World, s events.ShipSpec) bool {
-	return !starShip(s) || shipCash(w, s, 0) <= w.Wealth()
+	return !starShip(s) || shipCash(w, s, 0) <= purse(w)
 }
 
 // WantShipyard says whether a trip to the StarDock's Shipyards pays now:
@@ -231,7 +244,7 @@ func (*Shipyard) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 	// withdraw draws working capital too: the reserve NextShip kept is
 	// in the bank, and a rival left with only the trade-in aboard spends
 	// it on holds and can't fill them.
-	if err := withdraw(ctx, r, int64(s.Cost)); err != nil {
+	if err := withdraw(ctx, r, max(0, int64(s.Cost)-TradeIn(w))); err != nil {
 		return agent.Done, err
 	}
 	d, err := r.Do(ctx, "buy_ship", map[string]any{"ship": strconv.Itoa(s.Number), "name": r.Ship})
@@ -239,6 +252,15 @@ func (*Shipyard) Step(ctx context.Context, r *agent.Rival) (agent.Status, error)
 		r.Logf("shipyard: bought a %s for %d (trade-in %d)", d.Ship.Class, d.Ship.Cost, d.Ship.TradeIn)
 	} else if d != nil {
 		r.Logf("shipyard: no %s: %s", s.Class, d.Error)
+		if d.Reason == events.ReasonCredits && err != nil {
+			// The trade-in was less than expected: a cheaper class
+			// may still do, asked on the same visit.
+			if w.Refused == nil {
+				w.Refused = map[string]bool{}
+			}
+			w.Refused[s.Class] = true
+			return agent.Running, refresh(ctx, r, nil)
+		}
 		if d.Reason == events.ReasonRefused {
 			// Retrying the same class would be refused again all day
 			// (each a failure, until the day gives up).
