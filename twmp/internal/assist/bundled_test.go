@@ -37,8 +37,8 @@ func TestBundledScripts(t *testing.T) {
 // Smart move runs as its script, under the item's name, and Esc ends
 // it after the step under way.
 func TestSmartMoveIsAScript(t *testing.T) {
-	gate := make(chan struct{})
-	c := play(t, &memStore{}, withScanner("density"), outside, func(g *fakeGame) { g.gate = gate })
+	c := play(t, &memStore{}, withScanner("density"), outside)
+	gate := c.gate()
 	c.in <- assist.Input{Run: "smartmove", Answers: []string{"14", "0"}}
 	v := c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
 	if v.Running.Label != "Smart move to 14" {

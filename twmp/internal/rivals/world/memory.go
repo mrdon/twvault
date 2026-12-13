@@ -26,6 +26,7 @@ type memory struct {
 	Sectors     map[int]*events.Sector     `json:"sectors"`
 	Ports       map[int]*PortInfo          `json:"ports"`
 	Busted      map[int]bool               `json:"busted,omitempty"`
+	BustedOn    map[int]string             `json:"busted_on,omitempty"`
 	Dropped     map[string]string          `json:"dropped,omitempty"` // pair key: the date it was dropped
 	LastPair    *Pair                      `json:"last_pair,omitempty"`
 	Prices      map[string]int             `json:"prices,omitempty"`
@@ -96,6 +97,7 @@ func (w *World) Recall(b []byte) error {
 	if m.Ports != nil {
 		w.Ports = m.Ports
 	}
+	w.BustedOn = m.BustedOn
 	if m.Busted != nil {
 		w.Busted = m.Busted
 	}
@@ -146,7 +148,7 @@ func (w *World) Save(path string) error {
 // Memory is what should be remembered, as Save writes it.
 func (w *World) Memory() ([]byte, error) {
 	return json.Marshal(memory{V: memoryFormat, Sectors: w.Sectors, Ports: w.Ports,
-		Busted: w.Busted, Dropped: w.Dropped, LastPair: w.LastPair, Prices: w.Prices,
+		Busted: w.Busted, BustedOn: w.BustedOn, Dropped: w.Dropped, LastPair: w.LastPair, Prices: w.Prices,
 		Ships: w.Ships, NoShipyards: w.NoShipyards, Danger: w.Danger,
 		Scanned: w.Scanned, Links: w.Links, HoloAt: w.HoloAt, Bank: w.Bank,
 		Others: w.Others, Guards: w.Guards, Grudges: w.Grudges,

@@ -83,6 +83,8 @@ func playStore(t *testing.T, store *memStore, opts assist.Options, setup ...func
 	go func() { c.ended <- assist.RunWith(ctx, link, store, c.v.show, c.in, opts) }()
 	g.start()
 	c.ready(t)
+	c.quiet()
+	g.forget() // the helper's I at the first prompt, as in play
 	return c
 }
 
@@ -153,8 +155,8 @@ def main(a):
         move(2)
         move(1)
 `
-	gate := make(chan struct{})
-	c := playWith(t, assist.Options{Scripts: scripts(src)}, func(g *fakeGame) { g.gate = gate })
+	c := playWith(t, assist.Options{Scripts: scripts(src)})
+	gate := c.gate()
 	c.in <- assist.Input{Run: "script:1", Answers: []string{"0"}}
 	c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
 	c.in <- assist.Input{Stop: true}

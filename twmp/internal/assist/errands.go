@@ -139,6 +139,13 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			h.setNote(done("No ports seen."))
 		}
 		return nil, nil
+	case "ssmpairs":
+		h.report = h.ssmPairs()
+		if len(h.report.Rows) == 0 {
+			h.report = nil
+			h.setNote(done("No SSM pairs known."))
+		}
+		return nil, nil
 	case "deadends":
 		h.report = h.deadEnds()
 		if len(h.report.Rows) == 0 {

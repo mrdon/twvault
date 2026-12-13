@@ -82,8 +82,8 @@ func TestNotReadyAwayFromTheCommandPrompt(t *testing.T) {
 // F7: Stop during a move lets its done arrive, sends nothing more and
 // leaves the helper ready at the command prompt.
 func TestStopEndsAfterTheStepUnderWay(t *testing.T) {
-	gate := make(chan struct{})
-	c := play(t, &memStore{}, func(g *fakeGame) { g.gate = gate })
+	c := play(t, &memStore{})
+	gate := c.gate()
 	c.in <- assist.Input{Run: "explore", Answers: []string{"50", "Yes"}}
 	c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
 	c.in <- assist.Input{Stop: true}
@@ -121,8 +121,8 @@ func TestKeysAreUnique(t *testing.T) {
 			"name": "Colony", "owner": "Ann", "products": []any{}})
 	}
 	c.g.wait(planets, nil)
-	v := c.v.until(t, "8 pairs and 3 planets", func(v assist.View) bool {
-		return len(section(t, v, assist.SectionPairs)) == 8 && len(section(t, v, assist.SectionPlanets)) == 3
+	v := c.v.until(t, "8 pairs and 2 planets (the letters left)", func(v assist.View) bool {
+		return len(section(t, v, assist.SectionPairs)) == 8 && len(section(t, v, assist.SectionPlanets)) == 2
 	})
 	keys := map[string]string{}
 	for _, s := range v.Sections {
@@ -194,8 +194,8 @@ func TestCorruptNotebook(t *testing.T) {
 // F1: a call cut off mid-errand still saves.
 func TestSavedWhenCutOff(t *testing.T) {
 	store := &memStore{}
-	gate := make(chan struct{})
-	c := play(t, store, func(g *fakeGame) { g.gate = gate })
+	c := play(t, store)
+	gate := c.gate()
 	c.in <- assist.Input{Run: "explore", Answers: []string{"50", "Yes"}}
 	c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
 	c.cancel()

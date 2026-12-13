@@ -126,7 +126,30 @@ func (h *helper) hazardsReport() *Report {
 		r.Rows = append(r.Rows, fmt.Sprintf("%d\t%s\t%s", s, hazardWhy(z.Why), z.Date))
 	}
 	r.Rows = append(r.Rows, h.suspectRows()...)
+	r.Rows = append(r.Rows, h.bustRows()...)
 	return r
+}
+
+// bustRows lists the ports that busted the player: Sell-steal-move
+// keeps out of them until the player forgets the bust (a corp mate's
+// bust, say, or one that has blown over).
+func (h *helper) bustRows() []string {
+	var out []string
+	for _, s := range h.bustedSectors() {
+		out = append(out, fmt.Sprintf("%d\tbusted (SSM skips it)\t%s", s, h.w.BustedOn[s]))
+	}
+	return out
+}
+
+func (h *helper) bustedSectors() []int {
+	var out []int
+	for s, on := range h.w.Busted {
+		if on {
+			out = append(out, s)
+		}
+	}
+	slices.Sort(out)
+	return out
 }
 
 func (h *helper) hazardSectors() []int {
@@ -166,7 +189,7 @@ func hazardWhy(why string) string {
 func (h *helper) forget(a string) error {
 	s, err := strconv.Atoi(a)
 	_, suspected := h.nb.Suspects[s]
-	if err != nil || !h.hazard(s) && !suspected {
+	if err != nil || !h.hazard(s) && !suspected && !h.w.Busted[s] {
 		return errors.New("Sector? One the Hazards report lists.")
 	}
 	delete(h.nb.Hazards, s)
@@ -174,6 +197,8 @@ func (h *helper) forget(a string) error {
 	// The game may still avoid it: a move there is then declined, and
 	// marked again.
 	delete(h.w.Avoids, s)
+	delete(h.w.Busted, s)
+	delete(h.w.BustedOn, s)
 	h.setNote(done(fmt.Sprintf("Forgot %d.", s)))
 	return nil
 }

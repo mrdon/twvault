@@ -151,8 +151,8 @@ func TestTurnReserve(t *testing.T) {
 
 // F8: progress says what is kept.
 func TestReserveProgress(t *testing.T) {
-	gate := make(chan struct{})
-	c := play(t, &memStore{}, func(g *fakeGame) { g.gate = gate })
+	c := play(t, &memStore{})
+	gate := c.gate()
 	c.in <- assist.Input{Run: "explore", Answers: []string{"2", "Yes", "5"}}
 	v := c.v.until(t, "running", func(v assist.View) bool { return v.Running != nil })
 	if s := textui.Status(v); s != "Exploring: 0 of 2 sectors. Press Esc to stop." {

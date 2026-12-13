@@ -126,7 +126,22 @@ func play(t *testing.T, store assist.Store, setup ...func(*fakeGame)) *call {
 	c := open(t, store, setup...)
 	c.g.start()
 	c.ready(t)
+	// The helper's I at the first prompt (errand_look.go) is the call's,
+	// not the test's: its commands start after it.
+	c.quiet()
+	c.g.forget()
 	return c
+}
+
+// gate makes each action from here on wait for the returned channel.
+// Set after play, not in its setup, so the call's own I at the first
+// prompt is not held at the gate.
+func (c *call) gate() chan struct{} {
+	gate := make(chan struct{})
+	c.g.mu.Lock()
+	c.g.gate = gate
+	c.g.mu.Unlock()
+	return gate
 }
 
 func (c *call) ready(t *testing.T) assist.View {

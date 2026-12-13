@@ -31,8 +31,11 @@ type World struct {
 	Notices []events.Notice // what happened to the rival today, in order
 	Trades  []events.Trade  // completed trades today
 	Busted  map[int]bool    // ports it was caught stealing at
-	Mail    []events.Msg    // mail and messages read today
-	News    []events.News   // the Daily Journal entries seen
+	// BustedOn is the game day of each bust in Busted, when the game's
+	// date was known ("" before): the helper's Hazards report says it.
+	BustedOn map[int]string
+	Mail     []events.Msg  // mail and messages read today
+	News     []events.News // the Daily Journal entries seen
 	// Encounter is the latest fighters or ship to stop the rival.
 	Encounter *events.Encounter
 	// Fled is the ships (by captain) the rival fled from today.
@@ -270,6 +273,13 @@ func (w *World) Apply(typ string, line []byte) {
 			switch {
 			case n.Kind == "busted" && w.Here != 0:
 				w.Busted[w.Here] = true
+				if w.BustedOn == nil {
+					w.BustedOn = map[int]string{}
+				}
+				w.BustedOn[w.Here] = ""
+				if !w.Date.IsZero() {
+					w.BustedOn[w.Here] = w.Date.Format(time.DateOnly)
+				}
 			case n.Kind == "ship_destroyed":
 				w.Wrecked = true
 				if n.Sector != nil {

@@ -61,6 +61,7 @@ type helper struct {
 	start  bool   // the stream started: commands can be sent
 	nextID int
 	errand errand
+	looked bool    // lookIn ran this call (errand_look.go)
 	again  *again  // the last errand the player ran, to run again
 	note   end     // how the last errand ended
 	report *Report // the last report asked for, until the next input
@@ -262,6 +263,7 @@ func (h *helper) event(line []byte) {
 	case events.TypeTurn:
 		h.turn(&hd)
 	case events.TypeTurnEnd:
+		h.lookOnEntry()
 		h.publish() // once a wait's events are all in
 	case events.TypeExit:
 		h.start = false
@@ -355,14 +357,19 @@ func (h *helper) input(in Input) {
 		if err != nil {
 			h.setNote(fail(err.Error()))
 		} else if e != nil {
-			h.errand, h.steps, h.harm, h.destroyed = e, 0, "", ""
-			h.scannedAt, h.holoAt, h.wanted, h.scanning, h.told = 0, 0, 0, "", nil
-			h.course = course{} // each errand asks the game afresh
-			h.step(nil)
+			h.launch(e)
 			return
 		}
 	}
 	h.publish()
+}
+
+// launch starts errand e: its first action goes to the game.
+func (h *helper) launch(e errand) {
+	h.errand, h.steps, h.harm, h.destroyed = e, 0, "", ""
+	h.scannedAt, h.holoAt, h.wanted, h.scanning, h.told = 0, 0, 0, "", nil
+	h.course = course{} // each errand asks the game afresh
+	h.step(nil)
 }
 
 // portHere gives a port report without its sector the sector the ship

@@ -169,11 +169,11 @@ type Section struct {
 }
 
 // Item is one thing to run. Key picks it in a menu: keys are unique in
-// a View, case ignored. The fixed keys (1-9 for "here", G X P R D H C Z U)
+// a View, case ignored. The fixed keys (1-9 for "here", G X P R D T H C Z U)
 // are reserved first; list items take the other letters in order.
 //
 // ID names what it does and is what Input.Run sends back: "explore",
-// "goto", "path", "ports", "deadends", "hazards", "forget", "haggle",
+// "goto", "path", "ports", "deadends", "ssmpairs", "hazards", "forget", "haggle",
 // "stopat" (the "Stop at %" setting, key C), "again",
 // "pair:<a>:<b>" (asks Rounds, Stop at %, Keep turns; its detail is
 // the products, "Equipment / Fuel Ore", then " · 308 low (12%)" for a
@@ -267,7 +267,7 @@ type Input struct {
 
 // fixedKeys are reserved before any list key is handed out, so a list
 // growing never takes a command's key.
-const fixedKeys = "123456789GXPRDHCZUMEYQSB"
+const fixedKeys = "123456789GXPRDHCZUMEYQSBT"
 
 // listKeys are the letters lists take, in order, skipping fixed ones.
 func listKeys() []string {

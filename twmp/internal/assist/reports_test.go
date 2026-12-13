@@ -50,7 +50,7 @@ func TestDeadEnds(t *testing.T) {
 	c := play(t, &memStore{})
 	c.g.reveal(2, 3, 4)
 	r := rows(t, c.run(t, "D"))
-	if !slices.Equal(r, []string{"Dead end\t1\t\t0\t100%", "Dead end\t4\t\t3\t100%"}) {
+	if !slices.Equal(r, []string{"Dead end\t1\t\t1\t0\t100%", "Dead end\t4\t\t1\t3\t100%"}) {
 		t.Fatalf("rows %q", r)
 	}
 
@@ -63,8 +63,11 @@ func TestDeadEnds(t *testing.T) {
 		!slices.ContainsFunc(r, func(s string) bool { return strings.HasPrefix(s, "One-way warp\t2 → 5\t") }) {
 		t.Fatalf("no one-way warp: %q", r)
 	}
-	if !slices.ContainsFunc(r, func(s string) bool { return strings.HasPrefix(s, "Tunnel\t2\t2 sectors to dead end 4\t") }) {
-		t.Fatalf("no tunnel: %q", r)
+	// Deepest first: dead end 4 lies two sectors down the tunnel from 2
+	// (its entrance, nearer, before it).
+	if len(r) < 3 || !strings.HasPrefix(r[0], "Tunnel\t2\t2 sectors to dead end 4\t2\t") || !strings.HasPrefix(r[1], "Dead end\t4\t\t2\t") ||
+		!strings.HasPrefix(r[len(r)-1], "One-way warp\t") {
+		t.Fatalf("not by depth: %q", r)
 	}
 	for _, row := range r {
 		if s := strings.Split(row, "\t")[1]; s == "6" || s == "7" {
@@ -72,6 +75,21 @@ func TestDeadEnds(t *testing.T) {
 		}
 	}
 	wantCommands(t, c.g)
+}
+
+// A pocket behind one entrance that isn't a line is a bubble, its depth
+// the farthest of its sectors from the entrance.
+func TestBubbleInDeadEnds(t *testing.T) {
+	c := play(t, &memStore{}, func(g *fakeGame) {
+		g.warps[1] = []int{2, 20}
+		g.warps[20], g.warps[21], g.warps[22] = []int{1, 21}, []int{20, 22, 23}, []int{21, 23}
+		g.warps[23], g.warps[24] = []int{21, 22, 24}, []int{23}
+	})
+	c.g.reveal(2, 3, 4, 20, 21, 22, 23, 24)
+	r := rows(t, c.run(t, "D"))
+	if !slices.ContainsFunc(r, func(s string) bool { return strings.HasPrefix(s, "Bubble\t20\t4 sectors behind it: 21 22 23 24\t3\t1\t") }) {
+		t.Fatalf("no bubble: %q", r)
+	}
 }
 
 func TestNoDeadEnds(t *testing.T) {
@@ -110,4 +128,43 @@ func TestPortsReport(t *testing.T) {
 	if r := rows(t, play(t, store).run(t, "R")); len(r) != 2 {
 		t.Fatalf("forgotten: %q", r)
 	}
+}
+
+// Ports a warp apart both ways that both buy equipment are SSM pairs.
+func TestSSMPairs(t *testing.T) {
+	c := play(t, &memStore{})
+	if v := c.run(t, "T"); v.Note != "No SSM pairs known." {
+		t.Fatalf("note %q", v.Note)
+	}
+	c.g.mu.Lock()
+	c.g.trade[3] = "BSB" // 2 is SBB: both buy equipment (both in FedSpace, 1-10)
+	c.g.mu.Unlock()
+	c.g.reveal(2, 3)
+	v := c.run(t, "T")
+	if !slices.Equal(v.Report.Columns, []string{"Pair", "Ports", "Equipment", "Note", "Hops"}) {
+		t.Fatalf("columns %q", v.Report.Columns)
+	}
+	if r := rows(t, v); !slices.Equal(r, []string{"2 ⇄ 3\tPort / Port\t? / ?\t2 in FedSpace, 3 in FedSpace\t1"}) {
+		t.Fatalf("rows %q", r)
+	}
+	wantCommands(t, c.g)
+}
+
+// A bust shows in Hazards (SSM keeps out of the port), and Forget
+// hazard clears it, for a bust that no longer counts.
+func TestBustInHazards(t *testing.T) {
+	c := play(t, &memStore{})
+	c.g.wait([]map[string]any{{"type": events.TypeNotice, "kind": "busted",
+		"text": "You start your droids loading the cargo and Suddenly you're Busted!"}}, nil)
+	r := rows(t, c.run(t, "Z"))
+	if !slices.ContainsFunc(r, func(s string) bool { return strings.HasPrefix(s, "1\tbusted (SSM skips it)\t") }) {
+		t.Fatalf("no bust: %q", r)
+	}
+	if v := c.run(t, "U", "1"); v.Note != "Forgot 1." {
+		t.Fatalf("note %q", v.Note)
+	}
+	if v := c.run(t, "Z"); v.Note != "No hazards." {
+		t.Fatalf("still listed: %q %+v", v.Note, v.Report)
+	}
+	wantCommands(t, c.g)
 }

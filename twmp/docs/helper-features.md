@@ -63,7 +63,7 @@ reference); Views and Inputs travel as JSON in `assist:` frames.
 
 An **item** is `{id, key, label, detail, more, note, submit, anytime, asks}`. `note`, optional, is one line a front end shows with the item's questions while it puts them. `submit` is the word on the button that sends the answers ("Ask", "Write"; default Run). `anytime` marks an item that sends the game nothing (reports, settings, writing a script): it runs even when the View is not Ready. Its `id` is a stable
 command name, the same in every View while what it names exists:
-`explore`, `goto`, `path`, `ports`, `deadends`, `hazards`, `forget`,
+`explore`, `goto`, `path`, `ports`, `deadends`, `ssmpairs`, `hazards`, `forget`,
 `haggle`, `stopat`, `again`, `pair:<a>:<b>`, `colonize:<sector>:<number>:<name>`,
 `trade`, `tradeto:<sector>`, `autohaggle`, `buyscanner`.
 Its `asks` are its questions in order, each `{prompt, default,
@@ -325,10 +325,14 @@ and skip any reserved key (see C1).
 
 * **Player:** a report of hideouts the known map shows, for a planet
   base.
-* **Shows:** `reports` `D` "Dead ends". Report rows,
-  nearest first: dead end (a sector whose known warps are one way
-  back), tunnel (a chain of 2-warp sectors ending in a dead end: entry
-  and length), one-way warp (A→B where B's warps are known and lack A).
+* **Shows:** `reports` `D` "Dead ends". Columns Kind, Sector,
+  Detail, Depth, Hops, Known; rows deepest first, then nearest: dead
+  end (a sector whose known warps are one way back; depth its tunnel's
+  length, 1 without one), tunnel (a chain of 2-warp sectors ending in a
+  dead end: entry and length), bubble (`world.Bubbles`, a pocket of up
+  to 8 sectors behind one entrance that isn't a line: the entrance, its
+  sectors; depth the farthest from the entrance), one-way warp (A→B
+  where B's warps are known and lack A; no depth, last).
   Each row says "from what you've seen" confidence (share of the
   neighbours' warps known; reuse `world.Bubbles`).
 * **Ends / Note:** none known: "No dead ends known."
@@ -387,7 +391,11 @@ and skip any reserved key (see C1).
   Why (`ship destroyed`, `mines`, `fighters`, `quasar cannon`,
   `avoided by the game`; "mines, fighters" when one move met both, in
   the order met, so it agrees with the note, which names the first),
-  Since. `settings` `U` "Forget hazard" (ID `forget`, Ask "Sector").
+  Since. Ports that busted the player follow, Why `busted (SSM skips
+  it)`, Since the game day of the bust: Sell-steal-move keeps out of
+  them, routes don't. `settings` `U` "Forget hazard" (ID `forget`, Ask
+  "Sector") also clears a bust, for one that no longer counts (a corp
+  mate's, say).
 * **Accept (core):** `hazard_test.go`: never back to where the ship
   died; a hurt sector is avoided; go to detours a hazard on a ring; an
   avoided sector is declined and marked.
@@ -627,12 +635,29 @@ and skip any reserved key (see C1).
 * **Accept (page):** the play page has the panel's container; moving
   updates it at each turn's end.
 
+### F19 SSM pairs (added after v1)
+
+* **Player:** where to sell-steal-move equipment, before going evil or
+  between runs of the Sell-steal-move errand.
+* **Shows:** `reports` `T` "SSM pairs". Columns: pair ("12 ⇄ 13"),
+  the ports' names, each one's equipment % from its latest report
+  ("?" before one), a note, hops to the nearer end. A pair is two
+  known ports a warp apart both ways that both buy equipment. The note
+  says "busted at 12" for a port that busted the player and "12 in
+  FedSpace" for one there; such pairs are listed, not hidden.
+* **Ends / Note:** none known: "No SSM pairs known."
+* **Guardrail:** facts sorted by hops; no "best pair" pick; only ports
+  and warps the player's session showed.
+* **Accept (core):** fake 2 (SBB) and 3 (BSB), a warp apart: one row,
+  both in FedSpace; nothing sent.
+
 ## Cross-cutting rules (all features)
 
-* **C1 Keys unique per View.** Fixed: `1`–`9` (`here`), `G X P R D H C
-  Z U` (`C` is "Stop at %", F17); list keys are `A B E F I J K L M N O Q S T V
-  W Y`, pairs first, then planets. Input sends the item ID, not the
-  key. Test: 8 pairs + 3 planets, all keys distinct, case-insensitive.
+* **C1 Keys unique per View.** Fixed: `1`–`9` (`here`), `G X P R D T H C
+  Z U M E Y Q S B` (`C` is "Stop at %", F17; `T` SSM pairs, F19); list
+  keys are the letters left (`A F I J K L N O V W`), pairs first, then
+  planets. Input sends the item ID, not the key. Test: 8 pairs + 2
+  planets, all keys distinct, case-insensitive.
 * **C2 Command prompt only.** `Ready` only at `prompt.kind == command`
   with no errand, or at a port's question for Auto-haggle alone (F15);
   `Run` otherwise is ignored; every `do` has `elsewhere: fail`.

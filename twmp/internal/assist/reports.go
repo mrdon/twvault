@@ -98,41 +98,94 @@ func hopsText(hops map[int]int, s int) string {
 }
 
 // deadEnds lists the hideouts the known map shows: dead ends, the
-// tunnels leading to them, and one-way warps.
+// tunnels leading to them, bubbles (pockets behind one entrance) and
+// one-way warps, deepest first: a hideout's depth is the warps from
+// where it meets the rest of the map to its far end (a dead end with no
+// tunnel is 1; a one-way warp has none and comes last). Then by hops.
 func (h *helper) deadEnds() *Report {
 	w := h.w
 	hops := h.hopsFrom(w.Here)
 	type row struct {
-		at   int
-		kind int // order of kinds at the same hops
-		text []string
+		at, depth int
+		kind      int // order of kinds at the same depth and hops
+		text      []string
 	}
 	var rows []row
-	add := func(at, kind int, cells ...string) {
-		rows = append(rows, row{at, kind, append(cells, hopsText(hops, at), fmt.Sprintf("%d%%", known(w, at)))})
+	add := func(at, depth, kind int, cells ...string) {
+		d := ""
+		if depth > 0 {
+			d = fmt.Sprint(depth)
+		}
+		rows = append(rows, row{at, depth, kind, append(cells, d, hopsText(hops, at), fmt.Sprintf("%d%%", known(w, at)))})
 	}
 	for _, s := range w.SectorIDs() {
 		ws := w.Sectors[s].Warps
 		if len(ws) == 1 {
-			add(s, 0, "Dead end", fmt.Sprint(s), "")
+			depth := 1
 			if entry, n, ok := tunnel(w, s); ok {
-				add(entry, 1, "Tunnel", fmt.Sprint(entry), fmt.Sprintf("%s to dead end %d", plural(n, "sector"), s))
+				depth = n
+				add(entry, n, 1, "Tunnel", fmt.Sprint(entry), fmt.Sprintf("%s to dead end %d", plural(n, "sector"), s))
 			}
+			add(s, depth, 0, "Dead end", fmt.Sprint(s), "")
 		}
 		for _, b := range ws {
 			if o := w.Sectors[b]; o != nil && len(o.Warps) > 0 && !slices.Contains(o.Warps, s) {
-				add(s, 2, "One-way warp", fmt.Sprintf("%d → %d", s, b), fmt.Sprintf("no warp back from %d", b))
+				add(s, 0, 3, "One-way warp", fmt.Sprintf("%d → %d", s, b), fmt.Sprintf("no warp back from %d", b))
 			}
 		}
 	}
+	for _, b := range w.Bubbles() {
+		if chain(w, b.Sectors) {
+			continue // a tunnel: listed above
+		}
+		var in []string
+		for _, s := range b.Sectors {
+			in = append(in, fmt.Sprint(s))
+		}
+		add(b.Entrance, bubbleDepth(w, b), 2, "Bubble", fmt.Sprint(b.Entrance),
+			fmt.Sprintf("%s behind it: %s", plural(len(b.Sectors), "sector"), strings.Join(in, " ")))
+	}
 	slices.SortStableFunc(rows, func(a, b row) int {
-		return cmp.Or(cmp.Compare(hopsTo(hops, a.at), hopsTo(hops, b.at)), cmp.Compare(a.at, b.at), cmp.Compare(a.kind, b.kind))
+		return cmp.Or(cmp.Compare(b.depth, a.depth), cmp.Compare(hopsTo(hops, a.at), hopsTo(hops, b.at)),
+			cmp.Compare(a.at, b.at), cmp.Compare(a.kind, b.kind))
 	})
-	r := &Report{Title: "Dead ends", Columns: []string{"Kind", "Sector", "Detail", "Hops", "Known"}}
+	r := &Report{Title: "Dead ends", Columns: []string{"Kind", "Sector", "Detail", "Depth", "Hops", "Known"}}
 	for _, x := range rows {
 		r.Rows = append(r.Rows, strings.Join(x.text, "\t"))
 	}
 	return r
+}
+
+// chain says whether sectors form a line: none has more than two
+// neighbours among the known warps (a tunnel, not a bubble).
+func chain(w *world.World, sectors []int) bool {
+	for _, s := range sectors {
+		if len(w.Neighbours(s)) > 2 {
+			return false
+		}
+	}
+	return true
+}
+
+// bubbleDepth is the most warps from a bubble's entrance to any of its
+// sectors.
+func bubbleDepth(w *world.World, b world.Bubble) int {
+	depth := map[int]int{b.Entrance: 0}
+	queue := []int{b.Entrance}
+	most := 0
+	for len(queue) > 0 {
+		c := queue[0]
+		queue = queue[1:]
+		for _, n := range w.Neighbours(c) {
+			if _, ok := depth[n]; ok || !slices.Contains(b.Sectors, n) {
+				continue
+			}
+			depth[n] = depth[c] + 1
+			most = max(most, depth[n])
+			queue = append(queue, n)
+		}
+	}
+	return most
 }
 
 // tunnel follows a dead end's chain of two-warp sectors back to where
@@ -192,4 +245,76 @@ func known(w *world.World, s int) int {
 		return 100
 	}
 	return seen * 100 / around
+}
+
+// ssmPairs lists the sell-steal-move pairs the known map shows: two
+// ports a warp apart both ways that both buy equipment, so a sale and a
+// steal at one and a warp to the other cost a turn each. A pair that
+// busted the player (and when) or lies in FedSpace says so rather than
+// being left out: facts, not a pick. Forget hazard clears a bust.
+func (h *helper) ssmPairs() *Report {
+	w := h.w
+	hops := h.hopsFrom(w.Here)
+	eq := groupIndex("equipment")
+	buys := func(s int) *world.PortInfo {
+		if p := w.Ports[s]; p != nil && len(p.Trade) == 3 && p.Trade[eq] == 'B' {
+			return p
+		}
+		return nil
+	}
+	type pair struct {
+		a, b *world.PortInfo
+		near int
+	}
+	var pairs []pair
+	for _, s := range w.SectorIDs() {
+		a := buys(s)
+		if a == nil {
+			continue
+		}
+		for _, t := range w.Sectors[s].Warps {
+			b := buys(t)
+			if b == nil || t <= s || w.Sectors[t] == nil || !slices.Contains(w.Sectors[t].Warps, s) {
+				continue
+			}
+			pairs = append(pairs, pair{a, b, min(hopsTo(hops, s), hopsTo(hops, t))})
+		}
+	}
+	slices.SortStableFunc(pairs, func(x, y pair) int {
+		return cmp.Or(cmp.Compare(x.near, y.near), cmp.Compare(x.a.Sector, y.a.Sector))
+	})
+	r := &Report{Title: "SSM pairs", Columns: []string{"Pair", "Ports", "Equipment", "Note", "Hops"}}
+	stock := func(p *world.PortInfo) string {
+		for _, rp := range p.Report {
+			if rp.Product == "equipment" {
+				return fmt.Sprintf("%d%%", rp.Percent)
+			}
+		}
+		return "?"
+	}
+	for _, p := range pairs {
+		var notes []string
+		for _, x := range []*world.PortInfo{p.a, p.b} {
+			if w.Busted[x.Sector] {
+				note := fmt.Sprintf("busted at %d", x.Sector)
+				if on := w.BustedOn[x.Sector]; on != "" {
+					note += " " + on
+				}
+				notes = append(notes, note)
+			}
+			if h.fedSpace(x.Sector) {
+				notes = append(notes, fmt.Sprintf("%d in FedSpace", x.Sector))
+			}
+		}
+		near := "?"
+		if p.near != unreachable {
+			near = fmt.Sprint(p.near)
+		}
+		r.Rows = append(r.Rows, strings.Join([]string{
+			fmt.Sprintf("%d ⇄ %d", p.a.Sector, p.b.Sector),
+			p.a.Name + " / " + p.b.Name,
+			stock(p.a) + " / " + stock(p.b),
+			strings.Join(notes, ", "), near}, "\t"))
+	}
+	return r
 }

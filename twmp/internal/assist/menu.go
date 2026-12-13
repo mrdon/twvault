@@ -176,6 +176,7 @@ func (h *helper) reportsAndSettings(v *View) {
 			Asks: []Ask{{Prompt: "Sector"}}},
 		{ID: "ports", Key: "R", Label: "Ports", More: "Ports you know: what they trade, how full, how far."},
 		{ID: "deadends", Key: "D", Label: "Dead ends", More: "Dead ends and tunnels you know: good places to hide or guard."},
+		{ID: "ssmpairs", Key: "T", Label: "SSM pairs", More: "Ports a warp apart, both ways, that both buy equipment: for sell-steal-move."},
 		{ID: "hazards", Key: "Z", Label: "Hazards", More: "Sectors the helper keeps out of, and why."},
 		h.readItem(),
 	})
@@ -186,7 +187,7 @@ func (h *helper) reportsAndSettings(v *View) {
 		{ID: "stopat", Key: "C", Label: fmt.Sprintf("Stop at: %d%%", h.nb.stopAt()),
 			More: "Pair trades stop when a port drops below this % of its most, or can't fill a load. Ports regrow about 5% a day.",
 			Asks: []Ask{{Prompt: "Stop at %", Default: fmt.Sprint(h.nb.stopAt())}}},
-		{ID: "forget", Key: "U", Label: "Forget hazard", More: "Let errands into a sector the Hazards report lists again.",
+		{ID: "forget", Key: "U", Label: "Forget hazard", More: "Let errands into a sector the Hazards report lists again; for a busted port, Sell-steal-move works it again.",
 			Asks: []Ask{{Prompt: "Sector"}}},
 	})
 }
