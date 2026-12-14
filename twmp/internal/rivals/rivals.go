@@ -48,6 +48,9 @@ type Day struct {
 	Memory string
 	// MaxTurns is the game turns to spend at most (0: all but a few).
 	MaxTurns int
+	// Cloaks lets the rival sleep cloaked; without, a rich rival hides,
+	// sleeps in a citadel or parks in FedSpace instead.
+	Cloaks bool
 	// MaxBusy is the share of a core the game may use (0: no limit).
 	MaxBusy float64
 	// Wall is a backstop on the whole day: past it the carrier drops.
@@ -162,14 +165,14 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	if err := w.Load(d.Memory); err != nil {
 		return rep, err
 	}
-	w.Date = d.Date
+	w.Date, w.Cap = d.Date, d.MaxTurns
 	// The game's own regrowth, from its program: a rule every player is
 	// shown on the game page, not a peek at the game's data.
 	var err error
 	if w.Regrowth, err = fixes.ReadPortRegen(d.GameDir); err != nil {
 		return rep, err
 	}
-	w.ForgetCloak = lapses(d)
+	w.ForgetCloak, w.NoCloaks = lapses(d), !d.Cloaks
 	w.Wins = d.Wins
 	r := &agent.Rival{Name: d.Name, Ship: d.Ship, W: w, Rand: rand.New(seed(d)), P: persona(d),
 		Plan: rand.New(seed(d, "plan")),
@@ -201,7 +204,7 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	if m := play.Machine(); m != nil {
 		rep.CPU, rep.Instructions = m.CPUTime(), m.CPU.Cycles
 	}
-	rep.TurnsUsed, rep.TurnsLeft = w.TurnsUsed(), w.Turns()
+	rep.TurnsUsed, rep.TurnsLeft = w.TurnsUsed(), w.GameTurns()
 	if w.CreditsAtLogin != nil {
 		rep.CreditsBefore = *w.CreditsAtLogin
 	}

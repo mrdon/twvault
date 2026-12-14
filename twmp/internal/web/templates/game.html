@@ -118,7 +118,7 @@
 		{{range .Data.Rivals}}<tr><td>{{.Name}}</td><td>{{.Preset}}</td></tr>{{end}}
 		</tbody>
 	</table>
-	<p class="hint">They play a few turns each right after every player's turn.</p>
+	<p class="hint">They play a few turns each right after every player's turn. {{if .Data.U.RivalCloaks}}They may sleep cloaked.{{else}}They don't use cloaks.{{end}}</p>
 </section>
 {{end}}
 

@@ -57,6 +57,7 @@ type gameInfo struct {
 	wins   rivals.Wins
 	now    time.Time // the database's clock, which grants count by
 	rivals []universes.Rival
+	cloaks bool // the rivals may sleep cloaked (universes.Spec.RivalCloaks)
 }
 
 // Due says whether the game has rivals to play: some, and a turns per
@@ -146,7 +147,7 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 			began := time.Now()
 			rep, err := playDay(ctx, rivals.Day{Version: s.Version, GameDir: s.GameDir, Name: r.Name, Ship: r.Name,
 				Persona: r.Persona(), Seed: g.seed, Date: date, MaxTurns: limit, MaxBusy: s.MaxBusy, Wall: wall,
-				Wins: g.wins, Logf: func(f string, a ...any) { log.Debug("twmp: rival " + fmt.Sprintf(f, a...)) }})
+				Wins: g.wins, Cloaks: g.cloaks, Logf: func(f string, a ...any) { log.Debug("twmp: rival " + fmt.Sprintf(f, a...)) }})
 			log.Info("twmp: rival played", "universe", s.UniverseID, "rival", r.Name, "turns", rep.TurnsUsed,
 				"stopped", rep.Stopped, "took", rep.Wall, "err", err,
 				"failures", rep.Failures, "last_failure", rep.LastFailure)
@@ -242,9 +243,9 @@ func load(ctx context.Context, db *pgxpool.Pool, id string) (gameInfo, error) {
 	var seed int64
 	var rules *victory.Rules
 	var ends *time.Time
-	err := db.QueryRow(ctx, `SELECT rival_seed, rival_cursor, turn_mode, bank_days, grant_hours, victory, ends_at, now()
+	err := db.QueryRow(ctx, `SELECT rival_seed, rival_cursor, turn_mode, bank_days, grant_hours, victory, ends_at, now(), rival_cloaks
 		FROM universes WHERE id = $1`, id).Scan(&seed, &g.cursor, &g.mode.Mode, &g.mode.BankDays,
-		&g.mode.GrantHours, &rules, &ends, &g.now)
+		&g.mode.GrantHours, &rules, &ends, &g.now, &g.cloaks)
 	if err != nil {
 		return g, err
 	}

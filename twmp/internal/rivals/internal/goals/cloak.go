@@ -81,7 +81,7 @@ func WantCloak(w *world.World, p agent.Persona) bool { return Rich(w, p) }
 // use it: its day ends parked (Wary) so that it quits cloaked.
 func CloakTonight(w *world.World, p agent.Persona) bool {
 	g := w.Status.Gear
-	return g != nil && g.Cloaks > 0 && !w.ForgetCloak && WantCloak(w, p)
+	return !w.NoCloaks && g != nil && g.Cloaks > 0 && !w.ForgetCloak && WantCloak(w, p)
 }
 
 // cloaksToBuy is the cloaks to buy on a trip to the Emporium: none
@@ -90,7 +90,7 @@ func CloakTonight(w *world.World, p agent.Persona) bool {
 // crossed the line doesn't stock nights it may not need.
 func cloaksToBuy(w *world.World, p agent.Persona, left int64) int {
 	g := w.Status.Gear
-	if g == nil || g.Cloaks > 0 || !WantCloak(w, p) || hasBed(w, p) {
+	if w.NoCloaks || g == nil || g.Cloaks > 0 || !WantCloak(w, p) || hasBed(w, p) {
 		return 0 // a citadel to sleep in (remain.go) needs no cloak
 	}
 	price := Price(w, "cloaks")

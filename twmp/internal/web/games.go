@@ -158,6 +158,7 @@ type newGameData struct {
 	PortTrades   bool         // show ports' trades (universes.Spec)
 	AllowForward bool         // members may fast forward (universes.Spec.NoForward)
 	Rivals       rivalsForm   // computer rivals (games_rivals.go)
+	RivalCloaks  bool         // rivals may sleep cloaked (universes.Spec)
 }
 
 // shipRow is one ship class on the form: its stock name, the name
@@ -177,7 +178,7 @@ func (s *Server) newGameData(spec universes.Spec, presetKey string, names ships.
 	d := newGameData{Name: spec.Name, Description: spec.Description, Visibility: spec.Visibility, Presets: presets.List(), House: presets.HouseList(),
 		PricePercent: spec.Ships.PricePercent, RenameShips: spec.Ships.Patched(), MaxShipName: ships.MaxName,
 		StatHeads: shipStatHeads(), AllowHelpers: spec.AllowHelpers, AllowAssist: spec.AllowAssist, Helpers: helpers.List(),
-		PortTrades: spec.PortTrades, AllowForward: !spec.NoForward}
+		PortTrades: spec.PortTrades, AllowForward: !spec.NoForward, RivalCloaks: spec.RivalCloaks}
 	if d.PricePercent == 0 {
 		d.PricePercent = 100
 	}
@@ -253,7 +254,7 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	spec := universes.Spec{Name: q.Get("name"), Description: q.Get("description"), Visibility: universes.Invite, Settings: classicSettings(), Mods: q["mod"],
 		// Both helpers, and port trades, are on unless switched off.
 		AllowHelpers: q.Get("allow_helpers") != "0", AllowAssist: q.Get("allow_assist") != "0", PortTrades: q.Get("port_trades") != "0",
-		NoForward: q.Get("allow_forward") == "0"}
+		NoForward: q.Get("allow_forward") == "0", RivalCloaks: q.Get("rival_cloaks") == "1"}
 	if q.Get("visibility") == universes.Public {
 		spec.Visibility = universes.Public
 	}
@@ -292,7 +293,8 @@ func (s *Server) createGame(w http.ResponseWriter, r *http.Request) {
 	spec := universes.Spec{Name: r.PostFormValue("name"), Description: r.PostFormValue("description"),
 		Visibility: r.PostFormValue("visibility"), Settings: settings.Values{},
 		AllowHelpers: r.PostFormValue("allow_helpers") != "", AllowAssist: r.PostFormValue("allow_assist") != "",
-		PortTrades: r.PostFormValue("port_trades") != "", NoForward: r.PostFormValue("allow_forward") == ""}
+		PortTrades: r.PostFormValue("port_trades") != "", NoForward: r.PostFormValue("allow_forward") == "",
+		RivalCloaks: r.PostFormValue("rival_cloaks") != ""}
 	var problem string
 	for _, f := range settings.Fields {
 		if f.Bool {

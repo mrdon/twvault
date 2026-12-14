@@ -20,6 +20,7 @@ import (
 // can't wait for a defend day.
 type errands struct {
 	shops, yards, outfits, banks int
+	cloakTrips                   int
 	armour, fortify              int
 	scouted, outlawed, busted    bool
 	// veteran is the day's purchase of experience (goals/veteran.go):
@@ -58,6 +59,11 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 	case !e.outlawed && goals.WantOutlaw(r.W, r.P):
 		e.outlawed = true // a hunter staying below 0 alignment (goals/outlaw.go)
 		return &goals.Jettison{}
+	case e.cloakTrips < cloakTrips && goals.WantCloakTrip(r.W, r.P):
+		// Rich since the day's outfit trip: tonight's cloak, before
+		// the slice ends with the human to play next (goals/outfit.go).
+		e.cloakTrips++
+		return &goals.Outfit{}
 	case goals.WantRemain(r):
 		return &goals.Remain{} // a citadel in reach: before parking
 	case goals.WantPark(r):
@@ -91,6 +97,10 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 	}
 	return e.realm.next(r) // warlord.go
 }
+
+// cloakTrips bounds a day's extra Emporium trips for a cloak, so a
+// rival whose trip keeps failing can't shuttle all day.
+const cloakTrips = 2
 
 // veteran is the next errand of buying experience, nil once the day's
 // trips are spent or a trip gained nothing (no way to the Emporium, or

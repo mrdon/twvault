@@ -26,6 +26,9 @@ type World struct {
 	// TurnsAtLogin is the turns left when the day's play began (nil
 	// until known): turns used is that less Status.Turns.
 	TurnsAtLogin *int
+	// Cap is the most turns this play may use, 0 for the game's: see
+	// Turns. Not remembered: each play sets its own.
+	Cap int
 	// CreditsAtLogin likewise, for reports.
 	CreditsAtLogin *int64
 
@@ -180,6 +183,9 @@ type World struct {
 	// carries (knobs.CloakLapse), so hunters get a chance at a rich
 	// rival. Rolled once a day; not remembered.
 	ForgetCloak bool
+	// NoCloaks: the game doesn't let rivals cloak (rivals.Day.Cloaks).
+	// Given each day; not remembered.
+	NoCloaks bool
 	// Wins is the game's targets, as its rules show every player
 	// (zero: unknown or off). Given each day; not remembered.
 	Wins      Wins
@@ -477,8 +483,25 @@ func (w *World) TurnsUsed() int {
 	return *w.TurnsAtLogin - *w.Status.Turns
 }
 
-// Turns is the turns left, -1 if unknown.
+// Turns is the turns left to plan with, -1 if unknown: the game's, or
+// fewer when this play is capped (Cap). Rivals play a day in slices
+// around the human's turns, and the human plays as soon as a slice
+// ends, so a slice's end is a night's end: parking, cloaking and
+// banking all key off this count.
 func (w *World) Turns() int {
+	if w.Status.Turns == nil {
+		return -1
+	}
+	t := *w.Status.Turns
+	if w.Cap > 0 && w.TurnsAtLogin != nil {
+		t = min(t, max(0, w.Cap-w.TurnsUsed()))
+	}
+	return t
+}
+
+// GameTurns is the turns the game has left for the rival today, -1 if
+// unknown, whatever this play's Cap.
+func (w *World) GameTurns() int {
 	if w.Status.Turns == nil {
 		return -1
 	}

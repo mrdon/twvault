@@ -102,3 +102,28 @@ func TestWrecked(t *testing.T) {
 		t.Errorf("path into 986: %v", p)
 	}
 }
+
+// A capped play counts down to its cap, not the game's turns: a slice's
+// end is planned for as the day's end. GameTurns stays the game's.
+func TestTurnsCap(t *testing.T) {
+	w := New()
+	left := 900
+	w.Status.Turns = &left
+	w.StartDay()
+	if w.Turns() != 900 {
+		t.Fatalf("uncapped: %d turns, want 900", w.Turns())
+	}
+	w.Cap = 100
+	left = 840 // 60 spent
+	if w.Turns() != 40 || w.GameTurns() != 840 {
+		t.Errorf("cap 100, 60 spent: %d turns (game %d), want 40 (840)", w.Turns(), w.GameTurns())
+	}
+	left = 790 // past the cap
+	if w.Turns() != 0 {
+		t.Errorf("past the cap: %d turns, want 0", w.Turns())
+	}
+	w.Cap, left = 1000, 30 // the game has fewer than the cap leaves
+	if w.Turns() != 30 {
+		t.Errorf("game short of the cap: %d turns, want 30", w.Turns())
+	}
+}

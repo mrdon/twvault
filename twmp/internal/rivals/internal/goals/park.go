@@ -108,7 +108,9 @@ func Wary(r *agent.Rival) bool {
 	if r.W.Parked || r.W.InPod() {
 		return false
 	}
-	if CloakTonight(r.W, r.P) {
+	if CloakTonight(r.W, r.P) || r.W.NoCloaks && Rich(r.W, r.P) {
+		// Rich with no cloak (the game's rivals don't cloak): it hides
+		// instead, whatever its temper.
 		return true
 	}
 	if r.P.Caution() <= 0 {
@@ -230,6 +232,15 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 			// what it guards.
 			g.spot, g.watch, g.tested, g.retried = pl.Sector, true, true, true
 			r.Logf("park: beside %s in %d (citadel %d): no one lands while its ship is there", pl.Name, pl.Sector, w.Now(pl).Citadel)
+			return agent.Running, nil
+		}
+		if s, n := fedSpot(w); s != 0 && n*turnsPerHop <= w.Turns() {
+			// Protected there (FedSafe): no hiding place beats it. Only
+			// a ship the Feds protect: a powerful one parked in FedSpace
+			// is as open to attack as anywhere.
+			g.spot, g.tested, g.retried = s, true, true
+			r.Logf("park: in FedSpace, %d (%d moves; alignment %d, experience %d, %d fighters)",
+				s, n, w.Alignment(), w.Experience(), w.Fighters())
 			return agent.Running, nil
 		}
 		g.style = parkStyle(r)
@@ -365,4 +376,35 @@ func (*Unpark) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		r.Logf("unpark: the Federation destroyed %d guards in %d, a space lane", w.LaneLost, at)
 	}
 	return agent.Done, err
+}
+
+// FedSafe says whether the Federation protects the rival's ship in
+// FedSpace (game_facts.md): alignment 0 or more, experience under
+// 1,000 and 50 fighters or fewer. Overnight the Feds tow every ship
+// out (the squatter limit, 0 by default), so it keeps the ship safe
+// only until the night.
+func FedSafe(w *world.World) bool {
+	return !w.InPod() && w.Status.Alignment != nil && w.Alignment() >= 0 &&
+		w.Status.Experience != nil && w.Experience() < fedExperience && w.Fighters() <= fedFighters
+}
+
+// The most experience and fighters a ship the Feds protect may have.
+const (
+	fedExperience = 1000
+	fedFighters   = 50
+)
+
+// fedSpot is the nearest FedSpace sector and the moves there, 0 when
+// the rival isn't FedSafe or knows no way in.
+func fedSpot(w *world.World) (int, int) {
+	if !FedSafe(w) {
+		return 0, 0
+	}
+	if w.FedSpace(w.Here) {
+		return w.Here, 0
+	}
+	if p := w.Path(w.FedSpace); p != nil {
+		return p[len(p)-1], len(p)
+	}
+	return 0, 0
 }

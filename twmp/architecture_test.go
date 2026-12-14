@@ -74,7 +74,9 @@ func TestOnlyTheRefereeReadsTheCensus(t *testing.T) {
 		}
 		rel, _ := filepath.Rel(root, path)
 		if d.IsDir() {
-			if strings.HasPrefix(d.Name(), ".") || d.Name() == "testdata" || d.Name() == "node_modules" {
+			// dist is gitignored scratch output (diagnostic tools on
+			// copies of a game): never built into twmp.
+			if strings.HasPrefix(d.Name(), ".") || d.Name() == "testdata" || d.Name() == "node_modules" || d.Name() == "dist" {
 				return filepath.SkipDir
 			}
 			return nil

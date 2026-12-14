@@ -662,6 +662,26 @@ hunted, it also flies a StarMaster (ships that can't carry its army
 are marked down in proportion) with `RichFighters` 2,500 x Caution/5
 fighters and full shields, and stops buying fighters past that army.
 
+**Only where the game allows it** (December 2026). A creator lets a
+game's rivals cloak with *Let rivals use cloaks*, off by default: a
+cloaked ship can't be found, and hunting rivals is part of the fun.
+Off (`world.NoCloaks`), a rival buys no cloak and never quits cloaked;
+past the same line it parks to hide whatever its temper (`Wary`), in a
+bubble, dead end or corridor, or sleeps in its citadel. A rival the
+Feds protect (`goals.FedSafe`: alignment 0+, under 1,000 experience,
+50 fighters or fewer) parks in FedSpace instead, safe until the
+night's tow; a stronger ship can be attacked there like anywhere.
+With cloaks on, a rival that got rich since its day's outfit trip
+makes up to two more trips for its cloak.
+
+**A slice ends as a night does.** Rivals play a day in slices around
+the human's turns, and the human plays as soon as a slice ends, so a
+capped slice plans with the turns left in the slice (`world.Turns`,
+`Cap`): it banks, parks and hides in time, not only at the day's end.
+In production (1,000 turns a day, 100 a slice) rivals ended slices
+mid-route with 0.8-0.9M aboard, and were killed for it in the next
+session.
+
 Seasons (rival lab, 20 days, seeds 7 11 13 17 19; mean, min-max):
 
 | rivals | thief | pirate | careful | merchant | reckless | kills | cloak nights |

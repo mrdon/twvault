@@ -397,3 +397,26 @@ func TestRollingRivalFastForward(t *testing.T) {
 		t.Errorf("the rival started its day with %d turns, limit %d; want 60, no slice limit", held, limit)
 	}
 }
+
+// A game's rivals don't cloak unless its creator lets them: the
+// setting reaches each rival's day.
+func TestRivalCloaksSetting(t *testing.T) {
+	svc, id, owner := rivalGame(t, false, "Krell Varn", "merchant")
+	ctx := context.Background()
+	var got []bool
+	playDay = func(ctx context.Context, d rivals.Day) (rivals.Report, error) {
+		got = append(got, d.Cloaks)
+		return rivals.PlayDay(ctx, d)
+	}
+	t.Cleanup(func() { playDay = rivals.PlayDay })
+	hangUp(t, svc, id, owner)
+	free(t, svc.Pool, id)
+	if _, err := svc.Pool.Exec(ctx, `UPDATE universes SET rival_cloaks = true WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	hangUp(t, svc, id, owner)
+	free(t, svc.Pool, id)
+	if !slices.Equal(got, []bool{false, true}) {
+		t.Errorf("rivals' Cloaks by slice: %v, want off by default, then on", got)
+	}
+}

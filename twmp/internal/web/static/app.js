@@ -54,6 +54,9 @@ document.addEventListener("click", function (e) {
 	if (f.elements.allow_forward) {
 		u.searchParams.set("allow_forward", f.elements.allow_forward.checked ? "1" : "0");
 	}
+	if (f.elements.rival_cloaks) {
+		u.searchParams.set("rival_cloaks", f.elements.rival_cloaks.checked ? "1" : "0");
+	}
 	a.href = u.toString();
 });
 

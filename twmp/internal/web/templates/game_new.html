@@ -85,6 +85,8 @@
 		{{/* app.js adds and removes rows from this without a reload; without script, the buttons post the form back. */}}
 		<template id="rivaltemplate">{{template "rivalrow" .}}</template>
 		<button class="btn sm" type="submit" name="add_rival" value="1" formnovalidate{{if not .CanAdd}} hidden{{end}}>Add a rival</button>
+		<label class="toggle mt"><input type="checkbox" name="rival_cloaks" value="1"{{if $.Data.RivalCloaks}} checked{{end}}><span class="sw"></span>
+			<span><b>Let rivals use cloaks</b><small>A cloaked ship can't be found. Off, a rich rival hides in a dead end, sleeps in its citadel or stays in FedSpace instead, where a good hunter can still find it.</small></span></label>
 		</section>
 	</details>
 	{{end}}

@@ -57,6 +57,15 @@ func WantOutfit(w *world.World, p agent.Persona) bool {
 	return w.StarDock() != 0 && len(Outfitting(w, p)) > 0
 }
 
+// WantCloakTrip says whether a trip to the Emporium for tonight's
+// cloak pays now, whatever the day's outfit trips: the day's one trip
+// is usually made poor, in the morning, and a high-turns day can end
+// with most of a million aboard (production, December 2026: 919k and
+// 804k uncloaked after a fast forward, one killed for it next session).
+func WantCloakTrip(w *world.World, p agent.Persona) bool {
+	return w.StarDock() != 0 && Outfitting(w, p)["cloaks"] > 0
+}
+
 // Outfit goes to the StarDock and buys what Outfitting says.
 type Outfit struct{}
 
