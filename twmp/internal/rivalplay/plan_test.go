@@ -105,38 +105,46 @@ func TestSliceStopsAtAnError(t *testing.T) {
 	}
 }
 
-func TestRollingGrantHasNoBank(t *testing.T) {
+// A rolling game's rival is granted turns by the players' rule: whole
+// intervals added to what it holds, up to the game's bank of days, the
+// first run only starting the clock. It plays when it holds more than
+// it keeps back.
+func TestRollingGrantIsAPlayers(t *testing.T) {
 	now := time.Date(2026, 12, 6, 12, 30, 0, 0, time.UTC)
 	ago := func(d time.Duration) *time.Time { at := now.Add(-d); return &at }
-	// A Merchant Cruiser in a 240-a-day game: 10 turns an hour.
-	mc := rolling.Trader{Turns: 77, DayShare: 1, PerDay: 240}
+	mode := func(hours int) universes.TurnMode {
+		return universes.TurnMode{Mode: universes.TurnsRolling, BankDays: 2, GrantHours: hours}
+	}
+	// A Merchant Cruiser in a 240-a-day game: 10 turns an hour, a bank
+	// of 480.
+	mc := func(held int) rolling.Trader { return rolling.Trader{Turns: held, DayShare: 1, PerDay: 240} }
 	for _, c := range []struct {
 		name  string
 		tr    rolling.Trader
 		hours int
 		last  *time.Time
-		limit int
 		turns int
 		at    time.Time
 		play  bool
 	}{
-		// First run: one interval, whatever it held.
-		{"first run", mc, 1, nil, 100, 10, now, true},
-		{"first run, 4-hour refresh", mc, 4, nil, 100, 40, now, true},
-		// Whole intervals only; the rest of one waits.
-		{"2.5 hours", mc, 1, ago(150 * time.Minute), 100, 20, now.Add(-30 * time.Minute), true},
-		{"under an interval", mc, 1, ago(40 * time.Minute), 100, 77, now.Add(-40 * time.Minute), false},
-		// No bank: a long wait gives the slice's limit, and replaces what
-		// it held; the waiting is used up, not carried.
-		{"a day away", mc, 1, ago(24 * time.Hour), 100, 100, now, true},
-		{"limit below a grant", mc, 4, ago(5 * time.Hour), 25, 25, now.Add(-time.Hour), true},
+		// First run: the game gave the new trader its day; the clock starts.
+		{"first run", mc(77), 1, nil, 77, now, true},
+		// Whole intervals only, added; the rest of one waits.
+		{"2.5 hours", mc(77), 1, ago(150 * time.Minute), 97, now.Add(-30 * time.Minute), true},
+		// What the slice before a call left is played after it.
+		{"under an interval", mc(77), 1, ago(40 * time.Minute), 77, now.Add(-40 * time.Minute), true},
+		{"nothing to play", mc(2), 1, ago(40 * time.Minute), 2, now.Add(-40 * time.Minute), false},
+		// Away a while: a day's worth, banked up to the game's bank as a
+		// player's, and no more.
+		{"a day away", mc(2), 1, ago(24 * time.Hour), 242, now, true},
+		{"five days away", mc(2), 1, ago(5 * 24 * time.Hour), 480, now, true},
 		// A Scout's day is twice as long.
-		{"scout", rolling.Trader{Turns: 0, DayShare: 2, PerDay: 240}, 1, ago(time.Hour), 100, 20, now, true},
+		{"scout", rolling.Trader{DayShare: 2, PerDay: 240}, 1, ago(time.Hour), 20, now, true},
 		// Destroyed: left alone, but logs in to be restarted as the game
 		// allows; its clock starts again.
-		{"destroyed", rolling.Trader{Turns: 5, DayShare: 1, PerDay: 240, Destroyed: true}, 1, ago(3 * time.Hour), 100, 5, now, true},
+		{"destroyed", rolling.Trader{Turns: 5, DayShare: 1, PerDay: 240, Destroyed: true}, 1, ago(3 * time.Hour), 5, now, true},
 	} {
-		turns, at, play := grant(c.tr, c.hours, c.last, now, c.limit)
+		turns, at, play := grant(c.tr, mode(c.hours), c.last, now)
 		if turns != c.turns || !at.Equal(c.at) || play != c.play {
 			t.Errorf("%s: %d turns, at %v, play %v; want %d, %v, %v", c.name, turns, at, play, c.turns, c.at, c.play)
 		}

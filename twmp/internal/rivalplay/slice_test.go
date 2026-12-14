@@ -252,9 +252,9 @@ func restore(t *testing.T, store blob.Store, bases *snapshot.Bases, key string) 
 }
 
 // In a rolling game a rival's first run makes its trader with the
-// game's own day of turns; after that each run gets its ship's share of
-// the hours since the last, replacing what it held: no bank.
-func TestRollingRivalHasNoBank(t *testing.T) {
+// game's own day of turns; after that each run adds its ship's share of
+// the hours since the last to what it held, as a player's grant does.
+func TestRollingRivalBanksLikeAPlayer(t *testing.T) {
 	svc, id, owner := rivalGame(t, true, "Krell Varn", "merchant")
 	ctx := context.Background()
 	lastRun := func() *time.Time {
@@ -293,15 +293,17 @@ func TestRollingRivalHasNoBank(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := *lastRun()
-	// Set, the 7 less the 2 a rival keeps back are played; added to the
-	// 2 it kept, 7 would be.
+	// Added to the 2 it kept back: 9 to play (set in place of them, the
+	// grant would leave it 7 at most).
 	used = 0
 	hangUp(t, svc, id, owner)
-	if used > 5 {
-		t.Errorf("after 3 hours the rival played %d turns (played %d before): the grant was added, not set", used, first)
+	if used <= 7 || used > 9 {
+		t.Errorf("after 3 hours the rival played %d turns (played %d before), want the 7 granted and the 2 it held", used, first)
 	}
-	if moved := lastRun().Sub(before); moved != 3*time.Hour {
-		t.Errorf("the clock moved %v, want the 3 whole hours", moved)
+	// The clock moves by what the 7 turns are worth at 2.5 an hour, as a
+	// player's (turns.RollingGrant): the rest of the hour carries on.
+	if moved := lastRun().Sub(before); moved != 2*time.Hour+48*time.Minute {
+		t.Errorf("the clock moved %v, want the 2h48m the 7 turns are worth", moved)
 	}
 }
 
@@ -370,8 +372,8 @@ func TestFailingRivalDoesNotBlock(t *testing.T) {
 }
 
 // A fast forward gives a rolling game's rival the day that passed (a
-// Merchant Cruiser's 60 at BIGBANG's defaults), not one slice of it,
-// however recently it ran.
+// Merchant Cruiser's 60 at BIGBANG's defaults), added to the 2 it kept
+// back, not one slice of it, however recently it ran.
 func TestRollingRivalFastForward(t *testing.T) {
 	svc, id, owner := rivalGame(t, true, "Krell Varn", "merchant")
 	ctx := context.Background()
@@ -396,7 +398,7 @@ func TestRollingRivalFastForward(t *testing.T) {
 	if err := svc.FastForward(ctx, id, owner, nil); err != nil {
 		t.Fatal(err)
 	}
-	if held != 60 || limit != rolling.MaxTurns {
-		t.Errorf("the rival started its day with %d turns, limit %d; want 60, no slice limit", held, limit)
+	if held != 62 || limit != rolling.MaxTurns {
+		t.Errorf("the rival started its day with %d turns, limit %d; want 62, no slice limit", held, limit)
 	}
 }

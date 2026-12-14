@@ -40,11 +40,11 @@ func owedTurns(dir string, r universes.Rival, g gameInfo, limit int, ahead time.
 		return min(n, limit), nil
 	}
 	if g.mode.Rolling() {
-		n, _, ok := grant(tr, g.mode.GrantHours, r.LastRunAt, g.now, limit)
+		n, _, ok := grant(tr, g.mode, r.LastRunAt, g.now)
 		if !ok {
 			return 0, nil
 		}
-		return n, nil
+		return min(n, limit), nil
 	}
 	return min(tr.Turns, limit), nil
 }

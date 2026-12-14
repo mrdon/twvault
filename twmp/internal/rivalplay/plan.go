@@ -3,11 +3,11 @@ package rivalplay
 import (
 	"context"
 	"errors"
-	"math"
 	"time"
 
 	"github.com/mrdon/twvault/internal/tw103d/rolling"
 	"github.com/mrdon/twvault/twmp/internal/rivals"
+	"github.com/mrdon/twvault/twmp/internal/turns"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -69,31 +69,24 @@ func runSlice(ctx context.Context, slots []int, budget time.Duration, since func
 	return gone, nil
 }
 
-// grant is a rolling game's turns for a rival's slice: the rival's
-// ship's share of a day for each whole interval since its last run (one
-// interval on its first), at most limit, replacing what it holds. There
-// is no bank: the whole intervals are used up however few turns they
-// gave, so time a rival waited is not paid out later. at is the new
-// last run, play whether there is anything to play: a destroyed trader
-// is left as it is but plays, to come back as the game allows.
-func grant(tr rolling.Trader, hours int, last *time.Time, now time.Time, limit int) (turns int, at time.Time, play bool) {
-	if tr.Destroyed {
-		return tr.Turns, now, true
-	}
-	interval := time.Duration(hours) * time.Hour
-	blocks, at := 1, now
-	if last != nil {
-		blocks = int(now.Sub(*last) / interval)
-		at = last.Add(time.Duration(blocks) * interval)
-	}
-	if blocks <= 0 {
-		return tr.Turns, *last, false
-	}
-	perHour := tr.DayShare * float64(tr.PerDay) / 24
-	n := int(math.Floor(perHour * float64(blocks*hours)))
-	n = max(0, min(n, limit, rolling.MaxTurns))
-	return n, at, n > 0
+// grant is a rolling game's turns for a rival's slice, by the players'
+// own rule (turns.RollingGrant): its ship's share of a day for each
+// whole interval since its last run, added to what it holds, up to the
+// game's bank of days. The first run only starts the clock (the game
+// gave the new trader a day). A rival plays the short slice before a
+// call from its bank and the rest after, as a player would spread a
+// day over calls. at is the new last run, play whether there is
+// anything worth logging in for: more than the turns a rival keeps
+// back (brain's reserve, 2). A destroyed trader is left as it is but
+// plays, to come back as the game allows.
+func grant(tr rolling.Trader, mode universes.TurnMode, last *time.Time, now time.Time) (n int, at time.Time, play bool) {
+	n, at = turns.RollingGrant(mode, last, now, tr)
+	return n, at, tr.Destroyed || n > keptBack
 }
+
+// keptBack is the turns a rival keeps back at the end of its day
+// (brain's reserve): a rival holding no more has nothing to play.
+const keptBack = 2
 
 // benchFor is how long a rival whose slice failed sits out. A failure
 // drops the whole slice (the game's files can't be trusted after it),

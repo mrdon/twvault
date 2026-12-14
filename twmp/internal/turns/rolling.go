@@ -59,6 +59,15 @@ func (g rollingGrant) grant(tr rolling.Trader) (turns int, at time.Time) {
 	return tr.Turns + add, g.at.Add(worth)
 }
 
+// RollingGrant is a trader's turns after a grant by the players' rule
+// (grant), and the new grant time: last is the time it was last counted
+// up to, nil before the first. Computer rivals bank by it too
+// (rivalplay), so a player who stays away a few days comes back to
+// rivals who got no more of those days than they did.
+func RollingGrant(mode universes.TurnMode, last *time.Time, now time.Time, tr rolling.Trader) (int, time.Time) {
+	return rollingGrant{mode: mode, now: now, at: last}.grant(tr)
+}
+
 // apply grants the turns of the trader the caller name plays in the
 // game in dir. It returns the new grant time, or nil to leave it as it
 // was: the trader doesn't exist yet (or was deleted), so the game will

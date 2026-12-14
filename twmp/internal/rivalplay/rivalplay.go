@@ -1,14 +1,15 @@
 // Package rivalplay plays a game's computer rivals (package rivals) in a
-// live TW Kelvin game: turns calls it right after a player's turn is
-// saved, while the game is still held (docs/server.md, "Rivals"). It
-// never runs on its own, so a game nobody plays costs nothing.
+// live TW Kelvin game: turns calls it for a short slice before a
+// player's first call of a game day, and for the rest of the rivals'
+// day right after a player's turn is saved, while the game is still
+// held (docs/server.md, "Rivals"). It never runs on its own, so a game
+// nobody plays costs nothing.
 //
-// Each slice, every rival in turn plays at most the server's turns per
-// play, all of them within the server's time per play; those that
-// don't fit go first next time. Rivals get no banked time: in a classic
-// game they spend what the game's day gave them, a slice at a time; in
-// a rolling game each is granted its ship's share of the hours since
-// its last run, at most a slice's turns, replacing what it held.
+// In the short slice every rival in turn plays at most the server's
+// turns before a call, all of them within its time; those that don't
+// fit go first next time. Rivals get turns as players do: in a classic
+// game what the game's day gave them; in a rolling game a grant by the
+// players' own rule (turns.RollingGrant), banked up to the game's days.
 package rivalplay
 
 import (
@@ -92,12 +93,6 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 	if err != nil || len(g.rivals) == 0 {
 		return nil, err
 	}
-	if s.Before && g.mode.Rolling() {
-		// A rolling grant uses up the time since a rival last ran, at
-		// most the limit: a capped slice would throw away the rest of
-		// its day. Rolling games have no new day to start anyway.
-		return nil, nil
-	}
 	whole := !s.Before
 	if whole {
 		// The rest of the day the rivals are owed, after a turn or
@@ -142,7 +137,7 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 					last := g.now.Add(-s.Ahead)
 					r.LastRunAt = &last
 				}
-				at, ok, err := grantRival(s.GameDir, r, g, limit)
+				at, ok, err := grantRival(s.GameDir, r, g)
 				if err != nil {
 					report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Err: err.Error()})
 					return err
@@ -232,11 +227,11 @@ func failed(universeID string, slot, n int, cause error) turns.RivalSave {
 // the same edit of its own record as a player's grant. ok is false when
 // it has nothing to play yet. A rival with no trader yet is left to the
 // game, which gives a new trader a day; its clock starts now.
-func grantRival(dir string, r universes.Rival, g gameInfo, limit int) (at time.Time, ok bool, err error) {
+func grantRival(dir string, r universes.Rival, g gameInfo) (at time.Time, ok bool, err error) {
 	at, ok = g.now, true
 	found, err := rolling.Update(dir, r.Name, func(tr rolling.Trader) int {
 		var n int
-		n, at, ok = grant(tr, g.mode.GrantHours, r.LastRunAt, g.now, limit)
+		n, at, ok = grant(tr, g.mode, r.LastRunAt, g.now)
 		return n
 	})
 	if err != nil {
