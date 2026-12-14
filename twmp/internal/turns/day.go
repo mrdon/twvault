@@ -52,6 +52,18 @@ func dayRecordOf(dir string) dayRecord {
 	return dayRecord{offset: game.DayOffset(dir), played: &d}
 }
 
+// ends is when the call's game day ends on the host's clock, for a game
+// whose day turns at midnight: the host's midnight after the day, less
+// the days the game's calendar runs ahead (universes.last_day_ends).
+func (d dayRecord) ends() *time.Time {
+	if d.played == nil {
+		return nil
+	}
+	p := *d.played
+	at := time.Date(p.Year(), p.Month(), p.Day()+1-d.offset, 0, 0, 0, 0, time.Local)
+	return &at
+}
+
 // calendarDate is t's date as Postgres's date type takes it.
 func calendarDate(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)

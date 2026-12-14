@@ -10,6 +10,7 @@ import (
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/mail"
 	"github.com/mrdon/twvault/twmp/internal/users"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // A game is free when nobody holds its turn lease: no row in
@@ -74,7 +75,7 @@ func (n *Notifier) Send(ctx context.Context, universeID string) error {
 		JOIN universe_members m ON m.universe_id = w.universe_id AND m.user_id = w.user_id
 		JOIN LATERAL (SELECT email FROM user_emails e WHERE e.user_id = w.user_id
 			ORDER BY e.verified_at IS NULL, e.created_at LIMIT 1) e ON true
-		WHERE g.ended_at IS NULL AND NOT coalesce(g.ends_at <= now(), false)`, universeID)
+		WHERE g.ended_at IS NULL AND NOT `+victory.DaysUp("g", "now()"), universeID)
 	if err != nil {
 		return err
 	}

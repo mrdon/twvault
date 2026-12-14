@@ -59,7 +59,9 @@ func TestJoinEndedGame(t *testing.T) {
 		t.Fatal(err)
 	}
 	waitDone(t, s, id, 10*time.Second)
-	if _, err := s.Pool.Exec(ctx, `UPDATE universes SET ends_at = now() - interval '1 minute' WHERE id = $1`, id); err != nil {
+	// It played its 5 days, and the last has ended.
+	if _, err := s.Pool.Exec(ctx, `UPDATE universes SET victory = '{"days": 5, "targets": []}', days_played = 5,
+			last_day = current_date - 1, last_day_ends = now() - interval '1 minute' WHERE id = $1`, id); err != nil {
 		t.Fatal(err)
 	}
 	if err := universes.Join(ctx, s.Pool, id, late); !errors.Is(err, universes.ErrOver) {

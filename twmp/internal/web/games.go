@@ -6,6 +6,7 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/internal/tw103d/fixes"
@@ -494,7 +495,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 		}
 	}
 	d.ShipStats = changedStats(u.Ships)
-	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())
+	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.GameDayNumber(time.Now()), u.Over())
 	d.Wait = s.gameWait(r, u)
 	d.Bang = progressOf(u)
 	d.Forward = s.gameForward(r, u)

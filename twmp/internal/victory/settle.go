@@ -10,7 +10,7 @@ import (
 	"github.com/mrdon/twvault/internal/log"
 )
 
-// StartSettling settles games whose end date has passed, now and then
+// StartSettling settles games that have played their length, now and then
 // every interval, until ctx ends.
 func (r *Referee) StartSettling(ctx context.Context, every time.Duration) {
 	go func() {
@@ -31,13 +31,14 @@ func (r *Referee) StartSettling(ctx context.Context, every time.Duration) {
 	}()
 }
 
-// Settle ends every game whose end date is past at now and nobody won:
+// Settle ends every game that has played its length by now (DaysUp) and
+// nobody won:
 // whoever is furthest toward any win that is on finishes ahead, the
 // most money breaking a tie. A game someone is playing waits for the
 // turn to end, so its last check counts. It returns the games settled.
 func (r *Referee) Settle(ctx context.Context, now time.Time) (int, error) {
 	rows, err := r.Pool.Query(ctx, `SELECT id::text FROM universes u
-		WHERE victory IS NOT NULL AND ended_at IS NULL AND ends_at <= $1
+		WHERE victory IS NOT NULL AND ended_at IS NULL AND `+DaysUp("u", "$1::timestamptz")+`
 		AND NOT EXISTS (SELECT 1 FROM universe_turns t WHERE t.universe_id = u.id AND t.expires_at > now())`, now)
 	if err != nil {
 		return 0, err

@@ -3,6 +3,7 @@ package web
 import (
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
@@ -89,7 +90,7 @@ func (s *Server) joinInvitePage(w http.ResponseWriter, r *http.Request) {
 	}
 	s.render(w, r, http.StatusOK, "join", page{Title: "Join " + u.Name, Nav: "games",
 		Data: map[string]any{"U": u, "Token": tok, "Rolling": rollingLine(u), "Rivals": s.rivalLines(r.Context(), u.ID),
-			"Victory": victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.EndsAt, u.Over())}})
+			"Victory": victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.GameDayNumber(time.Now()), u.Over())}})
 }
 
 func (s *Server) joinInvite(w http.ResponseWriter, r *http.Request) {

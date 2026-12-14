@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // The turn lease is a row in universe_turns. Taking it is one statement,
@@ -134,8 +135,12 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 	if err != nil {
 		return err
 	}
-	if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, last_active_at = now(), day_offset = $3
-		WHERE id = $1`, l.universeID, key, day.offset); err != nil {
+	// A call on a new game date counts a day played (victory.DaysUp).
+	if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, last_active_at = now(), day_offset = $3,
+			days_played = days_played + CASE WHEN $4::date > coalesce(last_day, '-infinity') THEN 1 ELSE 0 END,
+			last_day_ends = CASE WHEN $4::date >= coalesce(last_day, '-infinity') THEN $5 ELSE last_day_ends END,
+			last_day = greatest(last_day, $4::date)
+		WHERE id = $1`, l.universeID, key, day.offset, day.played, day.ends()); err != nil {
 		return err
 	}
 	if _, err := tx.Exec(ctx, `UPDATE universe_members SET last_played_at = now(),
@@ -199,7 +204,7 @@ func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*
 			coalesce((SELECT m.trader_name FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2), ''),
 			CASE WHEN u.allow_helpers THEN coalesce((SELECT m.helper FROM universe_members m
 				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE 'none' END, u.allow_assist,
-			u.ended_at IS NOT NULL OR coalesce(u.ends_at <= now(), false),
+			u.ended_at IS NOT NULL OR `+victory.DaysUp("u", "now()")+`,
 			u.turn_mode, u.bank_days, u.grant_hours,
 			(SELECT m.turns_granted_at FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2), now()
 		FROM universes u WHERE u.id::text = $1`, universeID, userID).

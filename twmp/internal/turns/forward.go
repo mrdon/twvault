@@ -255,7 +255,9 @@ func (s *Service) saveForward(ctx context.Context, l *lease, key string, offset 
 		if err != nil {
 			return err
 		}
-		if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, day_offset = $3, last_active_at = now()
+		// The game's date moved on: the last day played has ended.
+		if _, err := tx.Exec(ctx, `UPDATE universes SET latest_blob = $2, day_offset = $3, last_active_at = now(),
+				last_day_ends = least(last_day_ends, now())
 			WHERE id = $1`, l.universeID, key, offset); err != nil {
 			return err
 		}

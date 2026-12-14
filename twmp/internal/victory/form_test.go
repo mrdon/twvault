@@ -32,6 +32,12 @@ func TestEveryWinRoundTripsTheForm(t *testing.T) {
 	if bad != "" || !reflect.DeepEqual(*got, def) {
 		t.Errorf("read back %+v (%q), want %+v", got, bad, def)
 	}
+	// No end date round trips too.
+	def.Endless = true
+	form.Set("endless", "1")
+	if got, _ := ParseForm(form, 250); !reflect.DeepEqual(*got, def) || !FormFor(got, 250).Endless {
+		t.Errorf("without an end: read back %+v", got)
+	}
 	for _, w := range Wins {
 		c, _ := Lookup(w)
 		if c.Describe(Target{Win: w, Amount: 1}) == "" || c.Warn(Target{Win: w}, "Zed") == "" {

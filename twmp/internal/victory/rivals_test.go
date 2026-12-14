@@ -50,7 +50,8 @@ func TestRivalLeadsOnTheEndDate(t *testing.T) {
 	g.addRival(0, "Oro")
 	g.count(p[0], t0, map[string]trader{g.h[p[0]]: {credits: 1_000_000}, g.h[p[1]]: {credits: 2_000_000},
 		"Oro": {credits: 3_000_000}})
-	if _, err := g.pool.Exec(context.Background(), `UPDATE universes SET ends_at = now() - interval '1 minute'
+	if _, err := g.pool.Exec(context.Background(), `UPDATE universes SET days_played = (victory->>'days')::int,
+			last_day = current_date - 1, last_day_ends = now() - interval '1 minute'
 		WHERE id = $1`, g.id); err != nil {
 		t.Fatal(err)
 	}

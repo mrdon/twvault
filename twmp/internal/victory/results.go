@@ -50,22 +50,23 @@ func GameResult(ctx context.Context, db users.DB, universeID string) (*Result, e
 	return &r, err
 }
 
-// Summary is the game page's section: the end date, what wins, and how
-// it ended.
+// Summary is the game page's section: the day it is, what wins, and
+// how it ended.
 type Summary struct {
-	EndsAt *time.Time
+	// Day is "Day 11 of 30", counting days played (DaysUp).
+	Day    string
 	Over   bool
 	Wins   []string // "Most money: 2,000,000 credits"
 	Result *Result
 }
 
 // SummaryOf is the section for a game with rules r (nil: a game without
-// wins, which has none), its end date and whether it is over.
-func SummaryOf(ctx context.Context, db users.DB, universeID string, r *Rules, endsAt *time.Time, over bool) *Summary {
+// wins, which has none) on its day number day, and whether it is over.
+func SummaryOf(ctx context.Context, db users.DB, universeID string, r *Rules, day int, over bool) *Summary {
 	if r == nil {
 		return nil
 	}
-	s := &Summary{EndsAt: endsAt, Over: over}
+	s := &Summary{Day: r.DayText(day), Over: over}
 	for _, t := range r.Targets {
 		s.Wins = append(s.Wins, t.Win.Label()+": "+Describe(t))
 	}

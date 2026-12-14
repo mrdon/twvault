@@ -6,7 +6,6 @@ import (
 	"strconv"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/victory"
@@ -128,11 +127,11 @@ func TestCreateGameWithWins(t *testing.T) {
 		area(u.Victory) != (victory.Target{Win: victory.Area, Amount: 30, Fighters: 100, Hold: 3}) {
 		t.Errorf("rules = %+v", u.Victory)
 	}
-	if u.EndsAt == nil || u.EndsAt.Sub(time.Now()) < 13*24*time.Hour || u.Over() {
-		t.Errorf("ends %v", u.EndsAt)
+	if u.Victory.Endless || u.DaysPlayed != 0 || u.Over() {
+		t.Errorf("endless %v, played %d, over %v", u.Victory.Endless, u.DaysPlayed, u.Over())
 	}
 	_, _, body := b.get(loc)
-	for _, w := range []string{"To win", "Ends ", "Most money: " + victory.Comma(want.Amount) + " credits",
+	for _, w := range []string{"To win", "Day 1 of 14.", "Most money: " + victory.Comma(want.Amount) + " credits",
 		"Planet bases: 5 planets with level 2 citadels, held 7 days",
 		"Area of control: fighters in 30% of sectors, at least 100 in each, held 3 days", "/play"} {
 		if !strings.Contains(body, w) {
@@ -217,7 +216,7 @@ func TestWinsShownBeforeJoining(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("invite: %d", code)
 	}
-	for _, w := range []string{"To win", "Ends ", "Planet bases: 3 planets with level 4 citadels, held 2 days",
+	for _, w := range []string{"To win", "Day 1 of 30.", "Planet bases: 3 planets with level 4 citadels, held 2 days",
 		"Area of control: fighters in 75% of sectors, at least 50 in each, held 2 days"} {
 		if !strings.Contains(body, w) {
 			t.Errorf("invite lacks %q", w)
@@ -227,7 +226,7 @@ func TestWinsShownBeforeJoining(t *testing.T) {
 		t.Error("the invite shows a win that is off")
 	}
 	_, _, body = friend.get("/browse")
-	if !strings.Contains(body, "To win in 30 days: Planet bases · Area of control") {
+	if !strings.Contains(body, "To win in 30 days played: Planet bases · Area of control") {
 		t.Error("Browse lacks the wins line")
 	}
 }

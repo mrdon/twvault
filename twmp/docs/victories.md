@@ -39,7 +39,8 @@ What other games taught us:
 | **Most experience** | The most experience points, held a day | Trader, veteran |
 
 The game's creator picks which are on. If nobody wins outright, the
-end date settles it.
+end of the game settles it, unless the creator chose **No end date**:
+then it runs until someone wins.
 
 ### Capitals
 
@@ -87,8 +88,19 @@ end date settles it.
   parameter:** target, citadel level, days held. The rules are stored
   as JSON (`universes.victory`), so new wins and parameters need no
   migration. Room is left for a difficulty setting; there is none yet.
-* **Race to a target, and settle on the end date:** reaching a target
-  wins at once (or after its hold time). On the end date, whoever is
+* **A length in days played:** a game lasts its length in days someone
+  played, not on the calendar (migration 00041): each save on a new
+  game date counts one (`universes.days_played`, `last_day`), and a
+  week nobody plays counts nothing, so a player who comes back finds
+  the game where they left it. The game is over once it has played its
+  length and its last day has ended: at the host's midnight
+  (`last_day_ends`, or when a fast forward moves the date on), or as a
+  day that ends when everyone is done does (`victory.DaysUp`). The page
+  shows "Day 11 of 30" (`victory.DayNumber`), and the rivals count
+  their days the same way. **No end date** (`Rules.Endless`) never
+  ends; its length only sizes the targets.
+* **Race to a target, and settle at the end:** reaching a target
+  wins at once (or after its hold time). At the end, whoever is
   furthest toward any win that is on finishes ahead; a tie goes to the
   most money, even with the money win off: two traders at the
   experience cap tie on experience, and money still tells them apart.
@@ -219,11 +231,11 @@ end date settles it.
     every member by matching their trader name (the handle they joined
     with, kept in `universe_members.trader_name`) to the player record's BBS
     name, writes bulletins, ends a won game (new turns get
-    `ErrGameOver`), and settles games past their end date every few
+    `ErrGameOver`), and settles games that have played their length every few
     minutes from each member's last measured progress.
   * **Pages:** `FormFor` and `ParseForm` are the new-game form's "How
     to win" as generic rows (the template renders any win's inputs),
-    `SummaryOf` the game page's end date, wins and result, and
+    `SummaryOf` the game page's day, wins and result, and
     `Bulletins` What happened's Daily Log.
 * Migration 00016 (progress with wealth, bulletins, results).
 * `TestSeasonVictory` (rivals, gated by `TWMP_RIVALS_VICTORY=1`) judges

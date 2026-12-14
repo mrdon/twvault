@@ -50,11 +50,17 @@ func gameWins(u *universes.Universe) string {
 		return ""
 	}
 	if len(u.Victory.Targets) == 0 {
-		return "Lasts " + strconv.Itoa(u.Victory.Days) + " days, no win set"
+		if u.Victory.Endless {
+			return "No end date, no win set"
+		}
+		return "Lasts " + strconv.Itoa(u.Victory.Days) + " days played, no win set"
 	}
 	var wins []string
 	for _, t := range u.Victory.Targets {
 		wins = append(wins, t.Win.Label())
 	}
-	return "To win in " + strconv.Itoa(u.Victory.Days) + " days: " + strings.Join(wins, " · ")
+	if u.Victory.Endless {
+		return "To win, no end date: " + strings.Join(wins, " · ")
+	}
+	return "To win in " + strconv.Itoa(u.Victory.Days) + " days played: " + strings.Join(wins, " · ")
 }

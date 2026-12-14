@@ -101,11 +101,14 @@ type Universe struct {
 	// Preset is the presets key the creator started from ("" for none).
 	Preset string
 	// Victory is how the game is won (nil for games made before wins),
-	// EndsAt its end date, and EndedAt when it was won or settled.
-	Victory *victory.Rules
-	EndsAt  *time.Time
-	EndedAt *time.Time
-	over    bool // by the database's clock, as turns judge it (overSQL)
+	// and EndedAt when it was won or settled. DaysPlayed counts the game
+	// dates a member's call was saved on, the last LastDay: the game's
+	// length counts those (victory.DaysUp).
+	Victory    *victory.Rules
+	EndedAt    *time.Time
+	DaysPlayed int
+	LastDay    *time.Time
+	over       bool // by the database's clock, as turns judge it (overSQL)
 	// DayEnds is when the game's day ends (DayAtMidnight, DayAllDone),
 	// with DayHours the deadline for DayAllDone. GameDay and DayStartedAt
 	// are the day as last written down (see Today); DoneDay is the day
@@ -125,10 +128,17 @@ type Universe struct {
 	AllowForward bool
 }
 
-// overSQL says whether universe u has ended: won, or past its end date.
-// Every check uses the database's clock, so the page, joining and
-// opening a turn never disagree about a game ending this minute.
-const overSQL = `(u.ended_at IS NOT NULL OR coalesce(u.ends_at <= now(), false))`
+// overSQL says whether universe u has ended: won, or it has played its
+// length and the last day is over. Every check uses the database's
+// clock, so the page, joining and opening a turn never disagree about a
+// game ending this minute.
+var overSQL = `(u.ended_at IS NOT NULL OR ` + victory.DaysUp("u", "now()") + `)`
+
+// GameDayNumber is the game's day as the page can tell it (GameToday):
+// the days played so far, and today once it is a new date.
+func (u *Universe) GameDayNumber(now time.Time) int {
+	return victory.DayNumber(u.DaysPlayed, u.LastDay, u.GameToday(now))
+}
 
 // Over reports whether the game has ended, as of when it was loaded.
 func (u *Universe) Over() bool { return u.over }
@@ -271,30 +281,26 @@ func checkLimits(ctx context.Context, db users.DB, ownerID string, perUser, tota
 // insert creates the universe with its owner as the first member.
 func insert(ctx context.Context, db users.DB, ownerID string, s Spec) (string, error) {
 	var id string
-	days := 0
-	if s.Victory != nil {
-		days = s.Victory.Days
-	}
 	dayEnds := s.DayEnds
 	if dayEnds == "" {
 		dayEnds = DayAtMidnight
 	}
 	err := db.QueryRow(ctx, `WITH u AS (
 			INSERT INTO universes (name, version, owner_kind, owner_id, created_by, visibility, settings, ships, mods, description, allow_helpers, preset, fixes,
-				victory, ends_at, allow_assist, turn_mode, bank_days, grant_hours, day_ends, day_started_at, allow_forward, rival_cloaks)
+				victory, allow_assist, turn_mode, bank_days, grant_hours, day_ends, day_started_at, allow_forward, rival_cloaks)
 			VALUES ($1, $2, 'user', $3, $3, $4, $5, $6, $7, $8, $9, $10, $11,
-				$12, CASE WHEN $13::int > 0 THEN now() + make_interval(days => $13::int) END, $14,
-				$15, $16, $17, $18, CASE WHEN $18 = 'all_done' THEN now() END, $19, $20) RETURNING id)
+				$12, $13,
+				$14, $15, $16, $17, CASE WHEN $17 = 'all_done' THEN now() END, $18, $19) RETURNING id)
 		INSERT INTO universe_members (universe_id, user_id, role)
 			SELECT id, $3, 'owner' FROM u RETURNING universe_id`,
 		s.Name, Version, ownerID, s.Visibility, s.Settings, s.Ships, s.Mods, s.Description, s.AllowHelpers, s.Preset,
 		// The modes' patches go in with the fixes: Bang applies them all.
 		s.patches(),
-		s.Victory, days, s.AllowAssist, s.Turns.Mode, s.Turns.BankDays, s.Turns.GrantHours, dayEnds, !s.NoForward, s.RivalCloaks).Scan(&id)
+		s.Victory, s.AllowAssist, s.Turns.Mode, s.Turns.BankDays, s.Turns.GrantHours, dayEnds, !s.NoForward, s.RivalCloaks).Scan(&id)
 	return id, err
 }
 
-const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.version, u.owner_kind, u.owner_id,
+var selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.version, u.owner_kind, u.owner_id,
 		coalesce(o.handle, ''), u.visibility, u.settings, u.ships, u.mods, u.status, u.status_detail,
 		coalesce(u.initial_blob, ''), u.created_at, u.banged_at, u.last_active_at,
 		(SELECT count(*) FROM universe_members m WHERE m.universe_id = u.id),
@@ -305,7 +311,7 @@ const selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.versio
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers, u.allow_assist,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
-		u.victory, u.ends_at, u.ended_at, ` + overSQL + `,
+		u.victory, u.ended_at, u.days_played, u.last_day, ` + overSQL + `,
 		u.day_ends, u.day_hours, u.game_day, u.day_started_at,
 		(SELECT done_day FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1),
 		u.turn_mode, u.bank_days, u.grant_hours, u.day_offset, u.allow_forward, u.rival_cloaks
@@ -319,7 +325,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
-		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndsAt, &u.EndedAt, &u.over,
+		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndedAt, &u.DaysPlayed, &u.LastDay, &u.over,
 		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay,
 		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours, &u.DayOffset, &u.AllowForward, &u.RivalCloaks)
 	return u, err

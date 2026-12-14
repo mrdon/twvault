@@ -46,8 +46,8 @@ func newGame(t *testing.T, rules victory.Rules, n int) (*game, []string) {
 		handles[u.ID] = h
 	}
 	g := &game{t: t, pool: pool, ref: &victory.Referee{Pool: pool}, h: handles}
-	if err := pool.QueryRow(ctx, `INSERT INTO universes (name, owner_id, created_by, status, victory, ends_at)
-		VALUES ('Referee test', $1, $1, 'ready', $2, now() + interval '30 days') RETURNING id::text`,
+	if err := pool.QueryRow(ctx, `INSERT INTO universes (name, owner_id, created_by, status, victory)
+		VALUES ('Referee test', $1, $1, 'ready', $2) RETURNING id::text`,
 		ids[0], rules).Scan(&g.id); err != nil {
 		t.Fatal(err)
 	}
@@ -300,7 +300,9 @@ func TestSettleOnEndDate(t *testing.T) {
 	if n, err := g.ref.Settle(ctx, t0); err != nil || n != 0 {
 		t.Fatalf("settled before the end: %d %v", n, err)
 	}
-	if _, err := g.pool.Exec(ctx, `UPDATE universes SET ends_at = $2 WHERE id = $1`, g.id, t0.AddDate(0, 0, 30)); err != nil {
+	// It has played its length; its last day ends 30 days on.
+	if _, err := g.pool.Exec(ctx, `UPDATE universes SET days_played = (victory->>'days')::int,
+			last_day = current_date, last_day_ends = $2 WHERE id = $1`, g.id, t0.AddDate(0, 0, 30)); err != nil {
 		t.Fatal(err)
 	}
 	if _, err := g.ref.Settle(ctx, t0.AddDate(0, 0, 30)); err != nil {

@@ -267,9 +267,12 @@ func TestRollingRivalBanksLikeAPlayer(t *testing.T) {
 		return at
 	}
 	// After a turn a rival plays the rest of its day: what it played
-	// is what it was given.
-	var used int
+	// is what it was given; held is what it logged in with.
+	var used, held int
 	playDay = func(ctx context.Context, d rivals.Day) (rivals.Report, error) {
+		if _, err := rolling.Update(d.GameDir, d.Name, func(tr rolling.Trader) int { held = tr.Turns; return held }); err != nil {
+			t.Error(err)
+		}
 		rep, err := rivals.PlayDay(ctx, d)
 		used = rep.TurnsUsed
 		return rep, err
@@ -293,12 +296,12 @@ func TestRollingRivalBanksLikeAPlayer(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := *lastRun()
-	// Added to the 2 it kept back: 9 to play (set in place of them, the
-	// grant would leave it 7 at most).
+	// Added to what it kept back from its first day.
+	kept := 60 - first
 	used = 0
 	hangUp(t, svc, id, owner)
-	if used <= 7 || used > 9 {
-		t.Errorf("after 3 hours the rival played %d turns (played %d before), want the 7 granted and the 2 it held", used, first)
+	if held != kept+7 {
+		t.Errorf("after 3 hours the rival logged in with %d turns, want the %d it kept and the 7 granted", held, kept)
 	}
 	// The clock moves by what the 7 turns are worth at 2.5 an hour, as a
 	// player's (turns.RollingGrant): the rest of the hour carries on.
@@ -372,12 +375,21 @@ func TestFailingRivalDoesNotBlock(t *testing.T) {
 }
 
 // A fast forward gives a rolling game's rival the day that passed (a
-// Merchant Cruiser's 60 at BIGBANG's defaults), added to the 2 it kept
+// Merchant Cruiser's 60 at BIGBANG's defaults), added to what it kept
 // back, not one slice of it, however recently it ran.
 func TestRollingRivalFastForward(t *testing.T) {
 	svc, id, owner := rivalGame(t, true, "Krell Varn", "merchant")
 	ctx := context.Background()
-	hangUp(t, svc, id, owner) // makes its trader
+	// It makes its trader with the game's day (60 at BIGBANG's
+	// defaults) and keeps what it doesn't play.
+	var used int
+	playDay = func(ctx context.Context, d rivals.Day) (rivals.Report, error) {
+		rep, err := rivals.PlayDay(ctx, d)
+		used = rep.TurnsUsed
+		return rep, err
+	}
+	hangUp(t, svc, id, owner)
+	kept := 60 - used
 	var held, limit int
 	playDay = func(ctx context.Context, d rivals.Day) (rivals.Report, error) {
 		limit = d.MaxTurns
@@ -398,7 +410,7 @@ func TestRollingRivalFastForward(t *testing.T) {
 	if err := svc.FastForward(ctx, id, owner, nil); err != nil {
 		t.Fatal(err)
 	}
-	if held != 62 || limit != rolling.MaxTurns {
-		t.Errorf("the rival started its day with %d turns, limit %d; want 62, no slice limit", held, limit)
+	if held != kept+60 || limit != rolling.MaxTurns {
+		t.Errorf("the rival started its day with %d turns, limit %d; want the %d it kept and 60, no slice limit", held, limit, kept)
 	}
 }

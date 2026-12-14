@@ -20,6 +20,7 @@ import (
 	"fmt"
 	"math"
 	"slices"
+	"time"
 )
 
 // Lengths are the game lengths a creator may pick, in days.
@@ -32,8 +33,55 @@ const DefaultLength = 30
 // that are on, each with its target. Stored as the universe's victory
 // column.
 type Rules struct {
-	Days    int      `json:"days"`
+	// Days is the game's length in days played (DaysUp): a day nobody
+	// plays doesn't count. The targets are sized for it.
+	Days int `json:"days"`
+	// Endless: the game has no end and runs until someone wins; Days
+	// still sizes the targets.
+	Endless bool     `json:"endless,omitempty"`
 	Targets []Target `json:"targets"`
+}
+
+// DaysUp is SQL saying whether universe alias's game has played its
+// length and its last day has ended (migration 00041), as of now (a
+// timestamptz expression). A game day is one a member played on, so a
+// game nobody plays waits; one whose day ends when all are done ends
+// that day as its date moves on or its deadline passes.
+func DaysUp(alias, now string) string {
+	a := alias + "."
+	return `coalesce(NOT coalesce((` + a + `victory->>'endless')::boolean, false)
+		AND ` + a + `days_played > 0 AND ` + a + `days_played >= (` + a + `victory->>'days')::int
+		AND CASE WHEN ` + a + `day_ends = 'all_done'
+			THEN ` + a + `game_day > ` + a + `last_day OR ` + now + ` >= ` + a + `day_started_at + make_interval(hours => ` + a + `day_hours)
+			ELSE ` + now + ` >= ` + a + `last_day_ends END, false)`
+}
+
+// DayNumber is the game's day number for a game that has played daysPlayed
+// days, the last on lastDay, when its date is today: today counts once
+// a call on it is saved, so a new date is the next day.
+func DayNumber(daysPlayed int, lastDay *time.Time, today time.Time) int {
+	if lastDay == nil || calendarDay(today).After(calendarDay(*lastDay)) {
+		return daysPlayed + 1
+	}
+	return max(daysPlayed, 1)
+}
+
+// DayText says which day of the game day is: "Day 11 of 30", the last
+// day, or just the day in a game without an end.
+func (r Rules) DayText(day int) string {
+	switch {
+	case r.Endless:
+		return fmt.Sprintf("Day %d, no end date: play until someone wins.", day)
+	case day >= r.Days:
+		return fmt.Sprintf("Day %d of %d: the last day. Days count only when someone plays.", min(day, r.Days), r.Days)
+	}
+	return fmt.Sprintf("Day %d of %d. Days count only when someone plays.", day, r.Days)
+}
+
+// calendarDay is t's date on its own clock: a game's date is the
+// host's (game.GameNow), a database date midnight UTC.
+func calendarDay(t time.Time) time.Time {
+	return time.Date(t.Year(), t.Month(), t.Day(), 0, 0, 0, 0, time.UTC)
 }
 
 // Target is one win that is on, with every parameter the creator may
@@ -64,7 +112,7 @@ func (r Rules) Target(w Win) (Target, bool) {
 
 // Only is the rules with just w's target (none if it is off).
 func (r Rules) Only(w Win) Rules {
-	out := Rules{Days: r.Days}
+	out := Rules{Days: r.Days, Endless: r.Endless}
 	if t, ok := r.Target(w); ok {
 		out.Targets = []Target{t}
 	}
@@ -73,7 +121,7 @@ func (r Rules) Only(w Win) Rules {
 
 // Without is the rules with w's target left out.
 func (r Rules) Without(w Win) Rules {
-	out := Rules{Days: r.Days}
+	out := Rules{Days: r.Days, Endless: r.Endless}
 	for _, t := range r.Targets {
 		if t.Win != w {
 			out.Targets = append(out.Targets, t)

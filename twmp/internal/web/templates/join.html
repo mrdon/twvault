@@ -10,7 +10,7 @@
 	</dl>
 	{{with .Data.Victory}}
 	<h2 class="mt">To win</h2>
-	{{with .EndsAt}}<p>Ends {{date .}}</p>{{end}}
+	<p>{{.Day}}</p>
 	{{if .Wins}}<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>{{else}}<p>No win is set: play to the end.</p>{{end}}
 	{{end}}
 	<form class="mt" method="post" action="/join">

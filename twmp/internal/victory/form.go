@@ -16,6 +16,7 @@ import (
 type Form struct {
 	Lengths []int
 	Days    int
+	Endless bool // no end date (Rules.Endless)
 	For     string
 	Rows    []FormRow
 }
@@ -47,11 +48,11 @@ type Input struct {
 // of turnsPerDay. A win that is off still shows its default target, so
 // switching it on needs nothing more.
 func FormFor(r *Rules, turnsPerDay int) Form {
-	days := DefaultLength
+	days, endless := DefaultLength, false
 	if r != nil {
-		days = r.Days
+		days, endless = r.Days, r.Endless
 	}
-	f := Form{Lengths: Lengths, Days: days, For: fmt.Sprintf("%d:%d", days, turnsPerDay)}
+	f := Form{Lengths: Lengths, Days: days, Endless: endless, For: fmt.Sprintf("%d:%d", days, turnsPerDay)}
 	def := Suggested(days, turnsPerDay)
 	for _, w := range Wins {
 		c, _ := Lookup(w)
@@ -100,7 +101,7 @@ func ParseForm(form url.Values, turnsPerDay int) (*Rules, string) {
 		was = Suggested(wasDays, wasTurns)
 	}
 	now := Suggested(days, turnsPerDay)
-	r := &Rules{Days: days}
+	r := &Rules{Days: days, Endless: form.Get("endless") != ""}
 	for _, w := range Wins {
 		if form.Get(field("win", w)) == "" {
 			continue

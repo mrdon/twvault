@@ -56,7 +56,7 @@ type gameInfo struct {
 	seed   uint64
 	cursor int
 	mode   universes.TurnMode
-	wins   rivals.Wins
+	wins   gameWins
 	now    time.Time // the database's clock, which grants count by
 	rivals []universes.Rival
 	cloaks bool // the rivals may sleep cloaked (universes.Spec.RivalCloaks)
@@ -104,6 +104,7 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 		limit, budget = rolling.MaxTurns, time.Duration(len(g.rivals))*(restWall+time.Minute)
 	}
 	date := game.GameNow(s.GameDir)
+	wins := g.wins.on(date)
 	ran := map[int]time.Time{} // rolling clocks to save, by slot
 	var played []int           // slots that played their day
 	start := time.Now()
@@ -153,7 +154,7 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 			began := time.Now()
 			rep, err := playDay(ctx, rivals.Day{Version: s.Version, GameDir: s.GameDir, Name: r.Name, Ship: r.Name,
 				Persona: r.Persona(), Seed: g.seed, Date: date, MaxTurns: limit, MaxBusy: s.MaxBusy, Wall: wall,
-				Wins: g.wins, Cloaks: g.cloaks, Logf: func(f string, a ...any) { log.Debug("twmp: rival " + fmt.Sprintf(f, a...)) }})
+				Wins: wins, Cloaks: g.cloaks, Logf: func(f string, a ...any) { log.Debug("twmp: rival " + fmt.Sprintf(f, a...)) }})
 			log.Info("twmp: rival played", "universe", s.UniverseID, "rival", r.Name, "turns", rep.TurnsUsed,
 				"stopped", rep.Stopped, "took", rep.Wall, "err", err,
 				"failures", rep.Failures, "last_failure", rep.LastFailure)
@@ -248,29 +249,52 @@ func load(ctx context.Context, db *pgxpool.Pool, id string) (gameInfo, error) {
 	var g gameInfo
 	var seed int64
 	var rules *victory.Rules
-	var ends *time.Time
-	err := db.QueryRow(ctx, `SELECT rival_seed, rival_cursor, turn_mode, bank_days, grant_hours, victory, ends_at, now(), rival_cloaks
+	err := db.QueryRow(ctx, `SELECT rival_seed, rival_cursor, turn_mode, bank_days, grant_hours, victory,
+			days_played, last_day, now(), rival_cloaks
 		FROM universes WHERE id = $1`, id).Scan(&seed, &g.cursor, &g.mode.Mode, &g.mode.BankDays,
-		&g.mode.GrantHours, &rules, &ends, &g.now, &g.cloaks)
+		&g.mode.GrantHours, &rules, &g.wins.played, &g.wins.last, &g.now, &g.cloaks)
 	if err != nil {
 		return g, err
 	}
 	g.seed = uint64(seed)
-	g.wins = winsOf(rules, ends)
+	g.wins.rules = rules
 	g.rivals, err = universes.Rivals(ctx, db, id)
 	return g, err
 }
 
-// winsOf is the game's targets as a rival knows them: what the game's
-// page shows every player, so a rival races for the wins that are on.
-func winsOf(rules *victory.Rules, ends *time.Time) rivals.Wins {
+// gameWins is the game's rules with the days it has played
+// (victory.DaysUp), for the rivals' Wins on a date.
+type gameWins struct {
+	rules  *victory.Rules
+	played int
+	last   *time.Time
+}
+
+// on is the game's targets as a rival knows them on the game's date:
+// what the game's page shows every player, so a rival races for the
+// wins that are on. Its day counts days played, so Began is as many
+// days back as the game has played, not when it was made. A game
+// without an end is on its last day from its length on, every day, so
+// a rival plays to finish.
+func (g gameWins) on(date time.Time) rivals.Wins {
+	w := winsOf(g.rules)
+	if g.rules == nil || g.rules.Days <= 0 {
+		return w
+	}
+	day := victory.DayNumber(g.played, g.last, date)
+	if g.rules.Endless {
+		w.Days = max(w.Days, day)
+	}
+	w.Began = date.AddDate(0, 0, 1-day)
+	return w
+}
+
+// winsOf is the targets of rules, without the game's days.
+func winsOf(rules *victory.Rules) rivals.Wins {
 	if rules == nil {
 		return rivals.Wins{}
 	}
 	w := rivals.Wins{Days: rules.Days, Sectors: victory.Sectors}
-	if ends != nil && rules.Days > 0 {
-		w.Began = ends.AddDate(0, 0, -rules.Days)
-	}
 	for _, t := range rules.Targets {
 		switch t.Win {
 		case victory.Money:

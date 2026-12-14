@@ -2,7 +2,10 @@
 <section class="panel mt">
 	<span class="ptitle">How to win</span>
 	<input type="hidden" name="targets_for" value="{{.For}}">
-	<label class="field"><span>Days</span><select name="length">{{range .Lengths}}<option value="{{.}}"{{if eq . $.Days}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+	<label class="field"><span>Days played</span><select name="length">{{range .Lengths}}<option value="{{.}}"{{if eq . $.Days}} selected{{end}}>{{.}}</option>{{end}}</select></label>
+	<p class="hint">Only days someone plays count, so a week away doesn't use up the game. The targets are sized for this many days.</p>
+	<label class="toggle"><input type="checkbox" name="endless" value="1"{{if .Endless}} checked{{end}}><span class="sw"></span>
+		<span><b>No end date</b><small>Play until someone wins.</small></span></label>
 	<div class="tablewrap">
 	<table class="t wins">
 		<thead><tr><th>On</th><th>Win</th><th>Target</th><th></th><th>Each</th><th>Days held</th></tr></thead>
@@ -25,7 +28,7 @@
 <section class="panel mt">
 	<span class="ptitle">To win</span>
 	{{with .Result}}<p class="lede">{{.Text}}</p>
-	{{else}}{{if .Over}}<p class="lede">Over.</p>{{else}}{{with .EndsAt}}<p>Ends {{date .}}</p>{{end}}{{end}}{{end}}
+	{{else}}{{if .Over}}<p class="lede">Over.</p>{{else}}<p>{{.Day}}</p>{{end}}{{end}}
 	<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>
 </section>
 {{end}}
