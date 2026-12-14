@@ -62,7 +62,11 @@ type memory struct {
 	Scars       map[int]*Scar              `json:"scars,omitempty"`
 	Wrecks      []string                   `json:"wrecks,omitempty"`
 	Raids       map[string]*Raid           `json:"raids,omitempty"`
-	Armed       map[string]*Armed          `json:"armed,omitempty"`
+	// Plan is the day's plan so far (brain/today.go), for the day
+	// PlanDate: kept so a later slice of the same day carries on.
+	Plan     json.RawMessage   `json:"plan,omitempty"`
+	PlanDate string            `json:"plan_date,omitempty"`
+	Armed    map[string]*Armed `json:"armed,omitempty"`
 }
 
 // Load restores what the rival remembers from path. A missing file is
@@ -114,6 +118,7 @@ func (w *World) Recall(b []byte) error {
 	w.Victims, w.Killers = m.Victims, m.Killers
 	w.ParkedWith, w.Lanes, w.Plotted, w.Photons, w.Backdoor = m.ParkedWith, m.Lanes, m.Plotted, m.Photons, m.Backdoor
 	w.Confirmed, w.Walled, w.Standings = m.Confirmed, m.Walled, m.Standings
+	w.Plan, w.PlanDate = m.Plan, m.PlanDate
 	w.Tolled, w.Deaths = m.Tolled, m.Deaths
 	w.Scars, w.Wrecks, w.Raids, w.Armed = m.Scars, m.Wrecks, m.Raids, m.Armed
 	if m.Estate != nil {
@@ -156,7 +161,8 @@ func (w *World) Memory() ([]byte, error) {
 		ParkedAt: w.ParkedAt, GuardSeen: w.GuardSeen, Victims: w.Victims, Killers: w.Killers,
 		ParkedWith: w.ParkedWith, Lanes: w.Lanes, Plotted: w.Plotted, Photons: w.Photons, Backdoor: w.Backdoor, Confirmed: w.Confirmed, Walled: w.Walled, Standings: w.Standings,
 		Estate: &w.Estate, Realm: &w.Realm, Probe: &w.Probe, Tolled: w.Tolled, Deaths: w.Deaths,
-		Scars: w.Scars, Wrecks: w.Wrecks, Raids: w.Raids, Armed: w.Armed})
+		Scars: w.Scars, Wrecks: w.Wrecks, Raids: w.Raids, Armed: w.Armed,
+		Plan: w.Plan, PlanDate: w.PlanDate})
 }
 
 // Key names a pair in memory.

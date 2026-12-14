@@ -34,7 +34,10 @@ type Rival struct {
 	// change to a goal's draws never changes the day's focus or the
 	// other way round. Nil: Rand.
 	Plan *rand.Rand
-	Logf func(format string, args ...any)
+	// Today is the day's plan so far, the brain's own (brain/today.go):
+	// kept at a slice's end for the next slice of the same day.
+	Today any
+	Logf  func(format string, args ...any)
 }
 
 // Do runs a named action and turns a done that isn't ok into a

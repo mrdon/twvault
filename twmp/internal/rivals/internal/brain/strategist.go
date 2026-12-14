@@ -21,34 +21,44 @@ import (
 // scored and logged, but can't be chosen: its goals don't exist yet.
 // Every planner runs the same errands (merchant.go), so a rival banks,
 // shops and parks for safety whatever the day is about.
-var Planners = map[agent.Focus]func() Planner{
-	agent.Trade: Merchant,
+var Planners = map[agent.Focus]func(*today) Planner{
+	agent.Trade: merchant,
 	// The same errands as trading; the trade goal explores further and
 	// settles for less before it does (goals/persona.go).
-	agent.Explore: Merchant,
+	agent.Explore: merchant,
 	// Hunting first, then trading (raider.go).
-	agent.Raid: Raider,
+	agent.Raid: raider,
 	// A trading day that ends parked with the ship's fighters on guard
 	// even with no threat in sight (goals/park.go). A threatened
 	// cautious rival parks on any day; this is for the days its
 	// Defend chose caution for an old grudge or the credits aboard.
-	agent.Defend: Merchant,
+	agent.Defend: merchant,
 	// Colonists and citadel products first, then trading (builder.go).
-	agent.Build: Builder,
+	agent.Build: merchant,
 	// The evil path's stage for the day, then trading (thief.go).
-	agent.Steal: Thief,
+	agent.Steal: thief,
 }
 
 // Strategist is the day's planner: at its first call, after login so
 // the World holds today's status, it settles the ambition and the
 // focus, then hands every call to that focus's planner.
+//
+// A later slice of the same game day keeps the focus chosen in the
+// first and carries on its day (today.go); Day keeps it at the slice's
+// end.
 func Strategist() Planner {
 	var day Planner
 	return func(r *agent.Rival) agent.Goal {
 		if day == nil {
-			Reconsider(r)
-			r.Focus = ChooseFocus(r)
-			day = Planners[r.Focus]()
+			t := resume(r)
+			if t.Focus == "" || Planners[t.Focus] == nil {
+				Reconsider(r)
+				t = &today{Focus: ChooseFocus(r)}
+			} else {
+				r.Logf("focus %s: today's, carried on", t.Focus)
+			}
+			r.Focus, r.Today = t.Focus, t
+			day = Planners[r.Focus](t)
 		}
 		return day(r)
 	}

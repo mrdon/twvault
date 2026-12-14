@@ -15,6 +15,7 @@ func TestMemoryRoundTrip(t *testing.T) {
 	var m memory
 	fill(reflect.ValueOf(&m).Elem(), 0)
 	m.V = memoryFormat
+	m.Plan = json.RawMessage(`{"Focus":"trade"}`) // raw JSON: fill's bytes aren't
 	mt := reflect.TypeOf(m)
 	for i := range mt.NumField() {
 		if reflect.ValueOf(m).Field(i).IsZero() {

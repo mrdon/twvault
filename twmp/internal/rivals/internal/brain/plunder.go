@@ -11,11 +11,11 @@ import (
 // day, once it carries a hunter's fighters. On a hunting day the hunt
 // goes first (ships move; planets don't), so the raids wait until the
 // hunt's share of the turns is spent.
-type plunder struct{ trips int }
+type plunder struct{ Trips int }
 
 func (m *plunder) next(r *agent.Rival) agent.Goal {
 	w := r.W
-	if !goals.RaidsPlanets(r.P) || w.InPod() || !goals.Armed(w) || m.trips >= knobs.K.PlanetTrips {
+	if !goals.RaidsPlanets(r.P) || w.InPod() || !goals.Armed(w) || m.Trips >= knobs.K.PlanetTrips {
 		return nil
 	}
 	if goals.RealmWants(w, r.P) {
@@ -31,6 +31,6 @@ func (m *plunder) next(r *agent.Rival) agent.Goal {
 	if goals.PickPrize(w, r.P) == nil {
 		return nil
 	}
-	m.trips++
+	m.Trips++
 	return &goals.Plunder{}
 }

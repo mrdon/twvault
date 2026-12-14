@@ -20,12 +20,12 @@ import (
 // its fighters took where a pile is worth the moves
 // (goals/collect.go): the listing says where.
 type realm struct {
-	surveyed bool
-	drawn    bool
-	stocks   int
-	night    bool
-	claims   int
-	collects int
+	Surveyed bool
+	Drawn    bool
+	Stocks   int
+	Night    bool
+	Claims   int
+	Collects int
 }
 
 func (m *realm) next(r *agent.Rival) agent.Goal {
@@ -33,30 +33,30 @@ func (m *realm) next(r *agent.Rival) agent.Goal {
 	if !goals.Warlord(w, r.P) || w.InPod() {
 		return nil
 	}
-	if !m.surveyed && goals.WantSurvey(w, r.P) {
-		m.surveyed = true
+	if !m.Surveyed && goals.WantSurvey(w, r.P) {
+		m.Surveyed = true
 		return &goals.Survey{}
 	}
-	if !m.drawn && goals.WantRealmDraw(w, r.P) {
-		m.drawn = true // the night's deposit and its interest, for fighters
+	if !m.Drawn && goals.WantRealmDraw(w, r.P) {
+		m.Drawn = true // the night's deposit and its interest, for fighters
 		return goals.RealmDraw(w)
 	}
-	if m.collects < knobs.K.CollectTrips && goals.WantCollect(r) {
-		m.collects++
+	if m.Collects < knobs.K.CollectTrips && goals.WantCollect(r) {
+		m.Collects++
 		return &goals.Collect{}
 	}
-	if m.claims < knobs.K.ClaimTrips && goals.WantClaim(r) {
-		m.claims++
+	if m.Claims < knobs.K.ClaimTrips && goals.WantClaim(r) {
+		m.Claims++
 		return &goals.Claim{}
 	}
-	if m.stocks < knobs.K.ClaimTrips && goals.WantStock(r) {
+	if m.Stocks < knobs.K.ClaimTrips && goals.WantStock(r) {
 		// The day's shop trips (errands) are shared with holds and
 		// shields and may all be spent: the realm's own come after.
-		m.stocks++
+		m.Stocks++
 		return &goals.Shop{}
 	}
-	if !m.night && goals.WantNight(r) {
-		m.night = true
+	if !m.Night && goals.WantNight(r) {
+		m.Night = true
 		return &goals.Shop{}
 	}
 	return nil

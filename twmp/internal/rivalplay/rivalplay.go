@@ -39,9 +39,10 @@ type Hook struct {
 
 var _ turns.Rivals = (*Hook)(nil)
 
-// restWall is each rival's limit on its day before a fast forward
-// (turns.Service.FastForward): a backstop, as a day of turns takes a
-// rival well under a minute. Nobody waits on the page for it, so every
+// restWall is each rival's limit on the rest of its day, after a turn
+// or before a fast forward (turns.Service.FastForward): a backstop, as
+// a day of turns takes a rival about a minute. Nobody waits on the
+// page for it, so every
 // rival plays its whole day, one after another; one that hits the
 // limit hangs up, keeps what it did, and the next plays.
 var restWall = 5 * time.Minute
@@ -91,10 +92,20 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 	if err != nil || len(g.rivals) == 0 {
 		return nil, err
 	}
-	if s.Rest {
-		// The day the rivals are owed: the game's own turns per day (or
-		// a rolling grant's day) are the only limit, and each rival has
-		// its own time (restWall), not a share of a slice's.
+	if s.Before && g.mode.Rolling() {
+		// A rolling grant uses up the time since a rival last ran, at
+		// most the limit: a capped slice would throw away the rest of
+		// its day. Rolling games have no new day to start anyway.
+		return nil, nil
+	}
+	whole := !s.Before
+	if whole {
+		// The rest of the day the rivals are owed, after a turn or
+		// before a fast forward: the game's own turns per day (or a
+		// rolling grant's day) are the only limit, and each rival has
+		// its own time (restWall), not a share of a slice's. Only the
+		// short slice before a player's call keeps the per-play limits,
+		// as the player waits on it.
 		limit, budget = rolling.MaxTurns, time.Duration(len(g.rivals))*(restWall+time.Minute)
 	}
 	date := game.GameNow(s.GameDir)
@@ -121,7 +132,7 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 				report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Stopped: "sits out after an error"})
 				return nil
 			}
-			if s.Rest {
+			if whole {
 				wall = min(wall, restWall)
 			}
 			if g.mode.Rolling() {
@@ -157,7 +168,7 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 				played = append(played, slot)
 				done.Stopped = "out of time"
 				report(done)
-				if s.Rest {
+				if whole {
 					// Its own limit, not the others': they still play.
 					return nil
 				}

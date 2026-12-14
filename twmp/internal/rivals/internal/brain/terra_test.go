@@ -42,7 +42,7 @@ func TestTerraEmptyReplans(t *testing.T) {
 		t.Fatal("Terra empty: the day doesn't trade on")
 	}
 	var e errands
-	if _, ok := e.estate.spare(r).(*goals.Colonize); ok {
+	if _, ok := e.Estate.spare(r).(*goals.Colonize); ok {
 		t.Error("Terra empty: spare turns go back to it")
 	}
 }
@@ -52,7 +52,7 @@ func TestTerraEmptyReplans(t *testing.T) {
 func TestTerraContestedGoesEarly(t *testing.T) {
 	r := joeAtLogin(t)
 	var e errands
-	if g := e.estate.early(r); g != nil {
+	if g := e.Estate.early(r); g != nil {
 		t.Fatalf("Terra never ran dry, yet an early trip: %T", g)
 	}
 	r.W.Estate.TerraDry = []string{daysAgo(r.W, 1)}
@@ -61,7 +61,7 @@ func TestTerraContestedGoesEarly(t *testing.T) {
 	}
 	// Not once today's dried up too.
 	r.W.TerraRanDry()
-	if g := e.estate.early(r); g != nil {
+	if g := e.Estate.early(r); g != nil {
 		t.Errorf("Terra dry today, yet an early trip")
 	}
 }
@@ -71,12 +71,12 @@ func TestTerraScarceFewerTrips(t *testing.T) {
 	r := joeAtLogin(t)
 	r.Focus = agent.Build
 	var e errands
-	full, _, _ := e.estate.budget(r)
+	full, _, _ := e.Estate.budget(r)
 	r.W.Estate.TerraDry = []string{daysAgo(r.W, 4), daysAgo(r.W, 2), daysAgo(r.W, 1)}
 	if !goals.TerraScarce(r.W) {
 		t.Fatal("dry 3 of the last 5 days isn't scarce")
 	}
-	if trips, _, _ := e.estate.budget(r); trips != knobs.K.TerraScarceTrips || full <= trips {
+	if trips, _, _ := e.Estate.budget(r); trips != knobs.K.TerraScarceTrips || full <= trips {
 		t.Errorf("trips %d (from %d), want %d", trips, full, knobs.K.TerraScarceTrips)
 	}
 }

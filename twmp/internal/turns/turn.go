@@ -90,6 +90,9 @@ type Turn struct {
 	// keptForRivals says the save kept the turn for them.
 	rivalsKey     string
 	keptForRivals bool
+	// rivalsBefore records the rivals' slice before the call, saved
+	// with the turn (rivals.go); nil if none played.
+	rivalsBefore RivalSave
 	// assist names a helper the play page ran for the call (MarkHelper).
 	assist string
 
@@ -276,8 +279,13 @@ func (t *Turn) play() (caughtUp bool, err error) {
 			return false, fmt.Errorf("granting turns: %w", err)
 		}
 	}
+	if n > 0 && !hungUp {
+		// A new game day: the rivals take theirs first (rivals.go).
+		t.rivalsFirst(status)
+	}
 	t.mu.Lock()
 	t.caughtUp, t.granted = true, granted
+	hungUp = hungUp || t.hungUp
 	t.mu.Unlock()
 	t.state.changed()
 	if hungUp {
@@ -386,8 +394,11 @@ func (t *Turn) save() error {
 	st := t.callState()
 	// With rivals to play, the turn stays held until they have.
 	keep := t.rivalsDue(ctx)
+	t.mu.Lock()
+	before := t.rivalsBefore
+	t.mu.Unlock()
 	if err := t.lease.finish(ctx, svc.Pool, key, st.turnsLeft(), st.doneDay(), st.Granted, keep, st.callLog(),
-		dayRecordOf(t.gs.GameDir)); err != nil {
+		dayRecordOf(t.gs.GameDir), before); err != nil {
 		if errors.Is(err, errLostTurn) {
 			// Someone took over; this state must not shadow theirs.
 			svc.Blobs.Delete(ctx, key)

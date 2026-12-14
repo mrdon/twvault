@@ -15,7 +15,7 @@ import (
 // so its money is safe whatever the day is about. Only a build day does
 // the slow work in earnest, which is why building starts slower than
 // trading; a non-builder never does more than goals.VaultTurns a day.
-func Builder() Planner { return plan(nil) }
+func Builder() Planner { return merchant(&today{}) }
 
 // exposedTrips is the colonist trips, and hauls, a day takes at most
 // while the rival's money has no citadel it trusts (goals.Exposed).
@@ -23,10 +23,10 @@ const exposedTrips = 15
 
 // estate is the day's planet errands, counted so none runs twice.
 type estate struct {
-	genesis, citadel, commission, stash, colonize, haul int
-	draw, drive, beacon, sell, raceDraw                 int
-	spares                                              int
-	parked, logged                                      bool
+	Genesis, Citadel, Commission, Stash, Colonize, Haul int
+	Draw, Drive, Beacon, Sell, RaceDraw                 int
+	Spares                                              int
+	Parked, Logged                                      bool
 }
 
 func (s *estate) next(r *agent.Rival) agent.Goal {
@@ -34,8 +34,8 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	if !goals.Vaults(w, p) || w.InPod() {
 		return nil
 	}
-	if !s.logged {
-		s.logged = true
+	if !s.Logged {
+		s.Logged = true
 		for _, pl := range w.Estate.Planets {
 			n := w.Now(pl)
 			r.Logf("estate: %s in %d: citadel %d, colonists %dk %v, daily %v, on it %v, treasury %d",
@@ -50,58 +50,58 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 		most = len(w.Estate.Planets) + 1
 	}
 	switch {
-	case s.genesis < most && goals.WantGenesis(w, p):
-		s.genesis++
+	case s.Genesis < most && goals.WantGenesis(w, p):
+		s.Genesis++
 		return &goals.Genesis{}
-	case s.citadel < most && goals.WantCitadel(w, p) != nil:
-		s.citadel++
+	case s.Citadel < most && goals.WantCitadel(w, p) != nil:
+		s.Citadel++
 		return &goals.Citadel{}
-	case s.commission < 1 && goals.WantCommission(w, p):
-		s.commission++
+	case s.Commission < 1 && goals.WantCommission(w, p):
+		s.Commission++
 		return &goals.Commission{}
-	case s.draw < 1 && goals.WantDraw(w, p) > 0:
-		s.draw++
+	case s.Draw < 1 && goals.WantDraw(w, p) > 0:
+		s.Draw++
 		return &goals.Stash{Draw: goals.WantDraw(w, p)}
-	case s.raceDraw < 2 && goals.WantRaceDraw(w, p) > 0:
+	case s.RaceDraw < 2 && goals.WantRaceDraw(w, p) > 0:
 		// Products wait on money banked or in a treasury (race.go).
-		s.raceDraw++
+		s.RaceDraw++
 		if w.Bank > 0 {
 			return &goals.RaceDraw{Need: goals.WantRaceDraw(w, p)}
 		}
 		return &goals.Stash{Draw: goals.WantRaceDraw(w, p)}
-	case s.drive < 1 && goals.WantDrive(w, p):
-		s.drive++
+	case s.Drive < 1 && goals.WantDrive(w, p):
+		s.Drive++
 		return &goals.Drive{}
-	case s.beacon < 4 && goals.WantBeacon(w):
-		s.beacon++
+	case s.Beacon < 4 && goals.WantBeacon(w):
+		s.Beacon++
 		return &goals.Beacon{}
-	case s.stash < 2 && goals.WantStash(w, p):
-		s.stash++
+	case s.Stash < 2 && goals.WantStash(w, p):
+		s.Stash++
 		return &goals.Stash{}
 	}
 	trips, hauls, sells := s.budget(r)
-	if pl := goals.WantColonize(w, p); pl != nil && s.colonize < trips {
-		if s.haul < hauls && goals.HaulFirst(w, p, pl) {
-			s.haul++
+	if pl := goals.WantColonize(w, p); pl != nil && s.Colonize < trips {
+		if s.Haul < hauls && goals.HaulFirst(w, p, pl) {
+			s.Haul++
 			return &goals.Haul{}
 		}
-		s.colonize++
+		s.Colonize++
 		return &goals.Colonize{Planet: pl}
 	}
-	if s.sell < sells && goals.WantSell(w, p) {
-		s.sell++
+	if s.Sell < sells && goals.WantSell(w, p) {
+		s.Sell++
 		return &goals.Sell{}
 	}
-	if s.haul < hauls && goals.WantHaul(w, p) {
-		s.haul++
+	if s.Haul < hauls && goals.WantHaul(w, p) {
+		s.Haul++
 		return &goals.Haul{}
 	}
 	if r.Focus == agent.Build && goals.Builder(p) && goals.Waiting(w, p) && knobs.K.RestTurns > 0 && w.TurnsUsed() >= knobs.K.RestTurns {
 		// Nothing to do for the estate but wait on a citadel: a builder
 		// plays a short day, as players do, after parking or going to its
 		// citadel's bed if it would.
-		if g := goals.Night(r); !s.parked && g != nil {
-			s.parked = true
+		if g := goals.Night(r); !s.Parked && g != nil {
+			s.Parked = true
 			return g // in a citadel when it can (remain.go), or parked
 		}
 		w.Estate.Resting = true
@@ -179,11 +179,11 @@ func (s *estate) early(r *agent.Rival) agent.Goal {
 	if !goals.TerraContested(w) || !goals.Vaults(w, p) || w.InPod() {
 		return nil
 	}
-	if trips, _, _ := s.budget(r); s.colonize >= trips {
+	if trips, _, _ := s.budget(r); s.Colonize >= trips {
 		return nil
 	}
 	if pl := goals.WantColonize(w, p); pl != nil {
-		s.colonize++
+		s.Colonize++
 		r.Logf("colonize: early, Terra ran dry lately %v", w.Estate.TerraDry)
 		return &goals.Colonize{Planet: pl}
 	}
@@ -198,15 +198,15 @@ func (s *estate) early(r *agent.Rival) agent.Goal {
 // fails at once can't loop.
 func (s *estate) spare(r *agent.Rival) agent.Goal {
 	w, p := r.W, r.P
-	if s.spares >= spareTrips || !goals.Vaults(w, p) || w.InPod() || !goals.Builder(p) && !goals.Exposed(w, p) {
+	if s.Spares >= spareTrips || !goals.Vaults(w, p) || w.InPod() || !goals.Builder(p) && !goals.Exposed(w, p) {
 		return nil
 	}
 	if pl := goals.WantColonize(w, p); pl != nil {
-		s.spares++
+		s.Spares++
 		return &goals.Colonize{Planet: pl}
 	}
 	if goals.WantHaul(w, p) {
-		s.spares++
+		s.Spares++
 		return &goals.Haul{}
 	}
 	return nil

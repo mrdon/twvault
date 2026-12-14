@@ -38,7 +38,7 @@ func TestSaveRecordsPlayedDay(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if err := l.finish(ctx, pool, key, nil, nil, nil, false, callLog{}, d); err != nil {
+		if err := l.finish(ctx, pool, key, nil, nil, nil, false, callLog{}, d, nil); err != nil {
 			t.Fatal(err)
 		}
 		if err := pool.QueryRow(ctx, `SELECT m.out_day, u.day_offset FROM universe_members m

@@ -65,7 +65,7 @@
 	<details class="advanced mt" id="rivals"{{if .Rows}} open{{end}}>
 		<summary>Computer rivals</summary>
 		<section class="panel">
-		<p class="hint">Traders the game plays itself, a few turns each right after every player's turn. Up to {{.Max}}, fixed once the game is made. A dial left blank keeps the preset's.</p>
+		<p class="hint">Traders the game plays itself: their first moves as a player starts a new day, the rest of their day after. Up to {{.Max}}, fixed once the game is made. A dial left blank keeps the preset's.</p>
 		<div id="rivalrows" data-max="{{.Max}}" data-names="{{range $i, $n := .Names}}{{if $i}}|{{end}}{{$n}}{{end}}">
 		{{range $i, $r := .Rows}}
 		<div class="rivalrow">

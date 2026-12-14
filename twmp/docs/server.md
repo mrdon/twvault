@@ -358,13 +358,30 @@ This replaces the plan above of playing bot days in catch-up.
   no work for a game nobody plays. Right after a player's turn is saved
   (`turns`, `lease.finish` keeps the lease instead of releasing it, but
   only when the hook's `Due` says the game has rivals and *Rival turns
-  per play* is above 0; any other game releases it with the save, as
+  before a call* is above 0; any other game releases it with the save, as
   before), the
   player's screen ends, and the `turns.Rivals` hook (wired in `main` to
   `rivalplay.Hook`) plays one slice in the same working directory,
-  under the game's lock. The turn stays held a few seconds longer, so a
+  under the game's lock: the rest of each rival's day, its own time
+  (`restWall`) each. The turn stays held until they're done, so a
   player pressing Play meanwhile finds the game busy, as with any held
-  turn.
+  turn. Tuned for the solo player: they don't wait on it.
+* **A short slice first.** A player's first call of a game day (the
+  missed nights caught up) starts with a slice before the game runs
+  (`Turn.rivalsFirst`, `RivalSlice.Before`), so the day has begun for
+  everyone when they arrive: at most *Rival turns before a call* each
+  (default 100) in *Time for rivals before a call* (default 10 s) for
+  all of them, while the player's screen says the other traders are
+  moving. Its records are saved with the player's turn (`lease.finish`),
+  its moves are in the snapshot, and the call's recording starts after
+  it. Not in rolling games, whose grants have no day to begin. A rival
+  that fails is benched; the files stand, as the game saved them.
+* **Each slice ends safe; a day carries on.** A capped slice plans its
+  last turns as a night (`world.Turns`), and the rival keeps its day so
+  far in its memory (`brain/today.go`: the focus, the errands and hunt
+  done), so a later slice of the day carries on instead of starting it
+  over. Days nobody plays are lost to rivals as to the players: a
+  player who skips days doesn't come back behind.
 * After the slice, a new snapshot is saved with the rivals' changes and
   memories (`.twmp/bots/` in the game directory), with the slice's own
   records in the same transaction; the referee takes a census as after
@@ -376,9 +393,9 @@ This replaces the plan above of playing bot days in catch-up.
   so the failing rival is last: it sits out the next 6 hours of slices
   while the others play and are saved, then is tried again after them.
   One that always fails costs the others one slice in six hours.
-* **No banked time.** In a slice each rival plays at most *Rival turns
-  per play* (Sysop → Settings, `sitecfg`, default 100; 0 stops rivals),
-  and what it doesn't play then is lost.
+* **No banked time.** Turns a rival doesn't play by the night are lost.
+  *Rival turns before a call* (Sysop → Settings, `sitecfg`) at 0 stops
+  rivals altogether.
   * Classic: the game refills a rival on its first login of a game day,
     as anyone's. Each slice plays up to the limit from what is left, so
     over a game day a rival spends at most its day's turns, however many
@@ -392,8 +409,8 @@ This replaces the plan above of playing bot days in catch-up.
     bank. A rival without a trader yet is left to the game, which gives
     a new trader a day; a destroyed one is left alone to come back as
     the game allows.
-* **A time budget.** All of a game's rivals share *Time for rivals per
-  play* (default 15 s). Each starts with what's left (its `Day.Wall`);
+* **A time budget.** In the short slice all of a game's rivals share
+  *Time for rivals before a call* (default 10 s). Each starts with what's left (its `Day.Wall`);
   one with less than 2 s left is skipped, with everyone after it. The
   order is `rivals.Order` turned by a cursor kept with the game
   (`universes.rival_cursor`) instead of the date: it moves on by the

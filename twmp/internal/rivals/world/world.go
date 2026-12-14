@@ -183,6 +183,11 @@ type World struct {
 	// carries (knobs.CloakLapse), so hunters get a chance at a rich
 	// rival. Rolled once a day; not remembered.
 	ForgetCloak bool
+	// Plan is the day's plan so far, as brain encodes it, and PlanDate
+	// the game day it is for: a rival plays a day in slices, and a
+	// later slice carries on from it (brain/today.go).
+	Plan     json.RawMessage
+	PlanDate string
 	// NoCloaks: the game doesn't let rivals cloak (rivals.Day.Cloaks).
 	// Given each day; not remembered.
 	NoCloaks bool

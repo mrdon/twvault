@@ -205,7 +205,7 @@ func (s *Service) salvageCall(ctx context.Context, l *lease, userID, dir string)
 	}
 	// No rivals: they play after the next call that ends cleanly.
 	if err := l.finish(ctx, s.Pool, key, st.turnsLeft(), st.doneDay(), st.Granted, false, st.callLog(),
-		dayRecordOf(dir)); err != nil {
+		dayRecordOf(dir), nil); err != nil {
 		s.Blobs.Delete(ctx, key)
 		return err
 	}

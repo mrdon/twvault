@@ -52,14 +52,16 @@ var Defs = []Def{
 	{Key: MaxGames, Name: "Games on the server", Unit: "games", Env: "TWMP_MAX_GAMES",
 		Help:    "How many games can exist across everyone. 0 means no limit.",
 		Default: 1000, Min: 0, Max: 1000000},
-	// Rivals play only after a human's turn is saved, while the game is
-	// still held (docs/server.md, "Rivals"): these bound that work.
-	{Key: RivalTurns, Name: "Rival turns per play", Unit: "turns", Env: "TWMP_RIVAL_TURNS",
-		Help:    "The most game turns each computer rival plays after a player's turn. Turns it doesn't play then are lost. 0 stops rivals playing.",
+	// Rivals play only around a human's call (docs/server.md,
+	// "Rivals"): a short slice before a game day's first call, which the
+	// player waits on, and the rest of their day after it. These bound
+	// the short slice; the rest is bounded by the game's own turns.
+	{Key: RivalTurns, Name: "Rival turns before a call", Unit: "turns", Env: "TWMP_RIVAL_TURNS",
+		Help:    "The most game turns each computer rival plays before a player's first call of a game day, while the player waits. They play the rest of their day after the call. 0 stops rivals playing.",
 		Default: 100, Min: 0, Max: 1000},
-	{Key: RivalSliceSeconds, Name: "Time for rivals per play", Unit: "seconds", Env: "TWMP_RIVAL_SLICE_SECONDS",
-		Help:    "How long all of a game's rivals may play after a player's turn, while the game stays busy. Rivals that don't fit wait for the next turn.",
-		Default: 15, Min: 1, Max: 300},
+	{Key: RivalSliceSeconds, Name: "Time for rivals before a call", Unit: "seconds", Env: "TWMP_RIVAL_SLICE_SECONDS",
+		Help:    "How long all of a game's rivals may play before a player's first call of a game day, while the player waits. Rivals that don't fit play their day after the call.",
+		Default: 10, Min: 1, Max: 300},
 	// Ask runs on each player's own Claude key: these keep one player
 	// from spending it on much more than scripts (docs/helper-scripts.md).
 	{Key: AsksPerDay, Name: "Script asks per player a day", Unit: "asks", Env: "TWMP_ASKS_PER_DAY",

@@ -14,21 +14,23 @@ import (
 // kills colonists; once evil, it sell-steals for a share of the day's
 // turns that grows with Villainy, and trades the rest. Each stage runs
 // once a day at most.
-func Thief() Planner {
-	var jettisoned, busted, stole bool
-	return plan(func(r *agent.Rival) agent.Goal {
+func Thief() Planner { return thief(&today{}) }
+
+func thief(t *today) Planner {
+	d := &t.Thief
+	return plan(t, func(r *agent.Rival) agent.Goal {
 		w, p := r.W, r.P
 		switch {
 		case w.InPod():
 			return nil
-		case !busted && goals.WantPlanetBust(w, p):
-			busted = true
+		case !d.Busted && goals.WantPlanetBust(w, p):
+			d.Busted = true
 			return &goals.PlanetBust{}
-		case !jettisoned && goals.WantJettison(w, p):
-			jettisoned = true
+		case !d.Jettisoned && goals.WantJettison(w, p):
+			d.Jettisoned = true
 			return &goals.Jettison{}
-		case !stole && goals.CanSteal(w, p):
-			stole = true
+		case !d.Stole && goals.CanSteal(w, p):
+			d.Stole = true
 			return &goals.SellSteal{Turns: goals.StealTurns(r)}
 		}
 		return nil

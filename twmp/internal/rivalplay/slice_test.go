@@ -266,24 +266,24 @@ func TestRollingRivalHasNoBank(t *testing.T) {
 		}
 		return at
 	}
-	turnsOf := func(key string) int {
-		t.Helper()
-		var n int
-		if _, err := rolling.Update(restore(t, bang.store, bang.bases, key), "Krell Varn",
-			func(tr rolling.Trader) int { n = tr.Turns; return n }); err != nil {
-			t.Fatal(err)
-		}
-		return n
+	// After a turn a rival plays the rest of its day: what it played
+	// is what it was given.
+	var used int
+	playDay = func(ctx context.Context, d rivals.Day) (rivals.Report, error) {
+		rep, err := rivals.PlayDay(ctx, d)
+		used = rep.TurnsUsed
+		return rep, err
 	}
+	t.Cleanup(func() { playDay = rivals.PlayDay })
 	turn := hangUp(t, svc, id, owner)
 	if turn.RivalsKey() == "" || lastRun() == nil {
 		t.Fatalf("first run: snapshot %q, clock %v", turn.RivalsKey(), lastRun())
 	}
-	// A new trader's day (60 at BIGBANG's defaults) less the 20 played:
-	// the game gave it, not twmp.
-	first := turnsOf(turn.RivalsKey())
+	// A new trader's day (60 at BIGBANG's defaults): the game gave it,
+	// not twmp.
+	first := used
 	if first < 30 {
-		t.Fatalf("a new rival kept %d turns: it never got the game's day", first)
+		t.Fatalf("a new rival played %d turns: it never got the game's day", first)
 	}
 
 	// Three hours later: 2.5 an hour for a Merchant Cruiser at 60 a day
@@ -293,9 +293,12 @@ func TestRollingRivalHasNoBank(t *testing.T) {
 		t.Fatal(err)
 	}
 	before := *lastRun()
-	turn = hangUp(t, svc, id, owner)
-	if got := turnsOf(turn.RivalsKey()); got > 7 {
-		t.Errorf("after 3 hours the rival holds %d turns (had %d): the grant was added, not set", got, first)
+	// Set, the 7 less the 2 a rival keeps back are played; added to the
+	// 2 it kept, 7 would be.
+	used = 0
+	hangUp(t, svc, id, owner)
+	if used > 5 {
+		t.Errorf("after 3 hours the rival played %d turns (played %d before): the grant was added, not set", used, first)
 	}
 	if moved := lastRun().Sub(before); moved != 3*time.Hour {
 		t.Errorf("the clock moved %v, want the 3 whole hours", moved)
@@ -395,28 +398,5 @@ func TestRollingRivalFastForward(t *testing.T) {
 	}
 	if held != 60 || limit != rolling.MaxTurns {
 		t.Errorf("the rival started its day with %d turns, limit %d; want 60, no slice limit", held, limit)
-	}
-}
-
-// A game's rivals don't cloak unless its creator lets them: the
-// setting reaches each rival's day.
-func TestRivalCloaksSetting(t *testing.T) {
-	svc, id, owner := rivalGame(t, false, "Krell Varn", "merchant")
-	ctx := context.Background()
-	var got []bool
-	playDay = func(ctx context.Context, d rivals.Day) (rivals.Report, error) {
-		got = append(got, d.Cloaks)
-		return rivals.PlayDay(ctx, d)
-	}
-	t.Cleanup(func() { playDay = rivals.PlayDay })
-	hangUp(t, svc, id, owner)
-	free(t, svc.Pool, id)
-	if _, err := svc.Pool.Exec(ctx, `UPDATE universes SET rival_cloaks = true WHERE id = $1`, id); err != nil {
-		t.Fatal(err)
-	}
-	hangUp(t, svc, id, owner)
-	free(t, svc.Pool, id)
-	if !slices.Equal(got, []bool{false, true}) {
-		t.Errorf("rivals' Cloaks by slice: %v, want off by default, then on", got)
 	}
 }

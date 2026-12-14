@@ -56,6 +56,9 @@ func Day(ctx context.Context, r *agent.Rival, next Planner, b Budget) (Outcome, 
 		return out, nil
 	}
 	out.Stopped = play(ctx, r, next, b, &out)
+	if t, ok := r.Today.(*today); ok {
+		keep(r, t) // the day so far, for its next slice (today.go)
+	}
 	r.Logf("day over: %s; turns by goal %v, %d jumps", out.Stopped, r.W.TurnsBy, r.W.Jumps)
 	// Quitting is a few keys; past quitTime something is stuck, and the
 	// caller drops carrier instead (the game saves and exits).

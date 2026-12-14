@@ -13,12 +13,14 @@ import (
 )
 
 // Computer rivals play only because a human did (docs/server.md,
-// "Rivals"): right after a turn is saved, in the same working
-// directory, while the turn is still held, so no timer or background
-// job ever wakes a game nobody plays. The player's screen has already
-// ended; someone pressing Play meanwhile finds the game busy, as with
-// any held turn. turns knows nothing of how rivals play: main wires
-// in the Rivals hook.
+// "Rivals"), so no timer or background job ever wakes a game nobody
+// plays. A player's first call of a game day starts with a short slice
+// (Before), so the day has begun for everyone when they arrive; right
+// after a turn is saved, in the same working directory, while the turn
+// is still held, the rivals play the rest of their day. The player's
+// screen has already ended; someone pressing Play meanwhile finds the
+// game busy, as with any held turn. turns knows nothing of how rivals
+// play: main wires in the Rivals hook.
 
 // Rivals plays a game's rivals.
 type Rivals interface {
@@ -43,9 +45,13 @@ type RivalSlice struct {
 	Version    game.Version
 	// MaxBusy is the share of a core each program may use, as a turn's.
 	MaxBusy float64
-	// Rest asks for the day the rivals are owed, without the per-play
-	// turn limit, before a fast forward (forward.go): the players have
-	// spent theirs, and turns left at the night are lost.
+	// Before asks for the short slice at the start of a player's
+	// call: the per-play turn and time limits, so the player waits only
+	// a few seconds. Otherwise the rivals play the rest of the day they
+	// are owed.
+	Before bool
+	// Rest is a slice before a fast forward (forward.go): the players
+	// have spent their day, and turns left at the night are lost.
 	Rest bool
 	// Ahead is how far a fast forward moves a rolling game's clock:
 	// the rivals' grants count it as time that has passed.
@@ -179,4 +185,27 @@ func (t *Turn) rivalsDue(ctx context.Context) bool {
 		log.Error("twmp: are rivals due", "universe", t.lease.universeID, "err", err)
 	}
 	return due && err == nil
+}
+
+// rivalsFirst plays the short slice before the player's call, in the
+// game directory the call holds, on the first call of a game day
+// (nights caught up): the rivals' day begins before the player's, as it
+// would on a BBS where others had called first. What it records (the
+// rivals' order, clocks and errors) is saved with the turn (save). A
+// rival that fails is benched as after a turn; the files stand, as the
+// game saved them when its carrier dropped.
+func (t *Turn) rivalsFirst(status func(string)) {
+	ctx := context.Background()
+	if !t.rivalsDue(ctx) {
+		return
+	}
+	status("The other traders are making their moves...")
+	save, err := t.svc.Rivals.Play(ctx, RivalSlice{UniverseID: t.lease.universeID, GameDir: t.gs.GameDir,
+		Version: t.gs.Version, MaxBusy: t.svc.MaxBusy, Before: true})
+	if err != nil {
+		log.Error("twmp: rivals before a call", "universe", t.lease.universeID, "err", err)
+	}
+	t.mu.Lock()
+	t.rivalsBefore = save
+	t.mu.Unlock()
 }

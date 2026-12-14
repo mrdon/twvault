@@ -111,9 +111,11 @@ func SnapshotKey(universeID string, seq int) string {
 // the turns it granted. keep holds on to the turn instead, for the
 // rivals to play after (rivals.go); release gives it up later. c is
 // what the call's log row records beyond who and when, and day what the
-// game's calendar and the player's day came to.
+// game's calendar and the player's day came to. rivals, if set,
+// records the rivals' slice before the call, whose moves the snapshot
+// holds (rivals.go).
 func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsLeft *int, doneDay, grantedAt *time.Time,
-	keep bool, c callLog, day dayRecord) error {
+	keep bool, c callLog, day dayRecord, rivals RivalSave) error {
 	tx, err := db.Begin(ctx)
 	if err != nil {
 		return err
@@ -153,6 +155,11 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 	}
 	if doneDay != nil {
 		if _, err := universes.MarkDone(ctx, tx, l.universeID, userID, *doneDay); err != nil {
+			return err
+		}
+	}
+	if rivals != nil {
+		if err := rivals(ctx, tx); err != nil {
 			return err
 		}
 	}
