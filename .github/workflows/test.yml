@@ -64,14 +64,16 @@ jobs:
           args: build --snapshot --clean --single-target
 
   # File locking differs per platform (it decides whether TradeWars 2002
-  # v3 takes players together), so its tests also run on each release OS.
+  # v3 takes players together), so its tests also run on Windows here,
+  # and on macOS before a release (release.yml): macOS runners can sit
+  # queued past the job's timeout, which failed pushes for nothing.
   platforms:
     name: Test on ${{ matrix.os }}
     timeout-minutes: 15
     strategy:
       fail-fast: false
       matrix:
-        os: [windows-latest, macos-latest]
+        os: [windows-latest]
     runs-on: ${{ matrix.os }}
 
     steps:
