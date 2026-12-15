@@ -26,7 +26,7 @@ func TestDayEndsWhenDoneTurns(t *testing.T) {
 	if err := universes.SetDayEnds(ctx, svc.Pool, id, universes.DayAllDone, 24); err != nil {
 		t.Fatal(err)
 	}
-	today := time.Now()
+	today := gameNow(t, svc, key)
 	clock := func(saved string) (string, string) {
 		t.Helper()
 		dir := restored(t, svc, saved)

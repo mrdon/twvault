@@ -82,6 +82,14 @@ from the plan above:
   using `.tw-maintenance` (the last night run, in the snapshot) to count
   them. It is capped at the retention period in days (30 when games are
   kept forever).
+* New games are set in 2002 (`universes.CalendarYear`, `game.SetYear`
+  before the Big Bang): a fixed era of days behind the host's calendar,
+  so each host midnight is still a game midnight and 1.03d's stardates
+  read "MM/DD/14". `universes.day_offset` then holds the game's whole
+  distance from the host's date (`game.HostOffset`), negative. Games
+  made before that stay on the host's year: moving a game already
+  played into the past would put its own dates (traders' last days on,
+  the last night run) in the future.
 * Catch-up runs when the player presses Play, inside their turn, with a
   line per night on their screen; not in the background on page open.
   It takes a few seconds for a week.

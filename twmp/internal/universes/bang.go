@@ -51,6 +51,10 @@ func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, s
 	if err := base.CopyTo(gameDir); err != nil {
 		return nil, err
 	}
+	// Before the first run, so the game's own records start in its year.
+	if err := game.SetYear(gameDir, CalendarYear); err != nil {
+		return nil, err
+	}
 	s := &game.Session{Version: v, GameDir: gameDir, Caller: game.Caller{Name: "twmp", Node: 1}}
 	if err := s.Prepare(status); err != nil {
 		return nil, err
@@ -78,6 +82,13 @@ func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, s
 	status(savingStatus)
 	return snapshot.Pack(s.GameDir, base)
 }
+
+// CalendarYear is the year new games are set in: TradeWars 2002 in
+// 2002 is more fun than in the host's year, and 1.03d's two-digit
+// stardates ("12/14/14": the year less 1988) read as plausibly then as
+// now. Games made before it stay on the host's year: moving a game
+// already played into the past would put its own dates in the future.
+const CalendarYear = 2002
 
 const savingStatus = "Saving the universe..."
 

@@ -10,6 +10,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/snapshot"
 	"github.com/mrdon/twvault/twmp/internal/universes"
@@ -153,7 +154,7 @@ func staleKey(t *testing.T, svc *Service, key string, days int) string {
 	t.Helper()
 	ctx := context.Background()
 	dir := restored(t, svc, key)
-	ago := time.Now().AddDate(0, 0, -days).Format("2006-01-02")
+	ago := game.GameNow(dir).AddDate(0, 0, -days).Format("2006-01-02")
 	if err := os.WriteFile(filepath.Join(dir, ".tw-maintenance"), []byte(ago+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}

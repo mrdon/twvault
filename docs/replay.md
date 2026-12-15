@@ -56,7 +56,7 @@ Full snapshots fit on top of it as keyframes (below).
 | source | where | handling |
 |--------|-------|----------|
 | Time of day (INT 21h 2Ch, the RNG seed), date (2Ah), INT 1Ah | `int21_proc.go`, `bios.go` | read from the machine's clock (`Machine.Now`), which moves only at timer ticks, as DOS's clock did; journaled with each tick |
-| The game's calendar (its days moved on by "Next day") | `game/gameclock.go` | the host's time plus the game's day offset (`.tw-clock`), given to the machine as its clock's start (`Machine.SetClock`, or `Record`'s start); the recording's `start` and every tick are on that calendar, so a replay needs no offset |
+| The game's calendar (its days moved on by "Next day") | `game/gameclock.go` | the host's time plus the game's era (`.tw-era`, a game set in another year) and day offset (`.tw-clock`), given to the machine as its clock's start (`Machine.SetClock`, or `Record`'s start); the recording's `start` and every tick are on that calendar, so a replay needs no offset |
 | BIOS tick counter (0040:006C) | `bios.go` | derived from the clock at each tick |
 | IRQ0 (INT 08h/1Ch to hooked handlers) | `timerTick` | delivered only at ticks; a tick's instruction count is journaled (`JTick`), with CS:IP as a divergence check |
 | Keystrokes, and the hang-up | `Input` | behind a gate: keys typed wait until the program next looks at the queue (any read, peek or status of it), and the first look at an instruction count lets them all through, journaled (`JKeys`). A replay lets them through at the same look. Keys queued before recording starts and not yet read (type-ahead) go behind the gate too |
@@ -104,6 +104,12 @@ already keeps (`start`, the ticks), so recordings of shifted games replay
 exactly and old recordings are unaffected. TradeWars 1.03 hands out a
 day's turns when a trader enters on a later date than they were last on
 (EXTERN does not reset turns), so it is the date that has to move.
+
+A game can also be set in another year (`game.SetYear`, before its
+setup; TW Kelvin sets its games in 2002): a fixed number of days, its
+era, between the host's calendar and the one its days count from. Like
+the offset it only sets where the clock starts, so it needs nothing in
+recordings either.
 
 Known gap: within one run the clock moves only with the host's time, at
 ticks. HooMan! reseeds its random numbers from the time for each of the

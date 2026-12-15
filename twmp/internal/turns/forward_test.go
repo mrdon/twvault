@@ -67,7 +67,7 @@ func TestFastForward(t *testing.T) {
 	id := newUniverse(t, svc.Pool, key, owner, player)
 	hook := &fakeRivals{due: true}
 	svc.Rivals = hook
-	today := time.Now()
+	today := gameNow(t, svc, key)
 
 	// A stranger can't; nor can a member while another hasn't played.
 	stranger, _ := newPlayer(t, svc.Pool)
@@ -109,10 +109,11 @@ func TestFastForward(t *testing.T) {
 		FROM universes WHERE id = $1`, id, owner).Scan(&latest, &offset, &held, &audited); err != nil {
 		t.Fatal(err)
 	}
-	if latest == "" || offset != 1 || held != 0 || audited != 1 {
+	dir := restored(t, svc, latest)
+	// The game's whole distance from the host's date: its era too.
+	if latest == "" || offset != game.Era(dir)+1 || held != 0 || audited != 1 {
 		t.Errorf("after: latest %q offset %d held %d audited %d", latest, offset, held, audited)
 	}
-	dir := restored(t, svc, latest)
 	if game.DayOffset(dir) != 1 || !game.MaintainedToday(dir) {
 		t.Errorf("saved game: offset %d, night run %v", game.DayOffset(dir), game.MaintainedToday(dir))
 	}
@@ -148,7 +149,7 @@ func TestFastForwardRolling(t *testing.T) {
 		id, granted); err != nil {
 		t.Fatal(err)
 	}
-	setPlayed(t, svc, id, owner, time.Now())
+	setPlayed(t, svc, id, owner, gameNow(t, svc, key))
 	if err := svc.FastForward(ctx, id, owner, nil); err != nil {
 		t.Fatal(err)
 	}
@@ -176,12 +177,13 @@ func TestFastForwardHotSeat(t *testing.T) {
 	owner, _ := newPlayer(t, svc.Pool)
 	id := newUniverse(t, svc.Pool, key, owner)
 	svc.Rivals = &fakeRivals{due: true}
-	day := calendarDate(time.Now().AddDate(0, 0, 3))
+	unpinned := gameNow(t, svc, key)
+	day := calendarDate(unpinned.AddDate(0, 0, 3))
 	if _, err := svc.Pool.Exec(ctx, `UPDATE universes SET day_ends = 'all_done', game_day = $2, day_started_at = now()
 		WHERE id = $1`, id, day); err != nil {
 		t.Fatal(err)
 	}
-	setPlayed(t, svc, id, owner, time.Now())
+	setPlayed(t, svc, id, owner, unpinned)
 	if err := svc.FastForward(ctx, id, owner, nil); !errors.Is(err, ErrNoForward) {
 		t.Errorf("played on the host's date, not the game's: %v", err)
 	}

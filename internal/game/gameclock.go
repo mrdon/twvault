@@ -19,7 +19,8 @@ import (
 // playground; time travel only ever goes forward.
 
 // clockFile holds the game's calendar, in the game directory: the day
-// offset ("3"), or a pinned date ("pin 2026-12-05", PinCalendar).
+// offset ("3"), or a pinned date ("pin 2026-12-05", PinCalendar). The
+// era (gameera.go) is kept apart: it is fixed when the game is made.
 const clockFile = ".tw-clock"
 
 const pinPrefix = "pin "
@@ -30,11 +31,12 @@ func readClock(gameDir string) string {
 }
 
 // DayOffset is how many days the game's calendar runs ahead of the
-// host's. For a pinned calendar it is the pinned day's distance from
-// the host's today (0 if the pin is in the past).
+// host's, in the game's era (Era; HostOffset counts both). For a pinned
+// calendar it is the pinned day's distance from the host's today (0 if
+// the pin is in the past).
 func DayOffset(gameDir string) int {
 	if day, ok := PinnedDay(gameDir); ok {
-		return max(daysBetween(time.Now(), day), 0)
+		return max(daysBetween(hostNow(gameDir), day), 0)
 	}
 	n, _ := strconv.Atoi(readClock(gameDir))
 	return max(n, 0)
@@ -88,7 +90,7 @@ func UnpinCalendar(gameDir string) error {
 
 // GameNow is the time on the game's calendar.
 func GameNow(gameDir string) time.Time {
-	now := time.Now()
+	now := hostNow(gameDir)
 	if day, ok := PinnedDay(gameDir); ok {
 		return time.Date(day.Year(), day.Month(), day.Day(),
 			now.Hour(), now.Minute(), now.Second(), now.Nanosecond(), time.Local)

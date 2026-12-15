@@ -13,6 +13,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/blob"
@@ -226,7 +227,7 @@ func (s *Service) bang(ctx context.Context, id string) error {
 	// updated: the blob is write-once, so just record it.
 	if r, err := s.Blobs.Get(ctx, key); err == nil {
 		r.Close()
-		return setReady(ctx, s.Pool, id, key)
+		return setReady(ctx, s.Pool, id, key, nil)
 	}
 	if err := setStatus(ctx, s.Pool, id, StatusBanging, "Starting the Big Bang..."); err != nil {
 		return err
@@ -249,5 +250,6 @@ func (s *Service) bang(ctx context.Context, id string) error {
 		return err
 	}
 	log.Info("twmp: universe ready", "universe", id, "bytes", len(data))
-	return setReady(ctx, s.Pool, id, key)
+	offset := game.HostOffset(filepath.Join(dir, Version))
+	return setReady(ctx, s.Pool, id, key, &offset)
 }

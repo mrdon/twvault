@@ -39,7 +39,7 @@ func (t *Turn) doneDay() *time.Time {
 // dayRecord is what a save writes down about the game's calendar, for
 // fast forwarding (forward.go) without unpacking the game.
 type dayRecord struct {
-	offset int // game.DayOffset
+	offset int // game.HostOffset: negative for a game set in the past
 	// played is the game date the call was on: the member has played
 	// since that day's night ran. Kept in universe_members.out_day
 	// (migration 00027).
@@ -49,7 +49,7 @@ type dayRecord struct {
 // dayRecordOf is the record for the game in dir.
 func dayRecordOf(dir string) dayRecord {
 	d := calendarDate(game.GameNow(dir))
-	return dayRecord{offset: game.DayOffset(dir), played: &d}
+	return dayRecord{offset: game.HostOffset(dir), played: &d}
 }
 
 // ends is when the call's game day ends on the host's clock, for a game

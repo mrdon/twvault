@@ -53,6 +53,13 @@ func TestRealBang(t *testing.T) {
 		t.Fatal(err)
 	}
 	sameTree(t, gameDir, out)
+	// Set in 2002 from its first run: the night it ran is on that date.
+	if y := game.GameNow(out).Year(); y != universes.CalendarYear {
+		t.Errorf("restored game's year %d, want %d", y, universes.CalendarYear)
+	}
+	if !game.MaintainedToday(out) {
+		t.Error("the Big Bang's night isn't on the game's date")
+	}
 	got, err := settings.Read(out)
 	if err != nil {
 		t.Fatal("no TWDATA.DAT in the snapshot:", err)

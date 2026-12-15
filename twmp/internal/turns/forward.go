@@ -196,7 +196,7 @@ func (s *Service) forward(ctx context.Context, l *lease, version string, gs *gam
 	if err != nil {
 		return err
 	}
-	err = s.saveForward(ctx, l, newKey, game.DayOffset(gs.GameDir), save, userID, game.GameNow(gs.GameDir), ahead)
+	err = s.saveForward(ctx, l, newKey, game.HostOffset(gs.GameDir), save, userID, game.GameNow(gs.GameDir), ahead)
 	if err != nil {
 		if errors.Is(err, errLostTurn) {
 			s.Blobs.Delete(ctx, newKey)

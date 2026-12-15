@@ -12,6 +12,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/tw103d/census"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
@@ -73,6 +74,13 @@ func restored(t *testing.T, svc *Service, key string) string {
 		t.Fatal(err)
 	}
 	return dir
+}
+
+// gameNow is the time on the calendar of the game saved at key: new
+// games are set in universes.CalendarYear, not the host's year.
+func gameNow(t *testing.T, svc *Service, key string) time.Time {
+	t.Helper()
+	return game.GameNow(restored(t, svc, key))
 }
 
 func twdata(t *testing.T, dir string) []byte {
@@ -247,7 +255,7 @@ func TestCatchUpOnOpen(t *testing.T) {
 
 	// The initial state, as if the universe had been left three days.
 	dir := restored(t, svc, key)
-	ago := time.Now().AddDate(0, 0, -3).Format("2006-01-02")
+	ago := game.GameNow(dir).AddDate(0, 0, -3).Format("2006-01-02")
 	if err := os.WriteFile(filepath.Join(dir, ".tw-maintenance"), []byte(ago+"\n"), 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -283,7 +291,7 @@ func TestCatchUpOnOpen(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if today := time.Now().Format("2006-01-02"); strings.TrimSpace(string(got)) != today {
+	if today := gameNow(t, svc, key).Format("2006-01-02"); strings.TrimSpace(string(got)) != today {
 		t.Errorf("saved game last maintained %q, want %s", got, today)
 	}
 	// A census after the nights, then one at the turn's end.

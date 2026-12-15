@@ -120,8 +120,9 @@ type Universe struct {
 	DoneDay      *time.Time
 	// Turns is how the game hands out turns, fixed when it was made.
 	Turns TurnMode
-	// DayOffset is how many days the game's calendar ran ahead of the
-	// host's at its last save (GameToday).
+	// DayOffset is how many days the game's calendar was from the
+	// host's at its last save (game.HostOffset, GameToday): negative
+	// for a game set in CalendarYear.
 	DayOffset int
 	// AllowForward: the creator lets members fast forward a day
 	// (docs/server.md, "Fast forward").
@@ -503,9 +504,12 @@ func setStatus(ctx context.Context, db users.DB, id, status, detail string) erro
 	return err
 }
 
-func setReady(ctx context.Context, db users.DB, id, blobKey string) error {
+// offset, if known, is the new game's game.HostOffset, so the page and
+// the first call's helper tell its date (GameToday) before any save.
+func setReady(ctx context.Context, db users.DB, id, blobKey string, offset *int) error {
 	_, err := db.Exec(ctx, `UPDATE universes SET status = 'ready', status_detail = '',
-		initial_blob = $2, banged_at = now(), last_active_at = now() WHERE id = $1`, id, blobKey)
+		initial_blob = $2, banged_at = now(), last_active_at = now(), day_offset = coalesce($3, day_offset)
+		WHERE id = $1`, id, blobKey, offset)
 	return err
 }
 
