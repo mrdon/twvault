@@ -12,9 +12,11 @@ func ring(g *fakeGame) {
 	g.warps = map[int][]int{1: {2, 5}, 2: {1, 4}, 4: {2, 6}, 5: {1, 6}, 6: {4, 5}}
 }
 
-// minedTwo puts mines in 2 that hurt the ship on arrival.
+// minedTwo puts mines in 2 that hurt the ship on arrival, and that its
+// display shows, as 1.03d's does.
 func minedTwo(g *fakeGame) {
 	g.arrive = map[int][]map[string]any{2: {{"type": events.TypeNotice, "kind": "mine_hit", "count": 6, "sector": 2}}}
+	g.shown = map[int]map[string]any{2: {"mines": map[string]any{"count": 94, "owner": "Bob"}}}
 }
 
 // Go to flies the game's course, the shortest there is, even when the

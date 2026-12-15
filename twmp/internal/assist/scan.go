@@ -251,13 +251,24 @@ func threats(v *events.SectorView) []string {
 	return why
 }
 
-// upClose settles a suspected sector by its display, the ship in it:
-// nothing there to keep out of clears it. A holo's word was otherwise
-// kept all day, so a sector the player had cleared of fighters still
-// blocked every course through it (QA).
+// upClose settles a suspected sector, or one the ship was hurt in, by
+// its display, the ship in it: nothing there to keep out of clears it.
+// Otherwise a holo's word was kept all day, and a hurt for good, so a
+// sector the player had cleared of fighters still blocked every course
+// through it (QA). The display of the very arrival that hurt the ship
+// is passed over: whatever did it (a trader, mines spent) may show no
+// longer; the player's next look, or next visit, settles it.
 func (h *helper) upClose(v *events.SectorView) {
-	if _, ok := h.nb.Suspects[v.Sector]; ok && len(threats(v)) == 0 {
-		delete(h.nb.Suspects, v.Sector)
+	if v.Sector == h.fresh {
+		h.fresh = 0
+		return
+	}
+	if len(threats(v)) > 0 {
+		return
+	}
+	delete(h.nb.Suspects, v.Sector)
+	if z, ok := h.nb.Hazards[v.Sector]; ok && z.Why != avoided {
+		delete(h.nb.Hazards, v.Sector)
 	}
 }
 

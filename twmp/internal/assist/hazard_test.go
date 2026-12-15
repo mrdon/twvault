@@ -75,6 +75,37 @@ func TestHurtSectorAvoided(t *testing.T) {
 	}
 }
 
+// Hurt in 2 by its mines, the player clears them and looks again (D):
+// the display shows nothing of anyone else's, so 2 is open again. The
+// display of the arrival that hurt doesn't count (the mines may be
+// spent), and the game's own avoid list is not touched (QA: Ferrengal,
+// fought clear, still refused).
+func TestHurtSectorClearedOnSecondLook(t *testing.T) {
+	c := play(t, &memStore{}, func(g *fakeGame) {
+		g.arrive = map[int][]map[string]any{2: {{"type": events.TypeNotice, "kind": "mine_hit", "count": 1234, "sector": 2}}}
+	})
+	if v := c.run(t, "X", "5", "Yes"); v.Note != "Stopped: hit 1,234 mines in 2. Explored 1." {
+		t.Fatalf("note %q", v.Note)
+	}
+	c.run(t, "G", "1")
+	c.g.forget()
+	if v := c.run(t, "G", "2"); v.Note != "Not going to 2: hurt there before." {
+		t.Fatalf("note %q", v.Note)
+	}
+	c.g.mu.Lock()
+	c.g.arrive = nil
+	c.g.mu.Unlock()
+	c.g.reveal(2) // the player, in 2, presses D
+	c.quiet()
+	c.g.forget()
+	if v := c.run(t, "G", "2"); v.Note != "Arrived at 2." {
+		t.Fatalf("note %q, sent %q", v.Note, c.g.commands())
+	}
+	if v := c.run(t, "Z"); v.Note != "No hazards." {
+		t.Fatalf("note %q", v.Note)
+	}
+}
+
 // A port in three pairs offers all three here; at 0 hops the pair says
 // "here"; numbers in notes have separators.
 func TestPortInThreePairs(t *testing.T) {

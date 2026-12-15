@@ -83,6 +83,10 @@ type helper struct {
 	// errand ends with it. lastHurt is the sector last hurt in.
 	destroyed string
 	lastHurt  int
+	// fresh is a sector just marked a hazard whose arrival display has
+	// yet to come: that display doesn't clear it (upClose), a later one
+	// may.
+	fresh int
 	// wrecked: the ship was destroyed this call; no errand runs again
 	// until the next (an escape pod has no business on errands).
 	wrecked bool

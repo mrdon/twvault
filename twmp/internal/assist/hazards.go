@@ -13,9 +13,10 @@ import (
 )
 
 // Hazards are sectors the ship was hurt or destroyed in, or that the
-// game avoids. The helper keeps out of them for good: only the player
-// forgets one (the "forget" item), since only they know whether the
-// mines were swept or the avoid list cleared.
+// game avoids. The helper keeps out of them until a later display of
+// the sector shows no one else's fighters or mines there (upClose), or
+// the player forgets one (the "forget" item); only the player knows
+// when the game's avoid list was cleared.
 
 // hazard is a remembered hazard: why and the day it was marked.
 type hazard struct {
@@ -108,6 +109,11 @@ func (h *helper) mark(s int, why string) {
 		why = old.Why + "," + why
 	}
 	h.nb.Hazards[s] = hazard{Why: why, Date: day}
+	if why != avoided && h.at != s {
+		// The arrival's display is still to come (if it came first,
+		// h.at is s already): it shows the sector as the hurt left it.
+		h.fresh = s
+	}
 }
 
 // keepOut says why the helper won't go to a hazard.
