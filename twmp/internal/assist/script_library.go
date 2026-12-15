@@ -6,6 +6,8 @@ import (
 	"strconv"
 
 	"github.com/canonical/starlark/starlark"
+
+	"github.com/mrdon/twvault/internal/events"
 )
 
 // Library calls run one of the helper's own errands to its end, as the
@@ -69,6 +71,10 @@ func library(name string, args func(starlark.Tuple, []starlark.Tuple) (kind, res
 				p := e.prepared
 				e.prepared = nil // once: the menu built it for this call
 				return p, end{}, nil
+			}
+			if h.prompt != events.PromptCommand {
+				// Every errand starts at the command prompt.
+				return nil, fail(wrongPrompt(name, h.prompt)).because(events.ReasonWrongPrompt), nil
 			}
 			var built errand
 			h.quietly(func() { built, _, err = h.buildErrand(kind, rest, answers) })

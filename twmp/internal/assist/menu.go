@@ -26,7 +26,7 @@ func (h *helper) publish() {
 
 func (h *helper) view() View {
 	w := h.w
-	v := View{Ready: h.ready(), Sector: w.Here, Note: h.note.note, NoteKind: h.note.kind, Report: h.report,
+	v := View{Ready: h.ready(), Sector: w.Here, Open: h.open, Note: h.note.note, NoteKind: h.note.kind, Report: h.report,
 		Settings: Settings{Keep: h.nb.Keep, Haggle: h.nb.haggle(), StopAt: h.nb.stopAt()}, Ship: ship(h.self),
 		Port: h.port()}
 	if e := h.errand; e != nil {
@@ -53,8 +53,9 @@ func (h *helper) view() View {
 		h.reportsAndSettings(&v)
 		return v
 	}
-	if h.errand == nil && h.prompt == events.PromptPlanet {
-		// Landed: only scripts start here (on_planet), never an errand.
+	if h.errand == nil && (h.prompt == events.PromptPlanet || h.awayReady()) {
+		// Landed, or at another prompt a script runs from: only scripts
+		// start here (on_planet, runs_from), never an errand.
 		v.add(SectionScripts, "Scripts", h.scriptItems())
 		h.reportsAndSettings(&v)
 		return v

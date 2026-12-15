@@ -50,9 +50,12 @@ scripts page and what the model is told of the API when it drafts one
 
 A script has a top-level `meta` dict and `def main(answers)`. `meta`
 names it and may declare `when` (`at_command` default, `at_port`,
-`at_stardock`, `on_planet`), `sectors`, `stop_on`, and up to 6 `asks` (prompt,
-default, choices; `"kind": "sector"` or `"remember": False` opts out of
-remembering the last answer). `"kind": "planet"` picks one of the
+`at_stardock`, `on_planet`), `runs_from`, `sectors`, `stop_on`, and up to 6 `asks` (prompt,
+default, choices; the last answer is remembered as the next default, in
+the game's notebook, unless `"remember": False`; a `"kind": "sector"`
+ask only with `"remember": True`, for a fixed place rather than a
+destination; a remembered choice the script no longer offers gives way
+to its default). `"kind": "planet"` picks one of the
 player's own planets (theirs or their corporation's, from
 `world.Estate`), with `"citadel": n` and `"optional": True`; main gets
 the planet's record, as `planets()` gives it, fresh at the start of the
@@ -64,7 +67,24 @@ falls back to the nearest when that planet is gone. With nothing to
 pick the item stays listed, its detail "no planets known", and running
 it is refused (`script_planets.go`). The item shows in the Scripts section
 only while its condition holds; the helper never travels to satisfy
-one. `on_planet` scripts run from the planet prompt (`planetReady`).
+one. `on_planet` scripts run from the planet prompt.
+
+`when` is the script's main prompt: where it is listed.
+`runs_from` (a list of `command`, `planet`, `citadel`, `stardock`,
+`computer`, `corp`, or `"any"`) names other prompts it can start from;
+its sector conditions still apply. There it isn't listed, so the menu
+stays short: one item, More scripts… (`morescripts`), picks among those
+that can start here, and the View's `open` then opens the pick's item
+for its asks (`script_elsewhere.go`). At such a prompt the helper is
+`ready` and the View holds only scripts, reports and settings. The
+script adapts: `prompt()` says where it started, `to_command()` runs
+the game's `escape` action to the command prompt (sending nothing when
+already there; `blocked` at an encounter). An action sent from a
+prompt it doesn't start from comes back not ok, `wrong_prompt` (the
+helper sends with `elsewhere: fail`); a move or a library errand is
+refused before anything is sent. Lint flags a `runs_from` script that
+never calls `prompt()`, `landed()` or `to_command()`. Bundled menu items
+can have one too (`portable`: Move colonists starts landed).
 
 ## The helper's own scripts
 

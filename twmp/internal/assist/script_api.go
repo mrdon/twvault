@@ -28,11 +28,13 @@ A script has a top-level meta dict and a main function:
         "description": "What it does.",
         "when": "at_port",                  # at_command (default), at_port,
                                             # at_stardock, on_planet
+        "runs_from": ["planet"],            # optional: more prompts it can start
+                                            # from, or "any" (see below)
         "sectors": [],                      # optional: only in these sectors
         "stop_on": {"damage": True, "turns": 100,   # optional; these are the defaults.
                     "density": True, "anomaly": True},  # A fighting script sets "damage": False
         "asks": [                           # optional questions, up to 6
-            {"id": "home", "prompt": "Home sector", "default": 1},
+            {"id": "home", "prompt": "Home sector", "kind": "sector", "remember": True},
             {"id": "mode", "prompt": "Mode", "default": "fast", "choices": ["fast", "slow"]},
         ],
     }
@@ -47,13 +49,42 @@ no limit); "density" a scan shows density nothing known explains;
 "anomaly" a scan shows an anomaly or nav hazard. Any key left out keeps
 its default.
 
-"when" says where the script can start; the helper never travels to make
-it so. at_port: the command prompt in a sector with a trading port.
-on_planet: landed on one of the player's own planets (the planet prompt).
+"when" is the script's main prompt: where the menu lists it. The helper
+never travels to make it so. at_port: the command prompt in a sector
+with a trading port. on_planet: landed on one of the player's own
+planets (the planet prompt).
+
+"runs_from" lists other prompts the script can also start from:
+"command", "planet", "citadel", "stardock", "computer", "corp", or "any"
+for all of them. There it isn't listed but "More scripts..." offers it.
+A script that has runs_from must adapt to where it starts: check
+prompt() first, and call to_command() before actions that start at the
+command prompt (move, trade, land, scan, plot, probe, buy, and the
+errands). Use landed() to tell whether the ship is already on the
+planet the script wants, and skip landing then:
+
+    def main(answers):
+        p = answers["home"]
+        on = landed()
+        if on == None or on.key != p.key:
+            r = to_command()
+            if not r.ok:
+                stop("Can't get to the command prompt: " + (r.error or r.reason), kind = "failed")
+            goto(p.sector)
+            land(planet = p.number)
+        planet(take = {"fuel_ore": "max"})
+
+An action started at a prompt it doesn't start from isn't sent: it
+returns not ok, reason "wrong_prompt"; an errand is refused the same way
+(kind "failed"). Leave runs_from out when the script only makes sense
+from its main prompt.
+
 An ask whose default is a whole number gives main a number; else a string.
 The player's last answer becomes an ask's next default, except for
-"remember": False, and for "kind": "sector" (a number, never remembered:
-use it for a destination).
+"remember": False. "kind": "sector" asks for a sector number and isn't
+remembered unless it says "remember": True: say it for a fixed place
+the player reuses (home, a source or a base), leave it off for a
+destination that is new each time.
 
 An ask with "kind": "planet" picks one of the player's own planets
 (their corporation's count too), nearest first; main gets that
@@ -86,7 +117,8 @@ Queries (no turns; only what the player has seen):
                .psychic_probe .planet_scanner, as the ship's info last
                showed it (genesis, destroy_planet and buy look again);
                None if never shown: call info()
-  prompt() -> str               "command", "planet", ...
+  prompt() -> str               where the game waits: "command", "planet",
+               "citadel", "stardock", "computer", "corp", "port_haggle"...
   scanner() -> "density", "holo", "" (none) or None (not known yet)
   sector(n) -> .number .seen (visited) .warps [int] .hops (from here, or None)
                .port (None or .name .class .trade like "BSS": buys/sells
@@ -182,6 +214,13 @@ holds a steal took):
                        colonists; colonists left on a planet go by
                        production: {"colonists": {"organics": "all"}}
   liftoff()            leave the planet
+  to_command()         back to the command prompt from wherever the game
+                       waits: lifts off a planet, leaves a citadel, the
+                       StarDock, the computer or a menu, spending no
+                       turns, credits or cargo; at the command prompt
+                       already it sends nothing (ok). At a fighter
+                       encounter or a ship's hail it is not ok, reason
+                       "blocked": attack, retreat, pay_toll or surrender
   info()               look at the ship's info (no turns): refreshes gear()
   buy(items)           at a class 0 port or the StarDock's Hardware Emporium
                        (dock there first: move to the StarDock's sector):

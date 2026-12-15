@@ -97,7 +97,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 	var e errand
 	var redo string // what Again would do, in the player's words
 	switch kind {
-	case "script", "draft", "ask", "change", "scriptsrc", "question":
+	case "script", "draft", "ask", "change", "scriptsrc", "question", moreScriptsID:
 		return h.chooseScript(kind, rest, answers)
 	case "again":
 		if h.again == nil {
@@ -194,8 +194,11 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 		if h.wrecked {
 			return nil, errors.New("Ship destroyed: helper off till your next call.")
 		}
-		if h.prompt != events.PromptCommand {
+		if h.prompt != events.PromptCommand && !h.portableReady(kind) {
 			return nil, errors.New("Finish trading first.")
+		}
+		if kind == h.pickedID() {
+			h.picked = nil
 		}
 		if h.typing != "" {
 			return nil, errors.New("Finish your answer (Enter) or erase it first.")

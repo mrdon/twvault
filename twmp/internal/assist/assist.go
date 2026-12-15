@@ -136,8 +136,12 @@ type helper struct {
 	saving    bool // a save is under way: one at a time, so no duplicates
 	inquiring bool // a game question is out
 	read      read // the own script last read, for Change a script
-	ctx       context.Context
-	laters    chan func(*helper)
+	// picked is the script last picked from More scripts…, open its
+	// item for the next View to open (script_elsewhere.go).
+	picked *picked
+	open   string
+	ctx    context.Context
+	laters chan func(*helper)
 
 	// stars are the item IDs the player starred; nil until they first
 	// star or unstar one, so the defaults apply (stars.go).
@@ -345,6 +349,7 @@ func (h *helper) input(in Input) {
 		return
 	}
 	h.report = nil // a report shows until the player does anything
+	h.open = ""    // opened once, by the View after the pick
 	switch {
 	case in.Stop:
 		if h.errand != nil {
@@ -454,7 +459,7 @@ func (h *helper) noBest(why string) bool {
 // starts, or at a port's question the player is answering, where only
 // Auto-haggle (and reports and settings) run.
 func (h *helper) ready() bool {
-	return h.start && h.errand == nil && h.prompt == events.PromptCommand || h.atQuestion() || h.planetReady()
+	return h.start && h.errand == nil && h.prompt == events.PromptCommand || h.atQuestion() || h.awayReady()
 }
 
 // step advances the errand with the done of its last action (nil to
@@ -499,7 +504,8 @@ func (h *helper) step(d *events.Done) {
 	}
 	// fail, not escape: the helper never types its way out of a prompt
 	// the player is at. Its errands only ever start at the command
-	// prompt, where each of their steps ends.
+	// prompt, where each of their steps ends; a script started elsewhere
+	// (runs_from) leaves only by asking, with to_command().
 	cmd["type"], cmd["id"], cmd["action"], cmd["elsewhere"] = events.TypeDo, id, next.action, events.ElsewhereFail
 	to, _ := next.args["sector"].(int)
 	h.sent = sent{action: next.action, hops: h.hops(next), turns: h.w.Turns(), to: to}

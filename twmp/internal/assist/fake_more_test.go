@@ -97,3 +97,7 @@ func (g *fakeGame) forget() {
 	g.sent = nil
 	g.mu.Unlock()
 }
+
+// away are the prompts the fake's command-prompt actions refuse at.
+var away = map[string]bool{events.PromptPlanet: true, events.PromptCitadel: true,
+	events.PromptStardock: true, events.PromptComputer: true}

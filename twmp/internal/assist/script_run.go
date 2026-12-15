@@ -84,6 +84,9 @@ type pending struct {
 	main *events.Done
 	// mark is where the notices stood when s went (script_fight.go).
 	mark fightMark
+	// settled, if set, is the answer with nothing to send (to_command()
+	// at the command prompt already).
+	settled starlark.Value
 }
 
 // call is the action as the run log names it: move(571), trade.
@@ -271,6 +274,15 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 		}
 		return p.s, true
 	}
+	if !p.plotted && h.prompt != events.PromptCommand {
+		// The computer plots only from the command prompt: a script
+		// started elsewhere gets there first (to_command()).
+		e.pend = nil
+		why := wrongPrompt("move", h.prompt)
+		e.log.step(RunStep{Call: p.call(), Reason: events.ReasonWrongPrompt, Note: why, Sector: h.w.Here})
+		e.reply(moveResult(h.w.Here, why, events.ReasonWrongPrompt), nil)
+		return step{}, false
+	}
 	if h.w.Here == p.to {
 		e.pend = nil
 		e.log.step(RunStep{Call: p.call(), OK: true, Sector: h.w.Here})
@@ -323,6 +335,10 @@ func (e *scriptErrand) serve(h *helper) (step, end) {
 			if err != nil {
 				e.logErr("action", err)
 				e.reply(nil, err)
+				continue
+			}
+			if p.settled != nil {
+				e.reply(p.settled, nil)
 				continue
 			}
 			e.acts++
@@ -497,6 +513,9 @@ func (h *helper) doneValue(d *events.Done, more map[string]starlark.Value) starl
 	ok, reason, why := d.OK, d.Reason, ""
 	if !ok {
 		why = words(d)
+	}
+	if reason == events.ReasonWrongPrompt {
+		why = wrongPrompt(d.Action, h.prompt) // the decoder's words quote the game's line
 	}
 	if ok && d.Action == "plot" && len(d.Path) > 1 {
 		if s := h.hardHazard(d.Path[1:]); s != 0 {

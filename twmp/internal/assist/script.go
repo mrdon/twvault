@@ -8,6 +8,8 @@ import (
 	"time"
 
 	"github.com/canonical/starlark/starlark"
+
+	"github.com/mrdon/twvault/internal/events"
 )
 
 // Players' own scripts: Starlark files that run as one more errand,
@@ -25,6 +27,7 @@ import (
 //	    "name": "Sell and return",
 //	    "description": "Sell everything here, then go home.",
 //	    "when": "at_port",            # at_command (default), at_port, at_stardock, on_planet
+//	    "runs_from": ["planet"],      # optional: more prompts it starts from, or "any"
 //	    "sectors": [],                # optional: only in these sectors
 //	    "asks": [{"id": "home", "prompt": "Home sector", "default": 1}],
 //	}
@@ -44,6 +47,63 @@ const (
 
 // Whens is every condition, for a front end's help.
 var Whens = []string{WhenCommand, WhenPort, WhenStardock, WhenPlanet}
+
+// "when" is a script's main prompt: where it is listed. meta's
+// "runs_from" names more prompts it can start from (a list of these,
+// or "any"): there it isn't listed, so the menu stays short, but More
+// scripts… offers it, and the script adapts to where it starts
+// (prompt(), to_command()). The prompts are the events' kinds the
+// helper waits idle at; the answer prompts (yes/no, numbers, a port's
+// haggle) are mid-question and never start one.
+var RunsFroms = []string{events.PromptCommand, events.PromptPlanet, events.PromptCitadel,
+	events.PromptStardock, events.PromptComputer, events.PromptCorp}
+
+// runsFromAny is runs_from's word for every prompt in RunsFroms.
+const runsFromAny = "any"
+
+// mainPrompt is the prompt a script's when lists it at.
+func (sc *Script) mainPrompt() string {
+	if sc.When == WhenPlanet {
+		return events.PromptPlanet
+	}
+	return events.PromptCommand
+}
+
+// metaRunsFrom reads meta's runs_from: "any", a prompt, or a list of
+// prompts.
+func metaRunsFrom(md *starlark.Dict) ([]string, error) {
+	v, ok, _ := md.Get(starlark.String("runs_from"))
+	if !ok || v == starlark.None {
+		return nil, nil
+	}
+	bad := fmt.Errorf(`meta's runs_from: "any" or a list of prompts (%s).`, strings.Join(RunsFroms, ", "))
+	var names []string
+	if s, ok := starlark.AsString(v); ok {
+		names = []string{s}
+	} else if xs := iterable(v); xs != nil {
+		for _, x := range xs {
+			s, ok := starlark.AsString(x)
+			if !ok {
+				return nil, bad
+			}
+			names = append(names, s)
+		}
+	} else {
+		return nil, bad
+	}
+	var out []string
+	for _, n := range names {
+		switch {
+		case n == runsFromAny:
+			return slices.Clone(RunsFroms), nil
+		case !slices.Contains(RunsFroms, n):
+			return nil, bad
+		case !slices.Contains(out, n):
+			out = append(out, n)
+		}
+	}
+	return out, nil
+}
 
 // Limits on a script: its size, the Starlark steps of one run (its
 // whole run: queries cost few, loops many) and the actions one run may
@@ -81,6 +141,7 @@ type Script struct {
 	Name        string
 	Description string
 	When        string
+	RunsFrom    []string // more prompts it can start from (meta's runs_from)
 	Sectors     []int
 	StopOn      StopOn
 	Asks        []ScriptAsk
@@ -99,8 +160,8 @@ type ScriptAsk struct {
 	Number  bool
 	Choices []string
 	// Remember: the player's last answer becomes the default (the
-	// default). Off with "remember": False, and for "kind": "sector":
-	// a destination is new each time.
+	// default). Off with "remember": False; for "kind": "sector" off
+	// unless "remember": True (a destination is new each time).
 	Remember bool
 	// Kind "planet" picks one of the player's planets (script_planets.go):
 	// the helper fills the choices, main gets the planet's record.
@@ -161,7 +222,8 @@ func metaAsks(md *starlark.Dict) ([]ScriptAsk, error) {
 				return nil, fmt.Errorf("Ask %s: the default is a number or a string.", a.ID)
 			}
 		}
-		if r, ok, _ := d.Get(starlark.String("remember")); ok && r == starlark.False {
+		r, said, _ := d.Get(starlark.String("remember"))
+		if said && r == starlark.False {
 			a.Remember = false
 		}
 		if a.Kind, err = metaString(d, "kind"); err != nil {
@@ -170,7 +232,9 @@ func metaAsks(md *starlark.Dict) ([]ScriptAsk, error) {
 		switch a.Kind {
 		case "":
 		case askSector:
-			a.Number, a.Remember = true, false
+			// A destination is new each time: remembered only when the
+			// script says so (a home or source sector that stays put).
+			a.Number, a.Remember = true, said && r == starlark.True
 		case askPlanet:
 			if err := planetAsk(d, &a); err != nil {
 				return nil, err

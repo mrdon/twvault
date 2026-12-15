@@ -4,10 +4,13 @@
 # land, take, lift off, land on the other, leave. Landing names the
 # planet by its number, so a sector of several lands on the right one.
 # A planet's colonists are in thousands as its display shows them, and
-# a hold carries one of those: the numbers below are holds.
+# a hold carries one of those: the numbers below are holds. It starts
+# from the command prompt or landed on a planet: landed on the source,
+# the first load is taken there; anywhere else it lifts off first.
 meta = {
     "name": "Move colonists",
     "description": "Ferry colonists from one of your planets to another.",
+    "runs_from": ["command", "planet"],
     "asks": [
         {"id": "source", "prompt": "From", "kind": "planet"},
         {"id": "target", "prompt": "To", "kind": "planet"},
@@ -19,6 +22,15 @@ GROUPS = ["fuel_ore", "organics", "equipment"]
 
 def land_on(p):
     # There (no warps when it is here), then down on exactly that planet.
+    # Already down on it: nothing to do. On another, or at any other
+    # prompt: back to the command prompt first.
+    on = landed()
+    if on != None and on.key == p.key:
+        return
+    if prompt() != "command":
+        r = to_command()
+        if not r.ok:
+            stop("Couldn't get back to the command prompt: %s" % (r.error or r.reason), kind = "failed")
     if here() != p.sector:
         r = goto(p.sector)
         if not r.ok:

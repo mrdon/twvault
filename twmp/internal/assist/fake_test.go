@@ -248,6 +248,15 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell map[st
 	done := map[string]any{"id": id, "action": action, "ok": true}
 	fail := func(reason string) { done["ok"], done["reason"] = false, reason }
 	var l2 []map[string]any
+	if away[g.prompt] && slices.Contains([]string{"move", "plot", "trade", "scan", "land", "probe", "buy"}, action) {
+		// As events.Log ends an action sent with elsewhere "fail" at a
+		// prompt it doesn't start from.
+		fail(events.ReasonWrongPrompt)
+		done["error"] = "the game waits at a " + g.prompt + " prompt"
+		g.mu.Unlock()
+		g.wait(nil, done)
+		return
+	}
 	if g.pre != nil {
 		if out, ok := g.pre(g, action, g.extArgs, done); ok {
 			g.mu.Unlock()
@@ -436,6 +445,10 @@ func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell map[st
 		done["moved"] = moved
 	case "liftoff":
 		g.prompt = events.PromptCommand
+		done["sector"] = g.here
+	case "escape":
+		// 1.03d's escape: L lifts off a planet, Q leaves the rest.
+		g.prompt, g.landedOn = events.PromptCommand, ""
 		done["sector"] = g.here
 	default:
 		if g.ext == nil {

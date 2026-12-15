@@ -118,6 +118,9 @@ func parseScript(src, hash string) (*Script, error) {
 		}
 		sc.When = w
 	}
+	if sc.RunsFrom, err = metaRunsFrom(md); err != nil {
+		return nil, err
+	}
 	if v, ok, _ := md.Get(starlark.String("sectors")); ok {
 		for _, x := range iterable(v) {
 			n, err := starlark.AsInt32(x)

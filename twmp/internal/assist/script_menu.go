@@ -127,15 +127,6 @@ func (h *helper) onOwnPlanet() bool {
 	return h.start && h.prompt == events.PromptPlanet && h.w.Landed() != nil && !h.wrecked
 }
 
-// planetReady: the game waits on the player's own planet and a script
-// can run there (only scripts run from a planet's prompt).
-func (h *helper) planetReady() bool {
-	if h.errand != nil || !h.onOwnPlanet() {
-		return false
-	}
-	return slices.ContainsFunc(h.scripts, h.holds) || h.draft != nil && h.holds(h.draft.sc)
-}
-
 // scriptItems are the Scripts section: the scripts whose condition
 // holds, the draft the model wrote, and Ask while a key is set.
 func (h *helper) scriptItems() []Item {
@@ -153,7 +144,7 @@ func (h *helper) scriptItems() []Item {
 	var items []Item
 	pk := &picks{h: h} // the planets, found once for every script's picks
 	if d := h.draft; d != nil {
-		if h.holds(d.sc) {
+		if h.runnable(d.sc) {
 			items = append(items, h.scriptItem("draft:run", "Run draft: "+d.sc.Name, d.sc, key(), pk))
 		}
 		save := Item{ID: "draft:save", Key: key(), Label: "Save draft", More: "Keep it with your scripts, in every game."}
@@ -198,14 +189,14 @@ func (h *helper) scriptItems() []Item {
 			items = append(items, h.scriptItem("script:"+sc.ID, sc.Name, sc, key(), pk))
 		}
 	}
-	return items
+	return append(items, h.moreItems(pk, key, items)...)
 }
 
 // writeItems are the Scripts section's items that send the game
 // nothing (Ask, Change, the draft but Run), for where nothing may run.
 func (h *helper) writeItems() []Item {
 	return slices.DeleteFunc(h.scriptItems(), func(it Item) bool {
-		return it.ID == "draft:run" || strings.HasPrefix(it.ID, "script:")
+		return it.ID == "draft:run" || strings.HasPrefix(it.ID, "script:") || it.ID == moreScriptsID || portable[it.ID].file != ""
 	})
 }
 
@@ -293,6 +284,8 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 		return nil, nil
 	case kind == "draft" && rest == "save":
 		return nil, h.saveDraft()
+	case kind == moreScriptsID:
+		return nil, h.chooseMore(answers)
 	}
 	var sc *Script
 	if kind == "draft" && rest == "run" && h.draft != nil {
@@ -307,9 +300,10 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 		return nil, errors.New("Ship destroyed: helper off till your next call.")
 	case h.typing != "":
 		return nil, errors.New("Finish your answer (Enter) or erase it first.")
-	case !h.holds(sc):
-		return nil, fmt.Errorf("%s runs %s.", sc.Name, whereWords(sc.When))
+	case !h.runnable(sc):
+		return nil, fmt.Errorf("%s runs %s.", sc.Name, whereWords(sc))
 	}
+	h.picked = nil
 	keep, err := h.keepAnswer(answer(answers, len(sc.Asks)))
 	if err != nil {
 		return nil, err
@@ -352,16 +346,28 @@ func (h *helper) askDefault(sc *Script, a ScriptAsk) string {
 
 func scriptAskKey(sc *Script, a ScriptAsk) string { return "script:" + sc.ID + ":" + a.ID }
 
-func whereWords(when string) string {
-	switch when {
+func whereWords(sc *Script) string {
+	var w string
+	switch sc.When {
 	case WhenPort:
-		return "at a port's sector, from the command prompt"
+		w = "at a port's sector, from the command prompt"
 	case WhenStardock:
-		return "at the StarDock, from the command prompt"
+		w = "at the StarDock, from the command prompt"
 	case WhenPlanet:
-		return "landed on one of your planets"
+		w = "landed on one of your planets"
+	default:
+		w = "from the command prompt"
 	}
-	return "from the command prompt"
+	var also []string
+	for _, p := range sc.RunsFrom {
+		if p != sc.mainPrompt() {
+			also = append(also, promptWords(p))
+		}
+	}
+	if len(also) > 0 {
+		w += " (or the " + strings.Join(also, ", ") + ")"
+	}
+	return w
 }
 
 // sourceReport shows a script's source, a line a row.

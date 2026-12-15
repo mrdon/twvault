@@ -38,6 +38,11 @@ func Lint(src string) []string {
 		}
 	}
 	syntax.Walk(f, l.visit)
+	if !l.adapts && slices.ContainsFunc(sc.RunsFrom, func(p string) bool { return p != sc.mainPrompt() }) {
+		// Started away from its main prompt, its first action would
+		// meet the wrong prompt: it must look where it is.
+		l.problems = append(l.problems, "meta's runs_from lets it start at other prompts, but it never checks prompt() or landed() or calls to_command()")
+	}
 	return l.problems
 }
 
@@ -46,6 +51,7 @@ type linter struct {
 	asks     []string
 	answers  string // main's parameter
 	inMain   bool
+	adapts   bool // it calls prompt(), landed() or to_command()
 	problems []string
 }
 
@@ -85,6 +91,9 @@ func (l *linter) call(c *syntax.CallExpr) {
 	id, ok := c.Fn.(*syntax.Ident)
 	if !ok {
 		return
+	}
+	if id.Name == "prompt" || id.Name == "landed" || id.Name == "to_command" {
+		l.adapts = true
 	}
 	var params []string
 	var required int
@@ -175,6 +184,7 @@ var builtinParams = map[string][]string{
 	"land":           {"planet?", "name?"},
 	"planet":         {"take?", "leave?"},
 	"liftoff":        nil,
+	"to_command":     nil,
 	"gear":           nil,
 	"experience":     nil,
 	"stardock":       nil,

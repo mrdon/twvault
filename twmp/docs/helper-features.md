@@ -52,7 +52,8 @@ reference); Views and Inputs travel as JSON in `assist:` frames.
 
 | Field | What |
 |-------|------|
-| `ready` | items can run: no errand runs and the game waits at its command prompt, or at a port's quantity or offer question while the player trades by hand (then only Auto-haggle, F15, reports and settings are in the View) |
+| `ready` | items can run: no errand runs and the game waits at its command prompt, or at a port's quantity or offer question while the player trades by hand (then only Auto-haggle, F15, reports and settings are in the View), or at another prompt (planet, citadel, StarDock, computer, corp menu) where a script can start (then only scripts, reports and settings) |
+| `open` | an item ID whose questions a front end puts at once: the one just picked from More scripts… (`morescripts`). In the Views after the pick until the next Input; a front end opens it once per pick |
 | `sector`, `running {label, progress, stopping}` | where the ship is; the errand under way |
 | `note`, `note_kind` | how the last errand ended; `note_kind` `done` (finished as asked; also an errand ended by the turn reserve, a setting changed, a report with nothing to list), `stopped` (the player pressed Stop) or `failed` (the game refused or an action was not ok, nothing reachable, the game exited, an answer not understood, the ship hurt, or the reserve reached before the errand did anything), so front ends needn't read its words. Absent with no note |
 | `report {title, columns, rows, links}` | a read-only result. Without `columns` a row is a line of text; with them a row is its cells joined by a tab, so a table splits on `\t` and a text front end prints the row as it is. `links [{label, url}]` (an answer's sources) follow the rows, each opened in a new tab; absent with none |
@@ -65,7 +66,11 @@ An **item** is `{id, key, label, detail, more, note, submit, anytime, asks}`. `n
 command name, the same in every View while what it names exists:
 `explore`, `goto`, `path`, `ports`, `deadends`, `ssmpairs`, `tradepairs`, `hazards`, `forget`, `note`,
 `haggle`, `stopat`, `again`, `pair:<a>:<b>`, `colonize:<sector>:<number>:<name>`,
-`trade`, `tradeto:<sector>`, `autohaggle`, `buyscanner`, `movecol`.
+`trade`, `tradeto:<sector>`, `autohaggle`, `buyscanner`, `movecol`,
+`script:<id>`, `morescripts` (More scripts…: one ask, Script, whose
+choices are the item IDs of the scripts that can start at this prompt
+though it isn't their main one, labelled with their names; picking one
+lists its item and sets `open`).
 Its `asks` are its questions in order, each `{prompt, default,
 choices, labels, search, more, ends}` (with `choices` the answer must be one of them;
 `labels`, when given, are what to show for each choice, the answer
@@ -329,7 +334,10 @@ and skip any reserved key (see C1).
   key; detail the planets known) at the command prompt once two or more
   planets are known. Asks: From and To (planet picks, nearest first, a
   Find box past 30), Most trips (default 10, remembered), Keep turns.
-  The same planet for both is refused before anything is sent.
+  The same planet for both is refused before anything is sent. Landed
+  on a planet, it is offered through More scripts… (its `runs_from`
+  is `["command", "planet"]`): landed on the source, the first load is
+  taken there; landed anywhere else it lifts off first (`to_command()`).
 * **Steps per trip** (`bundled/move_colonists.star`): to the source's
   sector (no warps when already there) → `land{planet: N}` →
   `planet{take: {colonists: {group: "max"}}}`, the largest group first,

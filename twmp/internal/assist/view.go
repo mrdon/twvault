@@ -64,9 +64,15 @@ type View struct {
 	Port *Port `json:"port,omitempty"`
 	// Sections in a fixed order: here, pairs, planets, commands,
 	// scripts, reports, settings. A section with no items is left out.
-	// On the player's own planet (an errand-free planet prompt): only
-	// scripts, reports and settings, Ready only when a script can run.
+	// On the player's own planet (an errand-free planet prompt), or at
+	// another prompt a script's runs_from names: only scripts, reports
+	// and settings, Ready only when a script can run.
 	Sections []Section `json:"sections"`
+	// Open is an item's ID whose questions a front end puts at once:
+	// the script just picked from More scripts… (item "morescripts",
+	// whose one ask's choices are the item IDs it offers here). Set in
+	// the Views after the pick until the next Input.
+	Open string `json:"open,omitempty"`
 }
 
 // Note kinds.

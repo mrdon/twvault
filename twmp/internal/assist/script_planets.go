@@ -174,7 +174,11 @@ func (k *picks) fits(a ScriptAsk) []world.Planet {
 func (k *picks) offer(sc *Script, a ScriptAsk) Ask {
 	h := k.h
 	if a.Kind != askPlanet {
-		return Ask{Prompt: a.Prompt, Default: h.askDefault(sc, a), Choices: a.Choices}
+		def := h.askDefault(sc, a)
+		if len(a.Choices) > 0 && !slices.ContainsFunc(a.Choices, func(c string) bool { return strings.EqualFold(c, def) }) {
+			def = a.Default // remembered from before the script's choices changed
+		}
+		return Ask{Prompt: a.Prompt, Default: def, Choices: a.Choices}
 	}
 	fits := k.fits(a)
 	q := Ask{Prompt: a.Prompt, More: "Your planets the helper has seen, nearest first."}
