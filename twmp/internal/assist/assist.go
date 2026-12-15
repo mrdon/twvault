@@ -275,6 +275,11 @@ func (h *helper) event(line []byte) {
 			}
 			h.finish(fail("Stopped: refused (" + hd.Error + ")."))
 		}
+	case events.TypeSector:
+		var sec events.Sector
+		if json.Unmarshal(line, &sec) == nil {
+			h.upClose(&sec.SectorView)
+		}
 	case events.TypeScan:
 		var sc events.Scan
 		if json.Unmarshal(line, &sc) == nil {

@@ -60,6 +60,19 @@ func (w *World) dangerFrom(v *events.SectorView) {
 	w.GuardSeen[v.Sector] = dayKey(w)
 }
 
+// clearFrom drops the danger of a sector seen up close with no one
+// else's mines or fighters left: the ship is in it, so the display is
+// the whole truth (a scan from afar may miss what a density can't
+// tell). Without it a sector the player cleared stayed walled off for
+// GuardDays. Ferrengal and a sector that hurt the ship stay danger.
+func (w *World) clearFrom(v *events.SectorView) {
+	if ferrengal(v) || w.Scarred(v.Sector) || hostile(v.Mines) || hostile(v.Fighters) {
+		return
+	}
+	delete(w.Danger, v.Sector)
+	delete(w.GuardSeen, v.Sector)
+}
+
 // Forgive drops the danger of sectors guarded by fighters alone and
 // not seen so for knobs.K.GuardDays, and of scars healed (scars.go),
 // and returns them in order. A scarred sector's guards are not

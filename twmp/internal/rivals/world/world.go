@@ -444,6 +444,7 @@ func (w *World) sector(s *events.Sector) {
 	w.see(&s.SectorView)
 	w.gonePrizes(&s.SectorView)
 	w.dangerFrom(&s.SectorView)
+	w.clearFrom(&s.SectorView)
 	if p := s.Port; p != nil && p.Trade != "" {
 		pi := w.port(s.Sector)
 		pi.Name, pi.Class, pi.Trade = p.Name, p.Class, p.Trade

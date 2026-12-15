@@ -205,19 +205,7 @@ func (h *helper) holo(v *events.SectorView) {
 	if !ok {
 		return
 	}
-	var why []string
-	if f := v.Fighters; f != nil && f.Count > 0 && f.Owner != "yours" {
-		why = append(why, plural(f.Count, "fighter"))
-	}
-	if m := v.Mines; m != nil && m.Count > 0 && m.Owner != "yours" {
-		why = append(why, plural(m.Count, "mine"))
-	}
-	for _, t := range v.Traders {
-		if t.Kind == "ferrengi" {
-			why = append(why, "a Ferrengi ship")
-			break
-		}
-	}
+	why := threats(v)
 	if len(why) == 0 {
 		delete(h.nb.Suspects, v.Sector)
 		if h.cleared == nil {
@@ -235,6 +223,35 @@ func (h *helper) holo(v *events.SectorView) {
 	z.Why, z.Holo, z.Date = strings.Join(why, ", "), true, h.today()
 	h.nb.Suspects[v.Sector] = z
 	h.said(fmt.Sprintf("Holo %d (1 turn): %s.", v.Sector, z.Why))
+}
+
+// threats is what a sector view shows that the helper keeps out of:
+// others' fighters or mines, or a Ferrengi.
+func threats(v *events.SectorView) []string {
+	var why []string
+	if f := v.Fighters; f != nil && f.Count > 0 && f.Owner != "yours" {
+		why = append(why, plural(f.Count, "fighter"))
+	}
+	if m := v.Mines; m != nil && m.Count > 0 && m.Owner != "yours" {
+		why = append(why, plural(m.Count, "mine"))
+	}
+	for _, t := range v.Traders {
+		if t.Kind == "ferrengi" {
+			why = append(why, "a Ferrengi ship")
+			break
+		}
+	}
+	return why
+}
+
+// upClose settles a suspected sector by its display, the ship in it:
+// nothing there to keep out of clears it. A holo's word was otherwise
+// kept all day, so a sector the player had cleared of fighters still
+// blocked every course through it (QA).
+func (h *helper) upClose(v *events.SectorView) {
+	if _, ok := h.nb.Suspects[v.Sector]; ok && len(threats(v)) == 0 {
+		delete(h.nb.Suspects, v.Sector)
+	}
 }
 
 // said keeps something the scans told, for the errand's progress and

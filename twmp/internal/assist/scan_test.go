@@ -267,3 +267,31 @@ func TestGearUnknown(t *testing.T) {
 		wantCommands(t, c.g, `scan {"kind":"density"}`, `move {"sector":2}`)
 	})
 }
+
+// A sector a holo scan showed fighters in is cleared once the player
+// sees it up close with none left (QA: "Not going to 200: the game's
+// course runs through 326 (holo scan: 50 fighters)" after the player
+// had cleared 326 and put their own fighters there).
+func TestHoloSuspectClearedUpClose(t *testing.T) {
+	c := play(t, &memStore{}, withScanner("holo"), outside, func(g *fakeGame) {
+		g.mass = map[int]int{12: 250}
+		g.holo = map[int]map[string]any{12: {"fighters": map[string]any{"count": 50, "owner": "Bob", "mode": "defensive"}}}
+	})
+	c.g.reveal(12, 13)
+	c.v.until(t, "seen", func(v assist.View) bool { return v.Ready && len(section(t, v, assist.SectionHere)) > 0 })
+	c.quiet()
+	c.g.forget()
+	if v := c.run(t, "G", "13"); !strings.HasPrefix(v.Note, "Not going to 13") {
+		t.Fatalf("note %q", v.Note)
+	}
+	// The player goes in, destroys Bob's fighters and leaves 10 of
+	// their own: the display shows them.
+	c.g.mass[12] = 50
+	c.g.shown = map[int]map[string]any{12: {"fighters": map[string]any{"count": 10, "owner": "yours", "mode": "defensive"}}}
+	c.g.reveal(12)
+	c.quiet()
+	c.g.forget()
+	if v := c.run(t, "G", "13"); v.Note != "Arrived at 13." {
+		t.Fatalf("note %q", v.Note)
+	}
+}

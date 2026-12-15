@@ -45,15 +45,11 @@ func TestWorldFromGuards(t *testing.T) {
 	if s := w.Others["Vic Target"]; s == nil || s.Sector != 21 {
 		t.Errorf("sighting: %+v", w.Others)
 	}
-	if !w.Danger[21] {
-		t.Error("21 should be marked dangerous: guards were seen there")
-	}
-	if w.Unsafe(21) == false {
-		t.Error("21 should be unsafe until dared")
-	}
-	w.Dare(21)
-	if w.Unsafe(21) {
-		t.Error("21 dared but still unsafe")
+	// The game redisplays 21 after the fight with no guards left: the
+	// danger their encounter marked is gone with them. (21 stays
+	// unsafe: the rival then put it on the game's avoid list.)
+	if w.Danger[21] {
+		t.Error("21 should be safe: its guards were all destroyed")
 	}
 }
 
