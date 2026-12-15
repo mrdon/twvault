@@ -14,9 +14,8 @@
 	{{else}}
 	{{with .Data.Forward.Job}}
 	<section class="panel forward" id="forward"{{if not .Over}} data-forward="/games/{{$u.ID}}/forward"{{end}}>
-		<span class="ptitle">Fast forward</span>
-		<div class="fbar{{if not .Over}} running{{end}}"><progress max="1000" value="{{.Progress.Shown}}">{{.Progress.Percent}}%</progress></div>
-		<ol class="forwardlog" data-forward-log>{{range .Progress.Lines}}<li class="{{.State}}">{{.Text}}</li>{{end}}</ol>
+		<span class="ptitle">{{.Title}}</span>
+		{{template "joblog" .Progress.Lines}}
 		{{if eq .State "done"}}<p class="lede">{{.Progress.Result}}</p>
 		{{else if eq .State "failed"}}<p class="lede">{{.Progress.Error}}</p>
 		<p class="hint">{{if .Progress.Saved}}The new day was saved.{{else}}Nothing changed: the game is as it was.{{end}}</p>
@@ -147,3 +146,8 @@
 </details>
 {{if .Data.Feedback}}{{template "feedbackbox" .}}{{end}}
 {{end}}
+
+{{/* A background job's log (internal/forwards): each activity a line
+   with its own bar, as app.js's jobLog draws it while it runs. A bar
+   with no measure (max 0) is empty, with a sweep, until it's done. */}}
+{{define "joblog"}}<ol class="joblog" data-forward-log>{{range .}}<li class="{{.State}}"><span>{{.Text}}</span><div class="fbar{{if eq .State "active"}} running{{end}}">{{if gt .Max 0}}<progress max="{{.Max}}" value="{{.Value}}"></progress>{{else if eq .State "active"}}<progress max="1" value="0"></progress>{{else}}<progress max="1" value="1"></progress>{{end}}</div></li>{{end}}</ol>{{end}}

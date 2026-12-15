@@ -19,7 +19,7 @@
 
 	const $ = (id) => document.getElementById(id);
 	const els = { term: $("term"), status: $("play-status"), turns: $("play-turns"), hangup: $("play-hangup"),
-		end: $("play-end"), endMsg: $("play-end-msg"),
+		end: $("play-end"), endMsg: $("play-end-msg"), endLog: $("play-end-log"), again: $("play-again"),
 		area: $("play-area"), helperBar: $("helper-bar"), helperPicks: $("helper-picks"),
 		helperLayout: $("helper-layout"), helperSkin: $("helper-skin"), helperSkinLabel: $("helper-skin-label"),
 		port: $("port-panel"), feedback: $("feedback"), termFont: $("term-font") };
@@ -90,6 +90,33 @@
 		els.area.before(els.end);
 		els.end.hidden = false;
 		els.end.scrollIntoView({ block: "nearest" });
+		if (code < REFUSED_MIN) watchCallEnd();
+	}
+
+	// watchCallEnd shows the work after the call (saving, the rivals'
+	// moves) as the game page's job log does, polling its JSON until it
+	// ends. Calling again meanwhile would find the game busy, so that
+	// button waits for it.
+	function watchCallEnd() {
+		const url = els.endLog.getAttribute("data-job");
+		let seen = false;
+		const poll = () => {
+			fetch(url, { credentials: "same-origin", cache: "no-store" }).then((r) => (r.ok ? r.json() : null)).then((j) => {
+				// Only this call's: running, or just ended (a call with no
+				// rivals is done in a moment).
+				const ours = j && j.kind === "call" && (j.state === "running" || j.age < 60);
+				if (!ours) {
+					if (seen) els.again.hidden = false;
+					return;
+				}
+				seen = true;
+				window.drawJobLog(els.endLog, j.lines);
+				els.endLog.hidden = false;
+				els.again.hidden = j.state === "running";
+				if (j.state === "running") setTimeout(poll, 1000);
+			}, () => setTimeout(poll, 5000));
+		};
+		poll();
 	}
 
 	// reconnect calls back after a restart, keeping what the terminal

@@ -1,6 +1,8 @@
 // Package forwards runs a game's fast forward (play.Forwarder) as a
 // background job, one at a time per game, and keeps its progress in
-// Postgres for the game page (docs/server.md, "Fast forward").
+// Postgres for the game page (docs/server.md, "Fast forward"). The work
+// after a player's call (turns.Service.CallEnd) keeps its progress the
+// same way, so both pages show one log.
 package forwards
 
 import (
@@ -16,17 +18,18 @@ const (
 	LineFailed = "failed"
 )
 
-// Line is one step in the page's log.
+// Line is one activity in the page's log, with its own bar: Value of
+// Max (a rival's turns used of those owed), or, with Max 0, a step
+// whose length isn't known: a sweep while active, full once done.
 type Line struct {
 	Text  string `json:"text"`
 	State string `json:"state"`
+	Value int    `json:"value,omitempty"`
+	Max   int    `json:"max,omitempty"`
 }
 
-// Progress is what the page shows of a fast forward: the bar (Value of
-// Max, Max 0 until the work is known) and the log.
+// Progress is what the page shows of a job: the log.
 type Progress struct {
-	Value int    `json:"value"`
-	Max   int    `json:"max"`
 	Lines []Line `json:"lines"`
 	// Saved: the new day stands, whatever happens after.
 	Saved  bool   `json:"saved"`
@@ -34,103 +37,76 @@ type Progress struct {
 	Error  string `json:"error,omitempty"`
 }
 
-// Fixed steps' weights, in units of the rivals' turns (unit): small
-// beside the rivals, whose days are most of the time.
-const (
-	wCalendar = 1
-	wNight    = 3
-	wGrant    = 1
-	wSave     = 1
-	wFixed    = wCalendar + wNight + wGrant + wSave
-)
-
-// tracker turns steps into Progress. Rivals weigh what they are owed;
-// a step's weight counts once the next begins, so Value only grows.
+// tracker turns steps into Progress.
 type tracker struct {
 	p    Progress
-	unit int
-	owed map[string]int // by rival, for its weight
 	line map[string]int // the log line of each rival
 }
 
-func newTracker() *tracker { return &tracker{owed: map[string]int{}, line: map[string]int{}} }
-
-// plan fixes the total once the work is known: the rivals' turns, or
-// (with none) the fixed steps alone.
-func (t *tracker) plan(rivals []play.RivalOwed) {
-	if t.p.Max > 0 {
-		return
-	}
-	total := 0
-	for _, r := range rivals {
-		n := max(r.Owed, 1)
-		t.owed[r.Name] = n
-		total += n
-	}
-	t.unit = max(1, total/16)
-	t.p.Max = total + wFixed*t.unit
-}
-
-func (t *tracker) add(n int) { t.p.Value = min(t.p.Value+n, t.p.Max) }
+func newTracker() *tracker { return &tracker{line: map[string]int{}} }
 
 // begin closes the active line and opens text.
-func (t *tracker) begin(text string) {
+func (t *tracker) begin(text string, max int) {
 	t.closeActive(LineDone)
-	t.p.Lines = append(t.p.Lines, Line{Text: text, State: LineActive})
+	t.p.Lines = append(t.p.Lines, Line{Text: text, State: LineActive, Max: max})
 }
 
 func (t *tracker) closeActive(state string) {
 	for i := range t.p.Lines {
-		if t.p.Lines[i].State == LineActive {
-			t.p.Lines[i].State = state
+		if l := &t.p.Lines[i]; l.State == LineActive {
+			l.State = state
+			if state == LineDone && l.Max > 0 {
+				l.Value = l.Max
+			}
 		}
 	}
 }
 
-// moveTo starts a fixed step, counting the done weight before it.
-func (t *tracker) moveTo(done int) {
-	t.plan(nil)
-	t.p.Value = max(t.p.Value, min(done, t.p.Max))
-}
-
-// apply records a step.
-func (t *tracker) apply(s play.ForwardStep) {
+// apply records a step. It says whether the step changed only a bar's
+// fill, which needn't be saved at once.
+func (t *tracker) apply(s play.ForwardStep) (fill bool) {
 	switch s.Kind {
-	case play.StepRivals:
-		t.plan(s.Rivals)
 	case play.StepRival:
-		t.plan(nil)
-		if !s.Done {
-			t.begin(fmt.Sprintf("%s: playing, %d turns owed", s.Rival, s.Owed))
+		i, ok := t.line[s.Rival]
+		switch {
+		case !s.Done && s.Used > 0 && ok:
+			t.p.Lines[i].Value = min(s.Used, t.p.Lines[i].Max)
+			return true
+		case !s.Done:
+			t.begin(fmt.Sprintf("%s: playing, %d turns owed", s.Rival, s.Owed), max(s.Owed, 0))
 			t.line[s.Rival] = len(t.p.Lines) - 1
-			return
+			return false
 		}
 		text, state := rivalOutcome(s)
-		if i, ok := t.line[s.Rival]; ok {
-			t.p.Lines[i] = Line{Text: text, State: state}
+		l := Line{Text: text, State: state, Value: s.Used, Max: max(s.Owed, s.Used)}
+		if state == LineDone && l.Max == 0 {
+			l.Value, l.Max = 1, 1 // nothing to play: a full bar, done
+		}
+		if ok {
+			t.p.Lines[i] = l
 		} else {
 			t.closeActive(LineDone)
-			t.p.Lines = append(t.p.Lines, Line{Text: text, State: state})
+			t.p.Lines = append(t.p.Lines, l)
 		}
-		t.add(t.owed[s.Rival])
-		delete(t.owed, s.Rival)
 	case play.StepCalendar:
-		t.moveTo(t.rivalsWeight())
-		t.begin("Moving the calendar a day")
+		t.begin("Moving the calendar a day", 0)
 	case play.StepNight:
-		t.moveTo(t.rivalsWeight() + wCalendar*t.unit)
-		t.begin("Running the night (extern)")
+		t.begin("Running the night (extern)", 0)
 	case play.StepGrant:
-		t.moveTo(t.rivalsWeight() + (wCalendar+wNight)*t.unit)
-		t.begin("Granting turns")
+		t.begin("Granting turns", 0)
 	case play.StepSaved:
-		t.moveTo(t.p.Max - wSave*t.unit)
 		t.p.Saved = true
+	case play.StepSaveGame:
+		t.begin("Saving the game", 0)
+	case play.StepSaveHelper:
+		t.begin("Saving your helper", 0)
+	case play.StepSaveRivals:
+		t.begin("Saving the rivals' moves", 0)
+	case play.StepReplay:
+		t.begin("Saving the replay", 0)
 	}
+	return false
 }
-
-// rivalsWeight is the whole rivals' share, whoever played.
-func (t *tracker) rivalsWeight() int { return t.p.Max - wFixed*t.unit }
 
 // finish ends the job: done with result, or failed with msg.
 func (t *tracker) finish(result string, failed string) {
@@ -139,10 +115,9 @@ func (t *tracker) finish(result string, failed string) {
 		t.p.Error = failed
 		return
 	}
-	t.plan(nil)
 	t.closeActive(LineDone)
 	t.p.Lines = append(t.p.Lines, Line{Text: "Done", State: LineDone})
-	t.p.Value, t.p.Result = t.p.Max, result
+	t.p.Result = result
 }
 
 // rivalOutcome is a finished rival's line.

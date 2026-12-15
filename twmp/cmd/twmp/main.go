@@ -176,6 +176,9 @@ func serve(args []string) error {
 		return err
 	}
 	site.SetReplays(recs)
+	// The work after each call (saves, the rivals' moves) shows as a
+	// log on the play page and the game page.
+	plays.CallEnd = site.CallEnd
 	site.SetNotebooks(&notebooks.Store{Pool: pool, Blobs: blobs})
 	// Players' helper scripts; their own Claude keys only with a secret
 	// to seal them (TWMP_SECRET_KEY).

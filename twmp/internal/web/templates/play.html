@@ -71,8 +71,9 @@
 {{if .Data.Feedback}}{{template "feedbackbox" .}}
 {{end}}<section class="panel playmsg mt" id="play-end" hidden>
 	<p class="lede" id="play-end-msg"></p>
+	<ol class="joblog" id="play-end-log" data-job="/games/{{$u.ID}}/forward" hidden></ol>
 	<div class="row"><a class="btn primary" href="/games/{{$u.ID}}">Back to the game</a>
-	<a class="btn" href="/games/{{$u.ID}}/play">Call again</a></div>
+	<a class="btn" id="play-again" href="/games/{{$u.ID}}/play">Call again</a></div>
 </section>
 <noscript><p class="flash err">The terminal needs JavaScript.</p></noscript>
 {{end}}

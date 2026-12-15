@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"io"
 	"os"
 	"path/filepath"
@@ -199,11 +200,17 @@ func (t *Turn) run() {
 		log.Error("twmp: turn", "universe", t.lease.universeID, "err", err)
 		fmt.Fprintf(t.out, "\r\n\x1b[0mSomething went wrong; the game was stopped.\r\n")
 	}
+	report, ended := func(play.ForwardStep) {}, func(error) {}
+	if caughtUp && t.svc.CallEnd != nil {
+		report, ended = t.svc.CallEnd(t.lease.universeID, t.userID)
+	}
 	if caughtUp {
+		report(play.ForwardStep{Kind: play.StepSaveGame})
 		serr := t.save()
 		// The helper's files go with the game state they describe: only
 		// when that was saved.
 		if serr == nil && t.helper != nil {
+			report(play.ForwardStep{Kind: play.StepSaveHelper})
 			serr = t.saveHelper(context.Background())
 		}
 		err = errors.Join(err, serr)
@@ -224,7 +231,7 @@ func (t *Turn) run() {
 	due := t.savedKey != "" && t.keptForRivals
 	t.mu.Unlock()
 	if due {
-		t.playRivals()
+		t.playRivals(report)
 	}
 	if rerr := t.lease.release(context.Background(), t.svc.Pool); rerr != nil {
 		err = errors.Join(err, rerr)
@@ -237,7 +244,9 @@ func (t *Turn) run() {
 	if rerr := os.RemoveAll(t.gs.GameDir); rerr != nil {
 		log.Error("twmp: remove turn dir", "dir", t.gs.GameDir, "err", rerr)
 	}
+	report(play.ForwardStep{Kind: play.StepReplay})
 	t.keepRecording(started)
+	ended(err)
 	// The universe's folder holds only turn directories: drop it once
 	// empty, so thousands of universes don't leave thousands of folders.
 	// os.Remove fails harmlessly if another turn's directory is there.

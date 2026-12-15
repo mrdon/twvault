@@ -94,8 +94,8 @@ func TestForwardProgress(t *testing.T) {
 	if j.State != "running" || strings.Join(lines, "|") != strings.Join(want, "|") {
 		t.Errorf("progress: %s %q", j.State, lines)
 	}
-	if j.Max <= 400 || j.Value < 400 || j.Value >= j.Max {
-		t.Errorf("bar %d of %d: want the rivals' 400 turns done, and more to come", j.Value, j.Max)
+	if l := j.Lines[0]; l.Value != 98 || l.Max != 100 || j.Lines[3].Max != 0 || j.Kind != "forward" {
+		t.Errorf("bars: %+v: want a rival's turns used of owed, and none for the night", j)
 	}
 	for range 2 { // a reload shows the same
 		_, _, body := owner.get(loc)
@@ -109,7 +109,7 @@ func TestForwardProgress(t *testing.T) {
 	}
 
 	close(gate)
-	if j := waitForward(t, owner, loc); j.State != "done" || j.Value != j.Max ||
+	if j := waitForward(t, owner, loc); j.State != "done" ||
 		j.Lines[len(j.Lines)-1].Text != "Done" {
 		t.Errorf("after: %+v", j)
 	}

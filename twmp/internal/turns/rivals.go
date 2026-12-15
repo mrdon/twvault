@@ -70,11 +70,16 @@ type RivalSave func(ctx context.Context, tx pgx.Tx) error
 // as a new snapshot and shows the referee it. Any failure is logged
 // and loses only the slice: the player's turn is already saved. The
 // caller releases the turn whatever happens here.
-func (t *Turn) playRivals() {
+func (t *Turn) playRivals(report func(play.ForwardStep)) {
 	ctx := context.Background()
 	id := t.lease.universeID
 	start := time.Now()
-	key, err := t.rivalSlice(ctx)
+	// The watch that kept the turn held ended with the call: a slice of
+	// several rivals' whole days can outlast one lease (10 minutes),
+	// and the rivals' save would then find the turn lost.
+	stop := t.svc.holdLease(ctx, t.lease)
+	defer stop()
+	key, err := t.rivalSlice(ctx, report)
 	if err != nil {
 		log.Error("twmp: rivals", "universe", id, "err", err)
 		return
@@ -99,7 +104,7 @@ func (t *Turn) playRivals() {
 
 // rivalSlice plays the rivals under the game's lock and saves what they
 // did, returning the snapshot's key ("" if none played).
-func (t *Turn) rivalSlice(ctx context.Context) (string, error) {
+func (t *Turn) rivalSlice(ctx context.Context, report func(play.ForwardStep)) (string, error) {
 	svc := t.svc
 	// The turn was held all along; refreshing it makes sure it still is
 	// before any work, and gives the slice the whole lease.
@@ -112,7 +117,7 @@ func (t *Turn) rivalSlice(ctx context.Context) (string, error) {
 	}
 	defer release()
 	save, err := svc.Rivals.Play(ctx, RivalSlice{UniverseID: t.lease.universeID, GameDir: t.gs.GameDir,
-		Version: t.gs.Version, MaxBusy: svc.MaxBusy})
+		Version: t.gs.Version, MaxBusy: svc.MaxBusy, Report: report})
 	if err != nil {
 		if save != nil {
 			err = errors.Join(err, t.lease.saveRivals(ctx, svc, "", save))
@@ -122,6 +127,7 @@ func (t *Turn) rivalSlice(ctx context.Context) (string, error) {
 	if save == nil {
 		return "", nil
 	}
+	report(play.ForwardStep{Kind: play.StepSaveRivals})
 	key, _, err := t.putSnapshot(ctx)
 	if err != nil {
 		return "", err

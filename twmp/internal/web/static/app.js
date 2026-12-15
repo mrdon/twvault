@@ -153,16 +153,37 @@ document.addEventListener("click", function (e) {
 	setTimeout(poll, 1500);
 })();
 
-// A fast forward's progress on the game page: poll its JSON, move the
-// bar and the log, and reload once it ends to show how (the head's
-// noscript refresh does that without script).
+// A background job's log (internal/forwards; game.html's "joblog"):
+// each activity a line with its own bar. drawJobLog redraws list from
+// the job's JSON lines; the play page uses it too (play.js).
+function drawJobLog(list, lines) {
+	list.replaceChildren.apply(list, (lines || []).map(function (l) {
+		var li = document.createElement("li");
+		li.className = l.state;
+		var text = document.createElement("span");
+		text.textContent = l.text;
+		var bar = document.createElement("div");
+		bar.className = "fbar" + (l.state === "active" ? " running" : "");
+		var p = document.createElement("progress");
+		var max = l.max || 0;
+		p.max = max > 0 ? max : 1;
+		p.value = max > 0 ? Math.min(l.value || 0, max) : (l.state === "active" ? 0 : 1);
+		bar.appendChild(p);
+		li.append(text, bar);
+		return li;
+	}));
+}
+window.drawJobLog = drawJobLog;
+
+// A job's progress on the game page: poll its JSON, redraw the log,
+// and reload once it ends to show how (the head's noscript refresh
+// does that without script).
 (function () {
 	var el = document.querySelector("[data-forward]");
 	if (!el) {
 		return;
 	}
 	var url = el.getAttribute("data-forward");
-	var bar = el.querySelector("progress");
 	var list = el.querySelector("[data-forward-log]");
 	var poll = function () {
 		fetch(url, {credentials: "same-origin", cache: "no-store"}).then(function (r) {
@@ -173,14 +194,7 @@ document.addEventListener("click", function (e) {
 				return;
 			}
 			if (j) {
-				// As Progress.Shown: a tenth at once, the rest as work is done.
-				bar.value = j.max > 0 ? 100 + Math.floor(900 * Math.min(j.value, j.max) / j.max) : 100;
-				list.replaceChildren.apply(list, (j.lines || []).map(function (l) {
-					var li = document.createElement("li");
-					li.className = l.state;
-					li.textContent = l.text;
-					return li;
-				}));
+				drawJobLog(list, j.lines);
 			}
 			setTimeout(poll, 1000);
 		}, function () {

@@ -58,6 +58,9 @@ type Day struct {
 	Logf func(format string, args ...any)
 	// Tap, if set, gets a copy of the day's event stream, for debugging.
 	Tap io.Writer
+	// Turns, if set, gets the turns used so far each time it grows, from
+	// the goroutine reading the game: a page's progress bar.
+	Turns func(used int)
 	// Wins is the game's targets, which its rules show every player:
 	// a rival plans its race by them (zero: none known).
 	Wins Wins
@@ -185,9 +188,14 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 		stream = io.TeeReader(pr, d.Tap)
 	}
 	var led ledger
+	used := 0
 	r.D = driver.New(stream, s.Events.Command, func(typ string, line []byte) {
 		led.apply(typ, line)
 		w.Apply(typ, line)
+		if n := w.TurnsUsed(); d.Turns != nil && n > used {
+			used = n
+			d.Turns(n)
+		}
 	})
 
 	start := time.Now()

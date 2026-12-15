@@ -38,12 +38,23 @@ const (
 	StepSaved    = "saved"    // the new day is saved: it stands from here
 )
 
+// The steps after a player's call (turns.Service.CallEnd), in order;
+// StepRivals and StepRival come between StepHelper and StepRivalsSaved
+// when rivals play after the call.
+const (
+	StepSaveGame   = "save_game"   // the player's game is being saved
+	StepSaveHelper = "save_helper" // their helper's files
+	StepSaveRivals = "save_rivals" // the rivals' moves, once they played
+	StepReplay     = "replay"      // the call's recording, for replays
+)
+
 // ForwardStep is a step of a fast forward.
 type ForwardStep struct {
 	Kind   string
 	Rivals []RivalOwed // StepRivals
 	// StepRival: the rival, the turns it is owed and, once Done, used,
-	// with why it stopped or what went wrong.
+	// with why it stopped or what went wrong. Before Done, a step with
+	// Used is how far it has got.
 	Rival   string
 	Owed    int
 	Used    int

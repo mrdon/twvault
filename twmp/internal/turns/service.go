@@ -8,6 +8,7 @@ package turns
 import (
 	"context"
 	"errors"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"io"
 	"os"
 	"path/filepath"
@@ -69,6 +70,10 @@ type Service struct {
 	// free again, with who was on (e.g. to email players waiting for
 	// it). It must not block.
 	Freed func(universeID, userID string)
+	// CallEnd, if set, is told of the work after a saved call, for the
+	// play and game pages to show: report gets each step
+	// (play.StepSaveGame on), end the outcome, once (forwards.Runner).
+	CallEnd func(universeID, userID string) (report func(play.ForwardStep), end func(error))
 	// Referee, if set, judges each saved turn for the game's wins.
 	Referee Referee
 	// Rivals, if set, plays the game's computer rivals after each saved

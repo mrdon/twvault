@@ -569,7 +569,19 @@ ul.rivals { margin: 0; padding: 0; list-style: none; }
 	animation: fbar-sweep 1.6s linear infinite; pointer-events: none; }
 @keyframes fbar-sweep { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
 @media (prefers-reduced-motion: reduce) { .fbar.running::after { animation-duration: 6s; } }
-/* The fast forward's log of steps. */
-.forwardlog { margin: 8px 0; padding-left: 20px; color: var(--text-2); }
-.forwardlog li.active { color: var(--text); }
-.forwardlog li.failed { color: var(--bad); }
+/* A background job's log (fast forward, the end of a call): each
+   activity a line with its own bar under it, a check once done. */
+.joblog { margin: 8px 0; padding: 0; list-style: none; color: var(--text-2); }
+.joblog li { margin: 0 0 10px; }
+.joblog li > span::before { content: "\2713  "; color: var(--accent); }
+.joblog li.active > span::before { content: "\25B8  "; }
+.joblog li.failed > span::before { content: "\2717  "; color: var(--bad); }
+.joblog li.active { color: var(--text); }
+.joblog li.failed { color: var(--bad); }
+.joblog .fbar { margin: 4px 0 0; }
+.joblog progress { display: block; width: 100%; height: 8px; appearance: none; border: 1px solid var(--line-hi); background: var(--line); }
+.joblog progress::-webkit-progress-bar { background: var(--line); }
+.joblog progress::-webkit-progress-value { background: var(--accent); transition: width .4s; }
+.joblog progress::-moz-progress-bar { background: var(--accent); }
+.joblog li.failed progress::-webkit-progress-value { background: var(--bad); }
+.joblog li.failed progress::-moz-progress-bar { background: var(--bad); }

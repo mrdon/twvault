@@ -259,16 +259,24 @@ refused). It runs on its own context, so a closed tab or a proxy's
 timeout doesn't stop it, and the server waits for it as it shuts down.
 The request waits only for the first step, so a refusal (someone on,
 someone yet to play) is still an error page. The game page then shows
-its progress instead of the button, reload or not: a bar and a log of
-the steps (each rival playing, then with turns used of owed and why it
-stopped or what went wrong; moving the calendar; the night; granting
-turns; done), polled by `app.js`, then how it ended, with Play. The bar
-weighs rivals by the turns they are owed, and the other steps a little
-each. A job left running that the server stopped touching for a minute
+its progress instead of the button, reload or not: a log of the steps,
+each with its own bar (each rival playing, its bar filling with turns
+used of owed, then why it stopped or what went wrong; moving the
+calendar; the night; granting turns; done), polled by `app.js`, then
+how it ended, with Play. A step with nothing to measure sweeps until
+it's done. A job left running that the server stopped touching for a minute
 was cut off by a restart; the page says so. The work is all or nothing
 (one transaction saves it), so a failed or cut-off fast forward leaves
 the game as it was, but for a failed rival's record; the page says
 which.
+
+The work after a player's call is a job of the same table
+(`kind = 'call'`, migration 00042; `turns.Service.CallEnd`): saving the
+game and the helper, each rival's day, saving their moves, saving the
+replay. The play page shows its log under NO CARRIER, with Call again
+once it's done; the game page shows it while it runs. While the rivals
+play, the turn's lease is renewed (`holdLease`), as for a fast
+forward: several whole days can outlast one lease.
 
 What it does is what a server would have done in the day, in order:
 

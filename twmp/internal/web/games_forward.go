@@ -52,7 +52,13 @@ func (s *Server) gameForward(r *http.Request, u *universes.Universe) forwardInfo
 	if err != nil {
 		log.Error("twmp: fast forward job", "universe", u.ID, "err", err)
 	}
-	if j != nil && (!j.Over() || j.StartedAt.After(u.LastActiveAt) || j.UpdatedAt.After(u.LastActiveAt)) {
+	// A fast forward shows until the game is next played; the work
+	// after a call, only while it runs (its log was on the play page).
+	switch {
+	case j == nil:
+	case !j.Over():
+		f.Job = j
+	case j.Kind == forwards.KindForward && (j.StartedAt.After(u.LastActiveAt) || j.UpdatedAt.After(u.LastActiveAt)):
 		f.Job = j
 	}
 	if f.Running() || u.OnNow != "" || u.Over() || !u.AllowForward {
@@ -149,11 +155,14 @@ func (s *Server) fastForward(w http.ResponseWriter, r *http.Request) {
 	http.Redirect(w, r, "/games/"+u.ID+"#forward", http.StatusSeeOther)
 }
 
-// forwardJSON is a fast forward's progress for app.js.
+// forwardJSON is a game job's progress for app.js: a fast forward's,
+// or the work after a call's, which the play page shows under NO
+// CARRIER (play.js).
 type forwardJSON struct {
 	State string          `json:"state"` // forwards' states, or "none"
-	Value int             `json:"value"`
-	Max   int             `json:"max"`
+	Kind  string          `json:"kind,omitempty"`
+	Title string          `json:"title,omitempty"`
+	Age   int             `json:"age"` // seconds since it last changed
 	Lines []forwards.Line `json:"lines"`
 }
 
@@ -177,11 +186,19 @@ func (s *Server) forwardStatus(w http.ResponseWriter, r *http.Request) {
 	}
 	out := forwardJSON{State: "none"}
 	if j != nil {
-		out = forwardJSON{State: j.State, Value: j.Progress.Value, Max: j.Progress.Max, Lines: j.Progress.Lines}
+		out = forwardJSON{State: j.State, Kind: j.Kind, Title: j.Title(), Age: int(time.Since(j.UpdatedAt).Seconds()),
+			Lines: j.Progress.Lines}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
 	json.NewEncoder(w).Encode(out)
+}
+
+// CallEnd tracks the work after a player's call (turns.Service.CallEnd)
+// as a job, whose log the play page shows under NO CARRIER and the game
+// page while it runs.
+func (s *Server) CallEnd(universeID, userID string) (func(play.ForwardStep), func(error)) {
+	return s.forwards.Call(universeID, userID)
 }
 
 // WaitForwards waits, until ctx ends, for fast forwards under way, as

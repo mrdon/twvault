@@ -24,6 +24,12 @@ import (
 // is all or nothing (turns.Service.FastForward), so a stopped job left
 // the game as it was unless it got as far as Saved.
 
+// Job kinds.
+const (
+	KindForward = "forward"
+	KindCall    = "call" // the work after a player's call
+)
+
 // Job states.
 const (
 	Running = "running"
@@ -40,8 +46,9 @@ var (
 // ErrRunning: the game already has a fast forward under way.
 var ErrRunning = errors.New("forwards: a fast forward is already running")
 
-// Job is a game's latest fast forward.
+// Job is a game's latest background job.
 type Job struct {
+	Kind      string
 	UserID    string
 	State     string
 	Progress  Progress
@@ -52,22 +59,12 @@ type Job struct {
 // Over says whether the job has ended, one way or another.
 func (j *Job) Over() bool { return j.State != Running }
 
-// Percent is the bar's share done, 0..100.
-func (p Progress) Percent() int {
-	if p.Max <= 0 {
-		return 0
+// Title is what the page calls the job.
+func (j *Job) Title() string {
+	if j.Kind == KindCall {
+		return "After your call"
 	}
-	return p.Value * 100 / p.Max
-}
-
-// Shown is the bar's fill in thousandths. It starts at a tenth so the
-// bar visibly moves the moment the work starts: the first rival's day
-// can take a minute before Value grows, and an empty bar looked stuck.
-func (p Progress) Shown() int {
-	if p.Max <= 0 {
-		return 100
-	}
-	return 100 + 900*min(p.Value, p.Max)/p.Max
+	return "Fast forward"
 }
 
 // Get is the game's latest fast forward, nil if it never had one.
@@ -75,11 +72,11 @@ func Get(ctx context.Context, db users.DB, universeID string) (*Job, error) {
 	var j Job
 	var userID *string
 	var raw []byte
-	err := db.QueryRow(ctx, `SELECT user_id::text,
+	err := db.QueryRow(ctx, `SELECT kind, user_id::text,
 			CASE WHEN state = 'running' AND updated_at < now() - make_interval(secs => $2) THEN 'stopped' ELSE state END,
 			progress, started_at, updated_at
 		FROM forward_jobs WHERE universe_id = $1`, universeID, stale.Seconds()).
-		Scan(&userID, &j.State, &raw, &j.StartedAt, &j.UpdatedAt)
+		Scan(&j.Kind, &userID, &j.State, &raw, &j.StartedAt, &j.UpdatedAt)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}
@@ -92,13 +89,15 @@ func Get(ctx context.Context, db users.DB, universeID string) (*Job, error) {
 	return &j, json.Unmarshal(raw, &j.Progress)
 }
 
-// claim makes the game's job userID's, running, unless one runs.
-func claim(ctx context.Context, db users.DB, universeID, userID string) error {
-	tag, err := db.Exec(ctx, `INSERT INTO forward_jobs (universe_id, user_id, state) VALUES ($1, $2, 'running')
+// claim makes the game's job userID's, of kind, running, unless one
+// runs.
+func claim(ctx context.Context, db users.DB, universeID, userID, kind string) error {
+	tag, err := db.Exec(ctx, `INSERT INTO forward_jobs (universe_id, user_id, state, kind) VALUES ($1, $2, 'running', $4)
 		ON CONFLICT (universe_id) DO UPDATE
-			SET user_id = EXCLUDED.user_id, state = 'running', progress = '{}', started_at = now(), updated_at = now()
+			SET user_id = EXCLUDED.user_id, state = 'running', kind = EXCLUDED.kind, progress = '{}',
+				started_at = now(), updated_at = now()
 			WHERE forward_jobs.state <> 'running' OR forward_jobs.updated_at < now() - make_interval(secs => $3)`,
-		universeID, userID, stale.Seconds())
+		universeID, userID, stale.Seconds(), kind)
 	if err == nil && tag.RowsAffected() != 1 {
 		err = ErrRunning
 	}
@@ -137,7 +136,7 @@ type Runner struct {
 // The channel gets nil once the work is under way (its first step), or
 // the error that refused it; either way just once.
 func (r *Runner) Start(ctx context.Context, f play.Forwarder, universeID, userID string) (<-chan error, error) {
-	if err := claim(ctx, r.DB, universeID, userID); err != nil {
+	if err := claim(ctx, r.DB, universeID, userID, KindForward); err != nil {
 		return nil, err
 	}
 	began := make(chan error, 1)
@@ -163,51 +162,108 @@ func (r *Runner) Wait(ctx context.Context) error {
 
 func (r *Runner) run(f play.Forwarder, universeID, userID string, began chan<- error) {
 	ctx := context.Background()
-	var mu sync.Mutex
-	t := newTracker()
+	w := r.writer(universeID)
 	started := false
-	write := func(state string) {
-		if err := save(ctx, r.DB, universeID, state, t.p); err != nil {
-			log.Error("twmp: save fast forward progress", "universe", universeID, "err", err)
+	err := f.FastForward(ctx, universeID, userID, func(s play.ForwardStep) {
+		w.step(s, func() {
+			if !started {
+				started = true
+				began <- nil
+			}
+		})
+	})
+	if err != nil {
+		log.Error("twmp: fast forward", "universe", universeID, "err", err)
+		w.end("", r.Message(err))
+	} else {
+		w.end(r.Result(ctx, universeID, userID), "")
+	}
+	if !started {
+		began <- err
+	}
+}
+
+// Call tracks the work after userID's call to the game, for the play
+// and game pages: report gets its steps, end its outcome (nil: done),
+// once. Tracking is best effort: if the game's job can't be claimed,
+// both do nothing, and the work goes on unseen as before.
+func (r *Runner) Call(universeID, userID string) (report func(play.ForwardStep), end func(error)) {
+	ctx := context.Background()
+	if err := claim(ctx, r.DB, universeID, userID, KindCall); err != nil {
+		log.Error("twmp: track the end of a call", "universe", universeID, "err", err)
+		return func(play.ForwardStep) {}, func(error) {}
+	}
+	w := r.writer(universeID)
+	return func(s play.ForwardStep) { w.step(s, nil) }, func(err error) {
+		if err != nil {
+			w.end("", "Something went wrong after the call: the log says where.")
+		} else {
+			w.end("", "")
 		}
 	}
-	stopBeat := make(chan struct{})
+}
+
+// writer keeps a job's row as its steps come: at once for a new line,
+// at most every fillEvery for a bar's fill, and every beat regardless,
+// so a running job isn't taken for stopped.
+type writer struct {
+	db         users.DB
+	universeID string
+	mu         sync.Mutex
+	t          *tracker
+	saved      time.Time
+	stop       chan struct{}
+}
+
+const fillEvery = time.Second
+
+func (r *Runner) writer(universeID string) *writer {
+	w := &writer{db: r.DB, universeID: universeID, t: newTracker(), stop: make(chan struct{})}
 	go func() {
 		tick := time.NewTicker(beat)
 		defer tick.Stop()
 		for {
 			select {
-			case <-stopBeat:
+			case <-w.stop:
 				return
 			case <-tick.C:
-				mu.Lock()
-				write(Running)
-				mu.Unlock()
+				w.mu.Lock()
+				w.write(Running)
+				w.mu.Unlock()
 			}
 		}
 	}()
-	err := f.FastForward(ctx, universeID, userID, func(s play.ForwardStep) {
-		mu.Lock()
-		defer mu.Unlock()
-		if !started {
-			started = true
-			began <- nil
-		}
-		t.apply(s)
-		write(Running)
-	})
-	close(stopBeat)
-	mu.Lock()
-	defer mu.Unlock()
-	if err != nil {
-		log.Error("twmp: fast forward", "universe", universeID, "err", err)
-		t.finish("", r.Message(err))
-		write(Failed)
-	} else {
-		t.finish(r.Result(ctx, universeID, userID), "")
-		write(Done)
+	return w
+}
+
+// step records s; first, if set, runs with the lock held before it.
+func (w *writer) step(s play.ForwardStep, first func()) {
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if first != nil {
+		first()
 	}
-	if !started {
-		began <- err
+	if w.t.apply(s) && time.Since(w.saved) < fillEvery {
+		return
+	}
+	w.write(Running)
+}
+
+func (w *writer) end(result, failed string) {
+	close(w.stop)
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.t.finish(result, failed)
+	if failed != "" {
+		w.write(Failed)
+	} else {
+		w.write(Done)
+	}
+}
+
+func (w *writer) write(state string) {
+	w.saved = time.Now()
+	if err := save(context.Background(), w.db, w.universeID, state, w.t.p); err != nil {
+		log.Error("twmp: save job progress", "universe", w.universeID, "err", err)
 	}
 }

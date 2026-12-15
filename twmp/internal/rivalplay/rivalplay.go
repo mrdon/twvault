@@ -152,9 +152,18 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 			owed := owedBy[slot]
 			report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Owed: owed})
 			began := time.Now()
+			var last time.Time
+			turns := func(used int) {
+				// A day can run hundreds of turns: the page needs no more
+				// than a step a second.
+				if time.Since(last) >= time.Second {
+					last = time.Now()
+					report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Owed: owed, Used: used})
+				}
+			}
 			rep, err := playDay(ctx, rivals.Day{Version: s.Version, GameDir: s.GameDir, Name: r.Name, Ship: r.Name,
 				Persona: r.Persona(), Seed: g.seed, Date: date, MaxTurns: limit, MaxBusy: s.MaxBusy, Wall: wall,
-				Wins: wins, Cloaks: g.cloaks, Logf: func(f string, a ...any) { log.Debug("twmp: rival " + fmt.Sprintf(f, a...)) }})
+				Wins: wins, Cloaks: g.cloaks, Turns: turns, Logf: func(f string, a ...any) { log.Debug("twmp: rival " + fmt.Sprintf(f, a...)) }})
 			log.Info("twmp: rival played", "universe", s.UniverseID, "rival", r.Name, "turns", rep.TurnsUsed,
 				"stopped", rep.Stopped, "took", rep.Wall, "err", err,
 				"failures", rep.Failures, "last_failure", rep.LastFailure)

@@ -126,7 +126,7 @@ func (s *Service) holdLease(ctx context.Context, l *lease) (stop func()) {
 				return
 			case <-t.C:
 				if err := l.refresh(ctx, s.Pool, s.LeaseTTL); err != nil {
-					log.Error("twmp: hold the game for a fast forward", "universe", l.universeID, "err", err)
+					log.Error("twmp: hold the game", "universe", l.universeID, "err", err)
 				}
 			}
 		}
