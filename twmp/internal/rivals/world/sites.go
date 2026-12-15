@@ -20,14 +20,17 @@ type Site struct {
 
 // BaseSites lists the sites the rival believes in, nearest to sector 1
 // first: per bubble its deepest free sector, and every free corridor.
-// Free: no port, no planet yet, not dangerous, no back door known.
+// Free: no port, no planet yet, not dangerous, no back door known, and
+// not on a space lane (lanes.go), which every trader flies between Sol,
+// the StarDock and the class 0 ports: a player found a rival's planet
+// in one on their way and watched it (QA).
 func (w *World) BaseSites() []Site {
 	dist := w.hops(1)
 	free := func(s int) bool {
 		sec := w.Sectors[s]
 		_, reach := dist[s]
 		return reach && sec != nil && sec.Port == nil && len(sec.Planets) == 0 && !w.Unsafe(s) &&
-			!w.FedSpace(s) && s != w.StarDock()
+			!w.FedSpace(s) && s != w.StarDock() && !w.Lane(s)
 	}
 	var out []Site
 	for _, b := range w.Bubbles() {

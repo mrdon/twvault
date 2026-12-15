@@ -75,6 +75,15 @@ func TestBaseSites(t *testing.T) {
 	if _, ok := got[25]; !ok {
 		t.Errorf("25: %+v", got)
 	}
+	// A corridor on a space lane is no site: traders fly through it.
+	w.Lanes = map[int]bool{25: true}
+	w.Forget()
+	for _, s := range w.BaseSites() {
+		if s.Sector == 25 {
+			t.Errorf("25 on a lane: %+v", s)
+		}
+	}
+	w.Lanes = nil
 	// A back door found by the test (hide.go) rules the site out.
 	w.Backdoor = map[int]bool{20: true}
 	w.Forget()
