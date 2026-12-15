@@ -13,19 +13,19 @@ import (
 // unpinning still only go forward.
 func TestSetYear(t *testing.T) {
 	dir := t.TempDir()
-	if err := SetYear(dir, 2002); err != nil {
+	if err := SetYear(dir, 1992); err != nil {
 		t.Fatal(err)
 	}
 	host := time.Now()
-	want := time.Date(2002, host.Month(), host.Day(), 0, 0, 0, 0, time.Local)
+	want := time.Date(1992, host.Month(), host.Day(), 0, 0, 0, 0, time.Local)
 	if got := GameNow(dir).Format("2006-01-02"); got != want.Format("2006-01-02") {
-		t.Errorf("game set in 2002: date %s, want %s", got, want.Format("2006-01-02"))
+		t.Errorf("game set in 1992: date %s, want %s", got, want.Format("2006-01-02"))
 	}
 	if n := HostOffset(dir); n != daysBetween(host, want) {
 		t.Errorf("host offset %d, want %d", n, daysBetween(host, want))
 	}
 	if n := DayOffset(dir); n != 0 {
-		t.Errorf("a new game in 2002 is %d days ahead of its year", n)
+		t.Errorf("a new game in 1992 is %d days ahead of its year", n)
 	}
 
 	if err := setDayOffset(dir, 2); err != nil {
@@ -38,12 +38,12 @@ func TestSetYear(t *testing.T) {
 		t.Errorf("two days on: host offset %d", n)
 	}
 
-	// A pin in 2002 is the game's today, not 24 years in the past.
+	// A pin in 1992 is the game's today, not 34 years in the past.
 	if err := PinCalendar(dir, want.AddDate(0, 0, 3)); err != nil {
 		t.Fatal(err)
 	}
 	if n := DayOffset(dir); n != 3 {
-		t.Errorf("pinned 3 days into 2002: offset %d", n)
+		t.Errorf("pinned 3 days into 1992: offset %d", n)
 	}
 	if err := UnpinCalendar(dir); err != nil {
 		t.Fatal(err)
@@ -53,8 +53,8 @@ func TestSetYear(t *testing.T) {
 	}
 }
 
-// A 1.03d universe made in 2002 shows 2002's stardates: the year less
-// 1988, two digits ("14").
+// A 1.03d universe made in 1992 shows 1992's stardates: the year less
+// 1988, two digits ("04").
 func TestSetYearGame(t *testing.T) {
 	if testing.Short() {
 		t.Skip("creates a 1.03d universe")
@@ -65,7 +65,7 @@ func TestSetYearGame(t *testing.T) {
 		t.Fatal(err)
 	}
 	s := &Session{Version: v, GameDir: d.GameDir(v), Caller: Caller{Name: "Tester", Node: 1}}
-	if err := SetYear(s.GameDir, 2002); err != nil {
+	if err := SetYear(s.GameDir, 1992); err != nil {
 		t.Fatal(err)
 	}
 	if err := s.Prepare(func(string) {}); err != nil {
@@ -88,7 +88,7 @@ func TestSetYearGame(t *testing.T) {
 	}
 	s.In.Close() // hang up
 	<-done
-	if !regexp.MustCompile(`Daily Journal S\.D\. \d\d/\d\d/14\b`).MatchString(ansiRE.ReplaceAllString(out.String(), "")) {
-		t.Errorf("no 2002 stardate (../../14) on entering the game:\n%s", tail(out.String()))
+	if !regexp.MustCompile(`Daily Journal S\.D\. \d\d/\d\d/04\b`).MatchString(ansiRE.ReplaceAllString(out.String(), "")) {
+		t.Errorf("no 1992 stardate (../../04) on entering the game:\n%s", tail(out.String()))
 	}
 }

@@ -10,7 +10,7 @@ import (
 )
 
 // A game may also be set in another year than the host's (a server
-// whose games are set in 2002, say). Its era is a whole number of days
+// whose games are set in 1992, say). Its era is a whole number of days
 // between the host's calendar and the one the game's days count from:
 // days, not years, so each host day is one game day, with no Feb 29
 // skipped or repeated. The day offset and pins (gameclock.go) count from

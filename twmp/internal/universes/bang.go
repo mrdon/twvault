@@ -83,12 +83,12 @@ func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, s
 	return snapshot.Pack(s.GameDir, base)
 }
 
-// CalendarYear is the year new games are set in: TradeWars 2002 in
-// 2002 is more fun than in the host's year, and 1.03d's two-digit
-// stardates ("12/14/14": the year less 1988) read as plausibly then as
-// now. Games made before it stay on the host's year: moving a game
+// CalendarYear is the year new games are set in: 1992, when 1.03d
+// came out (archives/README.md), is more fun than the host's year, and
+// 1.03d's two-digit stardates ("12/14/04": the year less 1988) read as
+// they did then. Games made before it stay on the host's year: moving a game
 // already played into the past would put its own dates in the future.
-const CalendarYear = 2002
+const CalendarYear = 1992
 
 const savingStatus = "Saving the universe..."
 

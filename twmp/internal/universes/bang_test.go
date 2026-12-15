@@ -53,7 +53,7 @@ func TestRealBang(t *testing.T) {
 		t.Fatal(err)
 	}
 	sameTree(t, gameDir, out)
-	// Set in 2002 from its first run: the night it ran is on that date.
+	// Set in CalendarYear from its first run: the night it ran is on that date.
 	if y := game.GameNow(out).Year(); y != universes.CalendarYear {
 		t.Errorf("restored game's year %d, want %d", y, universes.CalendarYear)
 	}

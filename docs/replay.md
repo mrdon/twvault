@@ -106,7 +106,7 @@ day's turns when a trader enters on a later date than they were last on
 (EXTERN does not reset turns), so it is the date that has to move.
 
 A game can also be set in another year (`game.SetYear`, before its
-setup; TW Kelvin sets its games in 2002): a fixed number of days, its
+setup; TW Kelvin sets its games in 1992): a fixed number of days, its
 era, between the host's calendar and the one its days count from. Like
 the offset it only sets where the clock starts, so it needs nothing in
 recordings either.
