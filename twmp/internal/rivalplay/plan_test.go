@@ -168,3 +168,21 @@ func TestFailedRivalsSitOutThenGoLast(t *testing.T) {
 		}
 	}
 }
+
+func TestClassicOwedCountsTheRefill(t *testing.T) {
+	for _, c := range []struct {
+		name string
+		tr   rolling.Trader
+		want int
+	}{
+		{"yesterday's leftover", rolling.Trader{Turns: 16, DayShare: 1, PerDay: 1000, NewDay: true}, 1000},
+		{"a bigger ship's share", rolling.Trader{Turns: 9, DayShare: 1.3, PerDay: 1000, NewDay: true}, 1300},
+		{"more than a day held", rolling.Trader{Turns: 1500, DayShare: 1, PerDay: 1000, NewDay: true}, 1500},
+		{"already in today", rolling.Trader{Turns: 16, DayShare: 1, PerDay: 1000}, 16},
+		{"destroyed", rolling.Trader{Turns: 16, DayShare: 1, PerDay: 1000, NewDay: true, Destroyed: true}, 16},
+	} {
+		if got := classicOwed(c.tr); got != c.want {
+			t.Errorf("%s: owed %d, want %d", c.name, got, c.want)
+		}
+	}
+}

@@ -107,6 +107,15 @@ func TestUpdate(t *testing.T) {
 		t.Error("a destroyed trader isn't")
 	}
 
+	// Last on before the game's day: its next login is a new day's.
+	g, _ := twdata.ReadGame(dir)
+	p.KilledBy, p.LastOn = 0, g.Day-1
+	twdata.Players.Write(dir, rec, p)
+	Update(dir, zed.BBSName, func(tr Trader) int { got = tr; return tr.Turns })
+	if !got.NewDay || got.Destroyed {
+		t.Errorf("last on yesterday: %+v", got)
+	}
+
 	// No trader: nothing asked, nothing changed.
 	found, err = Update(dir, "Nobody Here", func(Trader) int { t.Error("asked about nobody"); return 0 })
 	if found || err != nil {

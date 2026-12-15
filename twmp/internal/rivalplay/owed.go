@@ -10,8 +10,9 @@ import (
 
 // A fast forward's progress (turns.RivalSlice.Report) weighs each rival
 // by the turns it is owed, so they are read before anyone plays: the
-// game's own record of the rival's turns, or a rolling game's grant
-// worked out as grantRival will make it. Reading changes nothing.
+// game's own record of the rival's turns (with the refill its first
+// login of the day will bring), or a rolling game's grant worked out as
+// grantRival will make it. Reading changes nothing.
 
 // owedTurns is the turns rival r is owed for a fast forward's day in
 // the game in dir: 0 for one sitting out or with nothing to play.
@@ -46,7 +47,18 @@ func owedTurns(dir string, r universes.Rival, g gameInfo, limit int, ahead time.
 		}
 		return min(n, limit), nil
 	}
-	return min(tr.Turns, limit), nil
+	return min(classicOwed(tr), limit), nil
+}
+
+// classicOwed is the turns a trader of a game with the daily refill
+// will have once logged in. Before its first login of a game day the
+// record holds yesterday's leftover, which the game then fills up to
+// the ship's day: a rival read as owed 16 went on to play 976.
+func classicOwed(tr rolling.Trader) int {
+	if tr.NewDay && !tr.Destroyed {
+		return max(tr.Turns, int(tr.DayShare*float64(tr.PerDay)))
+	}
+	return tr.Turns
 }
 
 // plan reports who plays, in order, with the turns each is owed.
