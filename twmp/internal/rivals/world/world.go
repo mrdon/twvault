@@ -63,6 +63,9 @@ type World struct {
 	// Wrecked: the ship was destroyed since Avoids was listed. The game
 	// then avoids the sector it died in, which Avoids doesn't show yet.
 	Wrecked bool
+	// PlainFerrengal: Ferrengal's sector is like any other, kept out of
+	// only for what is seen there (a player's helper; guards.go).
+	PlainFerrengal bool
 	// Danger is sectors seen holding someone else's mines or fighters:
 	// the rival plans no routes through them.
 	Danger map[int]bool

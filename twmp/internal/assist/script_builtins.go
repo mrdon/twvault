@@ -132,13 +132,17 @@ var queries = map[string]builtinFn{
 	}),
 	"path_to": query(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
 		var n int
-		through := false
-		if err := starlark.UnpackArgs("path_to", args, kw, "n", &n, "through_suspects?", &through); err != nil {
+		var ts starlark.Value = starlark.False
+		if err := starlark.UnpackArgs("path_to", args, kw, "n", &n, "through_suspects?", &ts); err != nil {
+			return nil, err
+		}
+		through, err := passing("path_to", ts)
+		if err != nil {
 			return nil, err
 		}
 		r := h.route(h.w.Here, n)
-		if through {
-			r = h.routeThrough(h.w.Here, n, func(suspect) bool { return true })
+		if through != nil {
+			r = h.routeThrough(h.w.Here, n, through)
 		}
 		if r != nil {
 			return ints(r), nil
@@ -273,8 +277,12 @@ func do(action string, args map[string]any) *pending {
 var actions = map[string]builtinFn{
 	"move": act(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (*pending, error) {
 		var n int
-		var through bool
-		if err := starlark.UnpackArgs("move", args, kw, "n", &n, "through_suspects?", &through); err != nil {
+		var ts starlark.Value = starlark.False
+		if err := starlark.UnpackArgs("move", args, kw, "n", &n, "through_suspects?", &ts); err != nil {
+			return nil, err
+		}
+		through, err := passing("move", ts)
+		if err != nil {
 			return nil, err
 		}
 		if _, err := h.sector(fmt.Sprint(n)); err != nil {
@@ -502,4 +510,34 @@ func ints(xs []int) *starlark.List {
 		out[i] = starlark.MakeInt(x)
 	}
 	return starlark.NewList(out)
+}
+
+// passing reads through_suspects: True lets every suspect by, a list
+// of sectors only those (a colonist run's own ends, say: a sector
+// whose density the player knows the reason for); False or [] none.
+func passing(fn string, v starlark.Value) (func(int) bool, error) {
+	switch v := v.(type) {
+	case starlark.Bool:
+		if v {
+			return func(int) bool { return true }, nil
+		}
+		return nil, nil
+	case *starlark.List, starlark.Tuple:
+		set := map[int]bool{}
+		it := starlark.Iterate(v)
+		defer it.Done()
+		var x starlark.Value
+		for it.Next(&x) {
+			n, err := starlark.AsInt32(x)
+			if err != nil {
+				return nil, fmt.Errorf("%s: through_suspects: %s is not a sector", fn, x)
+			}
+			set[n] = true
+		}
+		if len(set) == 0 {
+			return nil, nil
+		}
+		return func(s int) bool { return set[s] }, nil
+	}
+	return nil, fmt.Errorf("%s: through_suspects: True, False or a list of sectors, not %s", fn, v.Type())
 }

@@ -174,6 +174,13 @@ func (h *helper) density(ss events.ScanSector) {
 	// A holo scan cleared it at this density: the next density scan
 	// says nothing new (it would undo the holo's word).
 	ok = ok || h.cleared[s] == *ss.Density && *ss.Density > 0
+	// The ship just came from it and saw it up close: what it saw
+	// there outweighs a density it can't account for (a ship parked
+	// there weighs in, but isn't one to keep out of). Smart move had
+	// stopped on a course back through it (QA).
+	if v := h.w.Sectors[s]; s == h.left && v != nil && len(threats(&v.SectorView)) == 0 {
+		ok = true
+	}
 	odd := ss.Anomaly != nil && *ss.Anomaly || ss.NavHaz != nil && *ss.NavHaz > 0
 	if (ok || h.fedSpace(s)) && !odd {
 		delete(h.nb.Suspects, s)

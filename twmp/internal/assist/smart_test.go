@@ -111,3 +111,19 @@ func TestProbeDestroyed(t *testing.T) {
 	}
 	wantCommands(t, c.g, `probe {"sector":14}`)
 }
+
+// The sector the ship just came from, seen up close with nothing there
+// to keep out of, doesn't stop Smart move on the way back, however its
+// density reads (a ship parked there weighs in).
+func TestSmartMoveBackWhereItCameFrom(t *testing.T) {
+	c := play(t, &memStore{}, withScanner("density"), outside, func(g *fakeGame) {
+		g.mass = map[int]int{11: 40}
+	})
+	if v := c.run(t, "M", "12"); v.Note != "Arrived at 12." {
+		t.Fatalf("there: %q", v.Note)
+	}
+	c.g.forget()
+	if v := c.run(t, "M", "11"); v.Note != "Arrived at 11." {
+		t.Fatalf("back: %q", v.Note)
+	}
+}

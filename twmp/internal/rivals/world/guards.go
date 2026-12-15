@@ -39,7 +39,7 @@ func (w *World) MarkDanger(s int) {
 // sector then. (A warlord's realm is toll fighters across a fifth of
 // the universe: walled off, it would leave traders no lanes.)
 func (w *World) dangerFrom(v *events.SectorView) {
-	if ferrengal(v) {
+	if w.ferrengal(v) {
 		w.danger(v.Sector)
 		delete(w.GuardSeen, v.Sector) // never forgiven
 		return
@@ -66,7 +66,7 @@ func (w *World) dangerFrom(v *events.SectorView) {
 // tell). Without it a sector the player cleared stayed walled off for
 // GuardDays. Ferrengal and a sector that hurt the ship stay danger.
 func (w *World) clearFrom(v *events.SectorView) {
-	if ferrengal(v) || w.Scarred(v.Sector) || hostile(v.Mines) || hostile(v.Fighters) {
+	if w.ferrengal(v) || w.Scarred(v.Sector) || hostile(v.Mines) || hostile(v.Fighters) {
 		return
 	}
 	delete(w.Danger, v.Sector)
@@ -96,10 +96,14 @@ func (w *World) Forgive() []int {
 // trade moves through its sector (seasons, December 2026), though a
 // display or scan may show it as an unowned planet with no fighters.
 // Its sector is danger for good, never dared (Unsafe), so every course
-// and trade route goes around it.
+// and trade route goes around it. Not for a player's helper
+// (PlainFerrengal): a player may fight their way in and conquer it.
 const ferrengalName = "Ferrengal"
 
-func ferrengal(v *events.SectorView) bool {
+func (w *World) ferrengal(v *events.SectorView) bool {
+	if w.PlainFerrengal {
+		return false
+	}
 	for _, p := range v.Planets {
 		if p.Name == ferrengalName {
 			return true
@@ -111,9 +115,9 @@ func ferrengal(v *events.SectorView) bool {
 // Deadly says whether sector s is one no rival enters, dared or not:
 // Ferrengal's, as last displayed or scanned.
 func (w *World) Deadly(s int) bool {
-	if v := w.Sectors[s]; v != nil && ferrengal(&v.SectorView) {
+	if v := w.Sectors[s]; v != nil && w.ferrengal(&v.SectorView) {
 		return true
 	}
 	v := w.Scanned[s]
-	return v != nil && ferrengal(v)
+	return v != nil && w.ferrengal(v)
 }

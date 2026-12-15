@@ -112,14 +112,14 @@ func (e *goTo) leg(h *helper, d *events.Done) (step, end) {
 // routeThrough is a route from one sector to another that may pass
 // through suspected sectors pass allows, but never a hazard or a
 // sector the game avoids; nil without one.
-func (h *helper) routeThrough(from, to int, pass func(suspect) bool) []int {
+func (h *helper) routeThrough(from, to int, pass func(int) bool) []int {
 	w := h.w
 	ok := func(s int) bool {
 		if !h.unsafe(s) {
 			return true
 		}
-		z, sus := h.nb.Suspects[s]
-		return sus && pass(z) && !h.hazard(s) && !w.Unsafe(s)
+		_, sus := h.nb.Suspects[s]
+		return sus && pass(s) && !h.hazard(s) && !w.Unsafe(s)
 	}
 	prev := map[int]int{from: 0}
 	queue := []int{from}

@@ -108,7 +108,8 @@ Queries (no turns; only what the player has seen):
                first, .a the nearer port
   path_to(n, through_suspects=False) -> [sectors from here to n] or None
                (known warps, around hazards; through_suspects: through
-               sectors only a density scan doubts, never known hazards)
+               sectors only a density scan doubts, never known hazards;
+               a list of sectors: only through those)
   nearest_unexplored() -> int or None
   landed() -> None, or the player's planet the ship is on: .name .number
                .sector .citadel .fighters .treasury .colonists {product: n}
@@ -132,7 +133,8 @@ holds a steal took):
                        "no_route" when the game has no course.
                        move(n, through_suspects=True) flies into and
                        through sectors only a density scan doubts, never
-                       known hazards
+                       known hazards; through_suspects=[a, b] only those
+                       (say a colonist run's ends, whose density you know)
   trade(buy=None, sell=None, haggle=None)
                        dock at the port here and trade; buy/sell: a product,
                        a list of products (as many as possible), or a dict

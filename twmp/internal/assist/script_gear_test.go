@@ -175,3 +175,28 @@ def main(a):
 		t.Fatalf("second run: %q", v.Note)
 	}
 }
+
+// through_suspects takes a list of sectors: a suspect in it is flown
+// through, one not in it still stops the move (a colonist run passing
+// its own ends, whose density the player knows the reason for).
+func TestMoveThroughListedSuspects(t *testing.T) {
+	src := `meta = {"name": "Run", "stop_on": {"density": False}}
+
+def main(a):
+    scan("density")
+    r = move(13, through_suspects = [14])
+    if r.ok:
+        return "went"
+    while here() != 13:
+        r = move(13, through_suspects = [12])
+        if not r.ok:
+            return r.error
+    return "%s; in %d" % (r.reason, here())
+`
+	c := playWith(t, assist.Options{Scripts: scripts(src)}, withScanner("density"), outside, func(g *fakeGame) {
+		g.mass = map[int]int{12: 5}
+	})
+	if v := c.runID(t, "script:1", "0"); v.Note != "; in 13" {
+		t.Fatalf("note %q\n%s", v.Note, strings.Join(c.g.commands(), "\n"))
+	}
+}

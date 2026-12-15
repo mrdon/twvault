@@ -283,7 +283,7 @@ func (h *helper) knownPath(from, to int) KnownPath {
 	out := KnownPath{From: from, To: to, Path: []int{}}
 	r := h.route(from, to)
 	if r == nil {
-		r = h.routeThrough(from, to, func(suspect) bool { return true })
+		r = h.routeThrough(from, to, func(int) bool { return true })
 		for _, s := range r {
 			if h.suspected(s) {
 				out.Suspects = append(out.Suspects, s)

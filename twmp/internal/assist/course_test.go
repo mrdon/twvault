@@ -92,3 +92,18 @@ func TestSmartMoveBlocked(t *testing.T) {
 		t.Fatalf("note %q (%s)", v.Note, v.NoteKind)
 	}
 }
+
+// Ferrengal is a sector like any other to a player's helper: rivals
+// keep out of it for good, but a player may fight in and take it, so
+// only what is seen there keeps the helper out.
+func TestFerrengalPlainForPlayer(t *testing.T) {
+	c := play(t, &memStore{}, outside, func(g *fakeGame) {
+		g.shown = map[int]map[string]any{12: {"planets": []map[string]any{{"name": "Ferrengal", "class": "M"}}}}
+	})
+	c.g.reveal(12, 13)
+	c.quiet()
+	c.g.forget()
+	if v := c.run(t, "G", "13"); v.Note != "Arrived at 13." {
+		t.Fatalf("note %q", v.Note)
+	}
+}

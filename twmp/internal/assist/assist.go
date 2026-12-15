@@ -104,6 +104,9 @@ type helper struct {
 	// cleared is the density each sector had when a holo scan cleared
 	// it, this call (scan.go).
 	cleared map[int]int
+	// at and left are the sector last displayed up close and the one
+	// displayed before it: where the ship just came from (scan.go).
+	at, left int
 	// lastAsked is the last port question, for its amount.
 	lastAsked *events.Trade
 	// Scanning ahead (scan.go): noScanner once a density scan was
@@ -164,7 +167,7 @@ func RunWith(ctx context.Context, link Link, store Store, show func(View), input
 	defer pub.close()
 	ctx, cancel := context.WithCancel(ctx)
 	defer cancel()
-	h := &helper{w: world.New(), self: world.New(), send: link.Send, show: pub.put, opts: opts, ctx: ctx, panics: panics,
+	h := &helper{w: plainWorld(), self: world.New(), send: link.Send, show: pub.put, opts: opts, ctx: ctx, panics: panics,
 		laters: make(chan func(*helper))}
 	defer func() {
 		if c, ok := h.errand.(interface{ close() }); ok {
@@ -179,7 +182,7 @@ func RunWith(ctx context.Context, link Link, store Store, show func(View), input
 		return fmt.Errorf("load notebook: %w", err)
 	} else if b != nil {
 		if err := h.recall(b); err != nil {
-			h.w, h.nb = world.New(), notes{}
+			h.w, h.nb = plainWorld(), notes{}
 			h.w.Date, h.w.Regrowth = h.today0(), opts.Regrowth
 			// A notebook it can't read is started afresh, not fatal: the
 			// player can still play, and the helper relearns.
@@ -279,6 +282,9 @@ func (h *helper) event(line []byte) {
 		var sec events.Sector
 		if json.Unmarshal(line, &sec) == nil {
 			h.upClose(&sec.SectorView)
+			if sec.Sector != h.at {
+				h.at, h.left = sec.Sector, h.at
+			}
 		}
 	case events.TypeScan:
 		var sc events.Scan
@@ -561,4 +567,12 @@ func (h *helper) learnCourse(path []int) {
 			w.Links[a] = append(w.Links[a], b)
 		}
 	}
+}
+
+// plainWorld is the player's map: Ferrengal is no rival's no-go there,
+// since a player may take it (rivals/world PlainFerrengal).
+func plainWorld() *world.World {
+	w := world.New()
+	w.PlainFerrengal = true
+	return w
 }

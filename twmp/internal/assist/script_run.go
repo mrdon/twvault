@@ -77,7 +77,7 @@ type pending struct {
 	move    bool
 	to      int
 	plotted bool
-	through bool // a move's through_suspects
+	through func(int) bool // a move's through_suspects, nil for none
 	// then, if set, is sent once s succeeds (info, to see the gear);
 	// the script gets s's done, main, kept meanwhile.
 	then step
