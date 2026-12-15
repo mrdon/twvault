@@ -224,3 +224,31 @@ func told(hs []*replays.Highlight, viewerID string) {
 		h.Text = h.TextFor(viewerID)
 	}
 }
+
+// latestItems is how much of the Daily Log the game page shows.
+const latestItems = 6
+
+// latest is the Daily Log's newest few items, for the game page. Someone
+// looking at a game they haven't joined sees only its published
+// highlights there, as the page always showed them. A failure only
+// costs the page that list, so it's logged, not shown.
+func (s *Server) latest(ctx context.Context, u *universes.Universe) []feedItem {
+	if u.Role == "" {
+		pub, err := replays.Published(ctx, s.auth.Pool, u.ID, latestItems)
+		if err != nil {
+			log.Error("twmp: latest highlights", "universe", u.ID, "err", err)
+		}
+		told(pub, "")
+		out := make([]feedItem, 0, len(pub))
+		for _, h := range pub {
+			out = append(out, feedItem{At: h.PublishedAt, HL: h})
+		}
+		return out
+	}
+	d, err := s.feed(ctx, u, auth.From(ctx).User.ID)
+	if err != nil {
+		log.Error("twmp: latest log", "universe", u.ID, "err", err)
+		return nil
+	}
+	return d.Feed[:min(len(d.Feed), latestItems)]
+}

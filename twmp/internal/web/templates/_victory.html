@@ -24,13 +24,4 @@
 </section>
 {{end}}
 
-{{define "victoryshow"}}
-<section class="panel mt">
-	<span class="ptitle">To win</span>
-	{{with .Result}}<p class="lede">{{.Text}}</p>
-	{{else}}{{if .Over}}<p class="lede">Over.</p>{{else}}<p>{{.Day}}</p>{{end}}{{end}}
-	<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>
-</section>
-{{end}}
-
 {{define "victoryinput"}}<input type="number" name="{{.Name}}" value="{{.Value}}" min="{{.Min}}"{{with .Max}} max="{{.}}"{{end}} required aria-label="{{.Aria}}">{{end}}

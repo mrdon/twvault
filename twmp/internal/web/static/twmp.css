@@ -397,6 +397,17 @@ pre.fbscreen { margin: 0; padding: 10px 12px; font: 14px/1.2 var(--mono); color:
 details.advanced > summary { cursor: pointer; font: 18px var(--vga); color: var(--vga-b); padding: 8px 0; }
 details.advanced > summary:hover { color: var(--vga-f); }
 details.advanced[open] > summary { margin-bottom: 18px; }
+/* Tabs from radio buttons (game.html): each label picks the section
+   with its id's suffix; the radios themselves stay out of sight. */
+.tabs > .tabradio { position: absolute; opacity: 0; pointer-events: none; }
+.tabs > label { display: inline-block; cursor: pointer; font: 17px var(--vga); color: var(--text-2); padding: 6px 14px; border: 1px solid var(--line); border-bottom: none; margin-right: 4px; }
+.tabs > label:hover { color: var(--vga-f); }
+.tabs > .tabradio:checked + label { color: var(--vga-b); background: var(--line); }
+.tabs > .tabradio:focus-visible + label { outline: 1px dotted var(--vga-b); }
+.tabs { margin-bottom: 18px; }
+.tabs > .tab { display: none; }
+#gt-players:checked ~ .tab-players, #gt-win:checked ~ .tab-win,
+#gt-helper:checked ~ .tab-helper, #gt-settings:checked ~ .tab-settings { display: block; }
 
 /* ---------- play: the terminal, large and centred, with a quiet top line ---------- */
 [hidden] { display: none !important; }

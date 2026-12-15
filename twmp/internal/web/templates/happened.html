@@ -25,19 +25,7 @@
 <section class="panel mt">
 	<span class="ptitle">Daily Log</span>
 	{{if .Data.Feed}}
-	<ul class="happened news">
-	{{range .Data.Feed}}
-		{{if .News}}
-		<li><span class="hlkind">{{.News.Day}}</span><span class="hltext"><span class="journal">{{.News.Body}}</span></span></li>
-		{{else if .Bulletin}}
-		<li class="bulletin"><span class="hlkind">{{date .Bulletin.At}}</span><span class="hltext"><span class="journal">{{.Bulletin.Text}}</span></span></li>
-		{{else}}{{with .HL}}
-		<li class="shared"><span class="hlkind">{{kindLabel .Kind}}</span>
-			<span class="hltext">{{.Text}}<small>Published {{when .PublishedAt}}</small></span>
-			<span class="hlact"><a class="btn sm primary" href="/games/{{$u.ID}}/highlights/{{.ID}}">&#9658; Watch</a></span></li>
-		{{end}}{{end}}
-	{{end}}
-	</ul>
+	{{template "feeditems" .Data.Feed}}
 	{{else}}
 	<p class="dim">Nothing yet. The Daily Log fills in after each call.</p>
 	{{end}}

@@ -1,0 +1,16 @@
+{{/* Daily Log items, newest first: the game's news, its bulletins and
+   the highlights its players published. The game log lists them all;
+   the game page its latest few. */}}
+{{define "feeditems"}}<ul class="happened news">
+{{range .}}
+	{{if .News}}
+	<li><span class="hlkind">{{.News.Day}}</span><span class="hltext"><span class="journal">{{.News.Body}}</span></span></li>
+	{{else if .Bulletin}}
+	<li class="bulletin"><span class="hlkind">{{date .Bulletin.At}}</span><span class="hltext"><span class="journal">{{.Bulletin.Text}}</span></span></li>
+	{{else}}{{with .HL}}
+	<li class="shared"><span class="hlkind">{{kindLabel .Kind}}</span>
+		<span class="hltext">{{.Text}}<small>Published {{when .PublishedAt}}</small></span>
+		<span class="hlact"><a class="btn sm primary" href="/games/{{.UniverseID}}/highlights/{{.ID}}">&#9658; Watch</a></span></li>
+	{{end}}{{end}}
+{{end}}
+</ul>{{end}}

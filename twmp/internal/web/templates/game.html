@@ -25,6 +25,7 @@
 	{{end}}
 	{{if not .Data.Forward.Running}}
 	<section class="panel{{if .Data.Forward.Job}} mt{{end}}"{{if and $u.OnNow (not $u.Over)}} data-busy="/games/{{$u.ID}}/status"{{end}}>
+		{{with .Data.Victory}}{{with .Result}}<p class="lede">{{.Text}}</p>{{end}}{{end}}
 		{{if $u.Over}}
 		{{else if $u.OnNow}}{{if .Data.Wait}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>{{else}}<p class="lede">Saving your call. This page updates when it's done.</p>{{end}}
 		{{with .Data.Wait}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="back" value="game">
@@ -34,40 +35,27 @@
 		{{with .Data.Forward}}{{if .Show}}{{if .Waiting}}<button class="btn big" type="button" disabled>Fast forward 24 hours</button>
 		<p class="hint">Fast forward waits for {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}} to play today.</p>
 		{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/forward">{{template "csrf" $}}<button class="btn big" type="submit">Fast forward 24 hours</button></form>{{end}}{{end}}{{end}}
-		<a class="btn big" href="/games/{{$u.ID}}/happened">Game log</a>
-	</section>
-	{{end}}
-	{{with .Data.Day}}{{if .On}}
-	<section class="panel mt">
-		<span class="ptitle">Today</span>
-		{{if .Started}}
-		<p>It's {{.Date.Format "Monday, January 2, 2006"}} in this game. The day ends when every player is done, or {{.Ends}}.</p>
-		{{if .Waiting}}<p class="hint">Waiting on: {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}}.</p>{{end}}
+		{{with .Data.Day}}{{if and .On (not .Started) (not $u.Over)}}
+		<p class="hint mt">The day ends when every player is done, or after {{$u.DayHours}} hours. The first such day starts with the next turn.</p>
+		{{else if and .On (not $u.Over)}}
+		<p class="hint mt">It's {{.Date.Format "Monday, January 2, 2006"}} in this game. The day ends when every player is done, or {{.Ends}}.{{if .Waiting}} Waiting on: {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}}.{{end}}</p>
 		{{if .Done}}<p class="hint">You're done for today.</p>
-		{{else}}<form class="mt" method="post" action="/games/{{$u.ID}}/done">{{template "csrf" $}}
+		{{else}}<form method="post" action="/games/{{$u.ID}}/done">{{template "csrf" $}}
 			<input type="hidden" name="day" value="{{.DayValue}}">
-			<button class="btn sm" type="submit">Done for today</button>
-			<p class="hint">Running out of turns counts as done. Press this to end your day with turns to spare.</p>
+			<button class="btn sm" type="submit" title="Running out of turns counts as done. Press this to end your day with turns to spare.">Done for today</button>
 		</form>{{end}}
-		{{else}}
-		<p>The day ends when every player is done, or after {{$u.DayHours}} hours. The first such day starts with the next turn.</p>
-		{{end}}
+		{{end}}{{end}}
 	</section>
-	{{end}}{{end}}
-	{{if $u.AllowHelpers}}
+	{{end}}
+	{{end}}
+
 	<section class="panel mt">
-		<span class="ptitle">Your helper</span>
-		<form method="post" action="/games/{{$u.ID}}/helper">{{template "csrf" $}}
-			<label class="field"><span>Play through</span><select name="helper">
-				<option value=""{{if eq $u.ChosenHelper ""}} selected{{end}}>{{if $u.AllowAssist}}Kelvin Helper (built in){{else}}No helper{{end}}</option>
-				{{range .Data.Helpers}}<option value="{{.Key}}"{{if eq .Key $u.ChosenHelper}} selected{{end}}>{{.Name}} ({{.Year}})</option>{{end}}
-			</select></label>
-			<button class="btn sm" type="submit">Save</button>
-		</form>
-		{{range .Data.Helpers}}{{if eq .Key $u.ChosenHelper}}<p class="hint">{{.Blurb}} {{.Connect}}</p>{{end}}{{end}}
+		<span class="ptitle">{{if $u.Role}}Latest{{else}}Highlights{{end}}</span>
+		{{if .Data.Latest}}{{template "feeditems" .Data.Latest}}
+		{{else if $u.Role}}<p class="dim">Nothing yet. The Daily Log fills in after each call.</p>
+		{{else}}<p class="dim">None published yet.</p>{{end}}
+		<p class="hint">{{if $u.Role}}<a href="/games/{{$u.ID}}/happened">Full game log</a>{{if .Data.Published}} &middot; {{end}}{{end}}{{if .Data.Published}}<a href="/games/{{$u.ID}}/highlights">All highlights</a>{{end}}</p>
 	</section>
-	{{end}}
-	{{end}}
 {{else if eq $u.Status "failed"}}
 	<section class="panel">
 		<p>{{$u.StatusDetail}}</p>
@@ -85,64 +73,76 @@
 	</section>
 {{end}}
 
-{{with .Data.Victory}}{{template "victoryshow" .}}{{end}}
-
-{{if .Data.Published}}
-<section class="panel mt">
-	<span class="ptitle">Highlights</span>
-	{{template "published" .Data}}
-	<p class="hint"><a href="/games/{{$u.ID}}/highlights">All highlights</a></p>
-</section>
-{{end}}
-
-<section class="panel mt">
-	<span class="ptitle">Players</span>
-	<table class="t">
-		<thead><tr><th>Trader</th><th>Last played</th></tr></thead>
-		<tbody>
-		{{range .Data.Players}}
-		<tr><td>{{.Handle}}{{if eq .Role "owner"}} <span class="dim">(creator)</span>{{end}}</td>
-			<td>{{if .LastPlayedAt}}{{when .LastPlayedAt}}{{else}}<span class="dim">Not yet</span>{{end}}</td></tr>
-		{{end}}
-		</tbody>
-	</table>
-</section>
-
-{{if .Data.Rivals}}
-<section class="panel mt">
-	<span class="ptitle">Computer rivals</span>
-	<table class="t">
-		<thead><tr><th>Trader</th><th>Preset</th></tr></thead>
-		<tbody>
-		{{range .Data.Rivals}}<tr><td>{{.Name}}</td><td>{{.Preset}}</td></tr>{{end}}
-		</tbody>
-	</table>
-	<p class="hint">They make their first moves as you start a new day, and play the rest of their day after you finish. {{if .Data.U.RivalCloaks}}They may sleep cloaked.{{else}}They don't use cloaks.{{end}}</p>
-</section>
-{{end}}
-
+{{/* What doesn't change from call to call, out of the way. The tabs
+   are radio buttons and CSS, since the CSP allows no inline script.
+   Open for someone deciding whether to join. */}}
 <details class="advanced mt"{{if not $u.Role}} open{{end}}>
-	<summary>Settings</summary>
-	<section class="panel">
-		<dl class="facts">
-			<dt>Players</dt><dd>{{$u.Members}}</dd>
-			{{range .Data.Settings}}<dt>{{.Name}}</dt><dd>{{if .Bool}}{{if eq .Value 1}}Yes{{else}}No{{end}}{{else}}{{.Value}}{{end}}</dd>{{end}}
-			{{with $u.Ships.PricePercent}}<dt>Ship prices</dt><dd>{{.}}% of normal</dd>{{end}}
-			<dt>Sysop add-ons</dt><dd>{{range $i, $m := .Data.Mods}}{{if $i}}, {{end}}<a href="/addons#{{$m.Key}}">{{$m.Name}}</a>{{else}}None{{end}}</dd>
-			<dt>Helpers</dt><dd>{{template "helpersallowed" $u}}</dd>
-			<dt>Turns</dt><dd>{{with .Data.Rolling}}{{.}}{{else}}Classic: a day's turns each day{{end}}</dd>
-			<dt>Port trades</dt><dd>{{if $u.PortTrades}}Shown: &ldquo;Class 2 (BSB)&rdquo;{{else}}Not shown{{end}}</dd>
-			<dt>Day ends</dt><dd>{{if eq $u.DayEnds "all_done"}}When every player is done, or after {{$u.DayHours}} hours{{else}}At midnight{{end}}</dd>
-			<dt>Backports</dt><dd>{{range $i, $f := $u.Backports}}{{if $i}}, {{end}}<span title="{{$f.About}}">{{$f.Name}}</span>{{else}}None{{end}}</dd>
-			<dt>Bug fixes</dt><dd>{{range $i, $f := .Data.Fixes}}{{if $i}}, {{end}}<span title="{{$f.About}}">{{$f.Name}}</span>{{else}}None: 1.03d as it shipped{{end}}</dd>
-		</dl>
-		{{if .Data.Renamed}}<h3 class="mt">Renamed ships</h3>
-		<ul>{{range .Data.Renamed}}<li>{{.Stock}}: <b>{{.Name}}</b></li>{{end}}</ul>
-		{{end}}
-		{{if .Data.ShipStats}}<h3 class="mt">Ship stats</h3>
-		<ul>{{range .Data.ShipStats}}<li><b>{{.Name}}</b>: {{range $i, $c := .Changes}}{{if $i}}, {{end}}{{$c}}{{end}}</li>{{end}}</ul>
-		{{end}}
-	</section>
+	<summary>Game details</summary>
+	<div class="tabs">
+		<input class="tabradio" type="radio" name="gtab" id="gt-players" checked><label for="gt-players">Players</label>
+		{{if .Data.Victory}}<input class="tabradio" type="radio" name="gtab" id="gt-win"><label for="gt-win">To win</label>{{end}}
+		{{if and $u.AllowHelpers $u.Role}}<input class="tabradio" type="radio" name="gtab" id="gt-helper"><label for="gt-helper">Your helper</label>{{end}}
+		<input class="tabradio" type="radio" name="gtab" id="gt-settings"><label for="gt-settings">Settings</label>
+
+		<section class="panel tab tab-players">
+			<table class="t">
+				<thead><tr><th>Trader</th><th>Last played</th></tr></thead>
+				<tbody>
+				{{range .Data.Players}}
+				<tr><td>{{.Handle}}{{if eq .Role "owner"}} <span class="dim">(creator)</span>{{end}}</td>
+					<td>{{if .LastPlayedAt}}{{when .LastPlayedAt}}{{else}}<span class="dim">Not yet</span>{{end}}</td></tr>
+				{{end}}
+				</tbody>
+			</table>
+			{{if .Data.Rivals}}<h3 class="mt">Computer rivals</h3>
+			<table class="t">
+				<thead><tr><th>Trader</th><th>Preset</th></tr></thead>
+				<tbody>
+				{{range .Data.Rivals}}<tr><td>{{.Name}}</td><td>{{.Preset}}</td></tr>{{end}}
+				</tbody>
+			</table>
+			<p class="hint">They make their first moves as you start a new day, and play the rest of their day after you finish. {{if $u.RivalCloaks}}They may sleep cloaked.{{else}}They don't use cloaks.{{end}}</p>
+			{{end}}
+		</section>
+
+		{{with .Data.Victory}}<section class="panel tab tab-win">
+			{{with .Result}}<p class="lede">{{.Text}}</p>
+			{{else}}{{if .Over}}<p class="lede">Over.</p>{{else}}<p>{{.Day}}</p>{{end}}{{end}}
+			<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>
+		</section>{{end}}
+
+		{{if and $u.AllowHelpers $u.Role}}<section class="panel tab tab-helper">
+			<form method="post" action="/games/{{$u.ID}}/helper">{{template "csrf" $}}
+				<label class="field"><span>Play through</span><select name="helper">
+					<option value=""{{if eq $u.ChosenHelper ""}} selected{{end}}>{{if $u.AllowAssist}}Kelvin Helper (built in){{else}}No helper{{end}}</option>
+					{{range .Data.Helpers}}<option value="{{.Key}}"{{if eq .Key $u.ChosenHelper}} selected{{end}}>{{.Name}} ({{.Year}})</option>{{end}}
+				</select></label>
+				<button class="btn sm" type="submit">Save</button>
+			</form>
+			{{range .Data.Helpers}}{{if eq .Key $u.ChosenHelper}}<p class="hint">{{.Blurb}} {{.Connect}}</p>{{end}}{{end}}
+		</section>{{end}}
+
+		<section class="panel tab tab-settings">
+			<dl class="facts">
+				<dt>Players</dt><dd>{{$u.Members}}</dd>
+				{{range .Data.Settings}}<dt>{{.Name}}</dt><dd>{{if .Bool}}{{if eq .Value 1}}Yes{{else}}No{{end}}{{else}}{{.Value}}{{end}}</dd>{{end}}
+				{{with $u.Ships.PricePercent}}<dt>Ship prices</dt><dd>{{.}}% of normal</dd>{{end}}
+				<dt>Sysop add-ons</dt><dd>{{range $i, $m := .Data.Mods}}{{if $i}}, {{end}}<a href="/addons#{{$m.Key}}">{{$m.Name}}</a>{{else}}None{{end}}</dd>
+				<dt>Helpers</dt><dd>{{template "helpersallowed" $u}}</dd>
+				<dt>Turns</dt><dd>{{with .Data.Rolling}}{{.}}{{else}}Classic: a day's turns each day{{end}}</dd>
+				<dt>Port trades</dt><dd>{{if $u.PortTrades}}Shown: &ldquo;Class 2 (BSB)&rdquo;{{else}}Not shown{{end}}</dd>
+				<dt>Day ends</dt><dd>{{if eq $u.DayEnds "all_done"}}When every player is done, or after {{$u.DayHours}} hours{{else}}At midnight{{end}}</dd>
+				<dt>Backports</dt><dd>{{range $i, $f := $u.Backports}}{{if $i}}, {{end}}<span title="{{$f.About}}">{{$f.Name}}</span>{{else}}None{{end}}</dd>
+				<dt>Bug fixes</dt><dd>{{range $i, $f := .Data.Fixes}}{{if $i}}, {{end}}<span title="{{$f.About}}">{{$f.Name}}</span>{{else}}None: 1.03d as it shipped{{end}}</dd>
+			</dl>
+			{{if .Data.Renamed}}<h3 class="mt">Renamed ships</h3>
+			<ul>{{range .Data.Renamed}}<li>{{.Stock}}: <b>{{.Name}}</b></li>{{end}}</ul>
+			{{end}}
+			{{if .Data.ShipStats}}<h3 class="mt">Ship stats</h3>
+			<ul>{{range .Data.ShipStats}}<li><b>{{.Name}}</b>: {{range $i, $c := .Changes}}{{if $i}}, {{end}}{{$c}}{{end}}</li>{{end}}</ul>
+			{{end}}
+		</section>
+	</div>
 </details>
 {{if .Data.Feedback}}{{template "feedbackbox" .}}{{end}}
 {{end}}

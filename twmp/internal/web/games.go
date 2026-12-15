@@ -405,6 +405,7 @@ type gameData struct {
 	CanPlay   bool   // the Play page is on
 	Helpers   []helpers.Helper
 	Published []*replays.Highlight // highlights its players chose to show (feed.go)
+	Latest    []feedItem           // the Daily Log's newest few (feed.go)
 	Victory   *victory.Summary     // how the game is won; nil for games without wins
 	Day       dayInfo              // when the day ends once everyone's done (games_day.go)
 	Rolling   string               // a rolling game's turns, "" for classic (games_turns.go)
@@ -468,10 +469,12 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	d.Players = players
 	d.Rivals = s.rivalLines(r.Context(), u.ID)
 	d.Day = gameDay(u, players)
-	d.Published, err = replays.Published(r.Context(), s.auth.Pool, u.ID, 6)
-	told(d.Published, "")
+	d.Published, err = replays.Published(r.Context(), s.auth.Pool, u.ID, 1)
 	if err != nil {
 		log.Error("twmp: published highlights", "err", err)
+	}
+	if u.Status == "ready" {
+		d.Latest = s.latest(r.Context(), u)
 	}
 	for _, f := range settings.Fields {
 		if v, ok := u.Settings[f.Key]; ok {
