@@ -416,6 +416,7 @@ func (w *World) merge(s *events.Status) {
 	set(&st.Shields, s.Shields)
 	set(&st.Alignment, s.Alignment)
 	set(&st.Experience, s.Experience)
+	set(&st.Corp, s.Corp) // only the ship's info shows it: the last shown stands
 	if s.Cargo != nil {
 		st.Cargo = s.Cargo
 	}

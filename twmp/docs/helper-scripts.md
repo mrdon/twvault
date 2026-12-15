@@ -52,7 +52,17 @@ A script has a top-level `meta` dict and `def main(answers)`. `meta`
 names it and may declare `when` (`at_command` default, `at_port`,
 `at_stardock`, `on_planet`), `sectors`, `stop_on`, and up to 6 `asks` (prompt,
 default, choices; `"kind": "sector"` or `"remember": False` opts out of
-remembering the last answer). The item shows in the Scripts section
+remembering the last answer). `"kind": "planet"` picks one of the
+player's own planets (theirs or their corporation's, from
+`world.Estate`), with `"citadel": n` and `"optional": True`; main gets
+the planet's record, as `planets()` gives it, fresh at the start of the
+run. The View's Ask lists the nearest 30 by stable key (`"4:12"`,
+sector and planet number) with `labels` ("Home #12 (sector 4, Citadel
+2, 3 hops)"); with more, `search` says the player may type a name,
+`#number` or sector to find another. The pick is remembered by key and
+falls back to the nearest when that planet is gone. With nothing to
+pick the item stays listed, its detail "no planets known", and running
+it is refused (`script_planets.go`). The item shows in the Scripts section
 only while its condition holds; the helper never travels to satisfy
 one. `on_planet` scripts run from the planet prompt (`planetReady`).
 

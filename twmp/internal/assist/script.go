@@ -102,7 +102,20 @@ type ScriptAsk struct {
 	// default). Off with "remember": False, and for "kind": "sector":
 	// a destination is new each time.
 	Remember bool
+	// Kind "planet" picks one of the player's planets (script_planets.go):
+	// the helper fills the choices, main gets the planet's record.
+	// MinCitadel offers only those with a citadel of that level or
+	// more; Optional adds None.
+	Kind       string
+	MinCitadel int
+	Optional   bool
 }
+
+// Ask kinds.
+const (
+	askSector = "sector"
+	askPlanet = "planet"
+)
 
 func metaString(md *starlark.Dict, key string) (string, error) {
 	v, ok, _ := md.Get(starlark.String(key))
@@ -151,12 +164,26 @@ func metaAsks(md *starlark.Dict) ([]ScriptAsk, error) {
 		if r, ok, _ := d.Get(starlark.String("remember")); ok && r == starlark.False {
 			a.Remember = false
 		}
-		if k, err := metaString(d, "kind"); err != nil {
+		if a.Kind, err = metaString(d, "kind"); err != nil {
 			return nil, err
-		} else if k == "sector" {
+		}
+		switch a.Kind {
+		case "":
+		case askSector:
 			a.Number, a.Remember = true, false
-		} else if k != "" {
-			return nil, fmt.Errorf("Ask %s: the only kind is sector.", a.ID)
+		case askPlanet:
+			if err := planetAsk(d, &a); err != nil {
+				return nil, err
+			}
+		default:
+			return nil, fmt.Errorf("Ask %s: kind is sector or planet.", a.ID)
+		}
+		if a.Kind != askPlanet {
+			for _, k := range []string{"citadel", "optional"} {
+				if _, ok, _ := d.Get(starlark.String(k)); ok {
+					return nil, fmt.Errorf(`Ask %s: %s is for "kind": "planet".`, a.ID, k)
+				}
+			}
 		}
 		if c, ok, _ := d.Get(starlark.String("choices")); ok {
 			for _, x := range iterable(c) {
@@ -205,22 +232,36 @@ func scriptError(err error) string {
 }
 
 // answers reads the player's answers to a script's asks into main's
-// dict: a number where the default is one, else the text. def is each
-// ask's default as offered (the last answer, when remembered).
-func (sc *Script) answers(given []string, def func(ScriptAsk) string) (*starlark.Dict, []string, error) {
+// dict: a number where the default is one, a planet's record for a
+// planet pick, else the text. offer is each ask as put to the player
+// now (its default the last answer, when remembered; a planet pick's
+// choices the player's planets); planet reads a planet pick's answer
+// into the planet's record and the key to remember it by.
+func (sc *Script) answers(given []string, offer func(ScriptAsk) Ask,
+	planet func(ScriptAsk, string) (starlark.Value, string, error)) (*starlark.Dict, []string, error) {
 	d := starlark.NewDict(len(sc.Asks))
 	var got []string
 	for i, a := range sc.Asks {
+		q := offer(a)
 		s := answer(given, i)
 		if s == "" {
-			s = def(a)
+			s = q.Default
 		}
-		if len(a.Choices) > 0 && s != "" {
-			j := slices.IndexFunc(a.Choices, func(c string) bool { return strings.EqualFold(c, s) })
-			if j < 0 {
-				return nil, nil, fmt.Errorf("%s: one of %s.", a.Prompt, strings.Join(a.Choices, ", "))
+		if a.Kind == askPlanet {
+			v, key, err := planet(a, s)
+			if err != nil {
+				return nil, nil, err
 			}
-			s = a.Choices[j]
+			d.SetKey(starlark.String(a.ID), v)
+			got = append(got, key)
+			continue
+		}
+		if len(q.Choices) > 0 && s != "" {
+			j := slices.IndexFunc(q.Choices, func(c string) bool { return strings.EqualFold(c, s) })
+			if j < 0 {
+				return nil, nil, fmt.Errorf("%s: one of %s.", a.Prompt, strings.Join(q.Choices, ", "))
+			}
+			s = q.Choices[j]
 		}
 		var v starlark.Value = starlark.String(s)
 		if a.Number {

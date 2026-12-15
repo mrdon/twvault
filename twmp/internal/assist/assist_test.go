@@ -136,8 +136,9 @@ func TestKeysAreUnique(t *testing.T) {
 			"name": "Colony", "owner": "Ann", "products": []any{}})
 	}
 	c.g.wait(planets, nil)
+	// One planet's Colonize takes the last letter; keyless Move colonists follows.
 	v := c.v.until(t, "8 pairs and 1 planet (the letters left)", func(v assist.View) bool {
-		return len(section(t, v, assist.SectionPairs)) == 8 && len(section(t, v, assist.SectionPlanets)) == 1
+		return len(section(t, v, assist.SectionPairs)) == 8 && len(section(t, v, assist.SectionPlanets)) == 2
 	})
 	keys := map[string]string{}
 	for _, s := range v.Sections {

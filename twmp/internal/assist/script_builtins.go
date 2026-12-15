@@ -240,22 +240,14 @@ func portValue(h *helper, n int, name string, class int, trade string) starlark.
 		"trade": starlark.String(trade), "stock": record(stock), "busted": starlark.Bool(h.w.Busted[n])})
 }
 
-// landedValue is the player's own planet the ship is landed on, None
-// elsewhere (or on someone else's).
+// landedValue is the player's own planet the ship is landed on, as
+// planets() gives it; None elsewhere (or on someone else's).
 func landedValue(h *helper) starlark.Value {
 	p := h.w.Landed()
 	if p == nil || h.prompt != events.PromptPlanet {
 		return starlark.None
 	}
-	col, amt := starlark.NewDict(3), starlark.NewDict(3)
-	for i, prod := range world.Products {
-		col.SetKey(starlark.String(prod), starlark.MakeInt(p.Colonists[i]))
-		amt.SetKey(starlark.String(prod), starlark.MakeInt(p.Amount[i]))
-	}
-	return record(map[string]starlark.Value{"name": starlark.String(p.Name), "number": starlark.MakeInt(p.Number),
-		"sector": starlark.MakeInt(p.Sector), "citadel": starlark.MakeInt(p.Citadel),
-		"fighters": starlark.MakeInt(p.Fighters), "treasury": starlark.MakeInt64(p.Treasury),
-		"colonists": col, "amounts": amt})
+	return planetValue(h, *p, nil)
 }
 
 // act makes an action builtin: build reads its arguments into the step

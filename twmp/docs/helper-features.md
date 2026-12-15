@@ -65,9 +65,12 @@ An **item** is `{id, key, label, detail, more, note, submit, anytime, asks}`. `n
 command name, the same in every View while what it names exists:
 `explore`, `goto`, `path`, `ports`, `deadends`, `ssmpairs`, `tradepairs`, `hazards`, `forget`, `note`,
 `haggle`, `stopat`, `again`, `pair:<a>:<b>`, `colonize:<sector>:<number>:<name>`,
-`trade`, `tradeto:<sector>`, `autohaggle`, `buyscanner`.
+`trade`, `tradeto:<sector>`, `autohaggle`, `buyscanner`, `movecol`.
 Its `asks` are its questions in order, each `{prompt, default,
-choices, more, ends}` (with `choices` the answer must be one of them;
+choices, labels, search, more, ends}` (with `choices` the answer must be one of them;
+`labels`, when given, are what to show for each choice, the answer
+sent still the choice; `search`: the choices are only the nearest few
+of many, and typed text is sent when nothing listed matches;
 an answer in `ends` ends the questions: the front end asks no more and
 runs the item with the answers so far, which the helper refuses,
 saying why). An errand's last Ask is always "Keep turns". With no long
@@ -97,7 +100,10 @@ with no known route runs (one `plot`) before its report.
 
 Menu flow with several asks: one question at a time, Enter takes each
 default, Esc backs out with nothing sent. HUD: one inline form with a
-field (or select, for `choices`) per ask.
+field (or select, for `choices`) per ask. A long list (over 9 choices,
+or `search`): the HUD puts a Find box above its select; the classic
+menu filters the list by what is typed, shows the first 9 matches a
+line each, the arrows move the pick and Enter takes it.
 
 **Numbers in notes** have thousands separators ("Keep 9,218 turns;
 9,218 left."). Sector numbers don't, as in the game.
@@ -314,6 +320,26 @@ and skip any reserved key (see C1).
   `"none"` per the setting; the setting survives a new call.
 * **Accept (page):** setting changeable in command and HUD; shown in
   HUD's status bar.
+
+### Move colonists
+
+* **Player:** move colonists from one of their planets to another, a
+  load a trip, each to the same production it worked on the source.
+* **Shows:** `planets` section, item `movecol` "Move colonists" (no
+  key; detail the planets known) at the command prompt once two or more
+  planets are known. Asks: From and To (planet picks, nearest first, a
+  Find box past 30), Most trips (default 10, remembered), Keep turns.
+  The same planet for both is refused before anything is sent.
+* **Steps per trip** (`bundled/move_colonists.star`): to the source's
+  sector (no warps when already there) → `land{planet: N}` →
+  `planet{take: {colonists: {group: "max"}}}`, the largest group first,
+  until the holds are full → `liftoff` → to the target → `land` →
+  `planet{leave: {colonists: {group: n}}}` per group → `liftoff`.
+  Colonists already aboard go to the target first.
+* **Ends:** "Moved N colonists from A to B in T trips; A is empty.",
+  or after the trips asked; target full: failed, "B is full: N
+  colonists still aboard."; a failed landing or liftoff: failed, with
+  the game's reason.
 
 ### F10 Auto-colonize
 

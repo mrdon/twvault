@@ -4,7 +4,28 @@
 // in; Run and Cancel. h is the controller (assist.js), it the item.
 (function () {
 	"use strict";
-	const { el, asksOf, endsOn } = window.TwHelperKit;
+	const { el, asksOf, endsOn, choicesOf, longChoices, matching } = window.TwHelperKit;
+
+	// fill puts a question's choices matching text in its select, keeping
+	// the pick where it still matches. Where the core searches (Ask.search:
+	// only the nearest of many listed) and nothing listed matches, the
+	// typed text is the one option, for the core to find.
+	function fill(sel, a, text) {
+		const was = sel.value;
+		sel.replaceChildren();
+		const ms = matching(a, text);
+		for (const x of ms) {
+			const o = el("option", "", x.label);
+			o.value = x.c;
+			sel.append(o);
+		}
+		if (!ms.length && a.search && text) {
+			const o = el("option", "", "Find \u201c" + text + "\u201d");
+			o.value = text;
+			sel.append(o);
+		}
+		if (ms.some((x) => x.c === was)) sel.value = was;
+	}
 
 	window.TwHudAsk = function (h, it) {
 		const f = el("form", "hud-ask");
@@ -12,14 +33,19 @@
 		const fields = el("div", "hud-fields");
 		const inputs = asksOf(it).map((a) => {
 			let input;
-			if (Array.isArray(a.choices) && a.choices.length) {
+			let find = null;
+			if (choicesOf(a).length) {
 				input = el("select");
-				for (const c of a.choices) {
-					const o = el("option", "", c);
-					o.value = c;
-					input.append(o);
-				}
+				fill(input, a, "");
 				if (a.default) input.value = a.default;
+				if (longChoices(a)) {
+					// Many (a player's planets): a box above narrows the list.
+					find = el("input", "hud-find");
+					find.type = "search";
+					find.placeholder = "Find…";
+					find.autocomplete = "off";
+					find.addEventListener("input", () => fill(input, a, find.value.trim()));
+				}
 			} else if (a.long) {
 				// The player's own words: Enter runs, Shift+Enter breaks.
 				input = el("textarea", "hud-long");
@@ -36,7 +62,9 @@
 				input.value = a.default || "";
 			}
 			const label = el("label", "hud-field");
-			label.append(el("span", "", a.prompt), input);
+			label.append(el("span", "", a.prompt));
+			if (find) label.append(find);
+			label.append(input);
 			fields.append(label);
 			return input;
 		});

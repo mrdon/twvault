@@ -22,7 +22,8 @@
 // game's.
 (function () {
 	"use strict";
-	const { el, sectionsOf, section, items, usable, anyUsable, reportCells, reportLinks, statusText } = window.TwHelperKit;
+	const { el, sectionsOf, section, items, usable, anyUsable, reportCells, reportLinks, statusText,
+		choicesOf, labelOf, longChoices, matching } = window.TwHelperKit;
 	const ESC = "\x1b";
 	const SEGMENTS = 12; // blocks in the bar's progress meter
 	// What xterm.js sends for the keys that scroll the menu or a report.
@@ -268,34 +269,69 @@
 
 		// drawAsk puts the questions as the game does: those answered
 		// above, the current one with its default in brackets and a
-		// cursor; choices are numbered, and a click picks one too.
+		// cursor; choices are numbered, and a click picks one too. A
+		// long list (a planet pick) shows the first 9 matching what is
+		// typed, one a line, the arrows' pick marked.
 		drawAsk(a) {
 			const h = this.h;
 			this.box.append(el("div", "cm-head", a.item.label));
+			let list = null;
 			a.asks.forEach((q, i) => {
 				if (i > a.i) return;
 				const line = el("div", "cm-ask");
 				line.append(el("span", "cm-prompt", q.prompt));
-				const choices = Array.isArray(q.choices) ? q.choices : [];
-				choices.forEach((c, n) => {
-					const pick = el("span", "cm-pick");
-					pick.append(el("span", "cm-key", " (" + (n + 1) + ")"), el("span", "cm-choice", " " + c));
-					if (i === a.i) pick.addEventListener("click", (e) => { e.stopPropagation(); h.askKey(String(n + 1)); h.focusTerm(); });
-					line.append(pick);
-				});
-				if (q.default) line.append(el("span", "cm-def", " [" + q.default + "]"));
+				const long = longChoices(q);
+				if (!long) {
+					choicesOf(q).forEach((x, n) => {
+						const pick = el("span", "cm-pick");
+						pick.append(el("span", "cm-key", " (" + (n + 1) + ")"), el("span", "cm-choice", " " + x.label));
+						if (i === a.i) pick.addEventListener("click", (e) => { e.stopPropagation(); h.askKey(String(n + 1)); h.focusTerm(); });
+						line.append(pick);
+					});
+				}
+				if (q.default) line.append(el("span", "cm-def", " [" + labelOf(q, q.default) + "]"));
 				line.append(el("span", "cm-prompt", "? "));
 				if (i < a.i) {
-					line.append(el("span", "cm-answer", a.answers[i] || q.default || ""));
+					line.append(el("span", "cm-answer", labelOf(q, a.answers[i] || q.default || "")));
 				} else {
 					line.append(el("span", "cm-answer", a.answer), el("span", "cm-cursor", "_"));
+					if (long) list = this.findList(a, q);
 				}
 				this.box.append(line);
 			});
+			if (list) this.box.append(list);
 			if (a.item.note) this.box.append(el("div", "cm-note", a.item.note));
 			const q = a.asks[a.i];
-			const pick = Array.isArray(q.choices) && q.choices.length ? "a number to pick, " : "";
+			const pick = longChoices(q) ? "type to find, \u2191\u2193 to choose, " :
+				Array.isArray(q.choices) && q.choices.length ? "a number to pick, " : "";
 			this.box.append(el("div", "cm-foot", pick + "Enter for the default, Esc to go back"));
+		}
+
+		// findList is a long list's matches for what is typed, a line each.
+		findList(a, q) {
+			const h = this.h;
+			const box = el("div", "cm-find");
+			const all = matching(q, a.answer);
+			const shown = all.slice(0, 9);
+			const sel = Math.min(a.sel || 0, Math.max(shown.length - 1, 0));
+			shown.forEach((x, n) => {
+				const row = el("div", "cm-pick cm-findrow" + (n === sel && (a.answer || a.moved) ? " cm-sel" : ""), x.label);
+				row.addEventListener("click", (e) => {
+					e.stopPropagation();
+					a.answer = "";
+					a.sel = 0;
+					a.moved = false;
+					a.answers[a.i] = x.c;
+					a.i++;
+					if (a.i >= a.asks.length) h.run(a.item, a.answers.slice(0, a.i));
+					else h.render();
+					h.focusTerm();
+				});
+				box.append(row);
+			});
+			if (all.length > shown.length) box.append(el("div", "cm-note", "+" + (all.length - shown.length) + " more: type to narrow"));
+			else if (!shown.length) box.append(el("div", "cm-note", q.search ? "None listed: Enter searches all for it" : "No match"));
+			return box;
 		}
 
 		// drawReport lays a Report out in the box, its columns padded to

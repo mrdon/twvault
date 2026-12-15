@@ -231,6 +231,18 @@ type Ask struct {
 	Prompt  string   `json:"prompt"`
 	Default string   `json:"default,omitempty"`
 	Choices []string `json:"choices,omitempty"`
+	// Labels, when set, are what a front end shows for each of Choices
+	// (same length and order); the answer sent is still the choice. A
+	// planet pick's choices are stable keys ("4:12"), its labels say
+	// "Home #12 (sector 4, Citadel 2, 3 hops)". A front end that
+	// ignores Labels shows the keys and still works.
+	Labels []string `json:"labels,omitempty"`
+	// Search: Choices are only the nearest few of many (a player's
+	// planets); the answer may also be typed: a label, a name, "#12"
+	// (a planet's number) or a sector number. A front end lets the
+	// player type to filter Choices and sends the typed text when
+	// nothing listed matches.
+	Search bool `json:"search,omitempty"`
 	// More explains the question, for a hover or tooltip. Optional.
 	More string `json:"more,omitempty"`
 	// Ends is answers that end the questions: a front end asks no more

@@ -8,6 +8,8 @@ import (
 	"strings"
 	"time"
 
+	"github.com/canonical/starlark/starlark"
+
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/internal/tw103d/fixes"
@@ -149,9 +151,10 @@ func (h *helper) scriptItems() []Item {
 		return k
 	}
 	var items []Item
+	pk := &picks{h: h} // the planets, found once for every script's picks
 	if d := h.draft; d != nil {
 		if h.holds(d.sc) {
-			items = append(items, h.scriptItem("draft:run", "Run draft: "+d.sc.Name, d.sc, key()))
+			items = append(items, h.scriptItem("draft:run", "Run draft: "+d.sc.Name, d.sc, key(), pk))
 		}
 		save := Item{ID: "draft:save", Key: key(), Label: "Save draft", More: "Keep it with your scripts, in every game."}
 		if d.of != "" {
@@ -192,7 +195,7 @@ func (h *helper) scriptItems() []Item {
 	items = append(items, h.questionItem()...)
 	for _, sc := range h.scripts {
 		if h.holds(sc) {
-			items = append(items, h.scriptItem("script:"+sc.ID, sc.Name, sc, key()))
+			items = append(items, h.scriptItem("script:"+sc.ID, sc.Name, sc, key(), pk))
 		}
 	}
 	return items
@@ -217,13 +220,39 @@ func (h *helper) readItem() Item {
 		Asks: []Ask{{Prompt: "Script", Default: names[0], Choices: names}}}
 }
 
-func (h *helper) scriptItem(id, label string, sc *Script, key string) Item {
+func (h *helper) scriptItem(id, label string, sc *Script, key string, pk *picks) Item {
 	var asks []Ask
 	for _, a := range sc.Asks {
-		asks = append(asks, Ask{Prompt: a.Prompt, Default: h.askDefault(sc, a), Choices: a.Choices})
+		asks = append(asks, pk.offer(sc, a))
 	}
 	more := strings.TrimSpace(sc.Description + " Reports › Scripts shows its source.")
-	return Item{ID: id, Key: key, Label: label, More: more, Asks: append(asks, h.keepAsk())}
+	it := Item{ID: id, Key: key, Label: label, More: more, Asks: append(asks, h.keepAsk())}
+	if miss := pk.lacking(sc); miss != "" {
+		// Listed all the same: a script that vanished from the menu
+		// would puzzle the player more than one that says why.
+		it.Detail = miss
+		it.More = strings.TrimSpace(sc.Description + " The helper knows your planets from their displays: land on one to add it.")
+	}
+	return it
+}
+
+// scriptArgs reads a script's answers into main's, and remembers them
+// (a saved or bundled script's): a planet pick by its key.
+func (h *helper) scriptArgs(sc *Script, answers []string) (*starlark.Dict, error) {
+	pk := &picks{h: h}
+	if miss := pk.lacking(sc); miss != "" {
+		return nil, fmt.Errorf("%s needs one of your planets (%s): land on one first.", sc.Name, miss)
+	}
+	args, got, err := sc.answers(answers, func(a ScriptAsk) Ask { return pk.offer(sc, a) }, pk.pick)
+	if err != nil {
+		return nil, err
+	}
+	for i, a := range sc.Asks {
+		if a.Remember && sc.ID != "" {
+			h.remember(scriptAskKey(sc, a), got[i])
+		}
+	}
+	return args, nil
 }
 
 // chooseScript runs the Scripts section's items (choose's kinds
@@ -281,20 +310,15 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 	case !h.holds(sc):
 		return nil, fmt.Errorf("%s runs %s.", sc.Name, whereWords(sc.When))
 	}
-	args, got, err := sc.answers(answers, func(a ScriptAsk) string { return h.askDefault(sc, a) })
-	if err != nil {
-		return nil, err
-	}
 	keep, err := h.keepAnswer(answer(answers, len(sc.Asks)))
 	if err != nil {
 		return nil, err
 	}
-	h.nb.Keep = keep
-	for i, a := range sc.Asks {
-		if a.Remember && sc.ID != "" {
-			h.remember(scriptAskKey(sc, a), got[i])
-		}
+	args, err := h.scriptArgs(sc, answers)
+	if err != nil {
+		return nil, err
 	}
+	h.nb.Keep = keep
 	e := newScriptErrand(sc, args)
 	e.setReserve(keep)
 	if sc.ID != "" {

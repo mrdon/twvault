@@ -79,6 +79,9 @@ type Planet struct {
 	Daily     [3]int `json:"daily"`
 	Fighters  int    `json:"fighters,omitempty"`
 	Seen      string `json:"seen,omitempty"`
+	// Corp is the corporation's number for a corporation's planet (one
+	// of the trader's own corporation's, so its too), 0 for its own.
+	Corp int `json:"corp,omitempty"`
 	// Taken: claimed from another trader (goals/plunder.go), not made.
 	Taken bool `json:"taken,omitempty"`
 	// Robbed is the day its display last showed the treasury emptied
@@ -191,11 +194,17 @@ func (w *World) planet(p *events.PlanetInfo) {
 	if p.Owner == "" && i < 0 {
 		return // no owner shown: not known to be the rival's
 	}
-	if w.Status.Trader == "" && i >= 0 {
+	switch {
+	case w.Status.Trader == "" && i >= 0:
 		// Waking in its citadel (goals/remain.go), the game shows the
 		// planet before anything names the trader: a planet it knows
 		// by number and sector is its own, and not lost.
-	} else if p.Owner != "" && p.Owner != w.Status.Trader || w.Status.Trader == "" {
+	case w.ownCorp(p.OwnerCorp):
+		// Its corporation's planet is its own as well: its members
+		// share it. Only once the trader's corporation is known (the
+		// ship's info shows it), so another corporation's isn't taken
+		// for its own.
+	case p.Owner != "" && p.Owner != w.Status.Trader || w.Status.Trader == "":
 		if i >= 0 {
 			e.Lost = append(e.Lost, e.Planets[i].Name)
 			e.Planets = slices.Delete(e.Planets, i, i+1)
@@ -212,6 +221,12 @@ func (w *World) planet(p *events.PlanetInfo) {
 	// action's redisplay, cut short) leaves the projection standing.
 	*pl = w.Now(pl)
 	pl.Number, pl.Sector, pl.Name, pl.Class, pl.Seen = p.Number, p.Sector, p.Name, p.Class, dayKey(w)
+	if p.Owner != "" {
+		pl.Corp = 0
+		if p.OwnerCorp != nil {
+			pl.Corp = *p.OwnerCorp
+		}
+	}
 	if p.Citadel != nil || p.BuildDays != nil {
 		pl.Citadel, pl.Building, pl.BuildDays = 0, p.Building, 0
 		if p.Citadel != nil {
@@ -251,6 +266,11 @@ func (w *World) planet(p *events.PlanetInfo) {
 		pl.Shields = *p.PlanetShields
 	}
 	e.landed = pl
+}
+
+// ownCorp: corp (a planet's owning corporation) is the trader's own.
+func (w *World) ownCorp(corp *int) bool {
+	return corp != nil && w.Status.Corp != nil && *corp == *w.Status.Corp
 }
 
 // Landed is the rival's planet it is on now, or nil.

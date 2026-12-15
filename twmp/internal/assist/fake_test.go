@@ -95,6 +95,7 @@ type fakeGame struct {
 	status  map[string]any
 	shown   map[int]map[string]any
 	ext     func(g *fakeGame, action string, args map[string]any, done map[string]any) []map[string]any
+	pre     func(g *fakeGame, action string, args map[string]any, done map[string]any) ([]map[string]any, bool) // answers first, when ok
 	extArgs map[string]any
 }
 
@@ -206,7 +207,7 @@ func (g *fakeGame) command(line []byte) {
 		Items                                           map[string]any
 		Sector, To, Planet                              int
 		Buy, Sell                                       map[string]string
-		Leave                                           struct{ Colonists map[string]string }
+		Leave                                           struct{ Colonists map[string]any }
 	}
 	if err := json.Unmarshal(line, &c); err != nil {
 		g.t.Errorf("bad command %s", line)
@@ -242,11 +243,18 @@ func (g *fakeGame) command(line []byte) {
 	}()
 }
 
-func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell, leave map[string]string) {
+func (g *fakeGame) act(id, action, kind string, sector, to int, buy, sell map[string]string, leave map[string]any) {
 	g.mu.Lock()
 	done := map[string]any{"id": id, "action": action, "ok": true}
 	fail := func(reason string) { done["ok"], done["reason"] = false, reason }
 	var l2 []map[string]any
+	if g.pre != nil {
+		if out, ok := g.pre(g, action, g.extArgs, done); ok {
+			g.mu.Unlock()
+			g.wait(out, done)
+			return
+		}
+	}
 	switch action {
 	case "move":
 		path := g.route(g.here, sector)

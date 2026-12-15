@@ -55,6 +55,17 @@ The player's last answer becomes an ask's next default, except for
 "remember": False, and for "kind": "sector" (a number, never remembered:
 use it for a destination).
 
+An ask with "kind": "planet" picks one of the player's own planets
+(their corporation's count too), nearest first; main gets that
+planet's record as planets() gives it, fresh when the script starts,
+not text. "citadel": n offers only planets with a citadel of level n
+or more; "optional": True adds "None" (main gets None). It takes no
+"default" or "choices": the last pick is the next default while that
+planet is still known, else the nearest. With no planet to offer the
+script doesn't run: the player must land on one first.
+
+    {"id": "home", "prompt": "Planet", "kind": "planet", "citadel": 1}
+
 Products are "fuel_ore", "organics", "equipment".
 
 Queries (no turns; only what the player has seen):
@@ -111,9 +122,27 @@ Queries (no turns; only what the player has seen):
                sectors only a density scan doubts, never known hazards;
                a list of sectors: only through those)
   nearest_unexplored() -> int or None
-  landed() -> None, or the player's planet the ship is on: .name .number
-               .sector .citadel .fighters .treasury .colonists {product: n}
-               .amounts {product: n}
+  planets() -> [the player's own planets, nearest first]: each .name
+               .number (0 for one made today and not landed on since)
+               .sector .class ("M"...) .citadel (level) .building (the
+               level under construction, 0 none) .build_days .colonists
+               .daily .amounts, each {product: n}: colonists working on
+               it in thousands as its display shows them (a hold carries
+               one), daily production, the amount on it; .fighters
+               .treasury .military .atmos .sect_lvl .shields (citadel
+               defences, 0 if never shown) .seen (the game date it was
+               last displayed) .age (days since) .hops (from here, None
+               if no known route) .here (in this sector) .robbed (None,
+               or the date its display showed its treasury emptied by
+               someone else) .corp (its corporation's) .key (names it,
+               for comparing two). Products, treasury and a build are
+               projected from that display to today (production a day,
+               4% interest a night); the rest stands as last shown. Only
+               planets the helper saw the player land on or make: land on
+               one to add or refresh it. land(planet=p.number) lands on
+               exactly it (land(name=p.name) when .number is 0).
+  landed() -> None, or the player's planet the ship is on, as planets()
+               gives it
 
 Actions (each waits for the game; returns .ok .action .reason .error
 .sector .planet .path .trades [.product .side .quantity .price]

@@ -101,3 +101,7 @@
 .cl-menu .cm-foot.cm-more { color: var(--vga-e); white-space: normal; }
 /* The foot stays in sight while a long menu scrolls, so the explanation does. */
 .cl-menu .cm-foot { position: sticky; bottom: -10px; background: inherit; padding-bottom: 2px; }
+/* A long list's matches (a planet pick), a line each; the arrows' pick lit. */
+.cl-menu .cm-find { margin-left: 2ch; }
+.cl-menu .cm-findrow { color: var(--vga-b); }
+.cl-menu .cm-findrow.cm-sel { background: var(--vga-1); color: var(--vga-f); }

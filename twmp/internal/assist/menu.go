@@ -144,6 +144,9 @@ func (h *helper) view() View {
 		it.Key, keys = keys[0], keys[1:]
 		items = append(items, it)
 	}
+	if it, ok := h.moveColonistsItem(&picks{h: h, hops: hops}); ok && h.prompt == events.PromptCommand {
+		items = append(items, it)
+	}
 	v.add(SectionPlanets, "Planets", items)
 
 	commands := []Item{

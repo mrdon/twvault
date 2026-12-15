@@ -146,3 +146,26 @@ func TestLosePlanet(t *testing.T) {
 		t.Errorf("planets %v, lost %v", w.Estate.Planets, w.Estate.Lost)
 	}
 }
+
+// A corporation's planet is the trader's own once its corporation is
+// known to be the planet's; another corporation's is not, and an own
+// planet another corporation claimed is lost.
+func TestEstateCorpPlanets(t *testing.T) {
+	w := New()
+	w.Status.Trader = "Pat Builder"
+	corp := `{"type":"planet","number":7,"sector":20,"name":"Shared","owner":"Corp #2, Builders","owner_corp":2,"products":[]}`
+	w.Apply(events.TypePlanet, []byte(corp))
+	if len(w.Estate.Planets) != 0 {
+		t.Fatalf("a corporation's planet, the trader's corporation unknown: %+v", w.Estate.Planets)
+	}
+	w.Apply(events.TypeStatus, []byte(`{"type":"status","corp":2}`))
+	w.Apply(events.TypeStatus, []byte(`{"type":"status","turns":50}`)) // no corp line: still 2
+	w.Apply(events.TypePlanet, []byte(corp))
+	if len(w.Estate.Planets) != 1 || w.Estate.Planets[0].Corp != 2 || w.Landed() == nil {
+		t.Fatalf("its corporation's planet: %+v", w.Estate.Planets)
+	}
+	w.Apply(events.TypePlanet, []byte(`{"type":"planet","number":7,"sector":20,"name":"Shared","owner":"Corp #3, Raiders","owner_corp":3,"products":[]}`))
+	if len(w.Estate.Planets) != 0 || len(w.Estate.Lost) != 1 {
+		t.Fatalf("claimed by another corporation: %+v", w.Estate)
+	}
+}

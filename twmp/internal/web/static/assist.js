@@ -81,6 +81,33 @@
 		return it.ask ? [it.ask] : [];
 	}
 
+	// choicesOf is a question's choices as {c, label}: the choice sent
+	// back, and what to show for it (Ask.labels, when the core gives
+	// them: a planet pick's keys read as "Home #12 (sector 4...)").
+	function choicesOf(q) {
+		const cs = q && Array.isArray(q.choices) ? q.choices : [];
+		const ls = q && Array.isArray(q.labels) && q.labels.length === cs.length ? q.labels : cs;
+		return cs.map((c, i) => ({ c, label: String(ls[i]) }));
+	}
+
+	// labelOf is what to show for an answer or default: its label.
+	function labelOf(q, v) {
+		const m = choicesOf(q).find((x) => x.c === v);
+		return m ? m.label : v;
+	}
+
+	// longChoices: too many to number one key each (or only the nearest
+	// of many, Ask.search): typing filters them instead.
+	function longChoices(q) {
+		return !!(q && (q.search || choicesOf(q).length > 9));
+	}
+
+	// matching is the choices whose label or choice holds text.
+	function matching(q, text) {
+		const t = (text || "").toLowerCase();
+		return choicesOf(q).filter((x) => !t || x.label.toLowerCase().includes(t) || x.c.toLowerCase().includes(t));
+	}
+
 	function sectionsOf(v) {
 		return v && Array.isArray(v.sections) ? v.sections : [];
 	}
@@ -408,12 +435,15 @@
 			const next = (answer) => {
 				a.answers[a.i] = answer;
 				a.answer = "";
+				a.sel = 0;
+				a.moved = false;
 				const stop = endsOn(a.asks[a.i], answer);
 				a.i++;
 				if (stop || a.i >= a.asks.length) this.run(a.item, a.answers.slice(0, a.i));
 				else this.render();
 			};
 			if (data === ESC) { this.cancel(); return true; }
+			if (longChoices(q)) return this.findKey(a, q, data, next);
 			if (data === "\r") { next(a.answer); return true; }
 			if (data === "\x7f" || data === "\b") {
 				if (a.answer) a.answer = a.answer.slice(0, -1);
@@ -433,6 +463,33 @@
 			return true;
 		}
 
+		// findKey types a long list's question: what is typed filters the
+		// choices (the first 9 shown), arrows move the pick among them,
+		// Enter takes it: the default with nothing typed or moved, or the
+		// typed text itself where the core searches (Ask.search).
+		findKey(a, q, data, next) {
+			const shown = matching(q, a.answer).slice(0, 9);
+			const sel = Math.min(a.sel || 0, Math.max(shown.length - 1, 0));
+			if (data === "\x1b[A" || data === "\x1b[B") {
+				a.sel = Math.max(0, Math.min(shown.length - 1, sel + (data === "\x1b[A" ? -1 : 1)));
+				a.moved = true;
+			} else if (data === "\r") {
+				if (!a.answer && !a.moved) next("");
+				else if (shown.length) next(shown[sel].c);
+				else if (q.search) next(a.answer);
+				return true;
+			} else if (data === "\x7f" || data === "\b") {
+				if (a.answer) a.answer = a.answer.slice(0, -1);
+				else if (a.i > 0) { a.i--; a.answer = ""; }
+				a.sel = 0;
+			} else if (/^[\x20-\x7e]+$/.test(data)) {
+				a.answer = (a.answer + data).slice(0, 24);
+				a.sel = 0;
+			}
+			this.render();
+			return true;
+		}
+
 		// key takes what the terminal would send to the game and says
 		// whether the helper used it. While an errand runs the keys are
 		// the helper's in every layout: Esc stops it, and stray keys
@@ -448,5 +505,6 @@
 
 	window.TwHelper = Helper;
 	// What layout files share.
-	window.TwHelperKit = { el, statusText, settingsText, items, usable, anyUsable, asksOf, sectionsOf, section, reportCells, reportLinks, endsOn };
+	window.TwHelperKit = { el, statusText, settingsText, items, usable, anyUsable, asksOf, sectionsOf, section, reportCells, reportLinks, endsOn,
+		choicesOf, labelOf, longChoices, matching };
 })();
