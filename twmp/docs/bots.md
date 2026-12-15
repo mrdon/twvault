@@ -2613,3 +2613,44 @@ more in v6's seed 17: a citadel in reach beats parking (`remain.go`
 `Bed`), even where the realm would hide it. Mixed income is still half of solo's (contested pairs, and some
 300 turns of colonizing and hauling on days 3-5 for a planet whose
 treasury a warlord only passes money through).
+
+### Leaving a found base, December 2026
+
+In QA a player found a rival's planet, which it had built on a space
+lane, and the rival kept building it. A caller whose base had been
+found built again somewhere else. Now (`world/found.go`,
+`goals/abandon.go`):
+
+* **Found** means the rival was shown that someone else was at the
+  planet's sector since it made or claimed the planet. That is one of:
+  the planet showed another owner, or its fighters stopped the rival;
+  the mail told of the planet attacked (`planet_invaded`,
+  `fighters_destroyed`/`shields_destroyed`/`fighters_lost` with
+  `planet`); the mail told of a trader in its sector (`fighters_destroyed`
+  or `fighters_lost` with `sector`, `mines_detonated`,
+  `entered_sector`); or its treasury was robbed (`Planet.Robbed`). The
+  Ferrengi don't count. The signs are kept per sector in
+  `Estate.Intruded`.
+* At login, a rival with any Caution abandons each found planet
+  (`AbandonFound`). A reckless trader keeps building. The planet
+  leaves `Estate.Planets` for `Estate.Abandoned`, so nothing invests in
+  it any more: no colonists, products, money, fighters or bed. It stays
+  the rival's, and it counts for the rival in the wins as long as the
+  rival owns it (the race for bases counts abandoned planets at the
+  win's level, `abandonedBases`). It no longer stops a new Genesis.
+* **Strip** (any citadel level, while it is still the rival's): the
+  treasury comes out on the first trip. Colonists, then products in the
+  room left, go to the rival's new planet once it has one. This takes
+  1 + Build/3 colonist trips at most. If the planet shows another owner
+  or its fighters stop the rival, it is someone else's (Lost), and
+  plunder's rules apply to it.
+* **A new site** stays more than 2 hops from any abandoned base and any
+  sector with a found sign (`world.Burned`). New planets never reuse an
+  abandoned planet's name, because the mail names planets only by name.
+* **Hunters** (`RaidsPlanets`) go back to look at each abandoned base
+  every 2 + (10 - Raid)/2 + sector mod 3 days, as one of the day's
+  planet trips (`Revisit`, a `Plunder` of it). If the planet is still
+  the rival's, the hunter lands and leaves. If someone claimed it and
+  built it up, it is a prize like any other: the hunter fights the
+  planet's fighters if they are worth fighting, takes the treasury, and
+  claims the planet if it can hold it.

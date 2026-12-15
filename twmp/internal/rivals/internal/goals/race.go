@@ -42,13 +42,27 @@ func Racing(w *world.World, p agent.Persona) bool {
 		return false
 	}
 	planets, level := baseTarget(w)
-	done := 0
+	done := abandonedBases(w)
 	for _, pl := range w.Estate.Planets {
 		if n := w.Now(pl); n.Citadel >= level || n.Citadel == level-1 && n.BuildDays > 0 {
 			done++
 		}
 	}
 	return done < planets
+}
+
+// abandonedBases is the planets the rival abandoned (abandon.go) whose
+// citadels are at the bases win's level: still its own, they count
+// for the win as any other it owns.
+func abandonedBases(w *world.World) int {
+	_, level := baseTarget(w)
+	n := 0
+	for _, pl := range w.Estate.Abandoned {
+		if w.Now(pl).Citadel >= level {
+			n++
+		}
+	}
+	return n
 }
 
 // torpedoes is the Genesis torpedoes to buy on a trip to the StarDock:

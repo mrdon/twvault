@@ -25,6 +25,11 @@ type Estate struct {
 	Site int `json:"site,omitempty"`
 	// Lost is planets that showed another owner when landed on.
 	Lost []string `json:"lost,omitempty"`
+	// Abandoned is planets still its own that someone found (found.go):
+	// it invests nothing more in them. Intruded is the last sign of
+	// another trader at each sector holding one of its planets.
+	Abandoned []*Planet     `json:"abandoned,omitempty"`
+	Intruded  map[int]*Raid `json:"intruded,omitempty"`
 	// Drive: the ship flown has a TransWarp drive (transwarp.go);
 	// Beacons the rival's fighters left as TransWarp beacons, by
 	// sector.
@@ -96,6 +101,17 @@ type Planet struct {
 	Atmos    int  `json:"atmos,omitempty"`
 	SectLvl  int  `json:"sect_lvl,omitempty"`
 	Shields  int  `json:"shields,omitempty"`
+	// Made is the day the rival made or claimed it: signs that it was
+	// found count from then (found.go).
+	Made string `json:"made,omitempty"`
+	// An abandoned planet's: the day it was left and why, whether
+	// something is still to be taken off it (Strip) and the trips that
+	// took it, and the day a raider last came back to look at it.
+	Left    string `json:"left,omitempty"`
+	Why     string `json:"why,omitempty"`
+	Strip   bool   `json:"strip,omitempty"`
+	Trips   int    `json:"trips,omitempty"`
+	Visited string `json:"visited,omitempty"`
 }
 
 // robbedFrom is the treasury from which a loss is noticed: the
@@ -105,6 +121,7 @@ const robbedFrom = 50000
 // applyEstate folds in the events about the rival's planets.
 func (w *World) applyEstate(typ string, line []byte) {
 	defer w.applyPrizes(typ, line)
+	w.applyFound(typ, line)
 	e := &w.Estate
 	switch typ {
 	case events.TypePlanet:
@@ -124,7 +141,7 @@ func (w *World) applyEstate(typ string, line []byte) {
 		}
 		switch {
 		case n.Kind == "planet_created" && n.Sector != nil:
-			e.Planets = append(e.Planets, &Planet{Sector: *n.Sector, Name: n.Planet, Seen: dayKey(w)})
+			e.Planets = append(e.Planets, &Planet{Sector: *n.Sector, Name: n.Planet, Seen: dayKey(w), Made: dayKey(w)})
 			if e.Capital == "" {
 				e.Capital, e.CapitalSector = n.Planet, *n.Sector
 			}
@@ -181,6 +198,7 @@ func (w *World) dropPlanet(name string, sector *int, lost bool) {
 // someone claimed it (and built it to level 2) while it was away.
 func (w *World) LosePlanet(p *Planet) {
 	s := p.Sector
+	w.intrude(s, "")
 	w.dropPlanet(p.Name, &s, true)
 }
 
@@ -191,11 +209,17 @@ func (w *World) planet(p *events.PlanetInfo) {
 		// One made today has no number until landed on.
 		return p.Number > 0 && x.Number == p.Number || x.Number == 0 && x.Sector == p.Sector && x.Name == p.Name
 	})
-	if p.Owner == "" && i < 0 {
+	var left *Planet // an abandoned planet of its own
+	if i < 0 {
+		if j := e.abandonedAt(p); j >= 0 {
+			left = e.Abandoned[j]
+		}
+	}
+	if p.Owner == "" && i < 0 && left == nil {
 		return // no owner shown: not known to be the rival's
 	}
 	switch {
-	case w.Status.Trader == "" && i >= 0:
+	case w.Status.Trader == "" && (i >= 0 || left != nil):
 		// Waking in its citadel (goals/remain.go), the game shows the
 		// planet before anything names the trader: a planet it knows
 		// by number and sector is its own, and not lost.
@@ -206,16 +230,26 @@ func (w *World) planet(p *events.PlanetInfo) {
 		// for its own.
 	case p.Owner != "" && p.Owner != w.Status.Trader || w.Status.Trader == "":
 		if i >= 0 {
+			// Claimed while it was away: someone found it (found.go).
+			w.intrude(p.Sector, p.Owner)
 			e.Lost = append(e.Lost, e.Planets[i].Name)
 			e.Planets = slices.Delete(e.Planets, i, i+1)
 		}
+		if left != nil {
+			w.loseAbandoned(left.Sector, left.Name)
+		}
 		return
 	}
-	if i < 0 {
-		e.Planets = append(e.Planets, &Planet{})
-		i = len(e.Planets) - 1
+	var pl *Planet
+	switch {
+	case i >= 0:
+		pl = e.Planets[i]
+	case left != nil:
+		pl = left // still its own: the display updates the record
+	default:
+		e.Planets = append(e.Planets, &Planet{Made: dayKey(w)})
+		pl = e.Planets[len(e.Planets)-1]
 	}
-	pl := e.Planets[i]
 	// A display with citadel lines is the truth (no level line while
 	// the first is under construction: level 0); one without them (an
 	// action's redisplay, cut short) leaves the projection standing.
@@ -242,6 +276,7 @@ func (w *World) planet(p *events.PlanetInfo) {
 			// while it was away (below level 2 anyone may), and will
 			// again (goals.safeLevel). The game says nothing of it.
 			pl.Robbed = dayKey(w)
+			w.intrude(pl.Sector, "")
 		}
 		pl.Treasury = *p.Treasury
 	}

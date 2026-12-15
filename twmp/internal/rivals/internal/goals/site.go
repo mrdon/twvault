@@ -21,14 +21,15 @@ const minBelief = 50
 // bubble (one entrance) or a two-entrance sector, by a persona-weighted
 // roll. A defender likes the bubble, whose one entrance it can guard;
 // an explorer or a bold rival the two-entrance spot, which hunters
-// probing every dead end look at less. Within the kind, the nearest
+// probing every dead end look at less. Not near a base someone found
+// (world.Burned: whoever found it knows the way). Within the kind, the nearest
 // to Terra, where the colonists come from: one of the nearest three by
 // the seed, so rivals don't all crowd into the same dead end.
 func chooseSite(r *agent.Rival) bool {
 	e := &r.W.Estate
 	var bubbles, passes []world.Site
 	for _, s := range r.W.BaseSites() {
-		if s.Belief < minBelief || claimed(r.W, s.Sector) {
+		if s.Belief < minBelief || claimed(r.W, s.Sector) || r.W.Burned(s.Sector, siteBuffer) {
 			continue
 		}
 		if s.Bubble {

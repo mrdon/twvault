@@ -312,6 +312,11 @@ func login(ctx context.Context, r *agent.Rival) error {
 		r.Logf("avoid: %v", err)
 	}
 	forgive(ctx, r)
+	// Last night's mail may say someone found a base (goals/abandon.go).
+	for _, pl := range goals.AbandonFound(r.W, r.P) {
+		r.Logf("estate: abandoning %s in %d (citadel %d, %dk colonists, treasury %d): %s",
+			pl.Name, pl.Sector, pl.Citadel, pl.Population(), pl.Treasury, pl.Why)
+	}
 	r.W.StartDay()
 	return nil
 }

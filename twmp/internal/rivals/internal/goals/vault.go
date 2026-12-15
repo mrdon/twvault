@@ -1,6 +1,8 @@
 package goals
 
 import (
+	"slices"
+
 	"github.com/mrdon/twvault/twmp/internal/rivals/internal/agent"
 	"github.com/mrdon/twvault/twmp/internal/rivals/knobs"
 	"github.com/mrdon/twvault/twmp/internal/rivals/world"
@@ -28,10 +30,13 @@ func Vaults(w *world.World, p agent.Persona) bool {
 	return Builder(p) || hasEstate(w) || w.Wealth() >= vaultAt(w, p)
 }
 
-// hasEstate says whether the rival owns a planet it keeps. A thief's
-// planet bust (evil.go) holds one only for the steps between Genesis
-// and the detonator, inside one goal.
-func hasEstate(w *world.World) bool { return len(w.Estate.Planets) > 0 }
+// hasEstate says whether the rival owns a planet it keeps, or an
+// abandoned one still to strip (abandon.go). A thief's planet bust
+// (evil.go) holds one only for the steps between Genesis and the
+// detonator, inside one goal.
+func hasEstate(w *world.World) bool {
+	return len(w.Estate.Planets) > 0 || slices.ContainsFunc(w.Estate.Abandoned, func(p *world.Planet) bool { return p.Strip })
+}
 
 // vaultAt is the wealth (credits aboard and the bank) from which a
 // non-builder makes a planet for its money: knobs.K.VaultAt for a

@@ -28,6 +28,13 @@ func (m *plunder) next(r *agent.Rival) agent.Goal {
 	if r.Focus == agent.Raid && w.TurnsUsed() < goals.HuntTurns(w, r.P) {
 		return nil
 	}
+	if pl := goals.WantRevisit(w, r.P); pl != nil {
+		// A look at a base it abandoned, every few days: someone may
+		// have claimed it and built it up (goals/abandon.go).
+		m.Trips++
+		r.Logf("plunder: back to look at %s in %d, abandoned %s", pl.Name, pl.Sector, pl.Left)
+		return goals.Revisit(w, pl)
+	}
 	if goals.PickPrize(w, r.P) == nil {
 		return nil
 	}

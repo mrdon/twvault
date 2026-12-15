@@ -113,9 +113,10 @@ func notPrize(name string) bool {
 func prizeKey(sector int, name string) string { return name + "@" + strconv.Itoa(sector) }
 
 // ownPlanet says whether the rival's estate holds a planet by that
-// name in that sector.
+// name in that sector, abandoned (found.go) or not: it is still its own.
 func (w *World) ownPlanet(sector int, name string) bool {
-	return slices.ContainsFunc(w.Estate.Planets, func(p *Planet) bool { return p.Sector == sector && p.Name == name })
+	is := func(p *Planet) bool { return p.Sector == sector && p.Name == name }
+	return slices.ContainsFunc(w.Estate.Planets, is) || slices.ContainsFunc(w.Estate.Abandoned, is)
 }
 
 // Owns says whether the planet by that name in that sector is one of
@@ -260,7 +261,7 @@ func (w *World) applyPrizes(typ string, line []byte) {
 				e.Plunder.Claimed++
 				e.Planets = append(e.Planets, &Planet{Number: pr.Number, Sector: pr.Sector, Name: pr.Name,
 					Citadel: pr.Citadel, Treasury: pr.Treasury, Fighters: pr.Fighters, BuildDays: pr.BuildDays,
-					Seen: dayKey(w), Taken: true})
+					Seen: dayKey(w), Made: dayKey(w), Taken: true})
 				e.landed = e.Planets[len(e.Planets)-1]
 				e.Prizes = slices.DeleteFunc(e.Prizes, func(p *Prize) bool { return p == pr })
 				e.onPrize = nil

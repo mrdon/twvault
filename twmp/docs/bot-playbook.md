@@ -73,6 +73,12 @@ it does with them. Rival notes and measurements that aren't in it:
   alignment.
 * Planets: about 1000 colonist holds on each product is the optimum
   (**verify** the fighters a day: 34 or 55).
+* A found base is left (bots.md, "Leaving a found base"). A planet counts as found if
+  it was claimed, attacked or robbed, or if its sector's fighters or
+  mines hit someone or reported a ship. The rival stops investing in it,
+  takes its treasury and colonists to a new planet away from it, and,
+  if it raids planets, comes back every few days to see whether someone
+  claimed it and built it up. It counts for whoever owns it.
 
 ## Skill, not omniscience
 

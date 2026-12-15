@@ -79,8 +79,10 @@ func maxPlanets(w *world.World, p agent.Persona) int {
 		n = 2
 	}
 	if Builder(p) && w.Ambition == string(agent.PlanetBases) {
+		// Abandoned planets still its own count for the win as long as
+		// they stand at its level (Racing); the rest are made anew.
 		planets, _ := baseTarget(w)
-		n = max(n, planets)
+		n = max(n, planets-abandonedBases(w))
 	}
 	if starShipStage(p) && w.HasDrive() && len(w.Estate.Planets) >= n && len(w.Estate.Planets) < maxEstate {
 		full := true
@@ -240,14 +242,24 @@ func makePlanet(ctx context.Context, r *agent.Rival, name string) (bool, error) 
 }
 
 // planetName names the rival's planets after it: "Oro Prime" first,
-// its capital, then "Oro II".
+// its capital, then "Oro II", the first name none of its planets has,
+// abandoned ones included (the mail names a planet only by its name).
 func planetName(r *agent.Rival) string {
 	f := strings.Fields(r.Name)
 	base := f[len(f)-1]
-	if n := len(r.W.Estate.Planets); n > 0 {
-		return fmt.Sprintf("%s %s", base, []string{"II", "III", "IV", "V"}[min(n-1, 3)])
+	e := &r.W.Estate
+	used := func(name string) bool {
+		is := func(p *world.Planet) bool { return p.Name == name }
+		return slices.ContainsFunc(e.Planets, is) || slices.ContainsFunc(e.Abandoned, is)
 	}
-	return base + " Prime"
+	name := base + " Prime"
+	for _, n := range []string{"II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X"} {
+		if !used(name) {
+			break
+		}
+		name = fmt.Sprintf("%s %s", base, n)
+	}
+	return name
 }
 
 // Genesis makes a planet: it picks a site, confirms it has no back door
@@ -346,60 +358,6 @@ func (g *Genesis) buy(ctx context.Context, r *agent.Rival) (agent.Status, error)
 func unsafe(err error) bool {
 	var f *agent.Failed
 	return errors.As(err, &f) && f.Done.Reason == events.ReasonRefused
-}
-
-// WantCitadel says which planet can build its citadel's next level now,
-// by the rival's own reckoning of what is on it, up to the level the
-// persona builds to (topLevel); nil for none.
-func WantCitadel(w *world.World, pr agent.Persona) *world.Planet {
-	for _, p := range w.Estate.Planets {
-		n := w.Now(p)
-		need, ok := citadelNeed[n.Citadel+1]
-		if !ok || n.Citadel >= topLevel(w, pr) || p.Number == 0 || n.BuildDays > 0 || n.Population() < need[0] {
-			continue
-		}
-		if n.Amount[0] >= need[1] && n.Amount[1] >= need[2] && n.Amount[2] >= need[3] {
-			return p
-		}
-	}
-	return nil
-}
-
-// Citadel lands on a planet and builds its citadel's next level.
-type Citadel struct{ tried bool }
-
-func (*Citadel) Name() string { return "citadel" }
-
-func (c *Citadel) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
-	w := r.W
-	p := WantCitadel(w, r.P)
-	if p == nil || c.tried {
-		if w.Landed() != nil {
-			_, err := r.Do(ctx, "liftoff", nil)
-			return agent.Done, err
-		}
-		return agent.Done, nil
-	}
-	if here, err := travel(ctx, r, p.Sector); !here {
-		if agent.NoRoute(err) || unsafe(err) {
-			return agent.Done, nil
-		}
-		return agent.Running, err
-	}
-	if w.Landed() == nil {
-		return agent.Running, landOn(ctx, r, p)
-	}
-	c.tried = true
-	d, err := r.Do(ctx, "build_citadel", nil)
-	if d != nil && d.OK {
-		r.Logf("citadel: %s building level %d", p.Name, w.Now(p).Citadel+1)
-	} else if d != nil {
-		r.Logf("citadel: %s: %s", p.Name, d.Error)
-	}
-	if unsafe(err) {
-		err = nil
-	}
-	return agent.Running, err
 }
 
 // vault is the planet the rival keeps its money on: the first whose

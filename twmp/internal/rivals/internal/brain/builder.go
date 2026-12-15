@@ -25,7 +25,7 @@ const exposedTrips = 15
 type estate struct {
 	Genesis, Citadel, Commission, Stash, Colonize, Haul int
 	Draw, Drive, Beacon, Sell, RaceDraw                 int
-	Spares                                              int
+	Spares, Strip                                       int
 	Parked, Logged                                      bool
 }
 
@@ -53,6 +53,10 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	case s.Genesis < most && goals.WantGenesis(w, p):
 		s.Genesis++
 		return &goals.Genesis{}
+	case s.Strip < 3 && goals.WantStrip(w, p) != nil:
+		// An abandoned base's treasury and colonists, while still its own.
+		s.Strip++
+		return &goals.Strip{Planet: goals.WantStrip(w, p)}
 	case s.Citadel < most && goals.WantCitadel(w, p) != nil:
 		s.Citadel++
 		return &goals.Citadel{}
