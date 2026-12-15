@@ -32,19 +32,12 @@
 			{{if .Asked}}<input type="hidden" name="cancel" value="1"><span class="waitnote">We'll email you when it's free.</span> <button class="btn sm" type="submit">Cancel</button>
 			{{else}}<button class="btn primary big" type="submit">Email me when it's free</button>{{end}}</form>{{end}}
 		{{else if .Data.CanPlay}}<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Play</a>{{end}}
-		{{with .Data.Forward}}{{if .Show}}{{if .Waiting}}<button class="btn big" type="button" disabled>Fast forward 24 hours</button>
-		<p class="hint">Fast forward waits for {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}} to play today.</p>
+		{{with .Data.Forward}}{{if .Show}}{{if .Waiting}}<span title="Fast forward waits for {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}} to play today."><button class="btn big" type="button" disabled>Fast forward 24 hours</button></span>
 		{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/forward">{{template "csrf" $}}<button class="btn big" type="submit">Fast forward 24 hours</button></form>{{end}}{{end}}{{end}}
-		{{with .Data.Day}}{{if and .On (not .Started) (not $u.Over)}}
-		<p class="hint mt">The day ends when every player is done, or after {{$u.DayHours}} hours. The first such day starts with the next turn.</p>
-		{{else if and .On (not $u.Over)}}
-		<p class="hint mt">It's {{.Date.Format "Monday, January 2, 2006"}} in this game. The day ends when every player is done, or {{.Ends}}.{{if .Waiting}} Waiting on: {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}}.{{end}}</p>
-		{{if .Done}}<p class="hint">You're done for today.</p>
-		{{else}}<form method="post" action="/games/{{$u.ID}}/done">{{template "csrf" $}}
+		{{with .Data.Day}}{{if and .On .Started (not .Done) (not $u.Over)}}<form class="inline" method="post" action="/games/{{$u.ID}}/done">{{template "csrf" $}}
 			<input type="hidden" name="day" value="{{.DayValue}}">
-			<button class="btn sm" type="submit" title="Running out of turns counts as done. Press this to end your day with turns to spare.">Done for today</button>
-		</form>{{end}}
-		{{end}}{{end}}
+			<button class="btn big" type="submit" title="It's {{.Date.Format "Monday, January 2, 2006"}} in this game. The day ends when every player is done, or {{.Ends}}.{{if .Waiting}} Waiting on: {{range $i, $p := .Waiting}}{{if $i}}, {{end}}{{$p}}{{end}}.{{end}} Running out of turns counts as done.">Done for today</button>
+		</form>{{end}}{{end}}
 	</section>
 	{{end}}
 	{{end}}
@@ -52,7 +45,7 @@
 	<section class="panel mt">
 		<span class="ptitle">{{if $u.Role}}Latest{{else}}Highlights{{end}}</span>
 		{{if .Data.Latest}}{{template "feeditems" .Data.Latest}}
-		{{else if $u.Role}}<p class="dim">Nothing yet. The Daily Log fills in after each call.</p>
+		{{else if $u.Role}}<p class="dim">Nothing yet.</p>
 		{{else}}<p class="dim">None published yet.</p>{{end}}
 		<p class="hint">{{if $u.Role}}<a href="/games/{{$u.ID}}/happened">Full game log</a>{{if .Data.Published}} &middot; {{end}}{{end}}{{if .Data.Published}}<a href="/games/{{$u.ID}}/highlights">All highlights</a>{{end}}</p>
 	</section>

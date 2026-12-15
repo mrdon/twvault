@@ -41,8 +41,7 @@ func TestDayEndsSetting(t *testing.T) {
 	if code, l, _ := owner.post(loc+"/dayends", url.Values{"day_ends": {"all_done"}, "day_hours": {"12"}}); code != http.StatusSeeOther || !strings.Contains(l, "ok=dayends") {
 		t.Fatalf("set day ends: %d %s", code, l)
 	}
-	if _, _, body := owner.get(loc); !strings.Contains(body, "When every player is done, or after 12 hours") ||
-		!strings.Contains(body, "starts with the next turn") {
+	if _, _, body := owner.get(loc); !strings.Contains(body, "When every player is done, or after 12 hours") {
 		t.Error("the game page doesn't say how the day ends")
 	}
 
@@ -60,7 +59,7 @@ func TestDayEndsSetting(t *testing.T) {
 	if code, l, _ := owner.post(loc+"/done", done()); code != http.StatusSeeOther || !strings.Contains(l, "ok=done") {
 		t.Fatalf("owner done: %d %s", code, l)
 	}
-	if _, _, body := owner.get(loc); !strings.Contains(body, "done for today") || strings.Contains(body, `action="/games/`+id+`/done"`) {
+	if _, _, body := owner.get(loc); strings.Contains(body, `action="/games/`+id+`/done"`) {
 		t.Error("owner still offered Done after pressing it")
 	}
 	if code, l, _ := player.post(loc+"/done", done()); code != http.StatusSeeOther || !strings.Contains(l, "ok=newday") {
