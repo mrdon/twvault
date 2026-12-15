@@ -6,6 +6,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/forwards"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/waiting"
 )
@@ -46,6 +47,15 @@ func (s *Server) checkLine(r *http.Request, u *universes.Universe, d *playData, 
 		// A reload, or the page opened again: the new call takes the
 		// old one over (play_takeover.go).
 	case on.UserID == me:
+		// Their last call hung up but is still saving: show that, not
+		// "another window".
+		if j, err := forwards.Get(ctx, s.auth.Pool, u.ID); err == nil && j != nil && !j.Over() &&
+			j.Kind == forwards.KindCall && j.UserID == me {
+			d.Saving = j
+			return
+		} else if err != nil {
+			log.Error("twmp: call end job", "universe", u.ID, "err", err)
+		}
 		d.Problem = msgSelfOn
 	default:
 		asked, err := waiting.Asked(ctx, s.auth.Pool, u.ID, me)

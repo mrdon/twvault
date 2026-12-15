@@ -1,0 +1,4 @@
+{{/* A background job's log (internal/forwards): each activity a line
+   with its own bar, as app.js's jobLog draws it while it runs. A bar
+   with no measure (max 0) is empty, with a sweep, until it's done. */}}
+{{define "joblog"}}<ol class="joblog" data-forward-log>{{range .}}<li class="{{.State}}"><span>{{.Text}}</span><div class="fbar{{if eq .State "active"}} running{{end}}">{{if gt .Max 0}}<progress max="{{.Max}}" value="{{.Value}}"></progress>{{else if eq .State "active"}}<progress max="1" value="0"></progress>{{else}}<progress max="1" value="1"></progress>{{end}}</div></li>{{end}}</ol>{{end}}

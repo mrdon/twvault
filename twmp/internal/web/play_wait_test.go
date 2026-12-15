@@ -70,6 +70,21 @@ func TestPlayWaiting(t *testing.T) {
 	if _, _, body := owner.get(game + "/play"); !strings.Contains(body, "already on this game in another window") {
 		t.Error("the caller on the line got no word of it")
 	}
+	// Once that call has hung up and only its saving runs (the rivals'
+	// moves), zed sees that instead, with its log.
+	if _, err := st.svc.Pool.Exec(ctx, `INSERT INTO forward_jobs (universe_id, user_id, kind, state, progress)
+		SELECT $1, id, 'call', 'running', '{"lines": [{"text": "Baron Bob: playing, 90 turns owed", "state": "active", "max": 90, "value": 40}]}'
+		FROM users WHERE handle = $2`, id, zed); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, body := owner.get(game + "/play"); !strings.Contains(body, "Your last call is still saving") ||
+		!strings.Contains(body, "Baron Bob: playing, 90 turns owed") || !strings.Contains(body, "data-forward=") ||
+		strings.Contains(body, msgSelfOn) || strings.Contains(body, "data-ws") {
+		t.Errorf("a call still saving:\n%s", body)
+	}
+	if _, err := st.svc.Pool.Exec(ctx, `DELETE FROM forward_jobs WHERE universe_id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
 	// Nor does the game page offer zed the email.
 	if _, _, body := owner.get(game); strings.Contains(body, "Email me when it's free") {
 		t.Error("the caller on the line was offered an email about their own call")

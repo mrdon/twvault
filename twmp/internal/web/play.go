@@ -17,6 +17,7 @@ import (
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/assist"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/forwards"
 	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/universes"
@@ -75,6 +76,10 @@ type playData struct {
 	Helper  *helpers.Helper // the helper the call goes through, if any
 	Problem string          // why the caller can't play; shown instead of the terminal
 	Wait    *waitData       // someone else is on: shown instead of the terminal
+	// Saving is the work after the player's own last call (saving, the
+	// rivals' moves), shown instead of the terminal while it runs; the
+	// page reloads into the call once it's done.
+	Saving *forwards.Job
 	// Feedback shows the feedback box under the terminal: to anyone
 	// signed in (feedback.go).
 	Feedback bool
