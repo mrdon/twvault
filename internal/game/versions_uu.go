@@ -19,8 +19,11 @@ func init() {
 		Env:       []string{"UUNODE={node}"},
 		Configure: configureUU,
 		Setup: []Step{
-			{Exe: "UUGAME.EXE", Tail: " -y"},       // unpack the game files
-			{Exe: "DAILY.EXE", Tail: " ALL RESET"}, // create the universe
+			{Exe: "UUGAME.EXE", Tail: " -y"}, // unpack the game files
+			// Create the universe. On a rare seed (the clock's) it loops
+			// for ever: it hung CI for minutes twice in December 2026. A
+			// normal run takes about 65 million instructions.
+			{Exe: "DAILY.EXE", Tail: " ALL RESET", MaxInstructions: 2_000_000_000, Retries: 3},
 		},
 		SetupCheck: "GALAXY.UU",
 		Daily:      []Step{{Exe: "DAILY.EXE", Tail: " ALL"}},

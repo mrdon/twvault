@@ -144,9 +144,32 @@ func clearOfHourEnd(t time.Time) time.Time {
 	return time.Date(t.Year(), t.Month(), t.Day(), t.Hour()+1, 0, 0, 0, t.Location())
 }
 
+// dirNames is the set of names in dir.
+func dirNames(dir string) map[string]bool {
+	es, _ := os.ReadDir(dir)
+	names := make(map[string]bool, len(es))
+	for _, e := range es {
+		names[e.Name()] = true
+	}
+	return names
+}
+
 // local runs a sysop program with no player attached, then its After.
 func (s *Session) local(st Step) error {
-	if err := s.runLocal(st); err != nil {
+	had := dirNames(s.GameDir)
+	err := s.runLocal(st)
+	for try := 0; try < st.Retries && errors.Is(err, dos.ErrTooLong); try++ {
+		// What the stuck run began (UU's half-written GALAXY.UU) makes
+		// the next refuse to start.
+		for name := range dirNames(s.GameDir) {
+			if !had[name] {
+				os.Remove(filepath.Join(s.GameDir, name))
+			}
+		}
+		log.Info("sysop program stuck: running it again", "exe", st.Exe, "try", try+2)
+		err = s.runLocal(st)
+	}
+	if err != nil {
 		return err
 	}
 	if st.After != nil {
@@ -182,6 +205,9 @@ func (s *Session) runLocal(st Step) error {
 		mach = m
 		m.SetClock(clearOfHourEnd(m.Now()))
 		m.MaxInstructions = unattendedMaxInstructions
+		if st.MaxInstructions > 0 {
+			m.MaxInstructions = st.MaxInstructions
+		}
 		if s.Screen != nil {
 			m.AttachLocalScreen(s.Screen)
 		}

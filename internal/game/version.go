@@ -95,6 +95,15 @@ type Step struct {
 	// AnyExit accepts a non-zero exit code (e.g. an installer whose last
 	// act, chaining to another program, needs DOS EXEC).
 	AnyExit bool
+	// MaxInstructions, if set, replaces the cap on a run's instructions
+	// (unattendedMaxInstructions) for a program whose normal run is
+	// known, so a stuck one is caught in seconds rather than minutes.
+	MaxInstructions uint64
+	// Retries runs the program again, up to this many more times, when it
+	// hits that cap: for a program that seeds its randomness from the
+	// clock and, on an unlucky seed, loops for ever. The clock has moved
+	// on by the next run, so the seed differs.
+	Retries int
 	// After, if set, runs once the program has ended successfully: to
 	// repair what a buggy setup program wrote before the next step reads
 	// it.

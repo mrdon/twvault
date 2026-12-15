@@ -77,3 +77,40 @@ func TestUltimateUniverseFirstPrompt(t *testing.T) {
 		t.Errorf("run after stop: %v", err)
 	}
 }
+
+// TestStuckStepRetried runs UU's universe build with a cap no run can
+// finish under: each run is cut off, and run again Retries more times,
+// as a run stuck on an unlucky seed would be.
+func TestStuckStepRetried(t *testing.T) {
+	if testing.Short() {
+		t.Skip("runs the setup programs in the emulator")
+	}
+	v, err := Lookup("uu-2.04")
+	if err != nil {
+		t.Fatal(err)
+	}
+	dirs := Dirs{Data: t.TempDir()}
+	if err := dirs.Install(v, func(string) {}); err != nil {
+		t.Fatalf("install: %v", err)
+	}
+	s := &Session{Version: v, GameDir: dirs.GameDir(v), Caller: Caller{Name: "Test Player", Node: 1}}
+	if err := s.local(v.Setup[0]); err != nil { // unpack
+		t.Fatalf("unpack: %v", err)
+	}
+	runs := 0
+	s.Started = func(*dos.Machine) { runs++ }
+	st := v.Setup[1]
+	st.MaxInstructions = 1_000_000
+	if err := s.local(st); !errors.Is(err, dos.ErrTooLong) {
+		t.Errorf("a step that never finishes: %v", err)
+	}
+	if runs != st.Retries+1 {
+		t.Errorf("ran %d times, want %d", runs, st.Retries+1)
+	}
+	// Setup clears what the stuck runs left (runSetup), so the build
+	// runs whole next time.
+	os.Remove(filepath.Join(s.GameDir, v.SetupCheck))
+	if err := s.local(v.Setup[1]); err != nil {
+		t.Errorf("after the stuck runs: %v", err)
+	}
+}
