@@ -121,6 +121,9 @@ Queries (no turns; only what the player has seen):
                "citadel", "stardock", "computer", "corp", "port_haggle"...
   scanner() -> "density", "holo", "" (none) or None (not known yet)
   sector(n) -> .number .seen (visited) .warps [int] .hops (from here, or None)
+               .age (game days since last displayed up close, by holo
+               or by probe; None if never; one last displayed before
+               the helper kept days counts from when it began)
                .port (None or .name .class .trade like "BSS": buys/sells
                fuel ore, organics, equipment; .stock .fuel_ore .organics
                .equipment, each None if never shown, else .amount
@@ -177,11 +180,13 @@ Queries (no turns; only what the player has seen):
                the best next probe. skip: sectors worth nothing (ones
                already seen). weights: a dict over the defaults
                {"sector": 1, "unexplored": 3, "dead_end": 1, "port": 0,
-               "sighting": 2, "fedspace": 0, "shown": 0}: a sector is
-               worth "sector", plus "unexplored" if never displayed nor
-               scanned, "dead_end" if it has one warp out, "port" if it
-               has a known port, "sighting" if another trader was last
-               seen there; FedSpace and the StarDock are worth
+               "sighting": 2, "fedspace": 0, "shown": 0, "stale": 1}: a
+               sector is worth "sector", plus "unexplored" if never
+               displayed nor scanned, "dead_end" if it has one warp out
+               (and "stale" a day for a seen one, its .age up to 3 days:
+               where traders park, worth more the longer unwatched),
+               "port" if it has a known port, "sighting" if another
+               trader was last seen there; FedSpace and the StarDock are worth
                "fedspace" instead, and a sector displayed this call (up
                close, holo or probe: no one else has moved since)
                "shown". launches=h: also .launches [.sector .hops .value

@@ -32,6 +32,7 @@ func (h *helper) sawShips(typ string, line []byte) {
 		var s events.Sector
 		if json.Unmarshal(line, &s) == nil && s.Sector != 0 {
 			h.views[s.Sector] = &s.SectorView
+			h.noteShown(s.Sector)
 		}
 	case events.TypeScan:
 		var sc events.Scan
@@ -42,6 +43,7 @@ func (h *helper) sawShips(typ string, line []byte) {
 			switch v := sc.Sectors[i].SectorView; sc.Kind {
 			case "holo", "probe":
 				h.views[v.Sector] = &v
+				h.noteShown(v.Sector)
 			case "density":
 				// What Attack compares to see where a fleeing ship went.
 				if d := sc.Sectors[i].Density; d != nil {

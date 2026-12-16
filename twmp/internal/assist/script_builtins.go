@@ -198,6 +198,10 @@ func sectorValue(h *helper, n int) starlark.Value {
 	if d, ok := h.densities[n]; ok {
 		r["density"] = starlark.MakeInt(d)
 	}
+	r["age"] = starlark.None
+	if a, ok := h.shownAge(n); ok {
+		r["age"] = starlark.MakeInt(a)
+	}
 	if h.suspected(n) {
 		r["suspect"] = starlark.String(odd(h, n))
 	}

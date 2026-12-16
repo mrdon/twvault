@@ -55,6 +55,12 @@ type notes struct {
 	// Densities is the latest density scan reading of each sector, by
 	// game day, for the sector map (nearby.go).
 	Densities map[int]densityReading `json:"densities,omitempty"`
+	// ShownDay is the game day (gameDay) each sector was last displayed
+	// up close, by holo or by probe; ShownSince the day it began, so a
+	// sector seen before is known to be at least that old
+	// (shown_days.go).
+	ShownDay   map[int]int `json:"shown_day,omitempty"`
+	ShownSince int         `json:"shown_since,omitempty"`
 }
 
 const (

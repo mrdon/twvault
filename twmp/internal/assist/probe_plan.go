@@ -38,7 +38,17 @@ var probeWeights = map[string]float64{
 	"sighting":   2, // more where another trader was last seen
 	"fedspace":   0, // FedSpace and the StarDock instead of the above
 	"shown":      0, // one displayed this call instead of the above
+	"stale":      1, // more per day since a seen dead end was displayed, up to staleDays
 }
+
+// staleDays caps the "stale" weight's days. Only dead ends age: a
+// probe's course can only end at one, so nearly every probe ends at a
+// dead end anyway and the weights choose which; traders park in them.
+// Aging passages too would pull courses back through known space,
+// which the unexplored weight keeps them out of. Three days old, a
+// seen dead end is worth what a never-seen one is (5); seen yesterday,
+// 3; earlier today, 2.
+const staleDays = 3
 
 // maxLaunches caps the launch sectors probe_plan weighs, nearest first,
 // so a script can't spend the helper's time on the whole universe.
@@ -88,6 +98,9 @@ func (h *helper) probeSight(weights map[string]float64, skip map[int]bool) probe
 			}
 			if len(w.Map[s]) == 1 {
 				v += weights["dead_end"]
+				if age, ok := h.shownAge(s); ok { // never seen: "unexplored" instead
+					v += weights["stale"] * float64(min(age, staleDays))
+				}
 			}
 			if w.Ports[s] != nil {
 				v += weights["port"]
@@ -148,7 +161,7 @@ func probePlanQuery(h *helper, args starlark.Tuple, kw []starlark.Tuple) (starla
 		for _, kv := range weightsV.Items() {
 			k, _ := starlark.AsString(kv[0])
 			if _, ok := probeWeights[k]; !ok {
-				return nil, fmt.Errorf("probe_plan: no weight %q (sector, unexplored, dead_end, port, sighting, fedspace, shown)", k)
+				return nil, fmt.Errorf("probe_plan: no weight %q (sector, unexplored, dead_end, port, sighting, fedspace, shown, stale)", k)
 			}
 			f, ok := starlark.AsFloat(kv[1])
 			if !ok {

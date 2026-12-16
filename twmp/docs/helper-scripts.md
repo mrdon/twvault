@@ -160,7 +160,15 @@ and the StarDock nothing, nor a sector displayed this call: calls take
 turns, so nothing has moved there since) and the script may change
 them. A never-seen sector is worth four of one seen on an earlier day,
 so sweep after sweep from one sector reaches new ground instead of
-re-flying long courses through known space. With
+re-flying long courses through known space. A probe's course can only
+end at a dead end, so the weights choose which dead ends: a seen one
+gains `stale` (1) a game day since it was last displayed, up to 3
+days, so a dead end unwatched for three days is worth a never-seen one
+and the sweep goes back to where traders park unseen. The notebook
+keeps the game day each sector was last displayed (`shown_day`: up
+close, holo or probe; `assist/shown_days.go`), scripts read it as
+`sector(n).age`; a sector seen before the notebook kept days counts
+from the day it began (`shown_since`). With
 `launches`, it also ranks the sectors a few hops away by what the same
 probes would show from each; flying there and back is the player's call.
 
