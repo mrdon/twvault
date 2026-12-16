@@ -21,3 +21,13 @@ func TestRanksMatchTwdata(t *testing.T) {
 		}
 	}
 }
+
+func TestRankAsThePlayerRecord(t *testing.T) {
+	for _, a := range []int{-387, 0, 100} {
+		for _, e := range []int64{0, 25, 26140, 33000} {
+			if got, want := Rank(a, e), (twdata.Player{Alignment: a, Experience: int(e)}).Rank(); got != want {
+				t.Errorf("Rank(%d, %d) = %q, want %q", a, e, got, want)
+			}
+		}
+	}
+}

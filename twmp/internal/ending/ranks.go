@@ -37,3 +37,12 @@ func rankLevel(experience int64) int {
 	}
 	return n
 }
+
+// Rank is the title the game gives a trader of this alignment and
+// experience, as twdata.Player.Rank does (twmp may not import twdata).
+func Rank(alignment int, experience int64) string {
+	if alignment < 0 {
+		return evilRanks[rankLevel(experience)]
+	}
+	return goodRanks[rankLevel(experience)]
+}

@@ -12,7 +12,6 @@ import (
 
 	"github.com/mrdon/twvault/internal/tw103d/census"
 	"github.com/mrdon/twvault/internal/tw103d/ships"
-	"github.com/mrdon/twvault/internal/tw103d/twdata"
 	"github.com/mrdon/twvault/twmp/internal/ending"
 )
 
@@ -226,7 +225,7 @@ func shipName(class int) string {
 // rank is the title the game gives a trader of this alignment and
 // experience (twdata.Player.Rank).
 func rank(alignment int, exp int64) string {
-	return twdata.Player{Alignment: alignment, Experience: int(exp)}.Rank()
+	return ending.Rank(alignment, exp)
 }
 
 // Facts are the endings' facts of the game's result; ok is false when
