@@ -74,6 +74,7 @@ segment's offset in TW2002.OVR) and a disassembler:
 | `colonists` | TW2002.OVR, busted routine (0x4B752) +0x5724: zeroes ore, organics, equipment | Also zeroes colonists (player +108) |
 | `take-all` | TW2002.EXE image +0x4709: the planet menu's `cmp al,'A'; jnz` | Always jumps, so (A) shows the menu; MENUFILE.TXT still lists it, as under AEDIT |
 | `path-walk` (not AEDIT's) | TW2002.OVR 0x509AD and EXTERN.EXE segment 0x45E +0x9D1: "is the path to sector N clear of fighters and mines?", +0xD0 the loop's `cmp ax,[bp+6]` | `cmp ax,0`: the walk ends at the path's end, not past it (see KNOWN_BUGS.md) |
+| `cim-report` (not AEDIT's) | TW2002.OVR, Interrogate's overlay segment (0x25853) +0x5252: Interrogate's `R` (port report), per port `b[j2] := Trunc(Cargo[3][j2])`, a store nothing reads | `mov di,[bp-132h]` → `jmp short +25h`: skips the load, the Trunc (its fixup untouched) and the store, landing on the loop's `cmp [bp-132h],3` (see KNOWN_BUGS.md) |
 
 Each is a same-length change inside one routine, touching no EXE
 relocation or overlay fixup. A fix checks the bytes it replaces, not the

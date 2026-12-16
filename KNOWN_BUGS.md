@@ -31,6 +31,17 @@ running them here. TradeWars 2.x bugs found in its Pascal source are in
   many ships at StarDock, so about one first night in 80 hit it. The
   `path-walk` fix (`internal/tw103d/fixes`) ends the walk at the path's
   end.
+- **The computer's port report crashes until the trader's cargo is
+  set (1.03d).** Computer Interrogation Mode (the computer prompt's
+  bytes 200-205, read by helper programs) has a port report, `R`. For
+  each port it also takes `Trunc` of the trader's own cargo Reals into
+  an array nothing reads. Those Reals are only set by trading at a
+  port or planet or by the computer's port report, so earlier in a
+  call they hold uninitialised memory, and Turbo Pascal's `Trunc` of a
+  Real outside the LongInt range halts with "Runtime error 207". With
+  twvault's stale-RAM byte every such report crashes at the first
+  port; on real PCs it depended on leftover memory. The `cim-report` fix
+  (`internal/tw103d/fixes`) jumps over the unused store.
 - **Big sales break off on any counter-bid (1.03d).** While haggling a
   sale, the port works out how far a refused bid may go and stores the
   limit in a 16-bit Integer (TW2002.OVR, `ds:3D76`). For lots worth

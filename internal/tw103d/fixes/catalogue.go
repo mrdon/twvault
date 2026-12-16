@@ -16,6 +16,7 @@ const (
 	ovrSteal  = 0x5E3F              // port: trade, steal, rob
 	ovrBusted = 0x4B752             // caught stealing
 	ovrPath   = 0x509AD             // is the path to a sector clear?
+	ovrCIM    = 0x25853             // computer: interrogation mode
 	// EXTERN.EXE's load image starts at 0x1490; segment 0x45E holds its
 	// own copy of the path check.
 	externPath = 0x1490 + 0x45E*16 + 0x9D1
@@ -118,6 +119,28 @@ var All = []Fix{
 			// "cur = 0" instead. TW2002's other path walkers do.
 			bytesAt("TW2002.OVR", ovrPath+0xD0, hexb("3b4606"), hexb("3d0000")),
 			bytesAt("EXTERN.EXE", externPath+0xD0, hexb("3b4606"), hexb("3d0000")),
+		},
+	},
+	{
+		ID:   "cim-report",
+		Kind: BugFix,
+		Name: "Port report crash",
+		About: "The computer's interrogation mode (what helper programs read) " +
+			"crashed with Runtime error 207 on its port report (R) unless the " +
+			"trader had traded, or asked the computer for a port report, " +
+			"earlier in the call. The report no longer reads the cargo it " +
+			"never used.",
+		patches: []patch{
+			// Interrogate's R, per port: "for j2 := 1 to 3 do begin
+			// a[j2] := Trunc(Cargo[0][j2]); b[j2] := Trunc(Cargo[3][j2])
+			// end". b is never read, and Cargo[3] (the trader's cargo)
+			// is only set by trading (port or planet) or a port report,
+			// so until then it is whatever memory held: Trunc of a Real
+			// over 2^31 halts with error 207. The b store's start
+			// ("mov di,[bp-132h]") becomes a jump past it, its Trunc
+			// (whose fixup stays) and store, to the loop's
+			// "cmp [bp-132h],3".
+			bytesAt("TW2002.OVR", ovrCIM+0x5252, hexb("8bbe"), hexb("eb25")),
 		},
 	},
 }

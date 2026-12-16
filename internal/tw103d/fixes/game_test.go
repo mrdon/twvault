@@ -3,6 +3,7 @@ package fixes
 import (
 	"bytes"
 	"encoding/binary"
+	"errors"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -145,6 +146,30 @@ func playBugs(t *testing.T, fixed bool) {
 	} else if !strings.Contains(out, "Positive numbers only") {
 		t.Errorf("stock game took -5 fighters:\n%s", out)
 	}
+	d.quit()
+
+	// Port report crash: a new call, so nothing has set the trader's
+	// cargo Reals yet, then the computer's interrogation mode (entered
+	// with bytes 200-205) and its port report. Stock halts on the
+	// first port (Runtime error 207); fixed, it lists all 1,000 sectors.
+	d = start(t, newSession())
+	d.send("c")
+	if out := d.send(string([]byte{200, 201, 202, 203, 204, 205})); lastLine(out) != ":" {
+		t.Fatalf("no interrogation prompt:\n%s", out)
+	}
+	out = d.send("r")
+	if !fixed {
+		var exit *game.ExitError
+		if err := <-d.done; !errors.As(err, &exit) || exit.Code != 207 {
+			t.Errorf("stock port report: %v, want exit code 207:\n%s", err, out)
+		}
+		return
+	}
+	if !regexp.MustCompile(`(?m)^1000 `).MatchString(out) || strings.Contains(out, "Runtime error") {
+		t.Errorf("fixed port report didn't finish:\n%s", out)
+	}
+	d.send("q")
+	d.send("q")
 	d.quit()
 }
 
