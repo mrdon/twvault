@@ -1,0 +1,60 @@
+/* The game page once a game is over (_finish.html): the result's
+   banner, the podium, the race (stats.css draws its chart) and the best
+   moments. A trader's colour is their place in the game's colours,
+   victory.TraderColour, as a tcN class (no style attributes: the CSP);
+   a test keeps these in step with traderColours. */
+.tc0 { --c: #ff5a5a; } .tc1 { --c: #3aa8e0; } .tc2 { --c: #c49010; } .tc3 { --c: #4cc38a; }
+.tc4 { --c: #b07cff; } .tc5 { --c: #ff8fc8; } .tc6 { --c: #e07b39; } .tc7 { --c: #9aa3b8; }
+
+.endbanner .lede { color: var(--text); margin-bottom: 14px; }
+.endbanner .lede b { color: var(--vga-e); font-weight: 600; }
+.endbanner .row { gap: 10px; }
+
+/* ---- podium: 2nd, 1st, 3rd, the winner's step tallest ---- */
+.podium { display: grid; grid-template-columns: 1fr 1.15fr 1fr; gap: 14px; align-items: end; }
+.pod { display: flex; flex-direction: column; align-items: stretch; }
+.pod.p1 { order: 2; } .pod.p2 { order: 1; } .pod.p3 { order: 3; }
+.pod .who { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; padding: 0 6px 10px; }
+.pod .who .avatar { width: 56px; height: 56px; font-size: 30px; }
+.pod .name { font: 24px/1.1 var(--vga); color: var(--vga-f); overflow-wrap: anywhere; }
+.pod.p1 .name { font-size: 30px; color: var(--vga-e); }
+.pod .title { color: var(--text-2); font-size: 15px; }
+.pod .how { font-size: 16px; color: var(--text); }
+.pod .how b { color: var(--vga-e); font-weight: 600; }
+.pod .chip { align-self: center; }
+progress.meter { width: 100%; height: 8px; margin-top: 4px; appearance: none; background: #05070d; border: 1px solid var(--line); }
+progress.meter::-webkit-progress-bar { background: #05070d; }
+progress.meter::-webkit-progress-value { background: var(--c); border-radius: 0 4px 4px 0; }
+progress.meter::-moz-progress-bar { background: var(--c); border-radius: 0 4px 4px 0; }
+.pod dl.nums { display: grid; grid-template-columns: auto auto; gap: 2px 12px; margin: 8px 0 0; font-size: 15px; justify-content: center; }
+.pod dl.nums dt { color: var(--dim); }
+.pod dl.nums dd { margin: 0; font-family: var(--mono); font-variant-numeric: tabular-nums; text-align: right; color: var(--text); }
+.pod .step { display: flex; align-items: flex-start; justify-content: center; font: 46px/1 var(--vga); color: #000; padding-top: 10px; border: 3px double #0006; }
+.pod.p1 .step { height: 120px; background: var(--vga-e); }
+.pod.p2 .step { height: 86px; background: var(--vga-7); }
+.pod.p3 .step { height: 62px; background: #b8722c; }
+
+/* ---- the race: tabs over the chart ---- */
+.chartpick { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 10px; }
+.chartpick button { font: 15px var(--vga); color: var(--text-2); background: #05070d; border: 1px solid var(--line-hi); padding: 6px 10px; cursor: pointer; }
+.chartpick button[aria-selected="true"] { background: var(--vga-1); color: var(--vga-f); border-color: var(--vga-9); }
+#race .legend { margin-bottom: 4px; }
+
+/* ---- best moments: a strip of cards ---- */
+.moments { display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr)); gap: 12px; }
+a.moment { background: #05070d; border: 1px solid var(--line-hi); display: flex; flex-direction: column; color: var(--text); text-decoration: none; }
+a.moment:hover { border-color: var(--vga-b); }
+.moment .thumb { position: relative; display: block; height: 124px; background: #000; overflow: hidden; border-bottom: 1px solid var(--line); }
+.moment .thumb pre { margin: 0; padding: 22px 8px 8px; font: 12px/1.15 var(--vga); color: var(--vga-7); white-space: pre; }
+.moment .thumb .play { position: absolute; left: 6px; bottom: 4px; font: 18px var(--vga); color: #fff; opacity: .9; }
+.moment .thumb .len { position: absolute; right: 6px; bottom: 6px; font: 12px var(--mono); background: #000c; color: var(--vga-f); padding: 1px 5px; }
+.moment .thumb .tag { position: absolute; left: 6px; top: 6px; font: 11px/1 var(--mono); text-transform: uppercase; letter-spacing: .06em; padding: 3px 5px; background: var(--vga-1); color: var(--vga-f); }
+.moment .thumb .tag.clip { background: var(--vga-e); color: #000; }
+.moment .cap { display: block; padding: 8px 10px 10px; font-size: 15px; line-height: 1.35; }
+.moment .cap small { display: block; color: var(--dim); font-size: 13px; margin-top: 3px; }
+.moment .y { color: var(--vga-e); } .moment .c { color: var(--vga-b); } .moment .r { color: var(--vga-c); }
+.moment .g { color: var(--vga-a); } .moment .w { color: var(--vga-f); } .moment .d { color: var(--vga-8); }
+@media (max-width: 720px) {
+	.podium { grid-template-columns: 1fr; }
+	.pod.p1, .pod.p2, .pod.p3 { order: 0; }
+}

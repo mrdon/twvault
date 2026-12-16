@@ -29,11 +29,17 @@ type histTrader struct {
 	Planets  [][3]int `json:"planets"`
 	BlownUp  int      `json:"blown"`
 	KilledBy int      `json:"killed_by,omitempty"`
+	// Prog is their share of each win that was on, as the referee
+	// measured it at this census (Measure): the race chart on the game
+	// page after the end. Rows from before it was kept lack it, and the
+	// chart works it out from the numbers above (raceShare).
+	Prog map[Win]float64 `json:"prog,omitempty"`
 }
 
 // histOf is census c's history row: every trader, and the sectors
-// with a trader's own fighters as [sector, record number].
-func histOf(c *census.Census, recs []census.Record) ([]histTrader, [][2]int) {
+// with a trader's own fighters as [sector, record number]; each
+// trader's share of every win on in r (nil: none).
+func histOf(c *census.Census, recs []census.Record, r *Rules) ([]histTrader, [][2]int) {
 	byIndex := map[int]census.Record{}
 	for _, r := range recs {
 		byIndex[r.Index] = r
@@ -55,8 +61,14 @@ func histOf(c *census.Census, recs []census.Record) ([]histTrader, [][2]int) {
 				h.Planets = append(h.Planets, [3]int{pl.Number, pl.Sector, pl.Citadel})
 			}
 		}
-		if r, ok := byIndex[p.Index]; ok {
-			h.Align, h.BlownUp, h.KilledBy = r.Alignment, r.BlownUp, r.KilledBy
+		if rec, ok := byIndex[p.Index]; ok {
+			h.Align, h.BlownUp, h.KilledBy = rec.Alignment, rec.BlownUp, rec.KilledBy
+		}
+		if r != nil && len(r.Targets) > 0 {
+			h.Prog = map[Win]float64{}
+			for _, t := range r.Targets {
+				h.Prog[t.Win] = Measure(t, st).Share
+			}
 		}
 		out = append(out, h)
 	}
@@ -69,11 +81,11 @@ func histOf(c *census.Census, recs []census.Record) ([]histTrader, [][2]int) {
 	return out, terr
 }
 
-// recordHistory keeps census c of universe universeID, taken at save
-// seq.
+// recordHistory keeps census c of universe universeID, ruled by r,
+// taken at save seq.
 func recordHistory(ctx context.Context, db users.DB, universeID string, seq int, c *census.Census,
-	recs []census.Record, backfilled bool) error {
-	traders, terr := histOf(c, recs)
+	recs []census.Record, r *Rules, backfilled bool) error {
+	traders, terr := histOf(c, recs, r)
 	tj, err := json.Marshal(traders)
 	if err != nil {
 		return err

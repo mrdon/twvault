@@ -15,6 +15,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/textfmt"
 )
 
 //go:embed templates/*.html
@@ -160,6 +161,7 @@ var funcs = template.FuncMap{
 	},
 	"device": device,
 	"span":   span,
+	"comma":  textfmt.Comma[int64],
 	"date":   func(t time.Time) string { return t.Format("Jan 2, 2006 3:04 PM") },
 	"has": func(list []string, s string) bool {
 		for _, x := range list {

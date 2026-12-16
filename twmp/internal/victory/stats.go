@@ -111,6 +111,34 @@ type statRow struct {
 // StatsOf builds game universeID's stats, ruled by r and ended by res
 // (nil: not decided). Ready them first (ReadyStats).
 func StatsOf(ctx context.Context, db users.DB, universeID string, r *Rules, res *Result) (*Stats, error) {
+	tl, err := historyRows(ctx, db, universeID)
+	if err != nil {
+		return nil, err
+	}
+	order, err := TraderOrder(ctx, db, universeID)
+	if err != nil {
+		return nil, err
+	}
+	st := build(tl, order)
+	st.mark(r, res)
+	st.hints(r)
+	var mj []byte
+	err = db.QueryRow(ctx, `SELECT map FROM game_stats_maps WHERE universe_id = $1 AND map IS NOT NULL`,
+		universeID).Scan(&mj)
+	if err == nil {
+		var m MapStats
+		if json.Unmarshal(mj, &m) == nil {
+			st.Map = &m
+		}
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return nil, err
+	}
+	return st, nil
+}
+
+// historyRows are the game's census history rows on its current
+// timeline, in order.
+func historyRows(ctx context.Context, db users.DB, universeID string) ([]statRow, error) {
 	sr, err := loadSaveRows(ctx, db, universeID)
 	if err != nil {
 		return nil, err
@@ -148,11 +176,12 @@ func StatsOf(ctx context.Context, db users.DB, universeID string, r *Rules, res 
 			tl = append(tl, s)
 		}
 	}
-	order, err := TraderOrder(ctx, db, universeID)
-	if err != nil {
-		return nil, err
-	}
-	st := build(tl, order)
+	return tl, nil
+}
+
+// mark sets the x axis's length and the day the game was decided, by
+// rules r and result res (nil: not decided).
+func (st *Stats) mark(r *Rules, res *Result) {
 	st.Days = st.Last
 	if r != nil && !r.Endless {
 		st.Days = max(r.Days, st.Last)
@@ -170,19 +199,6 @@ func StatsOf(ctx context.Context, db users.DB, universeID string, r *Rules, res 
 			st.EndLabel = fmt.Sprintf("Game ends, day %d", st.EndDay)
 		}
 	}
-	st.hints(r)
-	var mj []byte
-	err = db.QueryRow(ctx, `SELECT map FROM game_stats_maps WHERE universe_id = $1 AND map IS NOT NULL`,
-		universeID).Scan(&mj)
-	if err == nil {
-		var m MapStats
-		if json.Unmarshal(mj, &m) == nil {
-			st.Map = &m
-		}
-	} else if !errors.Is(err, pgx.ErrNoRows) {
-		return nil, err
-	}
-	return st, nil
 }
 
 // chart keys, in the page's order.
