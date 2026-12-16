@@ -193,6 +193,7 @@
 .assist-hud.skin-lcars .hud-gmark { color: var(--lc-blue); }
 .assist-hud.skin-lcars .hud-gsummary .hud-key { background: transparent; padding: 0; min-width: 0; color: var(--lc-orange); }
 .assist-hud.skin-lcars .hud-gmore { color: var(--lc-blue); }
+.assist-hud.skin-lcars .hud-gcount { color: var(--lc-blue); }
 /* A star is a small round pill: dark when off, golden when on. */
 .assist-hud.skin-lcars .hud-star { padding: 2px 8px; background: #2a222a; color: var(--lc-peach); font-weight: normal; }
 .assist-hud.skin-lcars .hud-star.on { background: var(--lc-peach); color: #000; }

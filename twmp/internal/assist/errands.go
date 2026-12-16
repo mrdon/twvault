@@ -190,7 +190,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			mode = "auto"
 		}
 		return &autoHaggle{mode: mode}, nil
-	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "bust", "ssm", "attack", "deposit", "haul", "movecol":
+	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "probesweep", "bust", "ssm", "attack", "deposit", "haul", "movecol":
 		if h.wrecked {
 			return nil, errors.New("Ship destroyed: helper off till your next call.")
 		}
@@ -387,6 +387,8 @@ func asksOf(kind string) []string {
 		return []string{"count", "stopat", "keep"}
 	case "bust":
 		return []string{"until", "restock", "credits", "keep"}
+	case "probesweep":
+		return []string{"count", "sighting", "loss", "restock", "credits", "keep"}
 	case "ssm":
 		return []string{"rounds", "divisor", "keep"}
 	case "attack":

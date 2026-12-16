@@ -59,13 +59,15 @@ type helper struct {
 	show   func(View)
 	prompt string // the kind of prompt the game waits at
 	start  bool   // the stream started: commands can be sent
-	nextID int
-	errand errand
-	noted  int     // the sector whose note last showed on arrival
-	again  *again  // the last errand the player ran, to run again
-	note   end     // how the last errand ended
-	report *Report // the last report asked for, until the next input
-	nb     notes   // settings and what was learned of turn costs
+	// mapAsked: the game's warp map was asked for (known_map.go askMap).
+	mapAsked bool
+	nextID   int
+	errand   errand
+	noted    int     // the sector whose note last showed on arrival
+	again    *again  // the last errand the player ran, to run again
+	note     end     // how the last errand ended
+	report   *Report // the last report asked for, until the next input
+	nb       notes   // settings and what was learned of turn costs
 	// self is the player's own status, as status events alone gave it:
 	// the world adds trades to the cargo too, and 1.03d's status (from
 	// the player's record) comes before the trade events of its turn
@@ -265,6 +267,7 @@ func (h *helper) event(line []byte) {
 	h.w.Apply(hd.Type, line)
 	h.sawShips(hd.Type, line)
 	h.seenPort(hd.Type, line, time.Now())
+	h.noteFighters(hd.Type, line)
 	if hd.Type == events.TypeStatus {
 		h.self.Apply(hd.Type, line)
 	}
@@ -274,6 +277,7 @@ func (h *helper) event(line []byte) {
 	case events.TypeTurn:
 		h.turn(&hd)
 	case events.TypeTurnEnd:
+		h.askMap()
 		h.noteOnArrival()
 		h.publish() // once a wait's events are all in
 	case events.TypeExit:
@@ -286,9 +290,15 @@ func (h *helper) event(line []byte) {
 			}
 			h.finish(fail("Stopped: refused (" + hd.Error + ")."))
 		}
+	case events.TypeWarpMap:
+		var m events.WarpMap
+		if json.Unmarshal(line, &m) == nil {
+			h.w.SetMap(&m)
+		}
 	case events.TypeSector:
 		var sec events.Sector
-		if json.Unmarshal(line, &sec) == nil {
+		// CIM's warp dump: warps alone, for sectors the ship isn't in.
+		if json.Unmarshal(line, &sec) == nil && sec.Source != events.SourceCIM {
 			h.upClose(&sec.SectorView)
 			if sec.Sector != h.at {
 				h.at, h.left = sec.Sector, h.at

@@ -97,6 +97,11 @@ type fakeGame struct {
 	ext     func(g *fakeGame, action string, args map[string]any, done map[string]any) []map[string]any
 	pre     func(g *fakeGame, action string, args map[string]any, done map[string]any) ([]map[string]any, bool) // answers first, when ok
 	extArgs map[string]any
+	// warpMap is the game's warp map, sent when asked (warp_map); nil:
+	// a game without one, which refuses the action. mapAsks counts the
+	// asks.
+	warpMap [][]int
+	mapAsks int
 }
 
 var lineWarps = map[int][]int{1: {2}, 2: {1, 3}, 3: {2, 4}, 4: {3}}
@@ -214,6 +219,10 @@ func (g *fakeGame) command(line []byte) {
 		return
 	}
 	if c.Type != events.TypeDo {
+		return
+	}
+	if c.Action == events.TypeWarpMap {
+		g.warpMapAsked(c.ID)
 		return
 	}
 	var args map[string]any

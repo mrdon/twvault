@@ -11,8 +11,9 @@ import (
 // Attack (bundled/attack.star): attack a ship in this sector with the
 // fighters it needs, round after round, and follow it a warp if it
 // flees and a density scan (or, failing that, a holo scan) shows where. Offered while the latest view of
-// the sector shows another trader's ship or a Ferrengi and the ship
-// has fighters.
+// the sector shows another trader's ship, an alien's or a Ferrengi's,
+// good or evil, and the ship has fighters. Federal ships are left
+// alone: the helper never aims at the Federation.
 
 // targets are the ships here an attack can be aimed at, as the latest
 // view of the sector showed them.
@@ -23,11 +24,27 @@ func (h *helper) targets() []events.Trader {
 	}
 	var out []events.Trader
 	for _, t := range v.Traders {
-		if (t.Kind == "" || t.Kind == "ferrengi") && t.Name != "" && !sameTrader(t.Name, h.self.Status.Trader) {
+		if t.Kind != "federal" && t.Name != "" && !sameTrader(t.Name, h.self.Status.Trader) {
 			out = append(out, t)
 		}
 	}
 	return out
+}
+
+// attackable refuses a script's attack on a Federal ship here, as the
+// latest view of the sector showed it: who is any (the action's who).
+func (h *helper) attackable(who any) error {
+	name, _ := who.(string)
+	v := h.shipsView(h.w.Here)
+	if name == "" || v == nil {
+		return nil
+	}
+	for _, t := range v.Traders {
+		if t.Kind == "federal" && sameTrader(t.Name, name) {
+			return fmt.Errorf("attack: %s is a Federal ship; scripts don't attack the Federation", t.Name)
+		}
+	}
+	return nil
 }
 
 func (h *helper) attackItem() (Item, bool) {
@@ -48,7 +65,8 @@ func (h *helper) attackItem() (Item, bool) {
 		}
 	}
 	return Item{ID: "attack", Label: "Attack", Detail: detail,
-		More: "Attack a ship here with about the fighters it needs (its fighters × its ship's odds / yours), round after round. " +
+		More: "Attack a ship here, a trader's, an alien's or a Ferrengi's, with about the fighters it needs (its fighters × its ship's odds / yours), round after round. " +
+			"Attacking a good one costs you alignment, destroying it a lot more; in FedSpace the Federation stops attacks on good, new ships. " +
 			"If it flees, follow it a warp to the neighbour whose density rose (a density scan before and after, no turns; a holo scan, 1 turn, when that can't tell), never into a hazard, FedSpace or someone's fighters. " +
 			"Reports › Scripts shows how.",
 		Asks: []Ask{

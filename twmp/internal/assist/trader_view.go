@@ -16,7 +16,9 @@ import (
 // behind the helper's Claude items (Ask about the game, Ask for a
 // script). It holds only what the helper already keeps for this player:
 // their own status, and the ports, warps, pairs and hazards their own
-// session showed them (fog of war). Never other players' records, data
+// session showed them (fog of war), plus the game's warp map, which any
+// player can plot (known_map.go), and the game's public record, as its
+// pages show every member (game_view.go). Never other players' records, data
 // files or anything the game didn't display: no names of other traders,
 // planets or ports either, since another player could have written
 // them to steer the model. Only the in-game helper supplies one; with
@@ -35,9 +37,21 @@ type TraderView interface {
 	// here).
 	Path(ctx context.Context, from, to int) (KnownPath, error)
 	Hazards(ctx context.Context) (KnownHazards, error)
+	// KnownWarps is the known map within maxHops of sector (0: here):
+	// each sector's warps and hops (known_map.go).
+	KnownWarps(ctx context.Context, sector, maxHops int) (KnownWarps, error)
 	// LastRuns is how the conversation's scripts last ran in this
 	// session (runlog.go), newest first.
 	LastRuns(ctx context.Context) (KnownRuns, error)
+	// Victory is the game's win rules, its day and result, and the
+	// player's own progress toward each win (game_view.go).
+	Victory(ctx context.Context) (KnownVictory, error)
+	// Rivals is the other traders as the player was shown them, by
+	// handle, never name (rivals_view.go).
+	Rivals(ctx context.Context) (KnownRivals, error)
+	// Estate is the player's planets, fighters in space, bank,
+	// corporation and gear (estate_view.go).
+	Estate(ctx context.Context) (KnownEstate, error)
 }
 
 // TraderStatus is the player's own state, as their status displays

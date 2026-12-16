@@ -384,3 +384,7 @@ body:has(.playarea.withhud) > .foot { display: none; }
 /* The last errand's note: × puts it away. */
 .assist-hud .hud-noteclose { float: right; margin: -2px -2px 0 6px; padding: 0 6px; font: inherit; line-height: 1.2; cursor: pointer; background: none; border: 0; color: inherit; }
 .assist-hud .hud-noteclose:hover { opacity: .7; }
+/* A folded kind's count, after its title (assist-hud-groups.js). */
+.assist-hud .hud-gcount { color: var(--hs-detail-fg, var(--vga-3)); }
+.assist-hud .hud-gcount::before { content: "("; }
+.assist-hud .hud-gcount::after { content: ")"; }

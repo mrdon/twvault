@@ -20,6 +20,7 @@ func (h *helper) publish() {
 	if h.show != nil {
 		v := h.view()
 		h.markStars(&v)
+		h.markGroups(&v)
 		h.show(v)
 	}
 }
@@ -161,6 +162,9 @@ func (h *helper) view() View {
 			Asks: h.exploreAsks()},
 	}
 	if it, ok := h.probeItem(); ok {
+		commands = append(commands, it)
+	}
+	if it, ok := h.probeSweepItem(); ok {
 		commands = append(commands, it)
 	}
 	if it, ok := h.bustItem(); ok {
@@ -386,15 +390,12 @@ func hopsTo(hops map[int]int, s int) int {
 	return unreachable
 }
 
-// warpsOf is a sector's warps out: as displayed, or else the courses
-// seen to leave it (the autopilot flies through sectors without
-// displaying them; assist.go learnCourse).
+// warpsOf is a sector's warps out: as displayed, or else as the game's
+// warp map has them, or else the courses seen to leave it (the
+// autopilot flies through sectors without displaying them; assist.go
+// learnCourse).
 func warpsOf(w *world.World, s int) []int {
-	ws := w.Links[s]
-	if sec := w.Sectors[s]; sec != nil && len(sec.Warps) > 0 {
-		ws = sec.Warps
-	}
-	ws = slices.Clone(ws)
+	ws := slices.Clone(w.Warps(s))
 	slices.Sort(ws)
 	return ws
 }

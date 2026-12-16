@@ -204,8 +204,8 @@ func (w *World) MaxSector() int {
 	return m
 }
 
-// Warps is the warps out of sector s the rival knows: as displayed, or
-// those probes were seen to take. A probe follows the game's shortest
+// Warps is the warps out of sector s known: as displayed, from the warp
+// map (a player's helper only), or those probes were seen to take. A probe follows the game's shortest
 // course, which these approximate.
 func (w *World) Warps(s int) []int { return w.warps(s) }
 

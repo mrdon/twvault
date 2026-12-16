@@ -116,7 +116,7 @@ const (
 // WarpsKnown says how much of sector s's warps out are known.
 func (w *World) WarpsKnown(s int) WarpKnowledge {
 	switch {
-	case w.Sectors[s] != nil && len(w.Sectors[s].Warps) > 0:
+	case w.Sectors[s] != nil && len(w.Sectors[s].Warps) > 0, len(w.Map[s]) > 0:
 		return WarpsAll
 	case len(w.Links[s]) > 0:
 		return WarpsSome
@@ -124,11 +124,14 @@ func (w *World) WarpsKnown(s int) WarpKnowledge {
 	return WarpsNone
 }
 
-// warps are a sector's warps as displayed, or else those probes were
-// seen to take from it.
+// warps are a sector's warps as displayed, or else as the warp map has
+// them, or else those probes were seen to take from it.
 func (w *World) warps(s int) []int {
 	if sec := w.Sectors[s]; sec != nil && len(sec.Warps) > 0 {
 		return sec.Warps
+	}
+	if ws := w.Map[s]; len(ws) > 0 {
+		return ws
 	}
 	return w.Links[s]
 }

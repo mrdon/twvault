@@ -21,6 +21,10 @@ const (
 	toolPath   = "path"
 	toolHazard = "hazards"
 	toolRuns   = "last_runs"
+	toolWarps  = "known_warps"
+	toolWin    = "victory"
+	toolRivals = "rivals"
+	toolEstate = "estate"
 	// maxTraderResult caps a result's bytes; lists past it are cut.
 	maxTraderResult = 4000
 )
@@ -40,6 +44,14 @@ func traderNote(name string) string {
 		return "Checking hazards…"
 	case toolRuns:
 		return "Looking at how it ran…"
+	case toolWarps:
+		return "Looking at your map…"
+	case toolWin:
+		return "Checking how this game is won…"
+	case toolRivals:
+		return "Looking at the other traders…"
+	case toolEstate:
+		return "Looking at your planets and fighters…"
 	}
 	return "Reading your game…"
 }
@@ -77,6 +89,29 @@ var traderTools = []tool{
 			"from": intProp("Start sector; omit for where the ship is."),
 			"to":   intProp("Destination sector."),
 		}, Required: []string{"to"}},
+	},
+	{
+		Name:        toolWarps,
+		Description: "The player's known map within max_hops of a sector, nearest first: each sector's warps out, hops (over known warps, around hazards) and seen (displayed to them up close; otherwise only its warps are known, from the game's warp map or a course). Warps only: nothing else about unseen sectors.",
+		InputSchema: inputSchema{Type: "object", Properties: map[string]any{
+			"sector":   intProp("Sector to search around; omit for where the ship is."),
+			"max_hops": intProp("Hops to search, 1-10; default 3."),
+		}},
+	},
+	{
+		Name:        toolWin,
+		Description: "This game's win rules, as its page shows every player, and the player's own progress: day, days (the game's length in days played), days_left, endless, over and result (who won by handle, the win, how); each win that is on (money: credits aboard, bank and own planets' treasuries; experience; bases: planets with a citadel_level; area: fighters_each in sectors_needed of the 1000) with its target, hold_days (days it must be held) and you: value, share (1 = met) and what it was counted from. you is absent when the player's status never showed it. Progress is worked out from what the player's own session showed, not the referee's count.",
+		InputSchema: inputSchema{Type: "object", Properties: map[string]any{}},
+	},
+	{
+		Name:        toolRivals,
+		Description: "Other traders, only as the player was shown them, each by a handle (\"you\", \"rank N\" by the latest rankings, or \"trader A\"...), never by name: the game's rankings (experience, alignment when listed by values; corp number; ship type) and how old; the Daily Log's bulletins (kind warn: passed 75% of a win's target; complete: met a target that must be held; surge: experience soaring; won; settled) with win and who; the Daily Journal's news (kind attacked, destroyed, lost, invaded, repelled, blasted, shields_destroyed, planet_destroyed; who; day); ships the player saw (sector, days ago, fighters, ship type); others' fighters they saw (sector, who, count, mode); and who hurt them. Nothing else is known of rivals: no one's credits, planets or progress but experience in the rankings.",
+		InputSchema: inputSchema{Type: "object", Properties: map[string]any{}},
+	},
+	{
+		Name:        toolEstate,
+		Description: "What the player owns beyond the ship, as their session showed it: corporation number, Galactic Bank balance (absent: never seen), gear (genesis torpedoes, atomic detonators, mines, beacons, ...), times blown up, their planets nearest first (sector, number, class, citadel level, level building and days left, treasury, fighters, colonists in thousands, corp: their corporation's, seen_days_ago) and their own fighters in space (total, sectors, biggest stacks first with count and mode, and the day of the last full listing).",
+		InputSchema: inputSchema{Type: "object", Properties: map[string]any{}},
 	},
 	{
 		Name:        toolHazard,
@@ -143,6 +178,27 @@ func runTrader(ctx context.Context, view assist.TraderView, c contentBlock) (str
 		if r, err = view.Path(ctx, in.From, in.To); err == nil {
 			b, err = json.Marshal(r)
 		}
+	case toolWarps:
+		var r assist.KnownWarps
+		if r, err = view.KnownWarps(ctx, in.Sector, in.MaxHops); err == nil {
+			b, err = within(&r, &r.Sectors, &r.More)
+		}
+	case toolWin:
+		var r assist.KnownVictory
+		if r, err = view.Victory(ctx); err == nil {
+			b, err = json.Marshal(r)
+		}
+	case toolRivals:
+		var r assist.KnownRivals
+		if r, err = view.Rivals(ctx); err == nil {
+			b, err = fit(&r, cutHalf(&r.Seen, &r.More), cutHalf(&r.Guards, &r.More), cutHalf(&r.News, &r.More),
+				cutHalf(&r.Bulletins, &r.More), cutHalf(&r.Rankings, &r.More))
+		}
+	case toolEstate:
+		var r assist.KnownEstate
+		if r, err = view.Estate(ctx); err == nil {
+			b, err = fit(&r, cutHalf(&r.Fighters.List, &r.Fighters.More), cutHalf(&r.Planets, &r.PlanetsMore))
+		}
 	case toolHazard:
 		var r assist.KnownHazards
 		if r, err = view.Hazards(ctx); err == nil {
@@ -176,5 +232,40 @@ func within[E any](v any, list *[]E, more *int) ([]byte, error) {
 		keep := len(*list) / 2
 		*more += len(*list) - keep
 		*list = (*list)[:keep]
+	}
+}
+
+// fit is v as JSON within maxTraderResult: each cut in turn halves one
+// of v's lists (counting what it drops) until it fits or none can.
+func fit(v any, cuts ...func() bool) ([]byte, error) {
+	for {
+		b, err := json.Marshal(v)
+		if err != nil || len(b) <= maxTraderResult {
+			return b, err
+		}
+		cut := false
+		for _, c := range cuts {
+			if c() {
+				cut = true
+				break
+			}
+		}
+		if !cut {
+			return b, nil
+		}
+	}
+}
+
+// cutHalf halves list, counting what it drops in more; false when it
+// has nothing more to give.
+func cutHalf[E any](list *[]E, more *int) func() bool {
+	return func() bool {
+		if len(*list) <= 1 {
+			return false
+		}
+		keep := len(*list) / 2
+		*more += len(*list) - keep
+		*list = (*list)[:keep]
+		return true
 	}
 }

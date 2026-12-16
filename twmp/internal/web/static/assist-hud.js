@@ -16,7 +16,7 @@
 	const isLong = (it) => window.TwHudBig.isLong(it);
 	// FEW_PAIRS is how many pairs the panel lists before "More".
 	const FEW_PAIRS = 3;
-	const { ESC, SEGMENTS, sectionID, isAction, onBar, starLabel, num, SIDE, progressOf, message, settings, refit } = window.TwHud;
+	const { ESC, SEGMENTS, isAction, onBar, starLabel, num, SIDE, progressOf, message, settings, refit } = window.TwHud;
 
 	class HudLayout {
 		constructor(h, { area, crt }) {
@@ -35,11 +35,11 @@
 			// What is too much for the panes opens large (assist-hud-big.js).
 			this.big = new window.TwHudBig(this);
 			this.pairsOpen = false; // the pair list shows all, not the first few
-			// The bar's groups fold to their header (assist-hud-groups.js);
+			// The bar's kinds fold to their header (assist-hud-groups.js);
 			// focus stays on the header's button as it is drawn again.
-			this.groups = new window.TwHudGroups((id) => {
+			this.groups = new window.TwHelperGroups((id) => {
 				this.h.render();
-				const b = this.menu.querySelector(".hud-group.hud-" + id + " .hud-gtoggle");
+				const b = this.menu.querySelector(".hud-group.hud-k-" + id + " .hud-gtoggle");
 				if (b) b.focus();
 			});
 			// Over the columns the menu bar (assist-hud-menu.js), with what
@@ -255,40 +255,49 @@
 			const main = el("div", "hud-main");
 			if (v && v.running && !v.offline) main.append(this.running(v.running));
 			else if (v && v.note && v.note !== this.noteGone) main.append(this.note(v.note));
-			// The actions bar: the starred and pinned actions, each once
-			// (explore is in "here" and Commands, a pair in "here" and
-			// Pairs), grouped by section. The rest are in the Game menu.
-			const shown = new Set();
-			let any = false;
+			// Reports and settings show here only to ask an item's
+			// questions, picked from a menu or by its key.
 			for (const s of sectionsOf(v)) {
-				const id = sectionID(s);
-				const g = el("fieldset", "hud-group hud-" + (id || "other"));
-				g.append(el("legend", "", s.title));
-				const items = (s.items || []).filter((it) => {
-					const bar = isAction(s) && onBar(it) && !shown.has(it.id);
-					if (bar) shown.add(it.id);
-					return bar || this.isAsking(it);
-				});
-				if (!items.length) continue;
-				// Reports and settings show here only to ask an item's
-				// questions, picked from a menu or by its key; so does an
-				// action off the bar.
-				if (!items.some((it) => isAction(s) && onBar(it))) {
-					g.append(this.ask(items.find((it) => this.isAsking(it))));
+				const it = isAction(s) ? null : (s.items || []).find((x) => this.isAsking(x));
+				if (!it) continue;
+				const g = el("fieldset", "hud-group hud-ask");
+				g.append(el("legend", "", s.title), this.ask(it));
+				main.append(g);
+			}
+			// The actions bar: the starred and pinned actions by kind
+			// (Trade, Move, Fight...), each once (explore is in "here" and
+			// Commands, a pair in "here" and Pairs), and one picked from
+			// the Game menu while it asks. Kinds with a likely item (what
+			// follows from where the ship is) are open; the others fold to
+			// their header and a count (assist-hud-groups.js).
+			const kinds = window.TwHelperGroups.kinds(v).map((k) => ({
+				...k, items: k.items.filter((r) => onBar(r.it) || this.isAsking(r.it)),
+			})).filter((k) => k.items.length);
+			let any = false;
+			for (const k of kinds) {
+				const g = el("fieldset", "hud-group hud-k-" + k.id);
+				any = true;
+				// Open while one of its items is asking, whatever was chosen.
+				const asking = k.items.some((r) => this.isAsking(r.it));
+				const open = asking || this.groups.isOpen(k, kinds);
+				g.append(this.groups.head(k.id, k.title, open, asking, k.items.length));
+				g.classList.toggle("folded", !open);
+				if (!open) {
+					const likely = k.items.filter((r) => r.it.likely).map((r) => r.it);
+					if (likely.length) g.append(this.groups.summary(likely));
 					main.append(g);
 					continue;
 				}
-				any = true;
-				// Folded, a group keeps its header and one line, unless
-				// one of its items is asking: then it shows while it matters.
-				const asking = items.some((it) => this.isAsking(it));
-				const open = asking || !this.groups.isFolded(id);
-				g.replaceChildren(this.groups.head(id, s.title, open, asking));
-				g.classList.toggle("folded", !open);
-				const part = { ...s, items };
-				if (!open) g.append(this.groups.summary(items));
-				else if (id === "pairs" || id === "planets") this.list(g, part, v, id === "pairs" ? FEW_PAIRS : 0);
-				else this.buttons(g, part, v, id === "here");
+				// What follows from here as wide buttons with their detail,
+				// the pair and planet lists as rows, the rest in a row.
+				const from = (r, ids) => ids.includes(r.from);
+				const part = (rs) => ({ items: rs.map((r) => r.it) });
+				const here = k.items.filter((r) => from(r, ["here"]));
+				const lists = k.items.filter((r) => from(r, ["pairs", "planets"]));
+				const rest = k.items.filter((r) => !from(r, ["here", "pairs", "planets"]));
+				if (here.length) this.buttons(g, part(here), v, true);
+				if (lists.length) this.list(g, part(lists), v, k.id === "trade" ? FEW_PAIRS : 0);
+				if (rest.length) this.buttons(g, part(rest), v, false);
 				main.append(g);
 			}
 			if (v && !v.offline && !any) main.append(el("p", "hud-wait", "Star (\u2606) actions in the Game menu to keep them here."));

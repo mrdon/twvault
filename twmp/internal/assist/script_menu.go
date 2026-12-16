@@ -39,6 +39,11 @@ type Options struct {
 	// Stars keeps the items the player starred (stars.go); nil: the
 	// defaults, and changes last the call.
 	Stars Stars
+	// Game reads the game's public record (game_view.go): its win
+	// rules, day and result, rankings, news and the Daily Log's
+	// bulletins, as its pages show every member. nil: none (the
+	// victory and rivals trader tools say so).
+	Game GameRecord
 }
 
 // Scripts keeps a player's scripts (they are the player's, in every

@@ -43,6 +43,14 @@ scripts page and what the model is told of the API when it drafts one
   Compiled scripts are cached by hash. Its top level runs only when the
   player runs it, under the run's budgets.
 * Fog of war: queries read only the player's own notebook (`world`).
+  The one thing in it the player didn't see is the game's `warp_map`
+  (docs/events.md): every sector's warps, which any player can map
+  with the course plotter for no turns. The helper keeps it in
+  `World.Map` (not saved; the game sends it each session), so routes,
+  `path_to`, `sector(n).warps` and `known_map()` (`assist/known_map.go`)
+  span the universe. A sector known only from it is still unexplored
+  (`seen` False, no port): `explore` and `nearest_unexplored` still
+  head for it. Rivals never get the map.
 * Replays: actions go through the same action channel as any errand.
   The helper logs each run's script name and SHA-256.
 
@@ -101,7 +109,9 @@ either runs out or experience reaches the target, then optionally
 `goto` the StarDock, `buy` the most of each, and `goto` back, while
 credits stay above "Keep credits". So is Attack (`attack.star`): it sends
 what the target needs, round after round, and follows a ship that
-flees a warp. The game's `left_sector` notice doesn't say where it
+flees a warp. Its targets are any trader's, alien's or Ferrengi's ship
+here, good or evil; never a Federal ship (`attack(who=...)` naming one
+is an error), and its text warns that a good target costs alignment. The game's `left_sector` notice doesn't say where it
 went, so it density-scans (free) just before each attack and again
 after the ship leaves: the one neighbour whose `sector(n).density`
 rose is where it went, and it follows with
@@ -118,6 +128,32 @@ API can't do at all gets `CANT_SCRIPT:` and a sentence saying why
 `ErrNotScript`. A script's library call builds its errand with the
 same `buildErrand`, so menu and scripts can't differ, without changing
 the menu's remembered answers.
+
+Probe sweep (`probe_sweep.star`, no key, offered while the ship
+carries probes) hunts traders with ether probes. Each probe goes where
+`probe_plan(1, skip=...)` says it shows the most sectors the sweep
+hasn't (`last_probe()` says what it did show); it reports each trader a
+probe sees, stopping at the first unless told not to, optionally stops
+when a probe is destroyed (someone's fighters, whose owner gets mail
+naming the player), and can restock at
+the StarDock while credits stay above "Keep credits". `probe_plan`
+(`assist/probe_plan.go`, the method in `assist/probeplan`) predicts the
+game's own course: 1.03d's plotter searches level by level, each level
+in sector-number order, so among equally short courses it takes the one
+through the lowest-numbered sector of the level before; a queue-ordered
+search (the helper's own routes) picks differently in about one course
+in six. The port is checked against 290 courses a real 1.03d game
+plotted (`probeplan/testdata/courses.json`, avoids included). The
+courses from one sector form a tree, so the best n destinations are the
+n heaviest chains of its long-path decomposition (exact; a test checks
+it against brute force). LaunchProbe's quirks count: a probe dies in a
+sector with others' fighters (and the owner learns whose it was), so no
+target's course enters one; the destination isn't shown when the sector
+before it has fighters of any owner. Weights come from the notebook
+(unexplored, dead ends, ports, where traders were last seen; FedSpace
+and the StarDock nothing) and the script may change them. With
+`launches`, it also ranks the sectors a few hops away by what the same
+probes would show from each; flying there and back is the player's call.
 
 Players read any script, theirs or built in, from the helper's
 Reports › Scripts item (key S) and on the scripts page
@@ -256,7 +292,28 @@ answers on its own goroutine from its notebook
 * `path(from, to)`: the shortest known route around hazards, through
   suspects only if there's no other, listing suspects and sectors never
   seen up close.
+* `known_warps(sector, max_hops)`: the known map within `max_hops`
+  (default 3, at most 10), nearest first: each sector's warps, hops and
+  `seen` (`known_map()` for scripts).
 * `hazards()`: hurt, avoided and today's suspected sectors.
+* `victory()`: the game's win rules as its page shows them (day,
+  length, days left, endless, result, each win that is on with its
+  target and hold days) and the player's own progress toward each
+  (`you`: value, share, what it was counted from), measured with
+  `victory.Measure` on a standing built from their status, bank, own
+  planets (not corporation ones) and own fighters, never the referee's
+  census (`assist/game_view.go`).
+* `rivals()`: other traders as the player was shown them, each by a
+  handle (`you`, `rank N` by the latest rankings, `trader A`...),
+  never a name: the rankings What happened lists (experience,
+  alignment, corp, ship type), the Daily Log's bulletins (kind and win,
+  who found by trader name), the Daily Journal (kinds only;
+  announcements left out, being a player's words), ships and fighters
+  the session saw, and who hurt the player (`assist/rivals_view.go`).
+* `estate()`: corporation, bank (as last seen), gear, times blown up,
+  the player's planets (no names) and their own fighters in space,
+  kept in the notebook from the `deployed` listing, deploys, sector
+  displays and the mail (personal fighters only; `assist/estate_view.go`).
 * `last_runs()` (writing only, not game questions): up to 3 runs, this
   session, of the conversation's scripts, matched by source hash and
   marked `latest` or `earlier` (`assist/runlog.go`). Each has how it
@@ -270,8 +327,18 @@ answers on its own goroutine from its notebook
   the draft that ends reopens the draft's chat with a `run` line
   saying how it ended.
 
-Fog of war: only what the player's session showed, or their own state;
-never data files, other players' records or the census. No game text
+`victory` and `rivals` read the game's public record through
+`Options.Game` (`web/play_game_record.go`): rules, day and result,
+the latest standings, the last 20 bulletins and 30 news entries.
+For a question about winning the Ask prompt says to read them with
+`my_status`, compare the wins by what is missing and its cost in
+turns, credits and days left, weigh rivals' known progress, name one
+plan (up to 6 lines), and say when the view is partial.
+
+Fog of war: only what the player's session showed, or their own state,
+plus the game's warp map (warps only, as above) and the game's public
+record (what its pages show every member); never data files,
+other players' records or the census. No game text
 either (no port, planet or trader names), since another player could
 have written it to steer the model. Results are compact JSON in
 `<trader_data>` tags, framed as data, cut to 4,000 bytes (lists halved,

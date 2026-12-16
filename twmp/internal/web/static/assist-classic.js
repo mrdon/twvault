@@ -62,6 +62,8 @@
 			this.bar.setAttribute("aria-label", "Helper");
 			this.bar.hidden = true;
 			crt.after(this.bar);
+			// Kinds open or folded, kept for the session (assist-hud-groups.js).
+			this.groups = new window.TwHelperGroups(() => this.h.render());
 		}
 		mount() { this.bar.hidden = false; }
 		unmount() { this.open = false; this.box.hidden = true; this.bar.hidden = true; this.kept = null; }
@@ -136,14 +138,38 @@
 			} else if (h.busy()) {
 				out.push(el("span", "cb-msg", "Helper: starting…"));
 			} else if (v && v.ready) {
-				for (const it of hereItems(v)) {
-					const b = take("item:" + it.id, () => this.button(() => this.choose(b.item)));
-					b.item = it;
-					b.replaceChildren(...(it.key ? [el("span", "cb-key", it.key)] : []), document.createTextNode(it.label));
-					b.title = it.detail || "";
-					window.TwTip.attach(b, it.more);
-					b.disabled = !!h.asking;
-					out.push(b);
+				// The "here" items by kind (assist-hud-groups.js): a kind
+				// with a likely item shows its buttons, the others fold to
+				// a toggle with a count. With one kind there is no toggle.
+				const here = new Set(hereItems(v).map((it) => it.id));
+				const kinds = window.TwHelperGroups.kinds(v).map((k) => ({
+					...k, items: k.items.filter((r) => r.from === "here" && here.has(r.it.id)),
+				})).filter((k) => k.items.length);
+				for (const k of kinds) {
+					const open = kinds.length < 2 || this.groups.isOpen(k, kinds);
+					if (kinds.length > 1) {
+						const t = take("kind:" + k.id, () => {
+							const b = this.button(() => this.groups.toggle(b.kind, b.open));
+							b.classList.add("cb-kind");
+							return b;
+						});
+						t.kind = k.id;
+						t.open = open;
+						t.setAttribute("aria-expanded", String(open));
+						t.textContent = (open ? "\u25be" : "\u25b8") + k.title + (open ? "" : " " + k.items.length);
+						t.title = (open ? "Fold " : "Open ") + k.title;
+						out.push(t);
+					}
+					if (!open) continue;
+					for (const { it } of k.items) {
+						const b = take("item:" + it.id, () => this.button(() => this.choose(b.item)));
+						b.item = it;
+						b.replaceChildren(...(it.key ? [el("span", "cb-key", it.key)] : []), document.createTextNode(it.label));
+						b.title = it.detail || "";
+						window.TwTip.attach(b, it.more);
+						b.disabled = !!h.asking;
+						out.push(b);
+					}
 				}
 				const menu = take("menu", () => {
 					const m = this.button(() => this.toggleMenu(!this.open));

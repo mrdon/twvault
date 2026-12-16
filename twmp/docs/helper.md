@@ -99,11 +99,20 @@ first time.
     showed before stars: Go to, Smart move, Explore, Probe, New script,
     Change a script, Ask, and the player's own scripts (a script saved
     later is starred as it is saved). Keys work for every item, starred
-    or not. Each group on the bar folds to its header line (a ▾/▸
-    button, the whole caption; `assist-hud-groups.js`): folded, it shows
-    its first item and how many more; a group whose item is asking its
-    questions shows open while it asks. What is folded is this
-    browser's (localStorage `twmp.helperFolded`), not the account's.
+    or not. The bar groups actions by kind (Trade, Move, Fight,
+    Planets, StarDock, Scripts: View `groups`, item `group`,
+    `assist/groups.go`), not by section. A busy spot offered a dozen
+    at once, so kinds with a `likely` item (what follows from where the
+    ship is: a ship to fight here, else the port, else your planet,
+    else the StarDock, else moving on; Again and the model's draft are
+    always likely) are open and the rest fold to their header and a
+    count (a ▾/▸ button, the whole caption; `assist-hud-groups.js`).
+    The rule only orders what is shown; it never picks or runs. A kind
+    whose item is asking its questions shows open while it asks; a
+    folded kind that holds a likely item still shows that item's line.
+    Keys work for folded items. What the player opens or folds is kept
+    per kind for the session (sessionStorage `twmp.helperOpen`). The
+    classic bar folds its "here" buttons the same way.
   * **The HUD's menu bar** (`assist-hud-menu.js`): Game (every action
     section as a submenu, each item with its star, then the starred
     actions, Stop while an errand runs, Hang up; the submenus come

@@ -68,6 +68,11 @@ type View struct {
 	// another prompt a script's runs_from names: only scripts, reports
 	// and settings, Ready only when a script can run.
 	Sections []Section `json:"sections"`
+	// Groups are the kinds of action in the View, in a fixed order
+	// (groups.go), each item naming its own (Item.Group): a front end
+	// may list actions under these instead of their sections, open
+	// those with a Likely item and the rest folded with a count.
+	Groups []Group `json:"groups,omitempty"`
 	// Open is an item's ID whose questions a front end puts at once:
 	// the script just picked from More scripts… (item "morescripts",
 	// whose one ask's choices are the item IDs it offers here). Set in
@@ -228,6 +233,11 @@ type Item struct {
 	// sections, which aren't actions.
 	Starred bool `json:"starred,omitempty"`
 	Pinned  bool `json:"pinned,omitempty"`
+	// Group is the kind of action (GroupTrade, GroupMove...), and
+	// Likely says it follows from where the ship is (groups.go): what
+	// a front end shows first. Neither is set in reports and settings.
+	Group  string `json:"group,omitempty"`
+	Likely bool   `json:"likely,omitempty"`
 }
 
 // Ask is one question before an item runs. An empty answer takes

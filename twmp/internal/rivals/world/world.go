@@ -78,7 +78,12 @@ type World struct {
 	// sector they left; HoloAt is where the rival has holo scanned.
 	Scanned map[int]*events.SectorView
 	Links   map[int][]int
-	HoloAt  map[int]bool
+	// Map is every sector's warps, from the game's warp_map, when the
+	// caller hands it over (a player's helper: warpmap.go). Rivals
+	// never get it: they plan on what they have found. Not remembered:
+	// the game sends it each session.
+	Map    map[int][]int
+	HoloAt map[int]bool
 	// Probe is today's ether probes (scan.go).
 	Probe Probing
 
@@ -439,6 +444,10 @@ func set[T any](dst **T, src *T) {
 }
 
 func (w *World) sector(s *events.Sector) {
+	if s.Source == events.SourceCIM {
+		w.warpsOnly(s.Sector, s.Warps)
+		return
+	}
 	if old := w.Sectors[s.Sector]; old != nil && len(s.Warps) == 0 {
 		s.Warps = old.Warps // a display without warps keeps the known ones
 	}

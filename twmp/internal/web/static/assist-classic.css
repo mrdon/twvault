@@ -34,6 +34,8 @@
 .cl-bar .cb-key { color: var(--hs-key-fg, var(--vga-e)); margin-right: .45em; }
 .cl-bar .cb-btn:disabled .cb-key { color: inherit; }
 .cl-bar .cb-menu { margin-left: auto; }
+/* A kind's toggle (assist-hud-groups.js): plainer than an item's button. */
+.cl-bar .cb-btn.cb-kind { background: transparent; box-shadow: none; padding: 3px 6px; color: var(--hs-detail-fg, var(--vga-3)); }
 .cl-bar .cb-stop:not(:disabled) { color: var(--hs-stop-fg, var(--hs-accent, var(--vga-e))); font-weight: bold; }
 .cl-bar .cb-msg { padding: 1px 4px; }
 

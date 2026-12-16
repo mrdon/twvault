@@ -34,7 +34,7 @@ func opt(name, kind string) gameParam { return gameParam{name, kind, true} }
 var gameActions = []gameAction{
 	// Fighting.
 	{name: "attack", params: []gameParam{opt("who", "str"), opt("fighters", "amount")},
-		doc: `at the command prompt, attack who's ship (the trader's whole name); at an encounter (a move blocked), the fighters or ship that stopped it. fighters: a number or "max" (default). Ends back at the encounter while fighters are left; .reason "no_target" when who isn't here`},
+		doc: `at the command prompt, attack who's ship: a trader's, an alien's or a Ferrengi's, good or evil, named as sector().traders shows it; never a Federal ship (an error). Good ones cost alignment; .reason "refused" when FedSpace's Captain Zyrain forbids it (a good, new ship). At an encounter (a move blocked), the fighters or ship that stopped it. fighters: a number or "max" (default). Ends back at the encounter while fighters are left; .reason "no_target" when who isn't here`},
 	{name: "attack_port", params: []gameParam{p("fighters", "amount"), opt("rounds", "int")},
 		doc: `attack the port here: fighters per round (a number or "max"), rounds (default 1)`},
 	{name: "photon", params: []gameParam{p("sector", "int")},
@@ -84,7 +84,11 @@ func gameBuiltins() map[string]builtinFn {
 	for _, ga := range gameActions {
 		ga := ga
 		out[ga.name] = act(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (*pending, error) {
-			return ga.build(args, kw)
+			p, err := ga.build(args, kw)
+			if err == nil && ga.name == "attack" {
+				err = h.attackable(p.s.args["who"])
+			}
+			return p, err
 		})
 	}
 	return out

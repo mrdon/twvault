@@ -154,6 +154,41 @@ Queries (no turns; only what the player has seen):
                sectors only a density scan doubts, never known hazards;
                a list of sectors: only through those)
   nearest_unexplored() -> int or None
+  known_map(near=None, max_hops=None) -> [.number .warps .seen .hops]
+               every sector whose warps the player knows (the game's
+               warp map gives the whole universe's: any player can plot
+               them for no turns), nearest first; .seen as sector(n)'s
+               (a sector known only from the map is unexplored, its port
+               unknown); .hops from near (default here) over known warps
+               around hazards, None if unreachable; max_hops drops
+               sectors further or unreachable
+  probe_plan(n, near=None, skip=None, weights=None, launches=None)
+               -> .targets [.sector .path .shows .new .gain] .value
+               .sectors .exact .near .launches: where to send n ether
+               probes from near (default here) so that between them they
+               show the most sectors worth seeing. Each target's .path is
+               the game's own course (exact True: predicted from the
+               warp map; False: from known warps only), .shows what that
+               probe should display (none past a sector where others'
+               fighters would destroy it, which no target risks; the
+               destination is hidden when your own fighters sit just
+               before it), .new those no earlier target shows, .gain
+               their weight. Targets come best first: probe_plan(1) is
+               the best next probe. skip: sectors worth nothing (ones
+               already seen). weights: a dict over the defaults
+               {"sector": 1, "unexplored": 1, "dead_end": 1, "port": 0,
+               "sighting": 2, "fedspace": 0}: a sector is worth "sector",
+               plus "unexplored" if never displayed nor scanned,
+               "dead_end" if it has one warp out, "port" if it has a
+               known port, "sighting" if another trader was last seen
+               there; FedSpace and the StarDock are worth "fedspace"
+               instead. launches=h: also .launches [.sector .hops .value
+               .sectors], the sectors within h hops (known routes around
+               hazards, nearest 60) ranked by what n probes would show
+               from each
+  last_probe() -> None, or .shows [the sectors the latest probe
+               displayed, in order] .destroyed_in (None, or the sector
+               it was destroyed entering)
   planets() -> [the player's own planets, nearest first]: each .name
                .number (0 for one made today and not landed on since)
                .sector .class ("M"...) .citadel (level) .building (the

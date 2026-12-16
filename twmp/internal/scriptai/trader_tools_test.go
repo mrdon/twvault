@@ -16,6 +16,7 @@ import (
 type fakeView struct {
 	calls []string
 	ports int // ports PortsNear lists
+	ships int // ships Rivals lists
 }
 
 func (v *fakeView) Status(context.Context) (assist.TraderStatus, error) {
@@ -51,6 +52,12 @@ func (v *fakeView) LastRuns(context.Context) (assist.KnownRuns, error) {
 		Steps: []assist.RunStep{{Call: "pair(3, 2)", Kind: assist.NoteFailed, Reason: assist.ReasonLow}}}}}, nil
 }
 
+func (v *fakeView) KnownWarps(_ context.Context, s, hops int) (assist.KnownWarps, error) {
+	v.calls = append(v.calls, "warps")
+	return assist.KnownWarps{Near: s, Sectors: []assist.KnownMapSector{{Sector: 2, Hops: 0, Warps: []int{3, 9}, Seen: true},
+		{Sector: 9, Hops: 1, Warps: []int{2, 410}}}}, nil
+}
+
 func (v *fakeView) Hazards(context.Context) (assist.KnownHazards, error) {
 	v.calls = append(v.calls, "hazards")
 	return assist.KnownHazards{Hazards: []assist.KnownHazard{{Sector: 7, Why: "mines", Since: "2026-12-01"}}}, nil
@@ -77,7 +84,7 @@ func TestAnswerReadsTheTradersData(t *testing.T) {
 	calls := [][]map[string]any{
 		append(toolUse("t1", toolStatus, map[string]any{}), toolUse("t2", toolPorts, map[string]any{"max_hops": 2})...),
 		append(toolUse("t3", toolPairs, map[string]any{}), toolUse("t4", toolPath, map[string]any{"to": 4})...),
-		toolUse("t5", toolHazard, nil),
+		append(toolUse("t5", toolHazard, nil), toolUse("t6", toolWarps, map[string]any{"max_hops": 1})...),
 	}
 	srv, got := scriptedAPI(t, func(body map[string]any, n int) []map[string]any {
 		if n < len(calls) {
@@ -91,12 +98,12 @@ func TestAnswerReadsTheTradersData(t *testing.T) {
 	if err != nil || len(ans.Lines) != 1 {
 		t.Fatalf("%+v %v", ans, err)
 	}
-	if strings.Join(v.calls, ",") != "status,ports,pairs,path,hazards" {
+	if strings.Join(v.calls, ",") != "status,ports,pairs,path,hazards,warps" {
 		t.Fatalf("view calls %v", v.calls)
 	}
 	first := (*got)[0]
 	names := strings.Join(toolNames(first), ",")
-	if names != "search_guides,read_section,my_status,ports_near,known_pairs,path,hazards" {
+	if names != "search_guides,read_section,my_status,ports_near,known_pairs,path,known_warps,victory,rivals,estate,hazards" {
 		t.Fatalf("tools %s", names)
 	}
 	if !strings.Contains(systemText(first), "A game is attached") {
@@ -108,6 +115,7 @@ func TestAnswerReadsTheTradersData(t *testing.T) {
 		`{\"sector\":3,\"class\":1,\"trade\":\"BSS\",\"hops\":1,\"report\":[{\"product\":\"fuel_ore\",\"status\":\"buying\",\"amount\":2000,\"percent\":90}],\"seen\":\"today\"}`,
 		`\"path\":[2,3,4],\"hops\":2,\"unexplored\":[4]`,
 		`{\"hazards\":[{\"sector\":7,\"why\":\"mines\",\"since\":\"2026-12-01\"}]}`,
+		`{\"near\":0,\"sectors\":[{\"sector\":2,\"hops\":0,\"warps\":[3,9],\"seen\":true},{\"sector\":9,\"hops\":1,\"warps\":[2,410]}]}`,
 	} {
 		if !strings.Contains(last, want) {
 			t.Errorf("results lack %s:\n%s", want, last)
@@ -236,7 +244,7 @@ func TestWriteWithToolPhase(t *testing.T) {
 		t.Fatalf("%d calls, view %v, tokens %d", len(*got), v.calls, used)
 	}
 	first := (*got)[0]
-	if names := strings.Join(toolNames(first), ","); names != "my_status,ports_near,known_pairs,path,hazards,last_runs,write_script" ||
+	if names := strings.Join(toolNames(first), ","); names != "my_status,ports_near,known_pairs,path,known_warps,victory,rivals,estate,hazards,last_runs,write_script" ||
 		first["tool_choice"] != nil || !strings.Contains(systemText(first), "read live state") {
 		t.Fatalf("first request: tools %s, choice %v", names, first["tool_choice"])
 	}

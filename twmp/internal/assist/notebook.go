@@ -49,6 +49,9 @@ type notes struct {
 	// SectorNotes is the player's own note on each sector
 	// (sector_notes.go).
 	SectorNotes map[int]string `json:"sector_notes,omitempty"`
+	// Fighters is the player's own fighters left in space, as their
+	// listing, deploys and displays showed them (estate_view.go).
+	Fighters *ownFighters `json:"fighters,omitempty"`
 }
 
 const (

@@ -89,6 +89,24 @@ func TestAttackItem(t *testing.T) {
 	}
 }
 
+// Aliens are targets, good or evil, as the display names them (with a
+// title); a Federal ship never is.
+func TestAttackAliens(t *testing.T) {
+	c := play(t, &memStore{}, raider(20), func(g *fakeGame) {
+		g.shown = map[int]map[string]any{12: {"traders": []map[string]any{
+			{"name": "Ensign Hutho Vuethosh", "kind": "alien", "fighters": 121},
+			{"name": "Annoyance Chusu Zeixash", "kind": "alien", "fighters": 97},
+			{"name": "Captain Zyrain", "kind": "federal", "fighters": 75000},
+			{"name": "Bob", "fighters": 20},
+		}}}
+	})
+	it, ok := item(c.ready(t), assist.SectionHere, "attack")
+	want := []string{"Ensign Hutho Vuethosh", "Annoyance Chusu Zeixash", "Bob"}
+	if !ok || !slices.Equal(it.Asks[0].Choices, want) || !strings.Contains(it.More, "alignment") {
+		t.Fatalf("item %+v", it)
+	}
+}
+
 // Too few fighters to spare: no attack at all.
 func TestAttackTooStrong(t *testing.T) {
 	c := play(t, &memStore{}, raider(500))
@@ -199,5 +217,27 @@ func wrapFlee(next func(*fakeGame, string, map[string]any, map[string]any) []map
 			args["fighters"] = args["fighters"].(float64) / 2
 		}
 		return next(g, action, args, done)
+	}
+}
+
+// A script naming a Federal ship is refused before anything is sent.
+func TestScriptAttackFederal(t *testing.T) {
+	src := `meta = {"name": "Fed"}
+
+def main(a):
+    attack(who = "Captain Zyrain", fighters = 10)
+    return "attacked"
+`
+	c := playWith(t, assist.Options{Scripts: scripts(src)}, func(g *fakeGame) {
+		g.fighters = 100
+		g.shown = map[int]map[string]any{g.here: {"traders": []map[string]any{
+			{"name": "Captain Zyrain", "kind": "federal", "fighters": 75000}}}}
+	})
+	v := c.runID(t, "script:1", "0")
+	if !strings.Contains(v.Note, "Captain Zyrain is a Federal ship") {
+		t.Fatalf("note %q", v.Note)
+	}
+	if got := strings.Join(c.g.commands(), "\n"); strings.Contains(got, "attack") {
+		t.Fatalf("attacked:\n%s", got)
 	}
 }

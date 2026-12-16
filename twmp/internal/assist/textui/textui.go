@@ -33,6 +33,39 @@ func Menu(v assist.View) string {
 	return b.String()
 }
 
+// Groups draws the view's actions by kind (View.Groups), as a front
+// end short of room does: a kind with a Likely item open, each item
+// once; the others folded to their heading and a count. With nothing
+// Likely, every kind is open.
+func Groups(v assist.View) string {
+	var b strings.Builder
+	any := false
+	for _, g := range v.Groups {
+		any = any || g.Likely
+	}
+	for _, g := range v.Groups {
+		var its []assist.Item
+		seen := map[string]bool{}
+		for _, s := range v.Sections {
+			for _, it := range s.Items {
+				if it.Group == g.ID && !seen[it.ID] {
+					seen[it.ID] = true
+					its = append(its, it)
+				}
+			}
+		}
+		if g.Likely || !any {
+			fmt.Fprintf(&b, "-- %s\n", g.Title)
+			for _, it := range its {
+				fmt.Fprintf(&b, "  %s  %s\n", it.Key, it.Label)
+			}
+		} else {
+			fmt.Fprintf(&b, "+ %s (%d)\n", g.Title, len(its))
+		}
+	}
+	return b.String()
+}
+
 // Report draws the view's report, a table's cells split by " | ".
 func Report(v assist.View) string {
 	r := v.Report
