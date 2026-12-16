@@ -32,6 +32,7 @@ const captureSQL = `SELECT jsonb_build_object(
 	'rival_victory', coalesce((SELECT jsonb_agg(to_jsonb(v) - 'universe_id')
 		FROM rival_victory_progress v WHERE v.universe_id = $1), '[]'),
 	'result', (SELECT to_jsonb(r) - 'universe_id' FROM game_results r WHERE r.universe_id = $1),
+	'brief', (SELECT to_jsonb(b) - 'universe_id' FROM victory_briefs b WHERE b.universe_id = $1),
 	'helpers', ` + helpersSQL + `)`
 
 // helpersSQL is every member's helper files for universe $1: the
@@ -86,11 +87,21 @@ var restoreSQL = []string{
 		saved_at timestamptz)
 	WHERE EXISTS (SELECT 1 FROM universe_members WHERE universe_id = $1 AND user_id = x.user_id)`,
 	`DELETE FROM game_results WHERE universe_id = $1 AND $2::jsonb IS NOT NULL`,
-	`INSERT INTO game_results (universe_id, winner_id, win, how, share, text, decided_at, winner_rival)
+	`INSERT INTO game_results (universe_id, winner_id, win, how, share, text, decided_at, winner_rival,
+		choice, chosen_by, chosen_at, day, ending)
 	SELECT $1, CASE WHEN EXISTS (SELECT 1 FROM users WHERE id = x.winner_id) THEN x.winner_id END,
-		x.win, x.how, x.share, x.text, x.decided_at, x.winner_rival
+		x.win, x.how, x.share, x.text, x.decided_at, x.winner_rival,
+		x.choice, CASE WHEN EXISTS (SELECT 1 FROM users WHERE id = x.chosen_by) THEN x.chosen_by END,
+		x.chosen_at, x.day, x.ending
 	FROM jsonb_to_recordset(CASE WHEN jsonb_typeof($2::jsonb -> 'result') = 'object'
 			THEN jsonb_build_array($2::jsonb -> 'result') ELSE '[]'::jsonb END)
 		AS x(winner_id uuid, win text, how text, share double precision, text text, decided_at timestamptz,
-			winner_rival text)`,
+			winner_rival text, choice text, chosen_by uuid, chosen_at timestamptz, day int, ending jsonb)`,
+	// The referee's last census of the traders, for settling (victory's
+	// brief); saves from before it was kept leave it as it is.
+	`DELETE FROM victory_briefs WHERE universe_id = $1 AND $2::jsonb ? 'brief'`,
+	`INSERT INTO victory_briefs (universe_id, brief, taken_at)
+	SELECT $1, x.brief, x.taken_at
+	FROM jsonb_to_recordset(CASE WHEN jsonb_typeof($2::jsonb -> 'brief') = 'object'
+			THEN jsonb_build_array($2::jsonb -> 'brief') ELSE '[]'::jsonb END) AS x(brief jsonb, taken_at timestamptz)`,
 }

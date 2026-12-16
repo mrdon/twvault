@@ -40,6 +40,8 @@ func playErr(err error) error {
 		return play.ErrBusy
 	case errors.Is(err, ErrNotMember):
 		return play.ErrNotMember
+	case errors.Is(err, ErrAwaitingChoice):
+		return play.ErrAwaitingChoice
 	case errors.Is(err, ErrGameOver):
 		return play.ErrGameOver
 	case errors.Is(err, ErrNotReady):

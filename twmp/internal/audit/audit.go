@@ -28,6 +28,9 @@ const (
 	GameForward = "game.forward"
 	// GameLoad: a game's owner loaded one of its saves (internal/saves).
 	GameLoad = "game.load"
+	// GameChoice: a won (or settled) game's owner chose to keep playing
+	// or end the game (internal/victory, Choose).
+	GameChoice = "game.choice"
 )
 
 // Entry is one audit row, with handles resolved for display.

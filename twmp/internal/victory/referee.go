@@ -70,8 +70,11 @@ func (r *Referee) Look(dir, universeID, userID string, at time.Time) func(contex
 
 // Counted judges a census, and keeps it in the game's history for the
 // end-of-game stats. A game without rules has nothing to judge, and one
-// already over nothing more (its history still grows, should play go
-// on).
+// ended nothing more (its history still grows). A game with a result
+// (won or settled, waiting for its owner's choice or played on) is
+// still measured, so its standings and warnings stay current, but no
+// further win is awarded: a later win is told once as a bulletin
+// (AlsoWon).
 func (r *Referee) Counted(ctx context.Context, c Count) error {
 	tx, err := r.Pool.Begin(ctx)
 	if err != nil {
@@ -79,12 +82,14 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 	}
 	defer tx.Rollback(ctx)
 	// The universe's row serialises the referee's work on one game with
-	// the end date's settling.
+	// the end date's settling and the owner's choice.
 	var rules *Rules
 	var ended *time.Time
 	var key string
-	err = tx.QueryRow(ctx, `SELECT victory, ended_at, coalesce(latest_blob, initial_blob, '') FROM universes
-		WHERE id = $1 FOR UPDATE`, c.UniverseID).Scan(&rules, &ended, &key)
+	var decided bool
+	err = tx.QueryRow(ctx, `SELECT victory, ended_at, coalesce(latest_blob, initial_blob, ''),
+			EXISTS (SELECT 1 FROM game_results g WHERE g.universe_id = u.id)
+		FROM universes u WHERE id = $1 FOR UPDATE`, c.UniverseID).Scan(&rules, &ended, &key, &decided)
 	if err != nil || rules == nil || c.Census == nil {
 		return err
 	}
@@ -98,17 +103,34 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 	if err != nil {
 		return err
 	}
+	brief := briefOf(c.Census, ms, *rules)
+	if err := saveBrief(ctx, tx, c.UniverseID, brief); err != nil {
+		return err
+	}
+	// After a win the rest are still measured, so the result tells of
+	// everyone as they stand.
+	var res *result
+	var text string
 	for _, m := range ms {
 		p, ok := c.Census.Player(m.handle)
 		if !ok {
 			continue // no trader yet, or deleted by the game
 		}
-		won, err := judge(ctx, tx, c.UniverseID, m, *rules, StandingOf(c.Census, p), c.At)
+		won, err := judge(ctx, tx, c.UniverseID, m, *rules, StandingOf(c.Census, p), c.At, decided)
 		if err != nil {
 			return err
 		}
-		if won {
-			break
+		if won != nil {
+			res = &result{how: "won", winnerID: m.id, win: won.Target.Win, share: 1}
+			if m.rival {
+				res.winnerID, res.rival = "", m.handle
+			}
+			text, decided = Bulletin(*won, m.handle), true
+		}
+	}
+	if res != nil {
+		if err := record(ctx, tx, c.UniverseID, *rules, *res, text, brief); err != nil {
+			return err
 		}
 	}
 	return tx.Commit(ctx)
@@ -131,31 +153,43 @@ func keep(ctx context.Context, tx pgx.Tx, c Count, seq int) {
 	}
 }
 
-// judge checks one member's standing; it reports whether they won.
+// judge checks one member's standing; it returns their win, if this
+// census awards one (never once the game is decided).
 func judge(ctx context.Context, tx pgx.Tx, universeID string, m member, rules Rules,
-	st Standing, at time.Time) (bool, error) {
+	st Standing, at time.Time, decided bool) (*Event, error) {
 	states, err := loadStates(ctx, tx, universeID, m)
 	if err != nil {
-		return false, err
+		return nil, err
 	}
 	progress, next, evs := Check(rules, st, at, states)
+	var told []Event
+	for _, ev := range evs {
+		if ev.Kind == Won {
+			if states[ev.Target.Win].Won {
+				continue // told already
+			}
+			s := next[ev.Target.Win]
+			s.Won = true
+			next[ev.Target.Win] = s
+		}
+		told = append(told, ev)
+	}
 	for _, p := range progress {
 		if err := saveProgress(ctx, tx, universeID, m, p, next[p.Win], st.Wealth()); err != nil {
-			return false, err
+			return nil, err
 		}
 	}
-	for _, ev := range evs {
-		text := Bulletin(ev, m.handle)
-		if err := bulletin(ctx, tx, universeID, m.id, ev.Target.Win, ev.Kind, text); err != nil {
-			return false, err
+	for _, ev := range told {
+		kind, text := ev.Kind, Bulletin(ev, m.handle)
+		if ev.Kind == Won && decided {
+			kind, text = AlsoWonKind, AlsoWon(ev.Target, m.handle)
 		}
-		if ev.Kind == Won {
-			rival := ""
-			if m.rival {
-				rival = m.handle
-			}
-			return true, end(ctx, tx, universeID, m.id, rival, ev.Target.Win, "won", 1, text)
+		if err := bulletin(ctx, tx, universeID, m.id, ev.Target.Win, kind, text); err != nil {
+			return nil, err
+		}
+		if ev.Kind == Won && !decided {
+			return &ev, nil
 		}
 	}
-	return false, nil
+	return nil, nil
 }
