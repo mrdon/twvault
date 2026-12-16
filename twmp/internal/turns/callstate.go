@@ -54,12 +54,13 @@ func (c callState) turnsLeft() *int {
 
 // doneDay is the game day the player finished in the call, if they did:
 // out of turns, or thrown out of the game destroyed (1.03d keeps a
-// destroyed trader out until the next day). nil if they may play more.
+// destroyed trader out until the next day, and says so if they call
+// again that day: LockedOut). nil if they may play more.
 func (c callState) doneDay() *time.Time {
 	if c.Day == nil {
 		return nil
 	}
-	if e := c.Ending; e.Destroyed || e.HasTurns && e.TurnsLeft <= 0 {
+	if e := c.Ending; e.Destroyed || e.LockedOut > 0 || e.HasTurns && e.TurnsLeft <= 0 {
 		return c.Day
 	}
 	return nil

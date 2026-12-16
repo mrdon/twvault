@@ -50,6 +50,8 @@ const (
 	msgLoggedOff = "You logged off. Your progress is saved"
 	msgGameOver  = "Game over: your ship was destroyed. Your progress is saved."
 	msgBroken    = "Something went wrong. Try again."
+	// msgLockedOut: called again the day their ship was destroyed.
+	msgLockedOut = "Your ship was destroyed. You can play again"
 )
 
 // hangupGrace is how long a call whose browser has gone waits for the game
@@ -235,6 +237,10 @@ func endedMsg(sess play.Session) string {
 		e = en.Ending()
 	}
 	switch {
+	case e.LockedOut == 1:
+		return msgLockedOut + " tomorrow."
+	case e.LockedOut > 1:
+		return fmt.Sprintf("%s in %d days.", msgLockedOut, e.LockedOut)
 	case e.Destroyed:
 		return msgGameOver
 	case e.HasTurns && e.TurnsLeft == 1:

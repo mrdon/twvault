@@ -24,6 +24,11 @@ type Trader struct {
 	// NewDay: they haven't entered on the game's day yet. An unpatched
 	// game's login then fills their turns up to their ship's day.
 	NewDay bool
+	// WaitDays is how many more days the game keeps them out after
+	// their ship was destroyed ("You must wait for 1 day(s) to get back
+	// in."): 1.03d moves their next day on a day per death. 0 when they
+	// may play.
+	WaitDays int
 }
 
 // MaxTurns is the most turns a trader can hold: the game reads the
@@ -71,7 +76,7 @@ func Update(dir, caller string, grant func(Trader) int) (found bool, err error) 
 		return false, err
 	}
 	turns := min(max(grant(Trader{Turns: p.Turns, DayShare: class.DayShare(), PerDay: g.TurnsPerDay,
-		Destroyed: p.KilledBy != 0, NewDay: p.LastOn < g.Day}), 0), MaxTurns)
+		Destroyed: p.KilledBy != 0, NewDay: p.LastOn < g.Day, WaitDays: max(p.LastOn-g.Day, 0)}), 0), MaxTurns)
 	if turns == p.Turns {
 		return true, nil
 	}

@@ -88,6 +88,40 @@ func TestBudgetSkipsWhoDoesntFit(t *testing.T) {
 	}
 }
 
+// One rival's failed day is kept to it: logged and recorded, and the
+// others play on. Only the slice's own context ending stops everyone.
+func TestOneRivalsFailureIsIsolated(t *testing.T) {
+	c := &clock{}
+	errs := map[int]string{}
+	var played []int
+	gone, err := runSlice(context.Background(), []int{0, 1, 2}, time.Minute, c.since,
+		isolate(context.Background(), errs, func(_ context.Context, slot int, _ time.Duration) error {
+			played = append(played, slot)
+			if slot == 0 {
+				return rivalFailed("Baron Bob", errors.New("login: unexpected"))
+			}
+			return nil
+		}))
+	if err != nil || gone != 3 || !slices.Equal(played, []int{0, 1, 2}) {
+		t.Errorf("gone %d, played %v, err %v", gone, played, err)
+	}
+	if len(errs) != 1 || errs[0] != "rival Baron Bob: login: unexpected" {
+		t.Errorf("errors kept: %v", errs)
+	}
+
+	ctx, cancel := context.WithCancel(context.Background())
+	played, errs = nil, map[int]string{}
+	_, err = runSlice(ctx, []int{0, 1}, time.Minute, c.since,
+		isolate(ctx, errs, func(_ context.Context, slot int, _ time.Duration) error {
+			played = append(played, slot)
+			cancel()
+			return context.Canceled
+		}))
+	if !errors.Is(err, context.Canceled) || !slices.Equal(played, []int{0}) {
+		t.Errorf("shutting down: played %v, err %v", played, err)
+	}
+}
+
 func TestSliceStopsAtAnError(t *testing.T) {
 	c := &clock{}
 	boom := errors.New("boom")
@@ -143,6 +177,10 @@ func TestRollingGrantIsAPlayers(t *testing.T) {
 		// Destroyed: left alone, but logs in to be restarted as the game
 		// allows; its clock starts again.
 		{"destroyed", rolling.Trader{Turns: 5, DayShare: 1, PerDay: 240, Destroyed: true}, 1, ago(3 * time.Hour), 5, now, true},
+		// Destroyed today, so the game keeps it out ("You must wait for 1
+		// day(s) to get back in."): nothing to log in for, whatever it
+		// holds, and nothing banked.
+		{"locked out", rolling.Trader{Turns: 500, DayShare: 1, PerDay: 240, Destroyed: true, WaitDays: 1}, 1, ago(3 * time.Hour), 500, now, false},
 	} {
 		turns, at, play := grant(c.tr, mode(c.hours), c.last, now)
 		if turns != c.turns || !at.Equal(c.at) || play != c.play {

@@ -93,6 +93,10 @@ type Ending struct {
 	// Destroyed: the player's ship was destroyed and they didn't get
 	// away in a pod, so the game threw them out.
 	Destroyed bool
+	// LockedOut is the days the game keeps the player out, their ship
+	// destroyed earlier ("You must wait for 1 day(s) to get back
+	// in."): it said so at login and exited. 0 otherwise.
+	LockedOut int
 }
 
 // Ender is a Session that can say how its game ended, once Read has

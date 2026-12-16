@@ -116,6 +116,15 @@ func TestUpdate(t *testing.T) {
 		t.Errorf("last on yesterday: %+v", got)
 	}
 
+	// Destroyed today (a self-destruct moves the next day on by two):
+	// the game keeps them out 2 more days.
+	p.KilledBy, p.LastOn = 3, g.Day+2
+	twdata.Players.Write(dir, rec, p)
+	Update(dir, zed.BBSName, func(tr Trader) int { got = tr; return tr.Turns })
+	if got.WaitDays != 2 || !got.Destroyed || got.NewDay {
+		t.Errorf("locked out: %+v", got)
+	}
+
 	// No trader: nothing asked, nothing changed.
 	found, err = Update(dir, "Nobody Here", func(Trader) int { t.Error("asked about nobody"); return 0 })
 	if found || err != nil {

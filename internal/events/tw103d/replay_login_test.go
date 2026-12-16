@@ -27,3 +27,13 @@ func TestReplayLoginAlias(t *testing.T) {
 		t.Errorf("returning: %+v", d)
 	}
 }
+
+// Logging in again the day the trader self-destructed: the game keeps
+// them out 2 days and exits. The login ends locked_out, not at an
+// unknown prompt.
+func TestReplayLoginLockedOut(t *testing.T) {
+	d := replay(t, "103d_locked_out.jsonl", 1, "login", `{}`)
+	if d.OK || d.Reason != "locked_out" || d.Error != "You must wait for 2 day(s) to get back in." {
+		t.Errorf("login: %+v", d)
+	}
+}

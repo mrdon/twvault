@@ -120,9 +120,10 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 		}
 		report(play.ForwardStep{Kind: play.StepRivals, Rivals: owed})
 	}
+	errs := map[int]string{} // by slot: rivals whose day failed
 	gone, err := runSlice(ctx, slots, budget,
 		func() time.Duration { return time.Since(start) },
-		func(ctx context.Context, slot int, wall time.Duration) error {
+		isolate(ctx, errs, func(ctx context.Context, slot int, wall time.Duration) error {
 			r := g.rivals[slot]
 			if benched(r, g.now) {
 				report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Stopped: "sits out after an error"})
@@ -130,6 +131,17 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 			}
 			if whole {
 				wall = min(wall, restWall)
+			}
+			// Destroyed earlier today: the game would only say so and
+			// exit. It sits out quietly, its turns as they were.
+			if days, err := waitDays(s.GameDir, r.Name); err != nil || days > 0 {
+				if err != nil {
+					return rivalFailed(r.Name, err)
+				}
+				log.Info("twmp: rival locked out", "universe", s.UniverseID, "rival", r.Name, "days", days)
+				report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Stopped: lockedOut(days)})
+				played = append(played, slot)
+				return nil
 			}
 			if g.mode.Rolling() {
 				if s.Ahead > 0 {
@@ -141,7 +153,7 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 				at, ok, err := grantRival(s.GameDir, r, g)
 				if err != nil {
 					report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Err: err.Error()})
-					return err
+					return rivalFailed(r.Name, err)
 				}
 				if !ok {
 					report(play.ForwardStep{Kind: play.StepRival, Rival: r.Name, Done: true, Stopped: "nothing to play"})
@@ -182,20 +194,21 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 			if err != nil {
 				done.Err = err.Error()
 				report(done)
-				return fmt.Errorf("rival %s: %w", r.Name, err)
+				return rivalFailed(r.Name, err)
 			}
 			report(done)
 			played = append(played, slot)
 			return nil
-		})
+		}))
 	if err != nil {
-		// The game's files go, but the failure is kept: the rival sits
-		// out a while, then plays last (failedLast), so the others play.
+		// Only the slice itself failing (the server shutting down; one
+		// rival's failure is isolate's): the game's files go, but the
+		// failure is kept and the rival plays last (failedLast).
 		return failed(s.UniverseID, slots[gone], len(g.rivals), err), err
 	}
 	log.Info("twmp: rivals' slice", "universe", s.UniverseID, "played", len(played), "of", len(slots),
-		"took", time.Since(start))
-	if len(played) == 0 {
+		"failed", len(errs), "took", time.Since(start))
+	if len(played) == 0 && len(errs) == 0 {
 		return nil, nil
 	}
 	next := nextCursor(g.cursor, len(g.rivals), gone)
@@ -207,6 +220,12 @@ func (h *Hook) Play(ctx context.Context, s turns.RivalSlice) (turns.RivalSave, e
 		if _, err := tx.Exec(ctx, `UPDATE universe_rivals SET last_error = NULL, last_error_at = NULL
 			WHERE universe_id = $1 AND slot = ANY($2)`, s.UniverseID, played); err != nil {
 			return err
+		}
+		for slot, msg := range errs {
+			if _, err := tx.Exec(ctx, `UPDATE universe_rivals SET last_error = $3, last_error_at = now()
+				WHERE universe_id = $1 AND slot = $2`, s.UniverseID, slot, msg); err != nil {
+				return err
+			}
 		}
 		for slot, at := range ran {
 			if _, err := tx.Exec(ctx, `UPDATE universe_rivals SET last_run_at = $3

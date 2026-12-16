@@ -92,4 +92,7 @@ const (
 	ReasonTimeout     = "timeout"
 	ReasonAborted     = "aborted"
 	ReasonExited      = "exited"
+	// ReasonLockedOut: the trader's ship was destroyed and the game
+	// keeps them out for days (a `locked_out` notice says how many).
+	ReasonLockedOut = "locked_out"
 )
