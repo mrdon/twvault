@@ -17,7 +17,8 @@ func num(m map[string]any, k string) int {
 
 func path(m map[string]any) []int {
 	var out []int
-	for _, v := range m["path"].([]any) {
+	vs, _ := m["path"].([]any)
+	for _, v := range vs {
 		out = append(out, int(v.(float64)))
 	}
 	return out
@@ -63,9 +64,14 @@ func TestActions103d(t *testing.T) {
 		t.Errorf("moved to %v, want %d", d["sector"], course[1])
 	}
 
+	// A two-hop course leaves 500 next door: that move is a plain warp,
+	// and only the autopilot reports a path (docs/events.md).
 	d = p.do("move", map[string]any{"sector": 500})
 	wantOK(t, "move by autopilot", d)
-	if num(d, "sector") != 500 || !slices.Equal(path(d), course[1:]) {
+	if num(d, "sector") != 500 {
+		t.Errorf("moved to %v, want 500", d["sector"])
+	}
+	if len(course) > 3 && !slices.Equal(path(d), course[1:]) {
 		t.Errorf("autopilot = %v, want path %v", d, course[1:])
 	}
 
