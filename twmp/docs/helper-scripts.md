@@ -138,7 +138,9 @@ when a probe is destroyed (someone's fighters, whose owner gets mail
 naming the player), and can restock at
 the StarDock while credits stay above "Keep credits": when it runs out
 with more to send, and when its last probe aboard went out (the count
-asked defaults to all aboard). `probe_plan`
+asked defaults to all aboard). It lists the planets its probes show
+that aren't the player's or their corporation's (Terra aside), and can
+stop at the first. `probe_plan`
 (`assist/probe_plan.go`, the method in `assist/probeplan`) predicts the
 game's own course: 1.03d's plotter searches level by level, each level
 in sector-number order, so among equally short courses it takes the one

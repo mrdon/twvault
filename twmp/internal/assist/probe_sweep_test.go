@@ -212,3 +212,22 @@ func TestProbeSweepRestocksFirst(t *testing.T) {
 		t.Errorf("restock declined with none aboard: %+v", v)
 	}
 }
+
+// A planet a probe shows that isn't the player's is listed, and told to,
+// the sweep stops at the first; Terra in Sol never counts.
+func TestProbeSweepStopsAtPlanet(t *testing.T) {
+	withPlanet := func(g *fakeGame) {
+		g.probes = 3
+		g.shown = map[int]map[string]any{22: {"planets": []map[string]any{{"name": "Ironhold"}}}}
+	}
+	c := play(t, &memStore{}, branches, withPlanet)
+	v := c.runID(t, "probesweep", "3", "no", "no", "no", "0", "yes")
+	if v.Note != "Found planet Ironhold (22). Sent 1 probe, saw 4 sectors." {
+		t.Fatalf("note %q", v.Note)
+	}
+	c = play(t, &memStore{}, branches, withPlanet)
+	v = c.runID(t, "probesweep", "3", "no", "no", "no", "0", "no")
+	if !strings.HasSuffix(v.Note, "Nothing left worth a probe from here. Planets: Ironhold (22).") {
+		t.Fatalf("note %q", v.Note)
+	}
+}

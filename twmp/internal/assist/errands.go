@@ -388,7 +388,7 @@ func asksOf(kind string) []string {
 	case "bust":
 		return []string{"until", "restock", "credits", "keep"}
 	case "probesweep":
-		return []string{"count", "sighting", "loss", "restock", "credits", "keep"}
+		return []string{"count", "sighting", "loss", "restock", "credits", "planet", "keep"}
 	case "ssm":
 		return []string{"rounds", "divisor", "keep"}
 	case "attack":

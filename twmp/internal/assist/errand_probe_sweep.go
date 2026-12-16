@@ -37,6 +37,7 @@ func (h *helper) probeSweepItem() (Item, bool) {
 			{Prompt: "Stop if one is destroyed", Default: "no", Choices: []string{"yes", "no"}, More: "Stop when a probe is destroyed by someone's fighters (their owner gets mail naming you)."},
 			{Prompt: "Restock at StarDock", Default: restock, Choices: []string{"yes", "no"}, More: "When the probes run out, even with the last one sent, fly to the StarDock, buy more (3,000 credits each) and come back."},
 			{Prompt: "Keep credits", Default: "0", More: "Don't restock with this many credits or fewer."},
+			{Prompt: "Stop at a planet", Default: "no", Choices: []string{"yes", "no"}, More: "Stop as soon as a probe shows a planet that isn't yours or your corporation's (Terra in Sol doesn't count)."},
 			h.keepAsk(),
 		}}, true
 }
@@ -75,9 +76,13 @@ func (h *helper) probeSweepErrand(answers []string) (*scriptErrand, string, erro
 	if err != nil {
 		return nil, "", err
 	}
-	var yn [3]string
-	for i, what := range []string{"Stop at a sighting", "Stop if one is destroyed", "Restock at StarDock"} {
-		switch strings.ToLower(strings.TrimSpace(answer(answers, i+1))) {
+	var yn [4]string
+	for i, what := range []string{"Stop at a sighting", "Stop if one is destroyed", "Restock at StarDock", "Stop at a planet"} {
+		slot := i + 1
+		if i == 3 {
+			slot = 5 // after Keep credits
+		}
+		switch strings.ToLower(strings.TrimSpace(answer(answers, slot))) {
 		case "":
 			yn[i] = map[bool]string{true: "yes", false: "no"}[i == 0 || i == 2 && aboard == 0]
 		case "y", "yes":
@@ -97,6 +102,6 @@ func (h *helper) probeSweepErrand(answers []string) (*scriptErrand, string, erro
 	}
 	h.remember(lastSweep, want)
 	e := bundled("probe_sweep", "Probe sweep", map[string]any{"probes": want, "stop_at_sighting": yn[0],
-		"stop_at_loss": yn[1], "restock": yn[2], "keep_credits": keep}, nil, "")
+		"stop_at_loss": yn[1], "restock": yn[2], "keep_credits": keep, "stop_at_planet": yn[3]}, nil, "")
 	return e, "Probe sweep", nil
 }

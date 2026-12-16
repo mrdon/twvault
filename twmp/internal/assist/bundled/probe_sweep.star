@@ -17,6 +17,7 @@ meta = {
         {"id": "stop_at_loss", "prompt": "Stop if one is destroyed", "default": "no", "choices": ["yes", "no"]},
         {"id": "restock", "prompt": "Restock at StarDock", "default": "no", "choices": ["yes", "no"]},
         {"id": "keep_credits", "prompt": "Keep credits", "default": 0},
+        {"id": "stop_at_planet", "prompt": "Stop at a planet", "default": "no", "choices": ["yes", "no"]},
     ],
 }
 
@@ -61,6 +62,21 @@ def sightings(sectors):
                 out.append("%s (%d)" % (t.name, s))
     return out
 
+def strange_planets(sectors, mine):
+    # The planets a probe's display showed that aren't the player's (or
+    # their corporation's) and aren't Terra in Sol, as "Name (sector)".
+    out = []
+    for s in sectors:
+        if s == 1:
+            continue
+        for p in sector(s).planets:
+            if (s, p) not in mine:
+                out.append("%s (%d)" % (p, s))
+    return out
+
+def planets_seen(found):
+    return " Planets: " + ", ".join(found) + "." if found else ""
+
 def main(a):
     home = here()
     want = a["probes"]
@@ -68,6 +84,8 @@ def main(a):
     seen = {}        # sectors the sweep's probes showed, and where it sent them: worth nothing again
     saw = 0
     spotted = []
+    mine = {(p.sector, p.name): True for p in planets()}
+    found_planets = []
     sent = 0
     for _ in range(2 * want):  # room for a refused launch
         if sent >= want:
@@ -84,7 +102,7 @@ def main(a):
         # one showed (a probe destroyed on the way marks fighters to avoid).
         plan = probe_plan(1, skip = list(seen))
         if not plan.targets:
-            return summary(sent, saw) + " Nothing left worth a probe from here."
+            return summary(sent, saw) + " Nothing left worth a probe from here." + planets_seen(found_planets)
         t = plan.targets[0]
         status("Probe %d of %d to %d (%d new sectors)" % (sent + 1, want, t.sector, len(t.new)))
         r = probe(t.sector)
@@ -118,11 +136,16 @@ def main(a):
         spotted += found
         if found and a["stop_at_sighting"] == "yes":
             return "Spotted %s. " % ", ".join(found) + summary(sent, saw)
+        new_planets = [p for p in strange_planets(shown, mine) if p not in found_planets]
+        found_planets += new_planets
+        if new_planets and a["stop_at_planet"] == "yes":
+            return "Found planet %s. " % ", ".join(new_planets) + summary(sent, saw)
     note = summary(sent, saw)
     if spotted:
         note += " Spotted " + ", ".join(spotted) + "."
     else:
         note += " No traders seen."
+    note += planets_seen(found_planets)
     if left == 0 and sent > 0 and a["restock"] == "yes":
         why = restock(home, a["keep_credits"], sent)
         if why != "":
