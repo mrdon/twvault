@@ -622,6 +622,8 @@ ul.mywins progress::-moz-progress-bar { background: var(--accent); }
 .panel.choice form.inline { margin-right: 8px; }
 
 /* The ending's page wears the HUD's window with no panes round it
-   (ending.js): one column, the window centred. */
+   (ending.js): one column, the window centred. The window is the
+   skins' frame's containing block, as on the play page (assist-classic.css,
+   not loaded here): else LCARS's inner corners sat on the page's corner. */
 .playarea.withhud.endinghud { grid-template-columns: minmax(0, 1fr); height: auto; }
-.playarea.withhud.endinghud > .crt { grid-column: 1; justify-self: center; }
+.playarea.withhud.endinghud > .crt { grid-column: 1; justify-self: center; position: relative; }
