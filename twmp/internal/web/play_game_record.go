@@ -19,8 +19,8 @@ const (
 
 // gameRecord is the game's public record for userID's helper: what the
 // game page and What happened show every member (the win rules, the
-// day and result, the rankings, the Daily Journal and the Daily Log),
-// never the referee's census or anyone's progress. Read afresh each
+// day and result, the rankings, the Daily Journal, the Daily Log and
+// the Score tab), never the referee's census or anyone's progress. Read afresh each
 // time, so a long call sees the day move on.
 func (s *Server) gameRecord(universeID, userID string) assist.GameRecord {
 	if s.auth == nil || s.auth.Pool == nil {
@@ -34,10 +34,21 @@ func (s *Server) gameRecord(universeID, userID string) assist.GameRecord {
 			return g, err
 		}
 		g.Rules, g.Day, g.Over = u.Victory, u.GameDayNumber(time.Now()), u.Over()
-		if res, err := victory.GameResult(ctx, db, universeID); err != nil {
+		res, err := victory.GameResult(ctx, db, universeID)
+		if err != nil {
 			return g, err
 		} else if res != nil {
 			g.Result = &assist.GameResult{Winner: res.Winner, Win: res.Win, How: res.How}
+		}
+		// The Score tab as the game page shows it, and nothing more.
+		if u.Victory != nil && statsVisible(u, res) {
+			if g.Scores, err = victory.ExactScores(ctx, db, universeID, u.Victory, res); err != nil {
+				return g, err
+			}
+		} else if u.Victory != nil {
+			if g.Scores, err = victory.PublicScores(ctx, db, universeID); err != nil {
+				return g, err
+			}
 		}
 		if err := db.QueryRow(ctx, `SELECT coalesce(trader_name, '') FROM universe_members
 			WHERE universe_id = $1 AND user_id = $2`, universeID, userID).Scan(&g.You); err != nil {

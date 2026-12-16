@@ -95,15 +95,23 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 	}
 	// The judgement runs once the save it looked at is the game's latest
 	// (turns.Referee), so that is the save the census belongs to.
-	keep(ctx, tx, c, saves.Seq(key), rules)
+	hist := keep(ctx, tx, c, saves.Seq(key), rules)
 	if ended != nil {
 		return tx.Commit(ctx)
+	}
+	savepoint(ctx, tx, "score publishing", c.UniverseID, func(db pgx.Tx) error {
+		return publishScores(ctx, db, c.UniverseID)
+	})
+	if rules.Timed() && !decided {
+		if err := daysLeft(ctx, tx, c.UniverseID, *rules); err != nil {
+			return err
+		}
 	}
 	ms, err := members(ctx, tx, c.UniverseID, c.UserID)
 	if err != nil {
 		return err
 	}
-	brief := briefOf(c.Census, ms, *rules)
+	brief := briefOf(c.Census, ms, *rules, hist)
 	if err := saveBrief(ctx, tx, c.UniverseID, brief); err != nil {
 		return err
 	}
@@ -136,12 +144,25 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 	return tx.Commit(ctx)
 }
 
-// keep records census c in the history; failing loses only the
-// history row, never the judgement.
-func keep(ctx context.Context, tx pgx.Tx, c Count, seq int, r *Rules) {
+// keep records census c in the history, returning its traders as
+// recorded (scored); failing loses only the history row (and the
+// scores), never the judgement.
+func keep(ctx context.Context, tx pgx.Tx, c Count, seq int, r *Rules) []histTrader {
+	var out []histTrader
+	savepoint(ctx, tx, "census history", c.UniverseID, func(db pgx.Tx) error {
+		var err error
+		out, err = recordHistory(ctx, db, c.UniverseID, seq, c.Census, c.Records, r, false)
+		return err
+	})
+	return out
+}
+
+// savepoint runs f in a savepoint of tx: failing loses only what f did,
+// logged as what.
+func savepoint(ctx context.Context, tx pgx.Tx, what, universeID string, f func(pgx.Tx) error) {
 	sp, err := tx.Begin(ctx)
 	if err == nil {
-		err = recordHistory(ctx, sp, c.UniverseID, seq, c.Census, c.Records, r, false)
+		err = f(sp)
 		if err == nil {
 			err = sp.Commit(ctx)
 		} else {
@@ -149,7 +170,7 @@ func keep(ctx context.Context, tx pgx.Tx, c Count, seq int, r *Rules) {
 		}
 	}
 	if err != nil {
-		log.Error("twmp: census history", "universe", c.UniverseID, "err", err)
+		log.Error("twmp: "+what, "universe", universeID, "err", err)
 	}
 }
 

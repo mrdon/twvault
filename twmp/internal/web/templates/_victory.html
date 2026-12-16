@@ -4,12 +4,13 @@
 	<input type="hidden" name="targets_for" value="{{.For}}">
 	<label class="field"><span>Days played</span><select name="length">{{range .Lengths}}<option value="{{.}}"{{if eq . $.Days}} selected{{end}}>{{.}}</option>{{end}}</select></label>
 	<p class="hint">Only days someone plays count, so a week away doesn't use up the game. The targets are sized for this many days.</p>
-	<label class="toggle"><input type="checkbox" name="endless" value="1"{{if .Endless}} checked{{end}}><span class="sw"></span>
-		<span><b>No end date</b><small>Play until someone wins.</small></span></label>
 	<div class="tablewrap">
 	<table class="t wins">
 		<thead><tr><th>On</th><th>Win</th><th>Target</th><th></th><th>Each</th><th>Days held</th></tr></thead>
 		<tbody>
+		{{with .Time}}<tr><td><input type="checkbox" name="{{.Name}}" value="1"{{if .On}} checked{{end}} aria-label="{{.Label}}"></td>
+			<th scope="row">{{.Label}}</th>
+			<td colspan="4" class="dim">Highest score after the last day. Off: no end date.</td></tr>{{end}}
 		{{range .Rows}}
 		<tr><td><input type="checkbox" name="win_{{.Win}}" value="1"{{if .On}} checked{{end}} aria-label="{{.Label}}"></td>
 			<th scope="row">{{.Label}}</th>
@@ -31,10 +32,26 @@
 {{define "mywins"}}
 <ul class="mywins">{{range .Wins}}
 	<li><div class="mywin-head">{{.Label}}: {{.Target}}</div>
-	{{if .Now}}<progress max="100" value="{{.Percent}}" aria-label="{{.Label}}: {{.Percent}}%">{{.Percent}}%</progress>
+	{{if .Score}}<p>You: {{.Now}}{{with .Held}} &middot; {{.}}{{end}}</p>
+	{{else if .Now}}<progress max="100" value="{{.Percent}}" aria-label="{{.Label}}: {{.Percent}}%">{{.Percent}}%</progress>
 	<p>You: {{.Now}}{{with .Held}} &middot; {{.}}{{end}}</p>{{end}}
 	{{if .Rank}}<p class="hint">{{.Rank}}, as listed {{when .RankAt}}.</p>{{end}}
 	{{if .News}}<p class="hint mywin-news">{{.News}} <span class="dim">({{when .NewsAt}})</span></p>{{end}}</li>{{end}}
 </ul>
 <p class="hint">{{with .Measured}}Measured at the end of the last call, {{when .}}.{{else}}Measured after your first call.{{end}}</p>
 {{end}}
+
+{{/* The Score tab (victory.ScoreTable): while the game is live, totals
+   only, rounded and published once a day; exact with parts once it is
+   over. */}}
+{{define "scoretable"}}{{if .}}
+<div class="tablewrap">
+<table class="t scores">
+	<thead><tr><th>#</th><th>Trader</th><th class="num">Score</th>{{if .Exact}}{{range .Parts}}<th class="num" title="{{.Rule}}">{{.Label}}</th>{{end}}{{end}}</tr></thead>
+	<tbody>{{range .Rows}}
+	<tr><td>{{.Rank}}</td><td>{{.Name}}{{if .Rival}} <span class="dim">(rival)</span>{{end}}</td><td class="num">{{comma .Score}}</td>{{range .Parts}}<td class="num">{{comma .}}</td>{{end}}</tr>{{end}}
+	</tbody>
+</table>
+</div>
+<p class="hint">{{if .Exact}}Exact scores at the end, day {{.Day}}.{{else}}As of day {{.Day}}. Updated once a day, rounded to the nearest 100.{{end}}</p>
+{{else}}<p class="dim">No score yet. Each day's is published when the next day begins.</p>{{end}}{{end}}

@@ -47,6 +47,10 @@ type GameFacts struct {
 	Bulletins []GameBulletin
 	// News is the game's Daily Journal, newest first.
 	News []GameNews
+	// Scores is the Score tab as the game page shows it: while live,
+	// totals published daily, rounded (victory.PublicScores); nil
+	// before any.
+	Scores *victory.ScoreTable
 }
 
 // GameResult is how a game ended: Winner's name ("" for nobody), the
@@ -100,7 +104,24 @@ type KnownVictory struct {
 	// Result: who won (a handle), by which win, and how.
 	Result *VictoryResult  `json:"result,omitempty"`
 	Wins   []VictoryTarget `json:"wins"`
-	Note   string          `json:"note,omitempty"`
+	// Scores is the game page's Score tab, by handle.
+	Scores *KnownScores `json:"scores,omitempty"`
+	Note   string       `json:"note,omitempty"`
+}
+
+// KnownScores is the game's public score table: as of Day, rounded to
+// the nearest 100 while the game is live (Exact once it is over).
+type KnownScores struct {
+	Day     int          `json:"day"`
+	Exact   bool         `json:"exact,omitempty"`
+	Traders []KnownScore `json:"traders"`
+}
+
+// KnownScore is one trader's place and score, by handle.
+type KnownScore struct {
+	Who   string `json:"who"`
+	Rank  int    `json:"rank"`
+	Score int64  `json:"score"`
 }
 
 // VictoryResult is how the game ended.
@@ -151,7 +172,15 @@ func (h *helper) knownVictory(g GameFacts) KnownVictory {
 	if !r.Endless {
 		left := max(r.Days-g.Day, 0)
 		out.DaysLeft = &left
-		out.Note = "Days count only when someone plays. If nobody wins by the end, whoever is furthest toward any win finishes ahead; a tie goes to the most money."
+		out.Note = "Days count only when someone plays. Time is on: if nobody wins first, the highest score when the last day ends wins; a tie goes to the most money."
+	}
+	if t := g.Scores; t != nil {
+		hs := h.handles(g)
+		ks := &KnownScores{Day: t.Day, Exact: t.Exact, Traders: []KnownScore{}}
+		for _, row := range t.Rows {
+			ks.Traders = append(ks.Traders, KnownScore{Who: hs.of(row.Name), Rank: row.Rank, Score: row.Score})
+		}
+		out.Scores = ks
 	}
 	for _, t := range r.Targets {
 		vt := VictoryTarget{Win: string(t.Win), Target: victory.Describe(t), Amount: t.Amount, Level: t.Level,

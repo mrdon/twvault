@@ -8,6 +8,7 @@ var sampleTargets = map[string]Target{
 	"area":       {Win: "area", Label: "Area of control", Desc: "fighters in 75% of sectors, at least 50 in each", Hold: "held 2 days", Amount: 75, Each: 50, HoldDays: 2},
 	"capitals":   {Win: "capitals", Label: "Capitals", Desc: "every other trader's capital and their own", Hold: "at a census"},
 	"money":      {Win: "money", Label: "Most money", Desc: "12,000,000 credits", Hold: "held 1 day", Amount: 12000000, HoldDays: 1},
+	"time":       {Win: "time", Label: "Time", Desc: "the highest score after 30 days", Hold: "when time runs out", Amount: 30},
 }
 
 // split divides wealth as the prototype did: 18% aboard, 100,000 in the
@@ -63,6 +64,17 @@ func Sample(win string, align string) Facts {
 		Experience: 16640, Planets: 1, Win: "experience", WinLabel: "Most experience", Pct: 64,
 		Note: "16,640 of 26,000 experience: 64% of the way"}
 	split(&vex, 3377800)
-	return Facts{V: 1, Game: "Kessel Run", Day: 27, Days: 30, How: "won", Winner: "Zed", Target: t,
+	f := Facts{V: 1, Game: "Kessel Run", Day: 27, Days: 30, How: "won", Winner: "Zed", Target: t,
 		Traders: []Trader{zed, bob, vex}}
+	if win == "time" {
+		// Time is won on the last day, on score.
+		f.Day = 30
+		for i, sc := range []int64{1840, 1215, 960} {
+			f.Traders[i].Score = sc
+			f.Traders[i].Win, f.Traders[i].WinLabel = "time", "Score "+comma(sc)
+			f.Traders[i].Pct = int(sc * 100 / 1840)
+			f.Traders[i].Note = "score " + comma(sc)
+		}
+	}
+	return f
 }

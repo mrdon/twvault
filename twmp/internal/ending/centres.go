@@ -3,7 +3,7 @@ package ending
 import "strings"
 
 // A centrepiece is screen two of a victory: how the game was won. A new
-// win (a score win at the time limit, say) gets its own here: write its
+// win gets its own here: write its
 // draw func and add it to centres under the win's ID. A win with none
 // gets caption, a plain screen of its words.
 type centre struct {
@@ -17,6 +17,7 @@ var centres = map[string]centre{
 	"capitals":   {"CAPITALS", capitals},
 	"money":      {"MOST  MONEY", money},
 	"experience": {"MOST  EXPERIENCE", exp},
+	"time":       {"TIME", timeUp},
 }
 
 // title spaces a win's label out as the centrepieces' titles are.

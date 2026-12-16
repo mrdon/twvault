@@ -113,6 +113,9 @@ func Lookup(w Win) (Condition, bool) {
 
 // Label is the win's name as players see it.
 func (w Win) Label() string {
+	if w == Time {
+		return TimeLabel
+	}
 	if c, ok := Lookup(w); ok {
 		return c.Label()
 	}

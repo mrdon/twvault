@@ -129,7 +129,7 @@ func ReadyStats(ctx context.Context, pool *pgxpool.Pool, blobs blob.Store, unive
 			continue
 		}
 		x := last[d]
-		if err := recordHistory(ctx, tx, universeID, x.seq, x.c, x.recs, rules, true); err != nil {
+		if _, err := recordHistory(ctx, tx, universeID, x.seq, x.c, x.recs, rules, true); err != nil {
 			return err
 		}
 	}

@@ -37,8 +37,10 @@ type Rules struct {
 	// Days is the game's length in days played (DaysUp): a day nobody
 	// plays doesn't count. The targets are sized for it.
 	Days int `json:"days"`
-	// Endless: the game has no end and runs until someone wins; Days
-	// still sizes the targets.
+	// Endless: the Time win is off (Timed). The game has no end and
+	// runs until someone wins; Days still sizes the targets. Stored as
+	// it was when the form called it "No end date", so games from then
+	// map as they are: an end date is Time on, none is Time off.
 	Endless bool     `json:"endless,omitempty"`
 	Targets []Target `json:"targets"`
 }
@@ -101,6 +103,10 @@ type Target struct {
 	Hold int `json:"hold,omitempty"`
 }
 
+// Timed says the Time win is on: when the game's last day ends, the
+// highest score wins (score.go).
+func (r Rules) Timed() bool { return !r.Endless }
+
 // Target returns the rules' target for w, if that win is on.
 func (r Rules) Target(w Win) (Target, bool) {
 	for _, t := range r.Targets {
@@ -136,7 +142,7 @@ func (r *Rules) Check() error {
 	if !slices.Contains(Lengths, r.Days) {
 		return errors.New("choose how long the game lasts")
 	}
-	if len(r.Targets) == 0 {
+	if len(r.Targets) == 0 && !r.Timed() {
 		return errors.New("choose at least one way to win")
 	}
 	seen := map[Win]bool{}

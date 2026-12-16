@@ -1,0 +1,115 @@
+package victory
+
+import "strings"
+
+// The score (docs/victories.md, "Score"), Civilization V style: one
+// number for how well a trader is doing, from what the census reads.
+// It decides the Time win (Rules.Timed): when the game's last day ends,
+// the highest score wins, the richer in a tie. Alignment never scores.
+//
+// The referee scores every trader at every census (stats_history.go)
+// and keeps it in the history. While the game is live only the totals
+// of each day's last census are published, rounded (score_public.go):
+// a narrow exception to the fog of war.
+
+// Time is the Time win: the highest score when the game's last day
+// ends. It is no Condition: it has no target to race to, and it is on
+// unless the game has no end date (Rules.Endless).
+const Time Win = "time"
+
+// TimeLabel is the Time win's name as players see it.
+const TimeLabel = "Time"
+
+// scoreWeight is one part of the score: Points for every Per of what
+// it counts.
+type scoreWeight struct {
+	Key, Label string
+	Per        int64
+	Points     int64
+}
+
+// scoreWeights are the score's parts, in the order pages list them.
+// First draft (December 2026), kept in one table to tune.
+var scoreWeights = []scoreWeight{
+	{"experience", "Experience", 100, 1},
+	{"worth", "Net worth", 10_000, 1}, // credits aboard, bank and own planets' treasuries
+	{"planets", "Planets owned", 1, 50},
+	{"citadels", "Citadel levels", 1, 25}, // summed over their own planets
+	{"sectors", "Sectors held", 1, 2},     // sectors with their own fighters
+	{"capitals", "Capitals held", 1, 100}, // 0 until Capitals is built
+	{"kills", "Ships destroyed", 1, 50},   // other traders' ships, all game
+}
+
+// ScoreInput is what a trader's score counts, in each part's own unit
+// (scoreWeights, by place).
+type ScoreInput struct {
+	Experience, Worth, Planets, Citadels, Sectors, Capitals, Kills int64
+}
+
+func (in ScoreInput) values() []int64 {
+	return []int64{in.Experience, in.Worth, in.Planets, in.Citadels, in.Sectors, in.Capitals, in.Kills}
+}
+
+// Scored is a trader's score: the total and each part's points, by
+// key, as census_history keeps it.
+type Scored struct {
+	Total int64            `json:"total"`
+	Parts map[string]int64 `json:"parts"`
+}
+
+// ScoreOf is the score of in.
+func ScoreOf(in ScoreInput) Scored {
+	s := Scored{Parts: map[string]int64{}}
+	for i, v := range in.values() {
+		w := scoreWeights[i]
+		p := max(v, 0) / w.Per * w.Points
+		s.Parts[w.Key] = p
+		s.Total += p
+	}
+	return s
+}
+
+// ScorePart is one part of a score, for pages.
+type ScorePart struct {
+	Key, Label string
+	// Rule is how it counts: "1 per 100", "50 each".
+	Rule string
+}
+
+// ScoreParts are the score's parts, in order.
+func ScoreParts() []ScorePart {
+	var out []ScorePart
+	for _, w := range scoreWeights {
+		rule := Comma(w.Points) + " each"
+		if w.Per > 1 {
+			rule = Comma(w.Points) + " per " + Comma(w.Per)
+		}
+		out = append(out, ScorePart{Key: w.Key, Label: w.Label, Rule: rule})
+	}
+	return out
+}
+
+// scoreInputOf is a history row's trader as the score counts them,
+// with kills their ships destroyed so far.
+func scoreInputOf(h histTrader, kills int64) ScoreInput {
+	in := ScoreInput{Experience: h.Exp, Worth: h.Worth, Planets: int64(len(h.Planets)), Sectors: int64(h.Held),
+		Kills: kills}
+	for _, p := range h.Planets {
+		in.Citadels += int64(p[2])
+	}
+	return in
+}
+
+// scoreRound is what published scores are rounded to.
+const scoreRound = 100
+
+// roundScore rounds n to the nearest scoreRound, halves up.
+func roundScore(n int64) int64 {
+	if n < 0 {
+		return 0
+	}
+	return (n + scoreRound/2) / scoreRound * scoreRound
+}
+
+// isTime says w is the Time win, by its stored ID.
+func isTime(w string) bool { return strings.EqualFold(w, string(Time)) }

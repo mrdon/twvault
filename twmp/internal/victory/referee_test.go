@@ -386,16 +386,16 @@ func TestAreaOfControl(t *testing.T) {
 	}
 }
 
-// On the end date the furthest toward any win that is on finishes ahead,
-// at their last census; a dead heat goes to the most money.
+// On the end date the Time win goes to the highest score at the last
+// census; a dead heat goes to the most money.
 func TestSettleOnEndDate(t *testing.T) {
 	rules := victory.Rules{Days: 30, Targets: []victory.Target{
-		{Win: victory.Money, Amount: 1_000_000}, {Win: victory.Experience, Amount: 1000}}}
+		{Win: victory.Money, Amount: 1_000_000}, {Win: victory.Experience, Amount: 10_000}}}
 	g, p := newGame(t, rules, 3)
 	g.count(p[0], t0, map[string]trader{
-		g.h[p[0]]: {credits: 600_000},           // 60% money
-		g.h[p[1]]: {credits: 100_000, exp: 600}, // 60% experience, less money
-		g.h[p[2]]: {credits: 50_000}})
+		g.h[p[0]]: {credits: 600_000},            // score 60
+		g.h[p[1]]: {credits: 100_000, exp: 5000}, // score 60 too, less money
+		g.h[p[2]]: {credits: 50_000, exp: 900}})  // 9% of the way to experience: 14
 	ctx := context.Background()
 	if n, err := g.ref.Settle(ctx, t0); err != nil || n != 0 {
 		t.Fatalf("settled before the end: %d %v", n, err)
@@ -409,15 +409,15 @@ func TestSettleOnEndDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	res, err := victory.GameResult(ctx, g.pool, g.id)
-	if err != nil || res == nil || res.How != "end_date" || res.Win != string(victory.Money) {
+	if err != nil || res == nil || res.How != "won" || res.Win != string(victory.Time) {
 		t.Fatalf("result = %+v %v", res, err)
 	}
 	var winner string
 	g.pool.QueryRow(ctx, `SELECT winner_id::text FROM game_results WHERE universe_id = $1`, g.id).Scan(&winner)
 	if winner != p[0] {
-		t.Errorf("winner = %s, want the richer of the two at 60%%", winner)
+		t.Errorf("winner = %s, want the richer of the two at 60", winner)
 	}
-	if !g.ended() || g.closed() || !res.Awaiting() || !strings.Contains(res.Text, "60%") {
+	if !g.ended() || g.closed() || !res.Awaiting() || res.Text != g.h[p[0]]+" wins by Time: the highest score, 60." {
 		t.Errorf("ended %v, text %q", g.ended(), res.Text)
 	}
 	if n, _ := g.ref.Settle(ctx, t0.AddDate(0, 0, 31)); n != 0 {

@@ -130,15 +130,3 @@ func TestExperienceSurge(t *testing.T) {
 		t.Errorf("money: %+v", evs)
 	}
 }
-
-// Two traders at the cap have the same share: the richer finishes
-// ahead, money off or on.
-func TestTieAtTheCap(t *testing.T) {
-	r := Defaults(30, 250)
-	tg, _ := r.Target(Experience)
-	a := Score{UserID: "a", Best: Measure(tg, Standing{Experience: MaxExperience}), Wealth: 5_000_000}
-	b := Score{UserID: "b", Best: Measure(tg, Standing{Experience: MaxExperience}), Wealth: 9_000_000}
-	if w, ok := Leader([]Score{a, b}); !ok || w.UserID != "b" {
-		t.Errorf("leader = %+v", w)
-	}
-}

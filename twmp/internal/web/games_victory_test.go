@@ -26,7 +26,7 @@ func TestNewGameFormHasWins(t *testing.T) {
 		`name="hold_experience" value="1"`,
 		`name="win_bases" value="1" checked`, `name="level_bases"`, `name="hold_bases" value="2"`,
 		`name="win_area" value="1" checked`, `name="amount_area" value="75"`, `name="fighters_area" value="50"`,
-		`name="hold_area" value="2"`} {
+		`name="hold_area" value="2"`, `name="win_time" value="1" checked aria-label="Time"`} {
 		if !strings.Contains(body, want) {
 			t.Errorf("form lacks %s", want)
 		}
@@ -47,6 +47,7 @@ func TestExperienceTargetsOnTheForm(t *testing.T) {
 	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
 	f := newGameForm("Exp " + uniqueHandle())
 	f.Set("length", "30")
+	f.Set("win_time", "1")
 	f.Set("targets_for", "30:250")
 	f.Set("win_experience", "1")
 	f.Set("amount_experience", "32001")
@@ -92,6 +93,7 @@ func TestCreateGameWithWins(t *testing.T) {
 	oldMoney, _ := old.Target(victory.Money)
 	f := newGameForm("Wins " + uniqueHandle())
 	f.Set("length", "14")
+	f.Set("win_time", "1")
 	f.Set("targets_for", "30:250")
 	f.Set("win_money", "1")
 	f.Set("amount_money", itoa(oldMoney.Amount))
@@ -151,6 +153,7 @@ func TestGameOverPages(t *testing.T) {
 	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
 	f := newGameForm("Over " + uniqueHandle())
 	f.Set("length", "7")
+	f.Set("win_time", "1")
 	f.Set("targets_for", "7:250")
 	f.Set("win_money", "1")
 	f.Set("amount_money", "1000")
@@ -192,6 +195,7 @@ func TestWinsShownBeforeJoining(t *testing.T) {
 	f := newGameForm("Shown " + uniqueHandle())
 	f.Set("visibility", "public")
 	f.Set("length", "30")
+	f.Set("win_time", "1")
 	f.Set("targets_for", "30:250")
 	f.Set("win_bases", "1")
 	f.Set("amount_bases", "3")
@@ -226,7 +230,7 @@ func TestWinsShownBeforeJoining(t *testing.T) {
 		t.Error("the invite shows a win that is off")
 	}
 	_, _, body = friend.get("/browse")
-	if !strings.Contains(body, "To win in 30 days played: Planet bases · Area of control") {
+	if !strings.Contains(body, "To win in 30 days played: Time · Planet bases · Area of control") {
 		t.Error("Browse lacks the wins line")
 	}
 }

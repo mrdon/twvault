@@ -32,10 +32,9 @@ func (r *Referee) StartSettling(ctx context.Context, every time.Duration) {
 }
 
 // Settle records the result of every game that has played its length
-// by now (DaysUp) and has none yet:
-// whoever is furthest toward any win that is on finishes ahead, the
-// most money breaking a tie. A game someone is playing waits for the
-// turn to end, so its last check counts. It returns the games settled.
+// by now (DaysUp) and has none yet: the Time win, the highest score
+// (time.go). A game someone is playing waits for the turn to end, so
+// its last check counts. It returns the games settled.
 func (r *Referee) Settle(ctx context.Context, now time.Time) (int, error) {
 	rows, err := r.Pool.Query(ctx, `SELECT id::text FROM universes u
 		WHERE victory IS NOT NULL AND ended_at IS NULL AND `+DaysUp("u", "$1::timestamptz")+`
@@ -77,70 +76,27 @@ func (r *Referee) settle(ctx context.Context, universeID string, now time.Time) 
 	if err != nil {
 		return false, err
 	}
-	// Each member's best share at the last census that measured them,
-	// and their wealth then, in the order members joined, so a dead heat
-	// goes the same way every time.
-	rows, err := tx.Query(ctx, `SELECT DISTINCT ON (m.joined_at, m.user_id) m.user_id::text, p.win, p.share,
-			(SELECT q.wealth FROM victory_progress q WHERE q.universe_id = p.universe_id AND q.user_id = p.user_id
-				ORDER BY q.updated_at DESC LIMIT 1)
-		FROM universe_members m
-		JOIN victory_progress p ON p.universe_id = m.universe_id AND p.user_id = m.user_id
-		WHERE m.universe_id = $1 AND p.win = ANY($2)
-		ORDER BY m.joined_at, m.user_id, p.share DESC, p.win`, universeID, onWins(rules))
-	if err != nil {
-		return false, err
-	}
-	var scores []Score
-	var sc Score
-	var win string
-	_, err = pgx.ForEachRow(rows, []any{&sc.UserID, &win, &sc.Best.Share, &sc.Wealth}, func() error {
-		sc.Best.Win = Win(win)
-		scores = append(scores, sc)
-		return nil
-	})
-	if err != nil {
-		return false, err
-	}
-	// The rivals race too, after the members, by slot: a dead heat goes
-	// to the player.
-	rows, err = tx.Query(ctx, `SELECT DISTINCT ON (r.slot) r.name, p.win, p.share,
-			(SELECT q.wealth FROM rival_victory_progress q WHERE q.universe_id = p.universe_id AND q.slot = p.slot
-				ORDER BY q.updated_at DESC LIMIT 1)
-		FROM universe_rivals r
-		JOIN rival_victory_progress p ON p.universe_id = r.universe_id AND p.slot = r.slot
-		WHERE r.universe_id = $1 AND p.win = ANY($2)
-		ORDER BY r.slot, p.share DESC, p.win`, universeID, onWins(rules))
-	if err != nil {
-		return false, err
-	}
-	sc = Score{}
-	_, err = pgx.ForEachRow(rows, []any{&sc.Rival, &win, &sc.Best.Share, &sc.Wealth}, func() error {
-		sc.Best.Win = Win(win)
-		scores = append(scores, sc)
-		return nil
-	})
-	if err != nil {
-		return false, err
-	}
-	lead, ok := Leader(scores)
-	text := NoWinner
-	if ok {
-		who := lead.Rival
-		if who == "" {
-			if who, err = handle(ctx, tx, universeID, lead.UserID); err != nil {
-				return false, err
-			}
-		}
-		text = Settled(who, lead.Best)
-	}
-	if err := bulletin(ctx, tx, universeID, lead.UserID, lead.Best.Win, "settled", text); err != nil {
-		return false, err
-	}
+	// The Time win: the highest score at the last census, which the
+	// referee keeps with its brief; the richer in a tie.
 	brief, err := loadBrief(ctx, tx, universeID)
 	if err != nil {
 		return false, err
 	}
-	res := result{how: "end_date", winnerID: lead.UserID, rival: lead.Rival, win: lead.Best.Win, share: lead.Best.Share}
+	lead, score, ok := timeLeader(brief)
+	text := NoWinner
+	res := result{how: "end_date", win: Time}
+	if ok {
+		text = TimeWon(lead.Name, score)
+		res = result{how: "won", win: Time, share: 1}
+		if lead.Rival {
+			res.rival = lead.Name
+		} else {
+			res.winnerID = lead.UserID
+		}
+	}
+	if err := bulletin(ctx, tx, universeID, res.winnerID, Time, "settled", text); err != nil {
+		return false, err
+	}
 	if err := record(ctx, tx, universeID, rules, res, text, brief); err != nil {
 		return false, err
 	}

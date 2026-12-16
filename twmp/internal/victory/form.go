@@ -16,9 +16,19 @@ import (
 type Form struct {
 	Lengths []int
 	Days    int
-	Endless bool // no end date (Rules.Endless)
-	For     string
-	Rows    []FormRow
+	// Time is the Time win's row (Rules.Timed): on, the game ends after
+	// Days and the highest score wins; off, it has no end date.
+	Time TimeRow
+	For  string
+	Rows []FormRow
+}
+
+// TimeRow is the Time win on the form: on or off, nothing to tune but
+// the game's length.
+type TimeRow struct {
+	Name  string // the form field
+	Label string
+	On    bool
 }
 
 // FormRow is one win: on or off, and its numbers.
@@ -48,11 +58,12 @@ type Input struct {
 // of turnsPerDay. A win that is off still shows its default target, so
 // switching it on needs nothing more.
 func FormFor(r *Rules, turnsPerDay int) Form {
-	days, endless := DefaultLength, false
+	days, timed := DefaultLength, true
 	if r != nil {
-		days, endless = r.Days, r.Endless
+		days, timed = r.Days, r.Timed()
 	}
-	f := Form{Lengths: Lengths, Days: days, Endless: endless, For: fmt.Sprintf("%d:%d", days, turnsPerDay)}
+	f := Form{Lengths: Lengths, Days: days, For: fmt.Sprintf("%d:%d", days, turnsPerDay),
+		Time: TimeRow{Name: field("win", Time), Label: TimeLabel, On: timed}}
 	def := Suggested(days, turnsPerDay)
 	for _, w := range Wins {
 		c, _ := Lookup(w)
@@ -101,7 +112,7 @@ func ParseForm(form url.Values, turnsPerDay int) (*Rules, string) {
 		was = Suggested(wasDays, wasTurns)
 	}
 	now := Suggested(days, turnsPerDay)
-	r := &Rules{Days: days, Endless: form.Get("endless") != ""}
+	r := &Rules{Days: days, Endless: form.Get(field("win", Time)) == ""}
 	for _, w := range Wins {
 		if form.Get(field("win", w)) == "" {
 			continue

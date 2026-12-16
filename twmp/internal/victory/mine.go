@@ -47,15 +47,18 @@ type MyWin struct {
 	// about anyone.
 	News   string
 	NewsAt time.Time
+	// Score: the Time win's line, which has no bar: Now is their
+	// published score and place, Held the days left.
+	Score bool
 }
 
 // ranked are the wins the game's own trader rankings order: 1.03d
 // ranks traders by experience.
 var ranked = map[Win]bool{Experience: true}
 
-// MineOf is userID's standing in universe universeID with rules r; nil
-// for a game without wins.
-func MineOf(ctx context.Context, db users.DB, universeID, userID string, r *Rules) (*Mine, error) {
+// MineOf is userID's standing in universe universeID with rules r on
+// its day number day; nil for a game without wins.
+func MineOf(ctx context.Context, db users.DB, universeID, userID string, r *Rules, day int) (*Mine, error) {
 	if r == nil {
 		return nil, nil
 	}
@@ -89,6 +92,13 @@ func MineOf(ctx context.Context, db users.DB, universeID, userID string, r *Rule
 		return nil, err
 	}
 	m := &Mine{}
+	if r.Timed() {
+		w, err := myTime(ctx, db, universeID, userID, *r, day)
+		if err != nil {
+			return nil, err
+		}
+		m.Wins = append(m.Wins, w)
+	}
 	for _, t := range r.Targets {
 		c, ok := Lookup(t.Win)
 		if !ok {
@@ -172,4 +182,24 @@ func latestNews(ctx context.Context, db users.DB, universeID string) (map[Win]To
 		return nil
 	})
 	return out, err
+}
+
+// myTime is the Time win's line: the member's published score and place
+// (the Score tab's, public), and the days left, today counted.
+func myTime(ctx context.Context, db users.DB, universeID, userID string, r Rules, day int) (MyWin, error) {
+	w := MyWin{Label: TimeLabel, Target: "the highest score after " + days(r.Days), Score: true, Now: "no score yet"}
+	row, _, err := MyScore(ctx, db, universeID, userID)
+	if err != nil {
+		return w, err
+	}
+	if row != nil {
+		w.Now = "score " + Comma(row.Score) + " · #" + itoa(row.Rank)
+	}
+	switch left := r.Days - day + 1; {
+	case left <= 1:
+		w.Held = "the last day"
+	default:
+		w.Held = days(left) + " left"
+	}
+	return w, nil
 }

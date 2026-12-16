@@ -417,6 +417,7 @@ type gameData struct {
 	Forward   forwardInfo          // the fast forward button (games_forward.go)
 	Ending    endingInfo           // the game's ending, for members (games_ending.go)
 	Finish    *finishView          // the podium, race and moments, once the stats show (games_end.go)
+	Scores    *victory.ScoreTable  // the Score tab: published while live, exact once the stats show
 }
 
 // loadGame finds the game in the path that the caller may see: members
@@ -507,7 +508,8 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	if d.Victory != nil && u.Role != "" && !u.Over() && d.Victory.Result == nil {
 		// Only the member's own progress and what the game made public
 		// (victory.Mine says so): never another trader's numbers.
-		d.Mine, err = victory.MineOf(r.Context(), s.auth.Pool, u.ID, auth.From(r.Context()).User.ID, u.Victory)
+		d.Mine, err = victory.MineOf(r.Context(), s.auth.Pool, u.ID, auth.From(r.Context()).User.ID, u.Victory,
+			u.GameDayNumber(time.Now()))
 		if err != nil {
 			log.Error("twmp: my standing", "universe", u.ID, "err", err)
 		}
@@ -519,6 +521,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	if d.Stats {
 		d.Finish = s.gameFinish(r, u, d.Victory.Result)
 	}
+	d.Scores = s.gameScores(r, u, d.Finish, d.Stats)
 	s.render(w, r, http.StatusOK, "game", page{Title: u.Name, Nav: "games", Data: d})
 }
 

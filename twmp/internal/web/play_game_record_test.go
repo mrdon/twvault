@@ -19,6 +19,7 @@ func TestGameRecordIsThePagesOwn(t *testing.T) {
 	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
 	f := newGameForm("Record " + uniqueHandle())
 	f.Set("length", "7")
+	f.Set("win_time", "1")
 	f.Set("targets_for", "7:250")
 	f.Set("win_money", "1")
 	f.Set("amount_money", "1000")

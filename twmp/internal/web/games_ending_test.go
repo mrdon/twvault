@@ -25,6 +25,7 @@ func endingGame(t *testing.T) (st *site, loc string, owner, member, outsider *br
 	f := newGameForm("Won " + uniqueHandle())
 	f.Set("visibility", "public")
 	f.Set("length", "30")
+	f.Set("win_time", "1")
 	f.Set("targets_for", "30:250")
 	f.Set("win_bases", "1")
 	f.Set("amount_bases", "3")

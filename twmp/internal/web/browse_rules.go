@@ -7,6 +7,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/presets"
 	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // gameRules is the one line a veteran picks a game by in Browse games:
@@ -49,15 +50,15 @@ func gameWins(u *universes.Universe) string {
 	if u.Victory == nil {
 		return ""
 	}
-	if len(u.Victory.Targets) == 0 {
-		if u.Victory.Endless {
-			return "No end date, no win set"
-		}
-		return "Lasts " + strconv.Itoa(u.Victory.Days) + " days played, no win set"
-	}
 	var wins []string
+	if u.Victory.Timed() {
+		wins = append(wins, victory.TimeLabel)
+	}
 	for _, t := range u.Victory.Targets {
 		wins = append(wins, t.Win.Label())
+	}
+	if len(wins) == 0 {
+		return "No end date, no win set"
 	}
 	if u.Victory.Endless {
 		return "To win, no end date: " + strings.Join(wins, " · ")

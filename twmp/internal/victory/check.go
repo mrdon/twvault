@@ -155,34 +155,3 @@ func Check(r Rules, s Standing, day time.Time, states map[Win]State) ([]Progress
 	}
 	return progress, out, evs
 }
-
-// Score is a player's standing on the end date: their best share of a
-// target, and their wealth to break a tie.
-type Score struct {
-	UserID string
-	Rival  string // a rival's name; UserID is then empty
-	Best   Progress
-	Wealth int64
-}
-
-// Leader picks who finishes ahead on the end date: the highest share of
-// any target that is on, then the most money, then the earliest in the
-// order given (so the result doesn't depend on map order). Money breaks
-// the tie even when the money win is off: two traders at 1.03d's
-// experience cap have the same share, and money is what still tells
-// them apart. ok is false
-// when nobody has any progress.
-func Leader(scores []Score) (Score, bool) {
-	var best Score
-	ok := false
-	for _, s := range scores {
-		if s.Best.Share <= 0 && s.Wealth <= 0 {
-			continue
-		}
-		if !ok || s.Best.Share > best.Best.Share ||
-			s.Best.Share == best.Best.Share && s.Wealth > best.Wealth {
-			best, ok = s, true
-		}
-	}
-	return best, ok
-}

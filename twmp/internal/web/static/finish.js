@@ -3,7 +3,7 @@
 // stats-chart.js, of each trader's percent of the way toward a win at
 // each day's census: the best of the wins ("Toward any win") or one
 // win's, picked by tab, with the Daily Log's 75% warning line and its
-// bulletins marked. The podium and the moments are server-rendered.
+// bulletins marked; with Time on, a Score tab of each trader's score. The podium and the moments are server-rendered.
 (function () {
 	"use strict";
 	const $ = (id) => document.getElementById(id);
@@ -31,6 +31,16 @@
 		pick.querySelectorAll("button").forEach((b) => b.setAttribute("aria-selected", String(b.dataset.view === v.key)));
 		const box = $("r-chart");
 		box.replaceChildren();
+		if (v.raw) {
+			// The score: points, not a share of a target.
+			window.TwChart(box, {
+				title: "Score, by day", width: 1000, height: 340,
+				xMax: R.days, endDay: R.end_day, endLabel: R.end_label,
+				series: TR.map((t, i) => ({ name: t.name, color: t.color, values: v.values[i] || [] })),
+				yMin: 0, fmt: (y) => y.toLocaleString(),
+			});
+			return;
+		}
 		window.TwChart(box, {
 			title: "Progress toward a win, by day: " + v.title, width: 1000, height: 340,
 			xMax: R.days, endDay: R.end_day, endLabel: R.end_label,
@@ -51,6 +61,6 @@
 		pick.appendChild(b);
 	}
 	pick.hidden = views.length < 2;
-	draw("best");
+	draw(views[0].key);
 	window.raceReady = true;
 })();

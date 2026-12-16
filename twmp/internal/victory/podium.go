@@ -43,6 +43,11 @@ type Place struct {
 	// Citadels are the levels of their planets with citadels, highest
 	// first, at the census of the result.
 	Citadels []int
+	// Score is their score at the result; Timed says the game was
+	// decided by Time, so how close they came is their score (Pct: of
+	// the winner's).
+	Score int64
+	Timed bool
 }
 
 // Finish is the game page's view of a game that is over.
@@ -50,6 +55,8 @@ type Finish struct {
 	Facts  ending.Facts
 	Podium []Place
 	Race   *Race
+	// Scores are the exact scores at the result, with their parts.
+	Scores *ScoreTable
 	// At is each day's last census, for dating moments (DayOf).
 	At []time.Time
 }
@@ -75,7 +82,7 @@ func FinishOf(ctx context.Context, db users.DB, universeID string, r *Rules, res
 	}
 	st := build(tl, order)
 	st.mark(r, res)
-	e := &Finish{Race: raceOf(tl, st, r), At: st.At}
+	e := &Finish{Race: raceOf(tl, st, r), At: st.At, Scores: st.ScoreTable()}
 	if e.Race != nil {
 		if err := raceEvents(ctx, db, universeID, e.Race, st.At); err != nil {
 			return nil, err
@@ -114,7 +121,7 @@ func podiumOf(f ending.Facts, st *Stats, cits map[string][]int, presets map[stri
 		p := Place{Place: i + 1, Name: t.Name, Initial: string(unicode.ToUpper(r)), Rival: t.Rival,
 			Colour: c % len(traderColours), Hex: TraderColour(c), Rank: t.Rank, Ship: t.Ship, WinLabel: t.WinLabel,
 			Pct: t.Pct, Worth: t.Credits + t.Bank + t.Treasuries, Experience: t.Experience, Planets: t.Planets,
-			Citadels: cits[strings.ToLower(t.Name)]}
+			Citadels: cits[strings.ToLower(t.Name)], Score: t.Score, Timed: f.Target.Win == string(Time)}
 		if t.Rival {
 			p.Preset = presets[t.Name]
 		}

@@ -24,9 +24,10 @@
 				<span class="name">{{.Name}}</span>
 				{{if .Rival}}<span class="chip bot">Rival{{with .Preset}} &middot; {{.}}{{end}}</span>{{else}}<span class="chip info">Player</span>{{end}}
 				{{if or .Rank .Ship}}<span class="title">{{.Rank}}{{if and .Rank .Ship}} &middot; {{end}}{{.Ship}}</span>{{end}}
-				<span class="how">{{if .Won}}Won by <b>{{.WinLabel}}</b>{{else if .WinLabel}}{{if .Ahead}}Ahead at the end: {{end}}{{.Pct}}% of the way to <b>{{.WinLabel}}</b>{{else}}No progress toward a win{{end}}</span>
+				<span class="how">{{if .Timed}}{{if .Won}}Won by <b>Time</b>: score {{comma .Score}}{{else}}Score <b>{{comma .Score}}</b>, {{.Pct}}% of the winner's{{end}}{{else if .Won}}Won by <b>{{.WinLabel}}</b>{{else if .WinLabel}}{{if .Ahead}}Ahead at the end: {{end}}{{.Pct}}% of the way to <b>{{.WinLabel}}</b>{{else}}No progress toward a win{{end}}</span>
 				<progress class="meter" max="100" value="{{.Pct}}" aria-label="{{.Pct}}%">{{.Pct}}%</progress>
 				<dl class="nums">
+					{{if .Score}}<dt>Score</dt><dd>{{comma .Score}}</dd>{{end}}
 					<dt>Net worth</dt><dd>{{comma .Worth}}</dd>
 					<dt>Experience</dt><dd>{{comma .Experience}}</dd>
 					<dt>Planets</dt><dd>{{.Planets}}</dd>

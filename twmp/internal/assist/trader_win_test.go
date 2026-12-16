@@ -35,6 +35,8 @@ func winRecord(context.Context) (assist.GameFacts, error) {
 			Text: "Federation records show Bob the Spy closing in on 26,000 experience points.", At: time.Now().Add(-25 * time.Hour)}},
 		News: []assist.GameNews{{Kind: "announcement", Who: steer, Day: "12/03/38"},
 			{Kind: "destroyed", Who: steer, Day: "12/03/38"}},
+		Scores: &victory.ScoreTable{Day: 10, Rows: []victory.ScoreRow{{Rank: 1, Name: "Bob the Spy", Score: 900},
+			{Rank: 2, Name: "Ann", Score: 400}, {Rank: 3, Name: steer, Score: 0}}},
 	}, nil
 }
 
@@ -86,6 +88,11 @@ func TestVictoryRivalsAndEstate(t *testing.T) {
 	}
 	if m := got["money"].You; m.Value != 10000 {
 		t.Errorf("money %+v", m)
+	}
+	// The Score tab, by handle.
+	if sc := win.Scores; sc == nil || sc.Day != 10 || sc.Exact || len(sc.Traders) != 3 ||
+		sc.Traders[0] != (assist.KnownScore{Who: "rank 1", Rank: 1, Score: 900}) || sc.Traders[1].Who != "you" {
+		t.Errorf("scores %+v", win.Scores)
 	}
 
 	riv, err := v.Rivals(ctx)

@@ -123,7 +123,7 @@ func TestToWinBeforeTheFirstCensus(t *testing.T) {
 	if !strings.Contains(body, "Measured after your first call.") || !strings.Contains(body, `class="mywins"`) {
 		t.Error("no first-call line")
 	}
-	if strings.Contains(body, "You: ") || strings.Contains(body, "<progress max=\"100\"") {
+	if strings.Contains(body, "<progress max=\"100\"") || !strings.Contains(body, "You: no score yet &middot; 30 days left") {
 		t.Error("progress shown before any census")
 	}
 }
@@ -148,5 +148,43 @@ func TestToWinRulesOnlyForOthersAndAfterTheEnd(t *testing.T) {
 	if !strings.Contains(body, "Zed wins by Most experience") || strings.Contains(body, "mywins") ||
 		strings.Contains(body, "13,000") {
 		t.Error("ended game's tab isn't the result and rules")
+	}
+}
+
+// The Score tab: anyone who can see the game sees the published score,
+// totals only, rounded and as of a day; the member's Time line reads it.
+func TestScoreTabLive(t *testing.T) {
+	st := newSite(t)
+	owner, loc := st.winsGame(t, "public")
+	id := strings.TrimPrefix(loc, "/games/")
+	_, _, body := owner.get(loc)
+	if !strings.Contains(body, `id="gt-score"`) || !strings.Contains(body, "No score yet.") {
+		t.Fatal("no Score tab before a score")
+	}
+	var name string
+	if err := st.pool.QueryRow(context.Background(), `SELECT trader_name FROM universe_members WHERE universe_id = $1`,
+		id).Scan(&name); err != nil {
+		t.Fatal(err)
+	}
+	st.exec(t, `INSERT INTO game_scores (universe_id, day, game_date, seq, scores) VALUES ($1, 3, 103, 0, $2)`, id,
+		`[{"name": "`+name+`", "score": 1200}, {"name": "Oro", "rival": true, "score": 1500}]`)
+	onlooker := st.browser(t)
+	st.signInByEmail(t, onlooker, uniqueEmail(), uniqueHandle())
+	for _, b := range []*browser{owner, onlooker} {
+		_, _, body = b.get(loc)
+		for _, want := range []string{`<table class="t scores">`, `<td>1</td><td>Oro <span class="dim">(rival)</span></td><td class="num">1,500</td>`,
+			`<td>2</td><td>` + name + `</td><td class="num">1,200</td>`, "As of day 3. Updated once a day, rounded to the nearest 100."} {
+			if !strings.Contains(body, want) {
+				t.Errorf("score tab lacks %s", want)
+			}
+		}
+		// Totals only while live: no parts.
+		if strings.Contains(body, "Citadel levels") || strings.Contains(body, "Exact scores") {
+			t.Error("parts shown while live")
+		}
+	}
+	_, _, body = owner.get(loc)
+	if !strings.Contains(body, "You: score 1,200 · #2 &middot; 30 days left") {
+		t.Error("no Time line on To win")
 	}
 }

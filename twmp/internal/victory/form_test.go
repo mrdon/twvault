@@ -1,6 +1,7 @@
 package victory
 
 import (
+	"encoding/json"
 	"net/url"
 	"reflect"
 	"strconv"
@@ -18,7 +19,10 @@ func TestEveryWinRoundTripsTheForm(t *testing.T) {
 		t.Fatal(err)
 	}
 	f := FormFor(&def, 250)
-	form := url.Values{"length": {"14"}, "targets_for": {f.For}}
+	if !f.Time.On || f.Time.Name != "win_time" {
+		t.Errorf("time row %+v", f.Time)
+	}
+	form := url.Values{"length": {"14"}, "targets_for": {f.For}, f.Time.Name: {"1"}}
 	for i, row := range f.Rows {
 		if row.Win != Wins[i] || !row.On || row.Label != row.Win.Label() {
 			t.Errorf("row %d = %+v", i, row)
@@ -32,10 +36,10 @@ func TestEveryWinRoundTripsTheForm(t *testing.T) {
 	if bad != "" || !reflect.DeepEqual(*got, def) {
 		t.Errorf("read back %+v (%q), want %+v", got, bad, def)
 	}
-	// No end date round trips too.
+	// Time off (no end date) round trips too.
 	def.Endless = true
-	form.Set("endless", "1")
-	if got, _ := ParseForm(form, 250); !reflect.DeepEqual(*got, def) || !FormFor(got, 250).Endless {
+	form.Del(f.Time.Name)
+	if got, _ := ParseForm(form, 250); !reflect.DeepEqual(*got, def) || FormFor(got, 250).Time.On {
 		t.Errorf("without an end: read back %+v", got)
 	}
 	for _, w := range Wins {
@@ -94,5 +98,37 @@ func TestFormStartsWithMoneyOff(t *testing.T) {
 	low.Targets[0].Hold = 0
 	if n := FormFor(&low, 250).Rows[2].Note; n != "" {
 		t.Errorf("note on a target won outright: %q", n)
+	}
+}
+
+// Time is on unless the game has no end date: stored rules from when
+// the form said "No end date" map as they are, and Time alone is a way
+// to win.
+func TestTimeMapsFromEndDate(t *testing.T) {
+	var dated, endless Rules
+	if err := json.Unmarshal([]byte(`{"days": 30, "targets": []}`), &dated); err != nil {
+		t.Fatal(err)
+	}
+	if err := json.Unmarshal([]byte(`{"days": 30, "endless": true, "targets": []}`), &endless); err != nil {
+		t.Fatal(err)
+	}
+	if !dated.Timed() || !FormFor(&dated, 250).Time.On {
+		t.Error("a game with an end date has Time off")
+	}
+	if endless.Timed() || FormFor(&endless, 250).Time.On {
+		t.Error("a game with no end date has Time on")
+	}
+	if err := dated.Check(); err != nil {
+		t.Errorf("Time alone refused: %v", err)
+	}
+	if endless.Check() == nil {
+		t.Error("no end date and no win accepted")
+	}
+	if Time.Label() != "Time" {
+		t.Errorf("label %q", Time.Label())
+	}
+	// A new game starts with Time on.
+	if !FormFor(nil, 250).Time.On {
+		t.Error("new game: Time off")
 	}
 }
