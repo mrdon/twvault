@@ -281,6 +281,8 @@ While the game is live nothing shows them: the census reads everyone
   * **times destroyed**: the record's BlownUp count (1.03d's own),
   * **killed by**: the record's KilledBy, the killer's record number
     from the destruction until the victim restarts the next day,
+  * **progress**: their share of each win that is on, as the referee
+    measures it (`Measure`), for the race on the game page (below),
   * and the **territory**: `[sector, record number]` for every sector
     with a trader's fighters.
   A failed history row loses only itself (a savepoint), never the
@@ -412,6 +414,57 @@ the result's `decided_at`, so a result after a load plays again), and
 "See the ending" replays it. Right after the deciding call the play
 page plays it in the same terminal, once the call's job is done
 (`forwardJSON.ending`).
+
+### After the end
+
+Once the stats show (the same gate, `statsVisible`), the game page
+puts the end of the game first (`web/games_end.go`,
+`templates/_finish.html`), as the approved prototype
+(`dist/victory/ending.html`) has it:
+
+* **Banner:** the result as told ("Zed wins by Planet bases: ...") and
+  the day ("Day 27 of 30."), with **See the ending** (members), **Stats**
+  and **Game log**, and the viewer's own finish ("You won. Your ending
+  comes from the Federation ...", "You finished second of 3.").
+* **Podium** (`victory.FinishOf`, `podium.go`): the first three of the
+  endings' facts, which are already in the settling's order: the
+  winner, then the furthest toward any win, the richest in a tie;
+  players and rivals alike (a rival shows its preset). Each shows rank
+  and ship, how they won or how close they came (a bar), net worth
+  (aboard, bank and treasuries, what Most money counts), experience,
+  planets and their citadel levels at the census of the result (from
+  the history). Colours are the stats' (`tcN` classes in `finish.css`,
+  kept equal to `traderColours` by a test). A result from before the
+  endings' facts has no podium.
+* **The race, day by day** (`race.go`): Civ V's replay graph, one chart
+  drawn by `stats-chart.js` (reference lines and event marks added for
+  it): each trader's percent of the way at each day's last census,
+  toward any win (their best share) or, by tab, toward one win; the 75%
+  warning line; the won day's rule and the days after shaded, as on
+  the stats. Shares are the referee's own, kept in the history; a row
+  from before they were kept is measured again from its numbers (area
+  only estimates fighters per sector, from the trader's average).
+  Marked: the Daily Log's warnings, targets met, surges and later wins
+  (`game_bulletins`), on the day of the census that told them; a
+  rival's bulletin is the trader it names.
+* **Best moments** (`replays.Best`): up to five. Saved clips first,
+  then the tagger's moments by kind: kill, claim, port, death, ambush
+  and Federation fire, a trader's first planet, reward, robbery and
+  theft, the game's single biggest trade, rank. Mines, busts, escapes
+  and attacks are never picked; at most two of a kind or of a game day
+  (clips count toward the day); shown in game order, each opening the
+  replay viewer. **Privacy:** a highlight stays its player's unless
+  published, the end of the game included, so a viewer sees only
+  published moments and their own (`replays.Visible`), told about the
+  player by name (`TextFor`). A clip's thumbnail is a small ANSI scene
+  per kind, not its GIF (five GIFs would cost a render each).
+* **While a kept game plays on:** only the result and its buttons, as
+  before; the podium, race and moments wait for the end, as the stats
+  do. While the owner is still choosing, they show (the stats do too).
+* **The ending's last prompt** ("Press any key for the podium") goes to
+  the game page's `#podium`, from the ending's page and from the play
+  page; to the page itself while the podium waits.
+* An ended game no longer offers onlookers **Join the game**.
 
 ### Open questions
 
