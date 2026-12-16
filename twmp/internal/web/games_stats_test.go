@@ -73,7 +73,7 @@ func TestStatsPage(t *testing.T) {
 	if code, _, _ := player.get(loc + "/stats"); code != http.StatusOK {
 		t.Errorf("a member: %d", code)
 	}
-	if code, _, _ := onlooker.get(loc + "/stats"); code != http.StatusForbidden {
-		t.Errorf("an onlooker of a public game: %d", code)
+	if code, _, _ := onlooker.get(loc + "/stats"); code != http.StatusOK {
+		t.Errorf("an onlooker of a public game, once it's over: %d", code)
 	}
 }

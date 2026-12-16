@@ -256,15 +256,15 @@ then it runs until someone wins.
 
 ### Stats (December 2026)
 
-Once a game is over, its members see **every trader's numbers day by
+Once a game is over, anyone who can see it sees **every trader's numbers day by
 day**, Civ V style, at `/games/{id}/stats`, linked from the game page.
 While the game is live nothing shows them: the census reads everyone
 (fog of war; CLAUDE.md's one exception is a game that has ended).
 
 * **When:** a game with rules and a result (`statsVisible` in
   `web/games_stats.go`, the one place to change should play go on past
-  a result). **Who:** its members and owner; a public game's onlookers
-  get its highlights, not everyone's numbers.
+  a result). **Who:** anyone who can see the game: its members and
+  owner, and a public game's onlookers too, since nothing is left to hide.
 * **History** (`victory/stats_history.go`, migration 00046): at every
   census the referee takes (`Referee.Counted`, for any game with rules,
   ended or not), one `census_history` row: the save it was taken at

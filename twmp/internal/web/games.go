@@ -501,7 +501,7 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	}
 	d.ShipStats = changedStats(u.Ships)
 	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.GameDayNumber(time.Now()), u.Over())
-	d.Stats = d.Victory != nil && statsVisible(u, d.Victory.Result) && statsMember(u, auth.From(r.Context()).User.ID)
+	d.Stats = d.Victory != nil && statsVisible(u, d.Victory.Result)
 	if d.Victory != nil && u.Role != "" && !u.Over() && d.Victory.Result == nil {
 		// Only the member's own progress and what the game made public
 		// (victory.Mine says so): never another trader's numbers.

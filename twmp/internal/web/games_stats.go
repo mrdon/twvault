@@ -14,8 +14,8 @@ import (
 // docs/victories.md, "Stats"): every trader's census, day by day, and
 // whose fighters held which sectors. The game hides all of it while it
 // runs, so the page opens only once the game is over (statsVisible), and
-// only to its members and owner: a public game's onlookers see its
-// highlights, not everyone's numbers.
+// then to anyone who can see the game (loadGame: a public game's
+// onlookers too): nothing is left to hide.
 
 func (s *Server) statsRoutes(mux *http.ServeMux) {
 	mux.Handle("GET /games/{id}/stats", auth.RequireUser(http.HandlerFunc(s.statsPage)))
@@ -27,12 +27,6 @@ func (s *Server) statsRoutes(mux *http.ServeMux) {
 // where that choice must keep the stats hidden while play goes on.
 func statsVisible(u *universes.Universe, res *victory.Result) bool {
 	return u.Victory != nil && res != nil
-}
-
-// statsMember says whether userID may see game u's stats: a member or
-// the owner.
-func statsMember(u *universes.Universe, userID string) bool {
-	return u.Role != "" || u.OwnedBy(userID)
 }
 
 type statsData struct {
@@ -47,10 +41,6 @@ func (s *Server) statsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	ctx := r.Context()
-	if !statsMember(u, auth.From(ctx).User.ID) {
-		s.errorPage(w, r, http.StatusForbidden, "A game's stats are for its players.")
-		return
-	}
 	res, err := victory.GameResult(ctx, s.auth.Pool, u.ID)
 	if err != nil {
 		log.Error("twmp: game result", "universe", u.ID, "err", err)
