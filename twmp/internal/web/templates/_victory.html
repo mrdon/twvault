@@ -25,3 +25,16 @@
 {{end}}
 
 {{define "victoryinput"}}<input type="number" name="{{.Name}}" value="{{.Value}}" min="{{.Min}}"{{with .Max}} max="{{.}}"{{end}} required aria-label="{{.Aria}}">{{end}}
+
+{{/* A member's own standing toward each win (victory.Mine): their own
+   progress, and only what the game makes public about anyone else. */}}
+{{define "mywins"}}
+<ul class="mywins">{{range .Wins}}
+	<li><div class="mywin-head">{{.Label}}: {{.Target}}</div>
+	{{if .Now}}<progress max="100" value="{{.Percent}}" aria-label="{{.Label}}: {{.Percent}}%">{{.Percent}}%</progress>
+	<p>You: {{.Now}}{{with .Held}} &middot; {{.}}{{end}}</p>{{end}}
+	{{if .Rank}}<p class="hint">{{.Rank}}, as listed {{when .RankAt}}.</p>{{end}}
+	{{if .News}}<p class="hint mywin-news">{{.News}} <span class="dim">({{when .NewsAt}})</span></p>{{end}}</li>{{end}}
+</ul>
+<p class="hint">{{with .Measured}}Measured at the end of the last call, {{when .}}.{{else}}Measured after your first call.{{end}}</p>
+{{end}}

@@ -43,6 +43,10 @@ func (money) Check(Target) error { return nil }
 
 func (money) Measure(t Target, s Standing) Progress { return reached(t, s.Wealth(), t.Amount) }
 
+func (money) Reached(t Target, p Progress) string {
+	return Credits(p.Value) + " of " + Credits(t.Amount) + " credits"
+}
+
 func (money) Describe(t Target) string { return Credits(t.Amount) + " credits" }
 
 func (money) Warn(t Target, who string) string {

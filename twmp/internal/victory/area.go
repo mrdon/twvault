@@ -81,6 +81,14 @@ func areaNeed(pct int64, sectors int) int64 {
 	return max(int64(math.Ceil(float64(pct)*float64(sectors)/100)), 1)
 }
 
+// Reached is in sectors and in percent: the target is a percent, and
+// the sectors say how many more to guard.
+func (area) Reached(t Target, p Progress) string {
+	need := areaNeed(t.Amount, census.Sectors)
+	return fmt.Sprintf("%s of %s sectors (%d%% of %d%%), at least %s fighters in each", Comma(p.Value), Comma(need),
+		p.Value*100/census.Sectors, t.Amount, Comma(int64(t.Fighters)))
+}
+
 func (area) Describe(t Target) string {
 	return fmt.Sprintf("fighters in %d%% of sectors, at least %s in each", t.Amount, Comma(int64(t.Fighters)))
 }

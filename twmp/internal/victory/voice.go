@@ -54,6 +54,8 @@ const NoWinner = "Time is up. Nobody finishes ahead."
 
 func days(n int) string { return plural(n, "day") }
 
+func itoa(n int) string { return strconv.Itoa(n) }
+
 func plural(n int, unit string) string {
 	if n == 1 {
 		return "1 " + unit

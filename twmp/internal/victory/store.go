@@ -64,17 +64,19 @@ func loadStates(ctx context.Context, tx pgx.Tx, universeID string, m member) (ma
 
 func saveProgress(ctx context.Context, tx pgx.Tx, universeID string, m member, p Progress, st State,
 	wealth int64) error {
-	q, who := `INSERT INTO victory_progress (universe_id, user_id, win, share, state, wealth)
-		VALUES ($1, $2, $3, $4, $5, $6)
+	q, who := `INSERT INTO victory_progress (universe_id, user_id, win, share, state, wealth, value)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (universe_id, user_id, win) DO UPDATE
-			SET share = EXCLUDED.share, state = EXCLUDED.state, wealth = EXCLUDED.wealth, updated_at = now()`, any(m.id)
+			SET share = EXCLUDED.share, state = EXCLUDED.state, wealth = EXCLUDED.wealth, value = EXCLUDED.value,
+				updated_at = now()`, any(m.id)
 	if m.rival {
-		q, who = `INSERT INTO rival_victory_progress (universe_id, slot, win, share, state, wealth)
-		VALUES ($1, $2, $3, $4, $5, $6)
+		q, who = `INSERT INTO rival_victory_progress (universe_id, slot, win, share, state, wealth, value)
+		VALUES ($1, $2, $3, $4, $5, $6, $7)
 		ON CONFLICT (universe_id, slot, win) DO UPDATE
-			SET share = EXCLUDED.share, state = EXCLUDED.state, wealth = EXCLUDED.wealth, updated_at = now()`, m.slot
+			SET share = EXCLUDED.share, state = EXCLUDED.state, wealth = EXCLUDED.wealth, value = EXCLUDED.value,
+				updated_at = now()`, m.slot
 	}
-	_, err := tx.Exec(ctx, q, universeID, who, string(p.Win), p.Share, st, wealth)
+	_, err := tx.Exec(ctx, q, universeID, who, string(p.Win), p.Share, st, wealth, p.Value)
 	return err
 }
 

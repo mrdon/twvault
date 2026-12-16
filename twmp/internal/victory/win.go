@@ -37,6 +37,9 @@ type Condition interface {
 	Check(t Target) error
 	// Measure is a trader's progress toward t.
 	Measure(t Target, s Standing) Progress
+	// Reached is a trader's progress p toward t in words, for their
+	// own eyes only: "2 of 3 planets with level 4 citadels".
+	Reached(t Target, p Progress) string
 	// Describe is the target in words, without its hold: "1,500,000
 	// credits".
 	Describe(t Target) string

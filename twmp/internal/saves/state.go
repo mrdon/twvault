@@ -67,16 +67,16 @@ var restoreSQL = []string{
 		WHERE rr.universe_id = $1) s
 	WHERE r.universe_id = $1 AND r.slot = s.slot`,
 	`DELETE FROM victory_progress WHERE universe_id = $1 AND $2::jsonb IS NOT NULL`,
-	`INSERT INTO victory_progress (universe_id, user_id, win, share, state, wealth, updated_at)
-	SELECT $1, x.user_id, x.win, x.share, x.state, x.wealth, x.updated_at
+	`INSERT INTO victory_progress (universe_id, user_id, win, share, state, wealth, value, updated_at)
+	SELECT $1, x.user_id, x.win, x.share, x.state, x.wealth, x.value, x.updated_at
 	FROM jsonb_to_recordset($2::jsonb -> 'victory') AS x(user_id uuid, win text, share double precision,
-		state jsonb, wealth bigint, updated_at timestamptz)
+		state jsonb, wealth bigint, value bigint, updated_at timestamptz)
 	WHERE EXISTS (SELECT 1 FROM users WHERE id = x.user_id)`,
 	`DELETE FROM rival_victory_progress WHERE universe_id = $1 AND $2::jsonb IS NOT NULL`,
-	`INSERT INTO rival_victory_progress (universe_id, slot, win, share, state, wealth, updated_at)
-	SELECT $1, x.slot, x.win, x.share, x.state, x.wealth, x.updated_at
+	`INSERT INTO rival_victory_progress (universe_id, slot, win, share, state, wealth, value, updated_at)
+	SELECT $1, x.slot, x.win, x.share, x.state, x.wealth, x.value, x.updated_at
 	FROM jsonb_to_recordset($2::jsonb -> 'rival_victory') AS x(slot int, win text, share double precision,
-		state jsonb, wealth bigint, updated_at timestamptz)
+		state jsonb, wealth bigint, value bigint, updated_at timestamptz)
 	WHERE EXISTS (SELECT 1 FROM universe_rivals WHERE universe_id = $1 AND slot = x.slot)`,
 	// Saves from before helper files were kept leave them as they are.
 	`DELETE FROM universe_helper_data WHERE universe_id = $1 AND $2::jsonb ? 'helpers'`,

@@ -407,6 +407,7 @@ type gameData struct {
 	Published []*replays.Highlight // highlights its players chose to show (feed.go)
 	Latest    []feedItem           // the Daily Log's newest few (feed.go)
 	Victory   *victory.Summary     // how the game is won; nil for games without wins
+	Mine      *victory.Mine        // a member's own standing toward each win, while the game is on
 	Day       dayInfo              // when the day ends once everyone's done (games_day.go)
 	Rolling   string               // a rolling game's turns, "" for classic (games_turns.go)
 	Rivals    []rivalLine          // its computer rivals (games_rivals.go)
@@ -499,6 +500,14 @@ func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.U
 	}
 	d.ShipStats = changedStats(u.Ships)
 	d.Victory = victory.SummaryOf(r.Context(), s.auth.Pool, u.ID, u.Victory, u.GameDayNumber(time.Now()), u.Over())
+	if d.Victory != nil && u.Role != "" && !u.Over() && d.Victory.Result == nil {
+		// Only the member's own progress and what the game made public
+		// (victory.Mine says so): never another trader's numbers.
+		d.Mine, err = victory.MineOf(r.Context(), s.auth.Pool, u.ID, auth.From(r.Context()).User.ID, u.Victory)
+		if err != nil {
+			log.Error("twmp: my standing", "universe", u.ID, "err", err)
+		}
+	}
 	d.Wait = s.gameWait(r, u)
 	d.Bang = progressOf(u)
 	d.Forward = s.gameForward(r, u)

@@ -68,6 +68,10 @@ func (experience) Check(Target) error { return nil }
 
 func (experience) Measure(t Target, s Standing) Progress { return reached(t, s.Experience, t.Amount) }
 
+func (experience) Reached(t Target, p Progress) string {
+	return Comma(p.Value) + " of " + Comma(t.Amount) + " experience points"
+}
+
 func (experience) Describe(t Target) string { return Comma(t.Amount) + " experience points" }
 
 func (experience) Warn(t Target, who string) string {

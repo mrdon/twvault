@@ -93,6 +93,11 @@ func (bases) Measure(t Target, s Standing) Progress {
 	return p
 }
 
+func (bases) Reached(t Target, p Progress) string {
+	return strconv.FormatInt(p.Value, 10) + " of " + plural(int(t.Amount), "planet") + " with level " +
+		strconv.Itoa(t.Level) + " citadels"
+}
+
 func (bases) Describe(t Target) string {
 	return plural(int(t.Amount), "planet") + " with level " + strconv.Itoa(t.Level) + " citadels"
 }

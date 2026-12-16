@@ -237,7 +237,19 @@ then it runs until someone wins.
     to win" as generic rows (the template renders any win's inputs),
     `SummaryOf` the game page's day, wins and result, and
     `Bulletins` What happened's Daily Log.
-* Migration 00016 (progress with wealth, bulletins, results).
+  * **To win tab:** while the game is on, a member sees their own
+    standing (`MineOf`): per win the target, where they are in the
+    win's terms (`Condition.Reached`: "2 of 3 planets with level 4
+    citadels"), a bar of their share, the days held, and when the
+    referee last measured them ("Measured after your first call."
+    before any). Fog of war: only their own progress rows, plus what
+    the game makes public: their place in the game's own trader
+    rankings (`game_standings`, for experience) and the latest warning,
+    target met or surge bulletin about each win. Nothing about another
+    trader comes from the census. Others, and everyone once the game
+    ends, see the rules and the result.
+* Migration 00016 (progress with wealth, bulletins, results); 00045
+  (each progress row's `value`, what the win counts).
 * `TestSeasonVictory` (rivals, gated by `TWMP_RIVALS_VICTORY=1`) judges
   rivals from a census of the season's files after each rival's day:
   the calibration hook.

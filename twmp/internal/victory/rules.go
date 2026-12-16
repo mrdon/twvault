@@ -9,9 +9,10 @@
 //
 // The rest of twmp sees a small surface: Rules (a universe's stored
 // rules), Start (the referee, for turns), FormFor and ParseForm (the
-// new-game form), SummaryOf (the game page) and Bulletins (What
-// happened). Standings see everything in the files, so they decide
-// wins only and are never shown to players or rivals.
+// new-game form), SummaryOf (the game page), Bulletins (What
+// happened), MineOf (a member's own progress, for the game page).
+// Standings see everything in the files, so they decide wins and show
+// a member only their own progress, never anyone else's.
 package victory
 
 import (

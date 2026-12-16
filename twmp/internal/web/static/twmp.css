@@ -603,3 +603,17 @@ table.saves tr.current td { background: rgba(85, 255, 255, .08); }
 form.labelform { display: flex; gap: 6px; margin: 0; }
 form.labelform input { min-width: 12em; padding: 5px 8px; }
 .gamehead .gameedit .btn + .btn { margin-left: 6px; }
+
+/* To win: a member's own standing, one block a win with its bar. */
+ul.mywins { list-style: none; margin: 8px 0 0; padding: 0; }
+ul.mywins li { padding: 8px 0; border-bottom: 1px solid var(--line); }
+ul.mywins li:last-child { border-bottom: 0; }
+ul.mywins p { margin: 4px 0 0; }
+ul.mywins .hint { margin-top: 2px; }
+.mywin-head { font-weight: bold; }
+ul.mywins progress { display: block; width: 100%; height: 8px; margin: 6px 0 2px; appearance: none;
+	border: 1px solid var(--line-hi); background: var(--line); }
+ul.mywins progress::-webkit-progress-bar { background: var(--line); }
+ul.mywins progress::-webkit-progress-value { background: var(--accent); }
+ul.mywins progress::-moz-progress-bar { background: var(--accent); }
+.mywin-news { color: var(--warn); }
