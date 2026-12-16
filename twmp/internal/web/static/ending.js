@@ -23,7 +23,7 @@
 		let skin = skins.hud;
 		try { skin = skin || localStorage.getItem("twmp.helperSkin.hud"); } catch { /* private mode */ }
 		if (!SKINS.includes(skin)) skin = SKINS[0];
-		els.area.classList.add("withhud", "helper-hud", "skin-" + skin);
+		els.area.classList.add("withhud", "endinghud", "helper-hud", "skin-" + skin);
 		const bar = document.createElement("div");
 		bar.className = "hud-termbar title-bar lcars-bar horizontal";
 		const title = document.createElement("span");
@@ -46,7 +46,10 @@
 		const cell = screen.offsetWidth / term.cols / term.options.fontSize;
 		if (!cell) return;
 		const cs = getComputedStyle(root);
-		const box = root.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+		// A HUD window is as wide as what's in it, so the room is the
+		// page's, less the window's frame.
+		const box = els.area.classList.contains("withhud") ? els.area.clientWidth - 80
+			: root.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
 		const tall = innerHeight - root.getBoundingClientRect().top - 60;
 		const byH = tall / term.rows / (screen.offsetHeight / term.rows / term.options.fontSize);
 		const size = Math.max(8, Math.min(32, Math.floor(Math.min(box / term.cols / Math.max(cell, 9 / 16), byH) / 8) * 8));
