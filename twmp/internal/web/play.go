@@ -43,6 +43,7 @@ const (
 	msgNotMember = "Join this game first."
 	msgNotReady  = "Not ready yet. Try again in a minute."
 	msgOver      = "This game is over."
+	msgAwaiting  = "This game has a result. Its owner chooses on the game page whether play goes on."
 	msgNotFound  = "No such game."
 	msgRestart   = "The server is restarting. Try again in a moment."
 	msgResume    = "The server is restarting. Reconnecting…"
@@ -106,6 +107,8 @@ func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
 		d.Problem, status = msgNotReady, http.StatusConflict
 	case u.Role == "":
 		d.Problem, status = msgNotMember, http.StatusForbidden
+	case u.Awaiting:
+		d.Problem, status = msgAwaiting, http.StatusConflict
 	case u.Over():
 		d.Problem, status = msgOver, http.StatusConflict
 	default:
@@ -171,6 +174,9 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 		return
 	case errors.Is(err, play.ErrNotMember):
 		conn.Close(closeNotMember, msgNotMember)
+		return
+	case errors.Is(err, play.ErrAwaitingChoice):
+		conn.Close(closeOver, msgAwaiting)
 		return
 	case errors.Is(err, play.ErrGameOver):
 		conn.Close(closeOver, msgOver)

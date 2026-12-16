@@ -38,14 +38,7 @@
 	const RECONNECT_FOR = 90000;
 	let reconnectUntil = 0, retries = 0;
 
-	const vga = {
-		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
-		blue: "#0000aa", magenta: "#aa00aa", cyan: "#00aaaa", white: "#aaaaaa",
-		brightBlack: "#555555", brightRed: "#ff5555", brightGreen: "#55ff55", brightYellow: "#ffff55",
-		brightBlue: "#5555ff", brightMagenta: "#ff55ff", brightCyan: "#55ffff", brightWhite: "#ffffff",
-		background: "#000000", foreground: "#aaaaaa", cursor: "#aaaaaa", cursorAccent: "#000000",
-		selectionBackground: "#00aaaa80",
-	};
+	const vga = window.TwChunks.vga; // chunkplay.js
 
 	let term, sock, online = false, hangingUp = false;
 	let helper = null; // the built-in helper's front end (assist.js), once the server runs one
@@ -114,6 +107,8 @@
 				els.endLog.hidden = false;
 				els.again.hidden = j.state === "running";
 				if (j.state === "running") setTimeout(poll, 1000);
+				// The call decided the game: its ending, in this terminal.
+				else if (j.ending && window.TwPlayEnding) window.TwPlayEnding({ term, url: j.ending, root, end: els.end, setStatus, refit: fit });
 			}, () => setTimeout(poll, 5000));
 		};
 		poll();
@@ -196,6 +191,7 @@
 	const clampN = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
 	function setRows(n) {
+		if (window.TwPlayEnding && window.TwPlayEnding.on) n = ROWS; // an ending is drawn for 80x25
 		if (term.rows !== n) term.resize(term.cols, n);
 	}
 

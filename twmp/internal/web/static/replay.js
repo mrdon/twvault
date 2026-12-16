@@ -40,14 +40,7 @@
 	// far enough apart to drag.
 	const ZOOM = 3 * 60000;
 
-	const vga = {
-		black: "#000000", red: "#aa0000", green: "#00aa00", yellow: "#aa5500",
-		blue: "#0000aa", magenta: "#aa00aa", cyan: "#00aaaa", white: "#aaaaaa",
-		brightBlack: "#555555", brightRed: "#ff5555", brightGreen: "#55ff55", brightYellow: "#ffff55",
-		brightBlue: "#5555ff", brightMagenta: "#ff55ff", brightCyan: "#55ffff", brightWhite: "#ffffff",
-		background: "#000000", foreground: "#aaaaaa", cursor: "#aaaaaa", cursorAccent: "#000000",
-		selectionBackground: "#00aaaa80",
-	};
+	const vga = window.TwChunks.vga; // chunkplay.js
 
 	let term, scroller, filter, chunks = [], duration = 0;
 	let pos = 0, next = 0, timer = null;
@@ -108,13 +101,6 @@
 			// The filter picker (clip-filters.js) previews the new range.
 			els.fStart.form.dispatchEvent(new Event("cliprange"));
 		}
-	}
-
-	function decode(b64) {
-		const s = atob(b64);
-		const b = new Uint8Array(s.length);
-		for (let i = 0; i < s.length; i++) b[i] = s.charCodeAt(i);
-		return b;
 	}
 
 	// writeTo writes every chunk up to time t.
@@ -327,8 +313,7 @@
 			return;
 		}
 		const data = await resp.json();
-		chunks = (data.chunks || []).map((c) => ({ t: c.t, bytes: decode(c.d) }));
-		duration = Math.max(data.duration || 0, chunks.length ? chunks[chunks.length - 1].t : 0);
+		({ chunks, duration } = window.TwChunks.parse(data));
 		limit = data.duration || duration;
 		els.play.addEventListener("click", () => (timer ? pause() : play()));
 		els.back.addEventListener("click", () => seek(pos - BACK_MS));

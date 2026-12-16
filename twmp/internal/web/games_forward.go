@@ -12,6 +12,7 @@ import (
 	"github.com/mrdon/twvault/twmp/internal/forwards"
 	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // Fast forward (turns.Service.FastForward): members see the button on
@@ -83,6 +84,8 @@ func forwardRefusal(err error) (int, string) {
 		return http.StatusForbidden, "Join this game first."
 	case errors.Is(err, play.ErrNotFound):
 		return http.StatusNotFound, "There's no such game."
+	case errors.Is(err, play.ErrAwaitingChoice):
+		return http.StatusConflict, "The game has a result. Its owner chooses whether play goes on."
 	case errors.Is(err, play.ErrNoForward), errors.Is(err, play.ErrGameOver), errors.Is(err, play.ErrNotReady):
 		return http.StatusConflict, "The game can fast forward once every player has played today."
 	case errors.Is(err, play.ErrRestarting):
@@ -164,6 +167,10 @@ type forwardJSON struct {
 	Title string          `json:"title,omitempty"`
 	Age   int             `json:"age"` // seconds since it last changed
 	Lines []forwards.Line `json:"lines"`
+	// Ending is the member's ending to play, once the job is over and
+	// the game has a result they haven't seen (games_ending.go): the
+	// play page plays it after the call that decided the game.
+	Ending string `json:"ending,omitempty"`
 }
 
 // forwardStatus is the game's latest fast forward as JSON, which app.js
@@ -188,6 +195,15 @@ func (s *Server) forwardStatus(w http.ResponseWriter, r *http.Request) {
 	if j != nil {
 		out = forwardJSON{State: j.State, Kind: j.Kind, Title: j.Title(), Age: int(time.Since(j.UpdatedAt).Seconds()),
 			Lines: j.Progress.Lines}
+		if j.Over() {
+			unseen, err := victory.Unseen(r.Context(), s.auth.Pool, u.ID, auth.From(r.Context()).User.ID)
+			if err != nil {
+				log.Error("twmp: ending seen", "universe", u.ID, "err", err)
+			}
+			if unseen {
+				out.Ending = "/games/" + u.ID + "/ending.json"
+			}
+		}
 	}
 	w.Header().Set("Content-Type", "application/json")
 	w.Header().Set("Cache-Control", "no-store")
