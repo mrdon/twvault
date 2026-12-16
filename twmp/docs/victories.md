@@ -436,7 +436,7 @@ and told in the Daily Log):
   the end date too (`victory.OverSQL`). The referee keeps measuring
   and tells warnings and surges, but awards nothing more: a later win
   is told once as a bulletin ("Krell also meets the Most money target
-  ... The game's result stands", kind `also_won`, remembered in
+  ...", kind `also_won`, remembered in
   `State.Won`). There is no second settling.
 * **End the game:** `universes.ended_at` is set and new turns get
   `ErrGameOver`, as every result did before choices existed (results

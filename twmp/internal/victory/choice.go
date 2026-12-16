@@ -71,7 +71,7 @@ func Choose(ctx context.Context, pool *pgxpool.Pool, universeID, actorID, choice
 		WHERE universe_id = $1 AND choice IS NULL`, universeID, choice, actorID); err != nil {
 		return err
 	}
-	text := "The game's owner chose to play on. The result stands; no further win is awarded."
+	text := "The game plays on."
 	if choice == End {
 		text = "The game's owner ended the game."
 		if _, err := tx.Exec(ctx, `UPDATE universes SET ended_at = now() WHERE id = $1`, universeID); err != nil {

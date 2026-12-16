@@ -48,7 +48,7 @@ const AlsoWonKind = "also_won"
 // AlsoWon is the bulletin when who meets target t in a game already
 // decided: told once, it changes nothing.
 func AlsoWon(t Target, who string) string {
-	return who + " also meets the " + t.Win.Label() + " target: " + Describe(t) + ". The game's result stands."
+	return who + " also meets the " + t.Win.Label() + " target: " + Describe(t) + "."
 }
 
 // NoWinner is the end date's line when nobody made any progress.

@@ -37,7 +37,7 @@
 	{{end}}
 	{{if and (not .Data.Forward.Running) (not (and .Data.Finish $u.Over))}}
 	<section class="panel{{if .Data.Forward.Job}} mt{{end}}"{{if and $u.OnNow (not $u.Over)}} data-busy="/games/{{$u.ID}}/status"{{end}}>
-		{{with .Data.Victory}}{{with .Result}}{{if not .Awaiting}}{{if not $.Data.Finish}}<p class="lede">{{.Text}}</p>{{end}}{{if and .Kept (not .Ended)}}<p class="hint">The game plays on: the result stands, and no further win is awarded.</p>
+		{{with .Data.Victory}}{{with .Result}}{{if not .Awaiting}}{{if not $.Data.Finish}}<p class="lede">{{.Text}}</p>{{end}}{{if and .Kept (not .Ended)}}<p class="hint">The game plays on.</p>
 		{{if $.Data.Owner}}<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>{{end}}{{end}}{{end}}{{end}}{{end}}
 		{{if not .Data.Finish}}{{if .Data.Ending.Has}}<a class="btn big" id="see-ending" href="/games/{{$u.ID}}/ending"{{if .Data.Ending.Auto}} data-auto="1"{{end}}>See the ending</a>{{end}}
 		{{if .Data.Stats}}<a class="btn big" href="/games/{{$u.ID}}/stats">Game stats</a>{{end}}{{end}}
