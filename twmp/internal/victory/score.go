@@ -23,21 +23,21 @@ const TimeLabel = "Time"
 // scoreWeight is one part of the score: Points for every Per of what
 // it counts.
 type scoreWeight struct {
-	Key, Label string
-	Per        int64
-	Points     int64
+	Key, Label, Short string
+	Per               int64
+	Points            int64
 }
 
 // scoreWeights are the score's parts, in the order pages list them.
 // First draft (December 2026), kept in one table to tune.
 var scoreWeights = []scoreWeight{
-	{"experience", "Experience", 100, 1},
-	{"worth", "Net worth", 10_000, 1}, // credits aboard, bank and own planets' treasuries
-	{"planets", "Planets owned", 1, 50},
-	{"citadels", "Citadel levels", 1, 25}, // summed over their own planets
-	{"sectors", "Sectors held", 1, 2},     // sectors with their own fighters
-	{"capitals", "Capitals held", 1, 100}, // 0 until Capitals is built
-	{"kills", "Ships destroyed", 1, 50},   // other traders' ships, all game
+	{"experience", "Experience", "Exp.", 100, 1},
+	{"worth", "Net worth", "Worth", 10_000, 1}, // credits aboard, bank and own planets' treasuries
+	{"planets", "Planets owned", "Planets", 1, 50},
+	{"citadels", "Citadel levels", "Citadels", 1, 25}, // summed over their own planets
+	{"sectors", "Sectors held", "Sectors", 1, 2},      // sectors with their own fighters
+	{"capitals", "Capitals held", "Capitals", 1, 100}, // 0 until Capitals is built
+	{"kills", "Ships destroyed", "Kills", 1, 50},      // other traders' ships, all game
 }
 
 // ScoreInput is what a trader's score counts, in each part's own unit
@@ -72,6 +72,8 @@ func ScoreOf(in ScoreInput) Scored {
 // ScorePart is one part of a score, for pages.
 type ScorePart struct {
 	Key, Label string
+	// Short is its column heading.
+	Short string
 	// Rule is how it counts: "1 per 100", "50 each".
 	Rule string
 }
@@ -84,7 +86,7 @@ func ScoreParts() []ScorePart {
 		if w.Per > 1 {
 			rule = Comma(w.Points) + " per " + Comma(w.Per)
 		}
-		out = append(out, ScorePart{Key: w.Key, Label: w.Label, Rule: rule})
+		out = append(out, ScorePart{Key: w.Key, Label: w.Label, Short: w.Short, Rule: rule})
 	}
 	return out
 }

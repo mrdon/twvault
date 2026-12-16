@@ -47,7 +47,7 @@
 {{define "scoretable"}}{{if .}}
 <div class="tablewrap">
 <table class="t scores">
-	<thead><tr><th>#</th><th>Trader</th><th class="num">Score</th>{{if .Exact}}{{range .Parts}}<th class="num" title="{{.Rule}}">{{.Label}}</th>{{end}}{{end}}</tr></thead>
+	<thead><tr><th>#</th><th>Trader</th><th class="num">Score</th>{{if .Exact}}{{range .Parts}}<th class="num" title="{{.Label}}: {{.Rule}}">{{.Short}}</th>{{end}}{{end}}</tr></thead>
 	<tbody>{{range .Rows}}
 	<tr><td>{{.Rank}}</td><td>{{.Name}}{{if .Rival}} <span class="dim">(rival)</span>{{end}}</td><td class="num">{{comma .Score}}</td>{{range .Parts}}<td class="num">{{comma .}}</td>{{end}}</tr>{{end}}
 	</tbody>

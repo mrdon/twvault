@@ -44,7 +44,7 @@
 	<div class="chartpick" role="tablist" id="r-pick"></div>
 	<div class="legend" id="r-legend"></div>
 	<div class="chartbox" id="r-chart"></div>
-	<p class="hint">How far each trader was toward a win at each day's census: the best of the wins this game had on, or one win's. The Daily Log warned everyone at 75%.</p>
+	<p class="hint">How far each trader was toward a win at each day's census: the best of the wins this game had on, or one win's. The Daily Log warned everyone at 75%.{{range .Views}}{{if .Raw}} Score is each trader's score.{{end}}{{end}}</p>
 	<script type="application/json" id="race-data">{{.}}</script>
 </section>{{end}}
 
