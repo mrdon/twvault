@@ -230,9 +230,9 @@ then it runs until someone wins.
     census then, and judges it only once the turn is saved. It judges
     every member by matching their trader name (the handle they joined
     with, kept in `universe_members.trader_name`) to the player record's BBS
-    name, writes bulletins, ends a won game (new turns get
-    `ErrGameOver`), and settles games that have played their length every few
-    minutes from each member's last measured progress.
+    name, writes bulletins, records a won game's result (see "When a
+    game is won", below), and settles games that have played their
+    length every few minutes from each member's last measured progress.
   * **Pages:** `FormFor` and `ParseForm` are the new-game form's "How
     to win" as generic rows (the template renders any win's inputs),
     `SummaryOf` the game page's day, wins and result, and
@@ -351,6 +351,63 @@ about 533 credits a point to a rich trader: set the experience target
 with that in mind. Not yet: rivals reacting to bulletins (rivals don't
 run in production), Capitals. The warlord
 (bots.md) spreads fighters for Area of control.
+
+### When a game is won
+
+Civilization V style (December 2026): a win, or the end date's
+settling, records the game's result (winner, win, day: `game_results`)
+and the game waits for its **owner** to choose (`victory.Choose`, POST
+`/games/{id}/choice`, owner only, CSRF, audit-logged as `game.choice`
+and told in the Daily Log):
+
+* **Undecided:** nobody may call, the owner included: turns refuse
+  with `ErrAwaitingChoice` ("Its owner chooses on the game page whether
+  play goes on"), and fast forward too. Letting calls go on would play
+  turns in a game that may then be ended, and a settled game is past
+  its date anyway; the owner decides with one click. The owner sees a
+  banner with **Keep playing** and **End the game**; members see "Zed
+  has won. Ann, the game's owner, decides whether play goes on."
+* **Keep playing:** the result stays recorded and play goes on, past
+  the end date too (`victory.OverSQL`). The referee keeps measuring
+  and tells warnings and surges, but awards nothing more: a later win
+  is told once as a bulletin ("Krell also meets the Most money target
+  ... The game's result stands", kind `also_won`, remembered in
+  `State.Won`). There is no second settling.
+* **End the game:** `universes.ended_at` is set and new turns get
+  `ErrGameOver`, as every result did before choices existed (results
+  from then have `ended_at` set and no choice).
+* **Saves** keep the result whole (choice, day, endings' facts) and
+  the referee's last brief: loading a save from before the win clears
+  the result and the choice; loading one after it puts them back.
+
+### Endings
+
+At the result the referee keeps the **endings' facts**
+(`game_results.ending`, `ending.Facts`): every trader's name,
+alignment, ship class, rank, credits, bank, treasuries, experience,
+planets, best win and how far, from the census at the win (settling
+has no census, so it uses the last one's, `victory_briefs`). The end
+of the game is the one time everyone may see everyone's census.
+
+`twmp/internal/ending` makes the movies from them, server-side, as the
+replay viewer's chunk format with pause prompts (`w`) and a `final`
+mark: the approved prototype's art, layered as framing by the winner's
+alignment (good: the Federation's relay; evil: the Underground
+hijacking it) × a centrepiece by win type (area, bases, capitals,
+money, experience) × the final standings. Everyone but the winner,
+and everyone when a rival won, gets **Signal lost** (their own finish),
+then the standings. A new win (a Time/score win, say) needs its own
+centrepiece in `ending`'s `centres` map; without one it gets a plain
+caption screen.
+
+Members watch it at `/games/{id}/ending` (`ending.json` is the movie,
+at 9600 baud), in their helper layout and skin, 80x25, no scrollback:
+any key or a click answers a prompt, Esc skips to the standings. The
+game page opens it by itself the first time (`game_ending_views`, by
+the result's `decided_at`, so a result after a load plays again), and
+"See the ending" replays it. Right after the deciding call the play
+page plays it in the same terminal, once the call's job is done
+(`forwardJSON.ending`).
 
 ### Open questions
 
