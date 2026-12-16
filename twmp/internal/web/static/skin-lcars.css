@@ -134,14 +134,9 @@
 	font-size: 18px; letter-spacing: .06em;
 	width: auto; /* not lcars-bar's 100%: with the -1px margin it ended 1px short */
 }
-.assist-hud.skin-lcars .hud-title-sector { order: -1; margin-right: auto; font-weight: bold; }
-/* The title in a black notch in the band (lcars-title), the band's end
-   decorated with a black stripe (lcars-bar's ::after). */
+/* The band's end decorated with a black stripe (lcars-bar's ::after). */
 .assist-hud.skin-lcars .hud-title { padding-right: 24px; }
-.assist-hud.skin-lcars .hud-title .lcars-title {
-	margin: 0; padding: 0 6px; height: auto; align-self: stretch; display: flex; align-items: center;
-	color: var(--lc-elbow); font-size: 20px;
-}
+.assist-hud.skin-lcars .hud-title:empty { display: flex; }
 .assist-hud.skin-lcars .hud-title::after { right: 12px; top: 0; width: 4px; height: 100%; }
 .assist-hud.skin-lcars .hud-status {
 	margin-left: -1px; padding: 0; min-height: 18px; gap: 4px;
@@ -265,29 +260,17 @@ body:has(.playarea.withhud.skin-lcars) { background: #000; }
 	font: bold 20px/1 var(--lc-font); letter-spacing: .06em;
 }
 .playarea.withhud.skin-lcars .hud-termbar::before { content: "Main viewer"; margin-right: auto; font-size: 16px; letter-spacing: .1em; }
-.playarea.withhud.skin-lcars .hud-termtitle {
-	overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-	margin: 0; padding: 0 8px; height: 100%; line-height: 30px; font-size: 22px; color: var(--lc-peach);
-}
+/* The band says only "Main viewer": the game's name is in the page's
+   bar, and so is the one Hang up. */
+.playarea.withhud.skin-lcars .hud-termtitle { display: none; }
 .playarea.withhud.skin-lcars .hud-termbar::after,
 .playarea.withhud.skin-lcars .hud-termstatus::after { right: 14px; top: 0; width: 5px; height: 100%; }
-.playarea.withhud.skin-lcars .hud-termctl { display: flex; }
-.playarea.withhud.skin-lcars .hud-tminimize,
-.playarea.withhud.skin-lcars .hud-tmaximize { display: none; }
-.playarea.withhud.skin-lcars .hud-tclose {
-	width: auto; height: 22px; padding: 0 14px; border: 0; border-radius: 999px; cursor: pointer;
-	background: var(--lc-red); color: #000; font: bold 15px/22px var(--lc-font); letter-spacing: .08em; text-transform: uppercase;
-}
-.playarea.withhud.skin-lcars .hud-tclose::before { content: "Hang up"; }
-.playarea.withhud.skin-lcars .hud-tclose:hover { background: var(--lc-orange); box-shadow: inset 0 0 0 2px #000; }
-.playarea.withhud.skin-lcars .hud-tclose:active { background: var(--lc-hopbush); }
 .playarea.withhud.skin-lcars > .crt > #term { padding: 6px 0 6px 12px; }
 .playarea.withhud.skin-lcars .hud-termstatus {
 	display: flex; height: 24px; margin-left: -1px; width: auto; gap: 4px; align-items: stretch; padding-right: 26px;
 	background: var(--lc-orange); border-radius: 0 12px 12px 0; font: 17px/24px var(--lc-font); letter-spacing: .06em;
 }
 .playarea.withhud.skin-lcars .hud-tpane { background: #000; color: var(--lc-orange); padding: 0 10px; }
-.playarea.withhud.skin-lcars .hud-tbrand { background: var(--lc-lavender); color: #000; font-weight: bold; }
 .playarea.withhud.skin-lcars .hud-thint { flex: 1; background: var(--lc-orange); color: #000; text-align: right; padding-right: 8px; }
 
 .page:has(> .playarea.withhud.skin-lcars) > .playbar { font-family: "Antonio", "Liberation Sans Narrow", "Arial Narrow", sans-serif; text-transform: uppercase; letter-spacing: .05em; gap: 10px; }

@@ -87,9 +87,6 @@
 
 /* Title bars sit in the top border, ╡ like this ╞. */
 .assist-hud.skin-bbs .hud-title { justify-content: center; gap: 0; color: var(--vga-e); }
-.assist-hud.skin-bbs .hud-title-text::before { content: "\2561  "; color: var(--vga-b); }
-.assist-hud.skin-bbs .hud-title-text::after { content: "  \255E"; color: var(--vga-b); }
-.assist-hud.skin-bbs .hud-title-sector { color: var(--vga-f); margin-left: 1ch; }
 .assist-hud.skin-bbs .hud-asktitle::before,
 .assist-hud.skin-bbs .hud-rtitle > span::before { content: "\2561 "; color: var(--vga-b); }
 .assist-hud.skin-bbs .hud-asktitle::after,
@@ -141,7 +138,6 @@ body:has(.playarea.withhud.skin-bbs) { background: #000; }
 .playarea.withhud.skin-bbs > .crt > #term { padding: 4px 0; }
 .playarea.withhud.skin-bbs .hud-termstatus { gap: 0; background: var(--vga-1); color: var(--vga-f); border-top: 3px double var(--vga-9); }
 .playarea.withhud.skin-bbs .hud-tpane + .hud-tpane { box-shadow: inset 1px 0 var(--vga-b); }
-.playarea.withhud.skin-bbs .hud-tbrand { background: var(--vga-3); color: #000; }
 .playarea.withhud.skin-bbs .hud-thint { color: var(--vga-b); }
 
 .page:has(> .playarea.withhud.skin-bbs) > .playbar {

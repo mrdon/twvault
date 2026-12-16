@@ -16,7 +16,7 @@
 	const isLong = (it) => window.TwHudBig.isLong(it);
 	// FEW_PAIRS is how many pairs the panel lists before "More".
 	const FEW_PAIRS = 3;
-	const { ESC, SEGMENTS, isAction, onBar, starLabel, num, SIDE, progressOf, message, settings, refit } = window.TwHud;
+	const { ESC, SEGMENTS, isAction, onBar, starLabel, num, SIDE, progressOf, message, refit } = window.TwHud;
 
 	class HudLayout {
 		constructor(h, { area, crt }) {
@@ -181,18 +181,10 @@
 			refit();
 		}
 
-		statsTitle() {
-			const t = el("div", "hud-title lcars-bar horizontal");
-			t.append(el("span", "hud-title-text lcars-title", "Status"));
-			return t;
-		}
-
-		title(v) {
-			const t = el("div", "hud-title lcars-bar horizontal");
-			t.append(el("span", "hud-title-text lcars-title", "Kelvin Helper"),
-				el("span", "hud-title-sector", v && v.sector ? "Sector " + v.sector : ""));
-			return t;
-		}
+		// The columns' title bands are the skin's chrome, with no words:
+		// the panes say what they are, and the sector is in the stats.
+		statsTitle() { return el("div", "hud-title lcars-bar horizontal"); }
+		title() { return el("div", "hud-title lcars-bar horizontal"); }
 
 		side(v) {
 			const ship = v && v.ship;
@@ -211,7 +203,6 @@
 				if (name === "Ship" && ship && ship.ship_type) g.append(el("div", "hud-stype", ship.ship_type));
 				side.append(g);
 			}
-			if (!ship) side.append(el("div", "hud-snote", "Filled in as the game shows your ship."));
 			if (v && !v.offline) side.append(this.port(v.port));
 			return side;
 		}
@@ -489,7 +480,6 @@
 			const sector = (ship && ship.sector) || (v && v.sector);
 			const turns = ship && ship.turns;
 			return [
-				el("span", "hud-tpane hud-tbrand status-bar-field", "TW Kelvin"),
 				el("span", "hud-tpane status-bar-field", "Sector " + (sector || "-")),
 				el("span", "hud-tpane status-bar-field", "Turns " + (turns === undefined || turns === null ? "-" : num(turns))),
 				el("span", "hud-tpane hud-thint status-bar-field", v && v.running ? "Esc stops the helper" : "Alt+key: helper"),
@@ -505,8 +495,6 @@
 			msg.title = text;
 			if (v && v.running) msg.classList.add("busy");
 			bar.append(msg, el("span", "hud-pane", "Sector: " + (v && v.sector ? v.sector : "-")));
-			const set = settings(v);
-			if (set) bar.append(el("span", "hud-pane", set));
 			return bar;
 		}
 	}

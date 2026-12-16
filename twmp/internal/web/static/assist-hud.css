@@ -104,7 +104,9 @@ body:has(.playarea.withhud) > .foot { display: none; }
 	background: var(--hs-title-bg, var(--vga-1)); color: var(--hs-title-fg, var(--vga-f));
 	font-weight: var(--hs-title-weight, bold); padding: 2px 5px; white-space: nowrap;
 }
-.assist-hud .hud-title-sector { font-weight: normal; }
+/* The columns' bands have no words; only lcars, whose elbows hang
+   off them, draws them empty. */
+.assist-hud .hud-title:empty { display: none; }
 
 /* left: the player's ship */
 .assist-hud .hud-side { flex: 1; min-height: 0; box-sizing: border-box; padding: 4px 3px; overflow-y: auto; }

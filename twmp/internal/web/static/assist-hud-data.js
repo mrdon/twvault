@@ -87,19 +87,9 @@
 		return v.ready ? "Ready" : "Waiting for the command prompt";
 	}
 
-	// settings is the status bar's settings pane: "Keep 9,218 · best".
-	function settings(v) {
-		const s = v && v.settings;
-		if (!s) return "";
-		const out = [];
-		if (Number(s.keep) > 0) out.push("Keep " + Number(s.keep).toLocaleString());
-		if (s.haggle) out.push((out.length ? "" : "Haggle ") + s.haggle);
-		return out.join(" · ");
-	}
-
 	// refit has play.js fit the terminal to its room now (on resize; the
 	// area's --term-* variables, assist-hud.css, say how).
 	function refit() { requestAnimationFrame(() => window.dispatchEvent(new Event("resize"))); }
 
-	window.TwHud = { ESC, SEGMENTS, sectionID, menuOf, isAction, onBar, starLabel, num, SIDE, progressOf, message, settings, refit };
+	window.TwHud = { ESC, SEGMENTS, sectionID, menuOf, isAction, onBar, starLabel, num, SIDE, progressOf, message, refit };
 })();

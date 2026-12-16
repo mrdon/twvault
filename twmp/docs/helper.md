@@ -165,14 +165,18 @@ first time.
   a CSS file and a picker entry.
 * **The terminal in a skin.** In HUD the skin frames the game's screen
   too (the class also goes on the play area): a title bar over it
-  ("TradeWars 2002 – <game>") and a status line under it (TW Kelvin,
-  sector, turns, the helper's keys), which `assist-hud.js` puts in the
+  ("TradeWars 2002 – <game>") and a status line under it (sector,
+  turns, the helper's keys), which `assist-hud.js` puts in the
   terminal's box. win95 draws a window (Windows title bar and buttons,
   sunken client edge, status fields) on a teal desktop; bbs the panels'
   double-line box with the title in its top border and a door's blue
-  bottom line; lcars an elbow with a header band (a red Hang up pill)
-  and a footer of segments. The window's close button hangs up (after
-  asking). The skin also restyles the page's bar and the feedback box.
+  bottom line; lcars an elbow with a "Main viewer" band (no title:
+  the game's name is in the page's bar) and a footer of segments. The
+  win95 window's close button hangs up (after asking); lcars leaves
+  that to the page bar's Hang up, so there is one.
+  The side columns' title bands carry no words (lcars draws them
+  empty, for its elbows; the other skins hide them), and the
+  helper's status bar is the message and the sector. The skin also restyles the page's bar and the feedback box.
   Only the frame changes: the screen stays 80 columns in the game's
   own colours, and `play.js` counts the frame (whatever is in the
   terminal's box besides the screen) when it fits the font, and fits
@@ -272,8 +276,8 @@ library we vendor we redistribute:
 98.css is: `@font-face` and `@keyframes` left at the top, the rest in
 `@scope (.skin-lcars) to (.xterm)` (its html, body and heading rules
 then match nothing). The skin uses its classes where they fit (the
-`lcars-bar horizontal` bands with an `lcars-title` notch and decorated
-end, the `lcars-element button rounded` Hang up pill) and its palette
+`lcars-bar horizontal` bands with their decorated end, the
+`lcars-element button rounded` pills) and its palette
 by name (neon carrot, golden tanoi, lilac, melrose, chestnut rose,
 hopbush). Its font is Arial; ours is Antonio (SIL OFL 1.1, Google
 Fonts' variable `Antonio[wght].ttf`, renamed), self-hosted in
