@@ -28,22 +28,41 @@ func Bulletins(ctx context.Context, db users.DB, universeID string, limit int) (
 	return pgx.CollectRows(rows, pgx.RowToStructByPos[Told])
 }
 
-// Result is how a game ended.
+// Result is how a game ended, or was decided and played on.
 type Result struct {
 	Winner string // the winner's handle, "" if nobody
 	Win    string // Win
 	How    string // "won", or "end_date"
 	Text   string
 	At     time.Time
+	// WinnerID is the winning member's user ID; RivalWon says a rival
+	// won (Winner is its name).
+	WinnerID string
+	RivalWon bool
+	// Choice is the owner's: Keep, End, or "" while undecided (Awaiting)
+	// or for a game decided before choices (Ended then).
+	Choice string
+	Ended  bool
+	// Day is the game's day at the result, 0 for one from before.
+	Day int
 }
+
+// Awaiting says the result waits for the owner's choice.
+func (r *Result) Awaiting() bool { return r != nil && r.Choice == "" && !r.Ended }
+
+// Kept says the owner chose to play on.
+func (r *Result) Kept() bool { return r != nil && r.Choice == Keep && !r.Ended }
 
 // GameResult is the game's result; nil while it is still on.
 func GameResult(ctx context.Context, db users.DB, universeID string) (*Result, error) {
 	var r Result
 	err := db.QueryRow(ctx, `SELECT coalesce(nullif(u.handle, ''), nullif(u.display_name, ''), g.winner_rival, ''),
-			g.win, g.how, g.text, g.decided_at
-		FROM game_results g LEFT JOIN users u ON u.id = g.winner_id WHERE g.universe_id = $1`, universeID).
-		Scan(&r.Winner, &r.Win, &r.How, &r.Text, &r.At)
+			g.win, g.how, g.text, g.decided_at, coalesce(g.winner_id::text, ''), g.winner_rival IS NOT NULL,
+			coalesce(g.choice, ''), x.ended_at IS NOT NULL, coalesce(g.day, 0)
+		FROM game_results g JOIN universes x ON x.id = g.universe_id
+		LEFT JOIN users u ON u.id = g.winner_id
+		WHERE g.universe_id = $1`, universeID).
+		Scan(&r.Winner, &r.Win, &r.How, &r.Text, &r.At, &r.WinnerID, &r.RivalWon, &r.Choice, &r.Ended, &r.Day)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, nil
 	}

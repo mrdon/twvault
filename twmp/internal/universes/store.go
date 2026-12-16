@@ -110,6 +110,9 @@ type Universe struct {
 	DaysPlayed int
 	LastDay    *time.Time
 	over       bool // by the database's clock, as turns judge it (overSQL)
+	// Awaiting: the game has a result and waits for its owner to keep
+	// playing or end it (victory.Choose); Over is true meanwhile.
+	Awaiting bool
 	// DayEnds is when the game's day ends (DayAtMidnight, DayAllDone),
 	// with DayHours the deadline for DayAllDone. GameDay and DayStartedAt
 	// are the day as last written down (see Today); DoneDay is the day
@@ -130,11 +133,12 @@ type Universe struct {
 	AllowForward bool
 }
 
-// overSQL says whether universe u has ended: won, or it has played its
-// length and the last day is over. Every check uses the database's
+// overSQL says whether universe u is over (victory.OverSQL): ended, its
+// result waiting for the owner's choice, or it has played its length
+// and the last day is over, unless the owner chose to play on. Every check uses the database's
 // clock, so the page, joining and opening a turn never disagree about a
 // game ending this minute.
-var overSQL = `(u.ended_at IS NOT NULL OR ` + victory.DaysUp("u", "now()") + `)`
+var overSQL = victory.OverSQL("u", "now()")
 
 // GameDayNumber is the game's day as the page can tell it (GameToday):
 // the days played so far, and today once it is a new date.
@@ -313,7 +317,7 @@ var selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.version,
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers, u.allow_assist,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
-		u.victory, u.ended_at, u.days_played, u.last_day, ` + overSQL + `,
+		u.victory, u.ended_at, u.days_played, u.last_day, ` + overSQL + `, ` + victory.AwaitingSQL("u") + `,
 		u.day_ends, u.day_hours, u.game_day, u.day_started_at,
 		(SELECT done_day FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1),
 		u.turn_mode, u.bank_days, u.grant_hours, u.day_offset, u.allow_forward, u.rival_cloaks
@@ -327,7 +331,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
 		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
-		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndedAt, &u.DaysPlayed, &u.LastDay, &u.over,
+		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndedAt, &u.DaysPlayed, &u.LastDay, &u.over, &u.Awaiting,
 		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay,
 		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours, &u.DayOffset, &u.AllowForward, &u.RivalCloaks)
 	return u, err

@@ -207,18 +207,18 @@ type universe struct {
 func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*universe, error) {
 	var u universe
 	var status string
-	var member, over bool
+	var member, over, awaiting bool
 	var key *string
 	err := db.QueryRow(ctx, `SELECT u.version, u.name, u.status, coalesce(u.latest_blob, u.initial_blob),
 			EXISTS (SELECT 1 FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2),
 			coalesce((SELECT m.trader_name FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2), ''),
 			CASE WHEN u.allow_helpers THEN coalesce((SELECT m.helper FROM universe_members m
 				WHERE m.universe_id = u.id AND m.user_id = $2), '') ELSE 'none' END, u.allow_assist,
-			u.ended_at IS NOT NULL OR `+victory.DaysUp("u", "now()")+`,
+			`+victory.OverSQL("u", "now()")+`, `+victory.AwaitingSQL("u")+`,
 			u.turn_mode, u.bank_days, u.grant_hours,
 			(SELECT m.turns_granted_at FROM universe_members m WHERE m.universe_id = u.id AND m.user_id = $2), now()
 		FROM universes u WHERE u.id::text = $1`, universeID, userID).
-		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper, &u.assist, &over,
+		Scan(&u.version, &u.name, &status, &key, &member, &u.handle, &u.helper, &u.assist, &over, &awaiting,
 			&u.turns.Mode, &u.turns.BankDays, &u.turns.GrantHours, &u.grantedAt, &u.now)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return nil, ErrNotFound
@@ -228,6 +228,9 @@ func lookup(ctx context.Context, db *pgxpool.Pool, universeID, userID string) (*
 	}
 	if !member {
 		return nil, ErrNotMember
+	}
+	if awaiting {
+		return nil, ErrAwaitingChoice
 	}
 	if over {
 		return nil, ErrGameOver

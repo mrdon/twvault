@@ -478,7 +478,9 @@ save, the helper's notebook and the game's date included.
   `days_played`, `last_day`, `last_day_ends`, `rival_cursor`,
   `ended_at`), each member's `turns_left`, `out_day`, `done_day` and
   `turns_granted_at`, each rival's `last_run_at`, `victory_progress`,
-  `rival_victory_progress`, `game_results`, and every member's helper
+  `rival_victory_progress`, `game_results` (with the owner's choice
+  and the endings' facts: victories.md, "When a game is won"), the
+  referee's last brief (`victory_briefs`), and every member's helper
   files (`universe_helper_data`: the built-in helper's notebook, period
   helpers' PCs). The referee judges a save after its transaction, so
   once it has, the state is taken again (`saves.Judged`), but only

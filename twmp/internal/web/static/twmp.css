@@ -617,3 +617,11 @@ ul.mywins progress::-webkit-progress-bar { background: var(--line); }
 ul.mywins progress::-webkit-progress-value { background: var(--accent); }
 ul.mywins progress::-moz-progress-bar { background: var(--accent); }
 .mywin-news { color: var(--warn); }
+/* A won game waiting for its owner's choice (game.html). */
+.panel.choice { border: 1px solid var(--vga-e); margin-bottom: 18px; }
+.panel.choice form.inline { margin-right: 8px; }
+
+/* The ending's page wears the HUD's window with no panes round it
+   (ending.js): one column, the window centred. */
+.playarea.withhud.endinghud { grid-template-columns: minmax(0, 1fr); height: auto; }
+.playarea.withhud.endinghud > .crt { grid-column: 1; justify-self: center; }

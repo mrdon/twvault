@@ -28,6 +28,7 @@ import (
 const (
 	DataFile = twdata.DataFile
 	BankFile = twdata.BankFile
+	ShipFile = twdata.ShipFile
 )
 
 // Sectors is the universe's size: 1.03d's is always 1000.
@@ -45,6 +46,12 @@ type Player struct {
 	Credits    int64 // aboard
 	Bank       int64 // in the Galactic Bank
 	Experience int64
+	// Alignment is the record's signed alignment: 0 or more is good
+	// (twdata.GoodRanks), below 0 evil.
+	Alignment int
+	// ShipType is the ship's class (twdata.ShipClasses' record, named
+	// by package ships), or -1 when the ship file wasn't read.
+	ShipType int
 }
 
 // Fighters are fighters left in a sector.
@@ -74,7 +81,8 @@ type Census struct {
 }
 
 // Read takes the census of the game in dir. A missing bank file is an
-// empty bank (nobody has used it yet).
+// empty bank (nobody has used it yet); a missing ship file leaves ship
+// types unknown.
 func Read(dir string) (*Census, error) {
 	data, err := os.ReadFile(filepath.Join(dir, DataFile))
 	if err != nil {
@@ -84,7 +92,28 @@ func Read(dir string) (*Census, error) {
 	if err != nil && !errors.Is(err, os.ErrNotExist) {
 		return nil, err
 	}
-	return Parse(data, bank)
+	c, err := Parse(data, bank)
+	if err != nil {
+		return nil, err
+	}
+	ships, err := os.ReadFile(filepath.Join(dir, ShipFile))
+	if err != nil && !errors.Is(err, os.ErrNotExist) {
+		return nil, err
+	}
+	c.Ships(ships)
+	return c, nil
+}
+
+// Ships reads each player's ship type from the ship file's contents
+// (nil: unknown, -1).
+func (c *Census) Ships(file []byte) {
+	for i := range c.Players {
+		p := &c.Players[i]
+		p.ShipType = -1
+		if s, ok := twdata.Ships.At(file, p.Index); ok {
+			p.ShipType = s.Class
+		}
+	}
 }
 
 // ReadGzip is Read for a gzipped data file (testdata, archives).
@@ -114,7 +143,8 @@ func Parse(data, bank []byte) (*Census, error) {
 			continue
 		}
 		p := Player{Index: n, Name: name, BBSName: strings.TrimSpace(r.BBSName), Corp: r.Corp,
-			Experience: int64(r.Experience), Credits: twdata.Credits(r.Credits)}
+			Experience: int64(r.Experience), Credits: twdata.Credits(r.Credits),
+			Alignment: r.Alignment, ShipType: -1}
 		if b, ok := twdata.Bank.At(bank, n); ok {
 			p.Bank = twdata.Credits(b)
 		}

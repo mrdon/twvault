@@ -22,11 +22,12 @@ func (s *Server) statsRoutes(mux *http.ServeMux) {
 }
 
 // statsVisible says whether game u's stats may be shown, its result
-// res (nil while none). For now a game with a result is over: once a
-// game may play on past its result (keep playing, or end it), this is
-// where that choice must keep the stats hidden while play goes on.
+// res (nil while none): from the result, except while its owner keeps
+// the game going (victory.Choose), when the stats wait for its end.
 func statsVisible(u *universes.Universe, res *victory.Result) bool {
-	return u.Victory != nil && res != nil
+	// Every trader's census is fair to show once play has stopped, not
+	// while a game its owner kept going is still played.
+	return u.Victory != nil && res != nil && (res.Ended || !res.Kept())
 }
 
 type statsData struct {

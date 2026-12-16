@@ -12,6 +12,10 @@ import (
 // ErrGameOver: the game has been won, or its end date has passed.
 var ErrGameOver = errors.New("this game is over")
 
+// ErrAwaitingChoice: the game has a result and waits for its owner to
+// keep playing or end it (victory.Choose).
+var ErrAwaitingChoice = errors.New("this game's owner is choosing whether play goes on")
+
 // Referee keeps score of the game's wins (package victory). A turn
 // shows it the game's files at two moments: after the nightly
 // maintenance the turn ran on waking, and once the turn's game is

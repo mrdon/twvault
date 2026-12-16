@@ -228,3 +228,13 @@ window.drawJobLog = drawJobLog;
 	};
 	setTimeout(poll, 2000);
 })();
+
+// A game's ending plays by itself the first time a member opens the
+// game page after its result (games_ending.go marks it seen once
+// played); after that, "See the ending" plays it again.
+(function () {
+	var a = document.getElementById("see-ending");
+	if (a && a.getAttribute("data-auto")) {
+		location.assign(a.href);
+	}
+})();

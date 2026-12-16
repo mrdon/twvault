@@ -49,6 +49,15 @@ func Settled(who string, p Progress) string {
 	return fmt.Sprintf("Time is up. %s finishes ahead, %d%% of the way to %s.", who, pct, p.Win.Label())
 }
 
+// AlsoWonKind is the bulletin of a win after the game's result.
+const AlsoWonKind = "also_won"
+
+// AlsoWon is the bulletin when who meets target t in a game already
+// decided: told once, it changes nothing.
+func AlsoWon(t Target, who string) string {
+	return who + " also meets the " + t.Win.Label() + " target: " + Describe(t) + ". The game's result stands."
+}
+
 // NoWinner is the end date's line when nobody made any progress.
 const NoWinner = "Time is up. Nobody finishes ahead."
 

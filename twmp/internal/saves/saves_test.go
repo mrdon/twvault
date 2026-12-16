@@ -442,3 +442,39 @@ func TestLoadFreezesTime(t *testing.T) {
 		t.Errorf("loading save 1 over its copy: %v", err)
 	}
 }
+
+// A save keeps the game's result whole (the owner's choice, the
+// endings' facts) and the referee's last brief: loading one from before
+// the win clears them, and loading one after puts them back.
+func TestLoadResultChoice(t *testing.T) {
+	g := newGame(t)
+	ctx := context.Background()
+	g.save(t, 1, Call, g.player, 50, 0.1)
+	time.Sleep(10 * time.Millisecond)
+	g.exec(t, `INSERT INTO victory_briefs (universe_id, brief) VALUES ($1, '[{"name": "Zed"}]')`)
+	g.exec(t, `INSERT INTO game_results (universe_id, winner_id, win, how, text, choice, chosen_by, chosen_at, day, ending)
+		VALUES ($1, $2, 'money', 'won', 'won', 'keep', $2, now(), 3, '{"v": 1, "game": "Kessel Run"}')`, g.player)
+	g.save(t, 2, Call, g.player, 20, 1)
+	time.Sleep(10 * time.Millisecond)
+	g.save(t, 3, Call, g.player, 10, 1)
+
+	count := func(table string) (n int) {
+		g.scalar(t, `SELECT count(*) FROM `+table+` WHERE universe_id = $1`, &n)
+		return n
+	}
+	if err := g.load(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	if count("game_results") != 0 || count("victory_briefs") != 0 {
+		t.Errorf("a load from before the win kept %d results, %d briefs", count("game_results"), count("victory_briefs"))
+	}
+	if err := g.load(ctx, 2); err != nil {
+		t.Fatal(err)
+	}
+	var choice, game string
+	g.scalar(t, `SELECT choice || ',' || day || ',' || (ending->>'game') FROM game_results WHERE universe_id = $1`, &choice)
+	g.scalar(t, `SELECT brief->0->>'name' FROM victory_briefs WHERE universe_id = $1`, &game)
+	if choice != "keep,3,Kessel Run" || game != "Zed" {
+		t.Errorf("after loading the kept save: %q, brief %q", choice, game)
+	}
+}

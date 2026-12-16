@@ -104,7 +104,20 @@ func (g *game) bulletins() []victory.Told {
 	return bs
 }
 
+// ended says the game has a result: won or settled, waiting for its
+// owner's choice (or ended by it).
 func (g *game) ended() bool {
+	g.t.Helper()
+	var ended bool
+	if err := g.pool.QueryRow(context.Background(), `SELECT EXISTS (SELECT 1 FROM game_results WHERE universe_id = $1)`,
+		g.id).Scan(&ended); err != nil {
+		g.t.Fatal(err)
+	}
+	return ended
+}
+
+// closed says the game is over for good: its owner ended it.
+func (g *game) closed() bool {
 	g.t.Helper()
 	var ended bool
 	if err := g.pool.QueryRow(context.Background(), `SELECT ended_at IS NOT NULL FROM universes WHERE id = $1`,
@@ -164,13 +177,100 @@ func TestOutrightWinEndsTheGame(t *testing.T) {
 	if err != nil || res == nil || res.How != "won" || res.Win != string(victory.Money) || res.Winner != a {
 		t.Fatalf("result = %+v %v", res, err)
 	}
+	// The result waits for the owner's choice: nobody may call, and the
+	// game isn't closed yet.
+	if g.closed() || !res.Awaiting() {
+		t.Fatalf("closed %v, awaiting %v", g.closed(), res.Awaiting())
+	}
+	for _, who := range p {
+		if _, err := (&turns.Service{Pool: g.pool}).OpenTurn(context.Background(), g.id, who); err != turns.ErrAwaitingChoice {
+			t.Errorf("open while undecided: %v", err)
+		}
+	}
+	// Ending it closes it to new turns.
+	if err := victory.Choose(context.Background(), g.pool, g.id, p[0], victory.End); err != nil {
+		t.Fatal(err)
+	}
+	if err := victory.Choose(context.Background(), g.pool, g.id, p[0], victory.Keep); err != victory.ErrNoChoice {
+		t.Errorf("chose twice: %v", err)
+	}
 	if _, err := (&turns.Service{Pool: g.pool}).OpenTurn(context.Background(), g.id, p[1]); err != turns.ErrGameOver {
-		t.Errorf("open after the win: %v", err)
+		t.Errorf("open after the end: %v", err)
+	}
+	bs = g.bulletins()
+	if bs[0].Kind != "choice" || !g.closed() {
+		t.Errorf("end not told: %+v", bs[0])
 	}
 	// A census after the end judges nothing.
 	g.count(p[1], t0.AddDate(0, 0, 2), map[string]trader{g.h[p[1]]: {credits: 5_000_000}})
 	if n := len(g.bulletins()); n != len(bs) {
 		t.Errorf("told %d after the end, want %d", n, len(bs))
+	}
+}
+
+// Keep playing: the result stands, calls go on, the referee measures
+// on, and a later win is told once and awards nothing.
+func TestKeepPlaying(t *testing.T) {
+	g, p := newGame(t, money(1_000_000), 2)
+	a, b := g.h[p[0]], g.h[p[1]]
+	ctx := context.Background()
+	g.count(p[0], t0, map[string]trader{a: {credits: 1_200_000}, b: {credits: 10_000}})
+	if err := victory.Choose(ctx, g.pool, g.id, p[0], "maybe"); err != victory.ErrBadChoice {
+		t.Errorf("bad choice: %v", err)
+	}
+	if err := victory.Choose(ctx, g.pool, g.id, p[0], victory.Keep); err != nil {
+		t.Fatal(err)
+	}
+	res, _ := victory.GameResult(ctx, g.pool, g.id)
+	if res == nil || !res.Kept() || res.Awaiting() || g.closed() {
+		t.Fatalf("result after keep = %+v", res)
+	}
+	if _, err := (&turns.Service{Pool: g.pool}).OpenTurn(ctx, g.id, p[1]); err == turns.ErrGameOver || err == turns.ErrAwaitingChoice {
+		t.Errorf("open after keep: %v", err)
+	}
+	n := len(g.bulletins())
+	for i := range 2 {
+		g.count(p[1], t0.AddDate(0, 0, 1+i), map[string]trader{a: {credits: 1_300_000}, b: {credits: 2_000_000}})
+	}
+	bs := g.bulletins()
+	if len(bs) != n+1 || bs[0].Kind != victory.AlsoWonKind || !strings.Contains(bs[0].Text, b+" also meets") {
+		t.Fatalf("after keep: %d bulletins, newest %+v", len(bs)-n, bs[0])
+	}
+	if res2, _ := victory.GameResult(ctx, g.pool, g.id); res2.Winner != a || res2.Choice != victory.Keep {
+		t.Errorf("result changed: %+v", res2)
+	}
+	if g.share(p[1], victory.Money) != 2 {
+		t.Errorf("not measured after keep")
+	}
+}
+
+// The endings' facts are kept with the result: everyone, the winner
+// first.
+func TestResultKeepsEndingFacts(t *testing.T) {
+	g, p := newGame(t, money(1_000_000), 2)
+	g.addRival(0, "Krell")
+	a, b := g.h[p[0]], g.h[p[1]]
+	g.count(p[1], t0, map[string]trader{a: {credits: 1_100_000, exp: 300}, b: {credits: 400_000},
+		"Krell": {credits: 700_000}})
+	f, ok, err := victory.Facts(context.Background(), g.pool, g.id)
+	if err != nil || !ok {
+		t.Fatal(ok, err)
+	}
+	if f.Winner != a || f.How != "won" || f.Target.Win != "money" || f.Day != 1 || f.Days != 30 {
+		t.Errorf("facts = %+v", f)
+	}
+	var names []string
+	for _, tr := range f.Traders {
+		names = append(names, tr.Name)
+	}
+	if !slices.Equal(names, []string{a, "Krell", b}) {
+		t.Errorf("order = %v", names)
+	}
+	if w := f.Traders[0]; w.Pct != 100 || w.Experience != 300 || w.Credits != 1_100_000 || w.Rank == "" {
+		t.Errorf("winner = %+v", w)
+	}
+	if k := f.Traders[1]; !k.Rival || k.Pct != 70 || k.WinLabel != "Most money" {
+		t.Errorf("rival = %+v", k)
 	}
 }
 
@@ -317,7 +417,7 @@ func TestSettleOnEndDate(t *testing.T) {
 	if winner != p[0] {
 		t.Errorf("winner = %s, want the richer of the two at 60%%", winner)
 	}
-	if !g.ended() || !strings.Contains(res.Text, "60%") {
+	if !g.ended() || g.closed() || !res.Awaiting() || !strings.Contains(res.Text, "60%") {
 		t.Errorf("ended %v, text %q", g.ended(), res.Text)
 	}
 	if n, _ := g.ref.Settle(ctx, t0.AddDate(0, 0, 31)); n != 0 {

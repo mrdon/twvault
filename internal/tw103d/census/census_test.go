@@ -42,10 +42,13 @@ func TestCensus(t *testing.T) {
 	if c.Day != 14218 {
 		t.Errorf("day = %d", c.Day)
 	}
-	// Credits and experience as the players' own status showed them.
+	// Credits and experience as the players' own status showed them;
+	// the ship file isn't kept here (TestShips).
 	want := []Player{
-		{Index: 2, Name: "Zed Owner", BBSName: "Zed Owner", Corp: 2, Credits: 2_830_806, Bank: 50_000, Experience: 25},
-		{Index: 3, Name: "Krell Raider", BBSName: "Krell Raider", Corp: 1, Credits: 4_438_889, Bank: 11_111, Experience: 50},
+		{Index: 2, Name: "Zed Owner", BBSName: "Zed Owner", Corp: 2, Credits: 2_830_806, Bank: 50_000, Experience: 25,
+			Alignment: 1340, ShipType: -1},
+		{Index: 3, Name: "Krell Raider", BBSName: "Krell Raider", Corp: 1, Credits: 4_438_889, Bank: 11_111, Experience: 50,
+			Alignment: 353, ShipType: -1},
 	}
 	if !reflect.DeepEqual(c.Players, want) {
 		t.Errorf("players = %+v", c.Players)
@@ -96,5 +99,42 @@ func TestCitadelBuilding(t *testing.T) {
 func TestTooShort(t *testing.T) {
 	if _, err := Parse(make([]byte, 1000), nil); err == nil {
 		t.Error("parsed a short file")
+	}
+}
+
+// testdata/ships is a registered 1.03d universe played on the emulator
+// (December 2026): Zed Owner paid the login tax on 1,500,000 credits
+// ("your alignment went up by 100 point(s)") and bought a Constellation
+// at the StarDock's shipyard; Krell Raider paid a smaller tax (+13) and
+// bought a hit on Zed in the Underground ("went down by 400 point(s)"),
+// keeping the Merchant Cruiser. Only credits, sector and turns were
+// patched before the sessions.
+func TestShips(t *testing.T) {
+	f, err := os.Open(filepath.Join("testdata", "ships", DataFile+".gz"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	bank, _ := os.ReadFile(filepath.Join("testdata", "ships", BankFile))
+	ships, err := os.ReadFile(filepath.Join("testdata", "ships", ShipFile))
+	if err != nil {
+		t.Fatal(err)
+	}
+	c, err := ReadGzip(f, bank)
+	if err != nil {
+		t.Fatal(err)
+	}
+	c.Ships(ships)
+	got := map[string][2]int{}
+	for _, p := range c.Players {
+		got[p.BBSName] = [2]int{p.Alignment, p.ShipType}
+	}
+	want := map[string][2]int{"Zed Owner": {100, 12}, "Krell Raider": {-387, 1}}
+	if !reflect.DeepEqual(got, want) {
+		t.Errorf("alignment, ship type = %v, want %v", got, want)
+	}
+	c.Ships(nil)
+	if c.Players[0].ShipType != -1 {
+		t.Errorf("no ship file: %d", c.Players[0].ShipType)
 	}
 }

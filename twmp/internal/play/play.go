@@ -134,9 +134,12 @@ var (
 	ErrBusy      = errors.New("play: someone else is taking their turn")
 	ErrNotMember = errors.New("play: not a member of this universe")
 	ErrGameOver  = errors.New("play: the game is over")
-	ErrNotReady  = errors.New("play: the game isn't ready to play")
-	ErrNotFound  = errors.New("play: no such game")
-	ErrNoForward = errors.New("play: someone hasn't played today")
+	// ErrAwaitingChoice: the game has a result; its owner chooses
+	// whether play goes on (victory.Choose).
+	ErrAwaitingChoice = errors.New("play: the game's owner is choosing whether play goes on")
+	ErrNotReady       = errors.New("play: the game isn't ready to play")
+	ErrNotFound       = errors.New("play: no such game")
+	ErrNoForward      = errors.New("play: someone hasn't played today")
 	// ErrRestarting is a call refused while the server shuts down: a
 	// deploy, which the player should simply retry.
 	ErrRestarting = errors.New("play: the server is restarting")

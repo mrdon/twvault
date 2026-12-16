@@ -99,23 +99,32 @@ func bulletin(ctx context.Context, tx pgx.Tx, universeID, userID string, win Win
 	return err
 }
 
-// end records how the game ended and closes it to new turns. The
-// winner is a member (winnerID) or a rival (rival, its name), or
-// neither.
-func end(ctx context.Context, tx pgx.Tx, universeID, winnerID, rival string, win Win, how string, share float64,
-	text string) error {
-	var uid, rid any
-	if winnerID != "" {
-		uid = winnerID
-	}
-	if rival != "" {
-		rid = rival
-	}
-	if _, err := tx.Exec(ctx, `UPDATE universes SET ended_at = now() WHERE id = $1`, universeID); err != nil {
+// record records the game's result res, told as text, with the
+// endings' facts from brief. It doesn't end the game: the game waits
+// for its owner to keep playing or end it (Choose), and meanwhile
+// nobody may call (Awaiting).
+func record(ctx context.Context, tx pgx.Tx, universeID string, rules Rules, res result, text string,
+	brief []briefTrader) error {
+	var name string
+	var day int
+	if err := tx.QueryRow(ctx, `SELECT name, greatest(days_played, 1) FROM universes WHERE id = $1`,
+		universeID).Scan(&name, &day); err != nil {
 		return err
 	}
-	_, err := tx.Exec(ctx, `INSERT INTO game_results (universe_id, winner_id, win, how, share, text, winner_rival)
-		VALUES ($1, $2, $3, $4, $5, $6, $7) ON CONFLICT (universe_id) DO NOTHING`,
-		universeID, uid, string(win), how, share, text, rid)
+	facts, err := factsOf(ctx, tx, universeID, name, day, rules, res, brief)
+	if err != nil {
+		return err
+	}
+	var uid, rid any
+	if res.winnerID != "" {
+		uid = res.winnerID
+	}
+	if res.rival != "" {
+		rid = res.rival
+	}
+	_, err = tx.Exec(ctx, `INSERT INTO game_results (universe_id, winner_id, win, how, share, text, winner_rival,
+			day, ending)
+		VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) ON CONFLICT (universe_id) DO NOTHING`,
+		universeID, uid, string(res.win), res.how, res.share, text, rid, day, facts)
 	return err
 }

@@ -51,6 +51,10 @@ type State struct {
 	Base    int64      `json:"base,omitempty"`
 	BaseDay *time.Time `json:"base_day,omitempty"`
 	Surged  bool       `json:"surged,omitempty"`
+	// Won says the trader's win of this target was told: a game played
+	// on after its result tells of a later win once (AlsoWon), and the
+	// winner's own win isn't told again.
+	Won bool `json:"won,omitempty"`
 }
 
 // Event kinds.

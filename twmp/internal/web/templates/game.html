@@ -6,6 +6,14 @@
 <div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div>{{if .Data.Owner}}<span class="gameedit"><a class="btn sm" href="/games/{{$u.ID}}/saves">Saves</a> <a class="btn sm" href="/games/{{$u.ID}}/edit">Edit</a></span>{{end}}</div>
 
 {{if eq $u.Status "ready"}}
+	{{with .Data.Victory}}{{with .Result}}{{if .Awaiting}}<section class="panel choice" id="choice">
+		<p class="lede">{{.Text}}</p>
+		{{if $.Data.Owner}}<p>It's your game: play on, or end it here. Nobody can call until you choose.</p>
+		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="keep"><button class="btn primary big" type="submit">Keep playing</button></form>
+		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>
+		<p class="hint">Keep playing: the result stands and no further win is awarded. End the game: nobody plays it again.</p>
+		{{else}}<p>{{if .Winner}}{{.Winner}} has won. {{end}}{{$u.OwnerName}}, the game's owner, decides whether play goes on.</p>{{end}}
+	</section>{{end}}{{end}}{{end}}
 	{{if not $u.Role}}
 	<section class="panel">
 		<form class="inline" method="post" action="/games/{{$u.ID}}/join">{{template "csrf" $}}<button class="btn primary big" type="submit">&#9658; Join the game</button></form>
@@ -25,7 +33,9 @@
 	{{end}}
 	{{if not .Data.Forward.Running}}
 	<section class="panel{{if .Data.Forward.Job}} mt{{end}}"{{if and $u.OnNow (not $u.Over)}} data-busy="/games/{{$u.ID}}/status"{{end}}>
-		{{with .Data.Victory}}{{with .Result}}<p class="lede">{{.Text}}</p>{{end}}{{end}}
+		{{with .Data.Victory}}{{with .Result}}{{if not .Awaiting}}<p class="lede">{{.Text}}</p>{{if and .Kept (not .Ended)}}<p class="hint">The game plays on: the result stands, and no further win is awarded.</p>
+		{{if $.Data.Owner}}<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>{{end}}{{end}}{{end}}{{end}}{{end}}
+		{{if .Data.Ending.Has}}<a class="btn big" id="see-ending" href="/games/{{$u.ID}}/ending"{{if .Data.Ending.Auto}} data-auto="1"{{end}}>See the ending</a>{{end}}
 		{{if .Data.Stats}}<a class="btn big" href="/games/{{$u.ID}}/stats">Game stats</a>{{end}}
 		{{if $u.Over}}
 		{{else if $u.OnNow}}{{if .Data.Wait}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>{{else}}<p class="lede">Saving your call. This page updates when it's done.</p>{{end}}
