@@ -15,7 +15,7 @@ type Facts struct {
 
 // Target is the win, as the ending words it.
 type Target struct {
-	Win      string `json:"win"`             // "area", "bases", "capitals", "money", "experience"
+	Win      string `json:"win"`             // "area", "bases", "capitals", "money", "experience", "time"
 	Label    string `json:"label"`           // "Planet bases"
 	Desc     string `json:"desc"`            // "3 planets with level 4 citadels"
 	Hold     string `json:"hold"`            // "held 2 days", "held 1 day", or "at a census"
@@ -43,6 +43,9 @@ type Trader struct {
 	WinLabel   string   `json:"win_label"`
 	Pct        int      `json:"pct"`  // 0-100 toward it (the winner of a "won" result: 100)
 	Note       string   `json:"note"` // "4 planets, one at citadel level 4: 78% of the way"
+	// Score is their score at the result (twmp/internal/victory's
+	// score.go); 0 in facts from before scores.
+	Score int64 `json:"score,omitempty"`
 }
 
 // wealth is everything the trader has: aboard, banked and in treasuries.

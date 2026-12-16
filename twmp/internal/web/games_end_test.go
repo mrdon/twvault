@@ -76,7 +76,9 @@ func TestFinishPage(t *testing.T) {
 		`class="pod p1 tc0"`, `class="pod p2 `, "Won by <b>Planet bases</b>", "Citadels</dt><dd>4</dd>",
 		`<script type="application/json" id="race-data">`, `"key":"best"`, "finish.js", "stats-chart.js",
 		"Owner&#39;s secret clip", memberName + " destroyed Lady Vex&#39;s ship",
-		"You won. Your ending comes from the Federation"} {
+		"You won. Your ending comes from the Federation",
+		// The Score tab, exact with its parts now: a planet (50) at level 4 (100).
+		`<th class="num" title="Citadel levels: 25 each">Citadels</th>`, `<td class="num">150</td>`, "Exact scores at the end, day 1."} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner's page lacks %s", want)
 		}

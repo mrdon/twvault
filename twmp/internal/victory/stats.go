@@ -80,6 +80,9 @@ type Stats struct {
 	Owners [][]int `json:"owners"`
 	// At is when each day's census was taken.
 	At []time.Time `json:"-"`
+	// scoreIn is what each trader's score counted each day:
+	// scoreIn[t][d] is trader t's on day d+1.
+	scoreIn [][]ScoreInput
 }
 
 // StatTrader is one line of the charts.
@@ -260,6 +263,8 @@ func build(tl []statRow, order []TraderName) *Stats {
 	for c := range cur {
 		cur[c] = make([]int64, n)
 	}
+	levels := make([]int64, n) // citadel levels summed, at the latest census
+	st.scoreIn = make([][]ScoreInput, n)
 	seen := map[[2]int]bool{} // planets seen: [number, sector]
 	blown := map[int]int{}    // record number -> times destroyed at the last census
 	byRecord := map[int]int{} // record number -> Traders index, at this census
@@ -271,7 +276,9 @@ func build(tl []statRow, order []TraderName) *Stats {
 		for _, t := range row.traders {
 			k := idx[strings.ToLower(t.Name)]
 			cits := int64(0)
+			levels[k] = 0
 			for _, p := range t.Planets {
+				levels[k] += int64(p[2])
 				if p[2] > 0 {
 					cits++
 				}
@@ -299,6 +306,10 @@ func build(tl []statRow, order []TraderName) *Stats {
 			for k := range n {
 				vals[c][k] = append(vals[c][k], cur[c][k])
 			}
+		}
+		for k := range n {
+			st.scoreIn[k] = append(st.scoreIn[k], ScoreInput{Experience: cur[0][k], Worth: cur[2][k],
+				Planets: cur[5][k], Citadels: levels[k], Sectors: cur[4][k], Kills: cur[8][k]})
 		}
 		owners := make([]int, 0, 2*len(row.terr))
 		for _, o := range row.terr {
@@ -331,14 +342,32 @@ func build(tl []statRow, order []TraderName) *Stats {
 			end = append(end, st.Traders[idx[strings.ToLower(t.Name)]].Name+" "+strings.Join(ls, ", "))
 		}
 	}
-	for c, ck := range chartKeys {
-		st.Charts = append(st.Charts, Chart{Key: ck.key, Title: ck.title, Hint: ck.hint, Step: ck.step, Money: ck.money,
-			Values: vals[c]})
+	// The score comes first, as Civ V's does.
+	score := Chart{Key: "score", Title: "Score", Hint: scoreHint(), Values: make([][]int64, n)}
+	for k := range n {
+		score.Values[k] = []int64{}
+		for _, in := range st.scoreIn[k] {
+			score.Values[k] = append(score.Values[k], ScoreOf(in).Total)
+		}
 	}
-	if len(end) > 0 {
-		st.Charts[6].Hint = "At the end: " + strings.Join(end, "; ") + "."
+	st.Charts = append(st.Charts, score)
+	for c, ck := range chartKeys {
+		ch := Chart{Key: ck.key, Title: ck.title, Hint: ck.hint, Step: ck.step, Money: ck.money, Values: vals[c]}
+		if ck.key == "citadels" && len(end) > 0 {
+			ch.Hint = "At the end: " + strings.Join(end, "; ") + "."
+		}
+		st.Charts = append(st.Charts, ch)
 	}
 	return st
+}
+
+// scoreHint is the score chart's hint: how it counts.
+func scoreHint() string {
+	var parts []string
+	for _, p := range ScoreParts() {
+		parts = append(parts, strings.ToLower(p.Label)+" "+p.Rule)
+	}
+	return "Points for " + strings.Join(parts, ", ") + "."
 }
 
 // hints adds the rules to the charts they bear on, and the citadels at
@@ -347,6 +376,9 @@ func (st *Stats) hints(r *Rules) {
 	win := map[string]Win{"experience": Experience, "worth": Money, "sectors": Area, "citadels": Bases}
 	for i := range st.Charts {
 		c := &st.Charts[i]
+		if c.Key == "score" && r != nil && r.Timed() {
+			c.Hint += " Time: the highest score after " + days(r.Days) + " wins."
+		}
 		if w, ok := win[c.Key]; ok && r != nil {
 			if t, on := r.Target(w); on {
 				c.Hint += " " + w.Label() + ": " + Describe(t) + "."

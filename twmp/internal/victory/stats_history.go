@@ -3,6 +3,10 @@ package victory
 import (
 	"context"
 	"encoding/json"
+	"strings"
+	"time"
+
+	"github.com/jackc/pgx/v5"
 
 	"github.com/mrdon/twvault/internal/tw103d/census"
 	"github.com/mrdon/twvault/twmp/internal/users"
@@ -34,6 +38,11 @@ type histTrader struct {
 	// page after the end. Rows from before it was kept lack it, and the
 	// chart works it out from the numbers above (raceShare).
 	Prog map[Win]float64 `json:"prog,omitempty"`
+	// Kills are the other traders' ships they destroyed so far, all
+	// game, counted along the timeline (credit), and Score their score
+	// (score.go). Rows from before scores were kept lack both.
+	Kills int64   `json:"kills,omitempty"`
+	Score *Scored `json:"score,omitempty"`
 }
 
 // histOf is census c's history row: every trader, and the sectors
@@ -84,17 +93,185 @@ func histOf(c *census.Census, recs []census.Record, r *Rules) ([]histTrader, [][
 // recordHistory keeps census c of universe universeID, ruled by r,
 // taken at save seq.
 func recordHistory(ctx context.Context, db users.DB, universeID string, seq int, c *census.Census,
-	recs []census.Record, r *Rules, backfilled bool) error {
+	recs []census.Record, r *Rules, backfilled bool) ([]histTrader, error) {
 	traders, terr := histOf(c, recs, r)
+	prev, err := previousTraders(ctx, db, universeID, seq)
+	if err != nil {
+		return nil, err
+	}
+	scoreTraders(traders, prev)
 	tj, err := json.Marshal(traders)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	ej, err := json.Marshal(terr)
 	if err != nil {
-		return err
+		return nil, err
 	}
 	_, err = db.Exec(ctx, `INSERT INTO census_history (universe_id, seq, game_date, backfilled, traders, territory)
 		VALUES ($1, $2, $3, $4, $5, $6)`, universeID, seq, c.Day, backfilled, tj, ej)
-	return err
+	return traders, err
+}
+
+// scoreTraders scores the traders of a census, the one before it on
+// the timeline being prev (nil: none): a kill is a trader's times
+// destroyed rising with the record's KilledBy naming another trader,
+// as the stats count them (credit).
+func scoreTraders(traders, prev []histTrader) {
+	was := map[int]histTrader{}
+	for _, p := range prev {
+		was[p.Index] = p
+	}
+	kills := map[int]int64{} // record number -> kills so far
+	for _, p := range prev {
+		kills[p.Index] = p.Kills
+	}
+	// A trader new to a record number starts again (the game reused it).
+	for _, t := range traders {
+		if p, ok := was[t.Index]; ok && !strings.EqualFold(p.Name, t.Name) {
+			kills[t.Index] = 0
+			delete(was, t.Index)
+		}
+	}
+	for _, t := range traders {
+		if p, ok := was[t.Index]; ok {
+			if k, n := credit(p.BlownUp, t); n > 0 {
+				kills[k] += int64(n)
+			}
+		}
+	}
+	for i := range traders {
+		t := &traders[i]
+		t.Kills = kills[t.Index]
+		s := ScoreOf(scoreInputOf(*t, t.Kills))
+		t.Score = &s
+	}
+}
+
+// credit is who destroyed t's ship since it had been destroyed was
+// times, by record number, and how often; 0 for nobody (aliens, mines,
+// its own doing, or no change).
+func credit(was int, t histTrader) (int, int) {
+	if t.BlownUp > was && t.KilledBy > 0 && t.KilledBy != t.Index {
+		return t.KilledBy, t.BlownUp - was
+	}
+	return 0, 0
+}
+
+// previousTraders are the traders of the census before one at save seq
+// on the game's timeline (the latest at or before it), with their kills
+// so far; nil when there is none. A row from before scores were kept
+// has no kills: they are counted along the whole timeline then, once.
+func previousTraders(ctx context.Context, db users.DB, universeID string, seq int) ([]histTrader, error) {
+	metas, err := historyMetas(ctx, db, universeID)
+	if err != nil {
+		return nil, err
+	}
+	var last *histMeta
+	for i := range metas {
+		if metas[i].seq <= seq {
+			last = &metas[i]
+		}
+	}
+	if last == nil {
+		return nil, nil
+	}
+	var tj []byte
+	if err := db.QueryRow(ctx, `SELECT traders FROM census_history WHERE id = $1`, last.id).Scan(&tj); err != nil {
+		return nil, err
+	}
+	var prev []histTrader
+	if err := json.Unmarshal(tj, &prev); err != nil {
+		return nil, err
+	}
+	scored := len(prev) > 0
+	for _, p := range prev {
+		scored = scored && p.Score != nil
+	}
+	if scored || len(prev) == 0 {
+		return prev, nil
+	}
+	tl, err := historyRows(ctx, db, universeID)
+	if err != nil {
+		return nil, err
+	}
+	var upTo []statRow
+	for _, r := range tl {
+		if r.seq <= seq {
+			upTo = append(upTo, r)
+		}
+	}
+	kills := killsAlong(upTo)
+	for i := range prev {
+		prev[i].Kills = kills[strings.ToLower(prev[i].Name)]
+	}
+	return prev, nil
+}
+
+// killsAlong are the kills each trader (by lower-case name) made along
+// rows, in order.
+func killsAlong(rows []statRow) map[string]int64 {
+	out := map[string]int64{}
+	blown := map[int]int{}
+	for _, row := range rows {
+		byRecord := map[int]string{}
+		for _, t := range row.traders {
+			byRecord[t.Index] = strings.ToLower(t.Name)
+		}
+		for _, t := range row.traders {
+			if was, ok := blown[t.Index]; ok {
+				if k, n := credit(was, t); n > 0 {
+					if name, ok := byRecord[k]; ok {
+						out[name] += int64(n)
+					}
+				}
+			}
+			blown[t.Index] = t.BlownUp
+		}
+	}
+	return out
+}
+
+// histMeta is a census history row without its numbers.
+type histMeta struct {
+	id        int64
+	seq, date int
+	at        time.Time
+}
+
+// historyMetas are the game's census history rows on its current
+// timeline, in order, without their numbers.
+func historyMetas(ctx context.Context, db users.DB, universeID string) ([]histMeta, error) {
+	sr, err := loadSaveRows(ctx, db, universeID)
+	if err != nil {
+		return nil, err
+	}
+	rows, err := db.Query(ctx, `SELECT id, seq, game_date, taken_at FROM census_history
+		WHERE universe_id = $1 ORDER BY seq, taken_at, id`, universeID)
+	if err != nil {
+		return nil, err
+	}
+	all, err := pgx.CollectRows(rows, func(r pgx.CollectableRow) (histMeta, error) {
+		var m histMeta
+		err := r.Scan(&m.id, &m.seq, &m.date, &m.at)
+		return m, err
+	})
+	if err != nil {
+		return nil, err
+	}
+	var seqs []int
+	for _, m := range all {
+		seqs = append(seqs, m.seq)
+	}
+	on := map[int]bool{}
+	for _, s := range timeline(sr.current, sr.known(seqs...), sr.from) {
+		on[s] = true
+	}
+	var out []histMeta
+	for _, m := range all {
+		if on[m.seq] {
+			out = append(out, m)
+		}
+	}
+	return out, nil
 }

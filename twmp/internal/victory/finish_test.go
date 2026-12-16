@@ -61,7 +61,7 @@ func TestFinishRivalWins(t *testing.T) {
 	for _, v := range r.Views {
 		keys = append(keys, v.Key)
 	}
-	if !reflect.DeepEqual(keys, []string{"best", "experience", "money"}) {
+	if !reflect.DeepEqual(keys, []string{"best", "experience", "money", "time"}) {
 		t.Errorf("views %v", keys)
 	}
 	// Traders as the stats list them: a, b, the rival.
@@ -114,7 +114,7 @@ func TestFinishSettled(t *testing.T) {
 		t.Fatal(err)
 	}
 	res, err := victory.GameResult(ctx, g.pool, g.id)
-	if err != nil || res == nil || res.How != "end_date" {
+	if err != nil || res == nil || res.How != "won" || res.Win != "time" || res.Winner != "Oro" {
 		t.Fatalf("result %+v %v", res, err)
 	}
 	f, err := victory.FinishOf(ctx, g.pool, g.id, &rules, res)
@@ -128,13 +128,23 @@ func TestFinishSettled(t *testing.T) {
 	if !reflect.DeepEqual(names, []string{"Oro", b, a}) {
 		t.Fatalf("podium %v", names)
 	}
-	if w := f.Podium[0]; w.Won || !w.Ahead || w.Pct != 80 {
+	// Time wins on score (Oro 8; 5 each for the players, the richer
+	// first).
+	if w := f.Podium[0]; !w.Won || w.Ahead || !w.Timed || w.Score != 8 || w.Pct != 100 {
 		t.Errorf("leader %+v", w)
 	}
-	// One win on: the race's only view is it.
-	if f.Race == nil || len(f.Race.Views) != 1 || f.Race.Views[0].Title != "Most experience" ||
-		f.Race.EndLabel != "Game ends, day 1" {
+	if s := f.Podium[1]; s.Score != 5 || s.Pct != 62 || !s.Timed {
+		t.Errorf("second %+v", s)
+	}
+	// One win on, and Time: the race's views are it and the score.
+	if f.Race == nil || len(f.Race.Views) != 2 || f.Race.Views[0].Title != "Most experience" ||
+		f.Race.Views[1].Key != "time" || !f.Race.Views[1].Raw || f.Race.EndLabel != "Oro wins, day 1" {
 		t.Errorf("race %+v", f.Race)
+	}
+	// The exact score table, with its parts.
+	if sc := f.Scores; sc == nil || !sc.Exact || len(sc.Rows) != 3 || sc.Rows[0].Name != "Oro" || sc.Rows[0].Score != 8 ||
+		sc.Rows[1].Name != b || len(sc.Rows[0].Parts) != len(victory.ScoreParts()) {
+		t.Errorf("scores %+v", f.Scores)
 	}
 }
 
@@ -179,7 +189,9 @@ func TestRaceFromOlderHistory(t *testing.T) {
 	for _, v := range f.Race.Views {
 		got[v.Key] = v.Values[0][0]
 	}
-	if want := map[string]int{"best": 100, "experience": 50, "area": 100, "bases": 25}; !reflect.DeepEqual(got, want) {
+	// The score: 5 for experience, 50 a planet, 50 for its level 2
+	// citadel, 2 for each of 12 sectors.
+	if want := map[string]int{"best": 100, "experience": 50, "area": 100, "bases": 25, "time": 129}; !reflect.DeepEqual(got, want) {
 		t.Errorf("shares %v, want %v", got, want)
 	}
 	if f.Podium != nil {

@@ -34,10 +34,11 @@ type Race struct {
 }
 
 // RaceView is one tab: Values[t][d] is trader t's percent of the way
-// on day d+1, 0 to 100.
+// on day d+1, 0 to 100; or, Raw, their score.
 type RaceView struct {
 	Key    string  `json:"key"`
 	Title  string  `json:"title"`
+	Raw    bool    `json:"raw,omitempty"`
 	Values [][]int `json:"values"`
 }
 
@@ -58,7 +59,7 @@ var raceKinds = []string{Warn, Complete, Surge, AlsoWonKind}
 // raceOf lays the timeline's rows out as the race for rules r, with
 // st's traders and days (build); nil when no win is on.
 func raceOf(tl []statRow, st *Stats, r *Rules) *Race {
-	if r == nil || len(r.Targets) == 0 {
+	if r == nil || len(r.Targets) == 0 && !r.Timed() {
 		return nil
 	}
 	race := &Race{Days: st.Days, Last: st.Last, EndDay: st.EndDay, EndLabel: st.EndLabel, Traders: st.Traders,
@@ -97,6 +98,22 @@ func raceOf(tl []statRow, st *Stats, r *Rules) *Race {
 				vals[w][k] = append(vals[w][k], pct(cur[w][k]))
 			}
 		}
+	}
+	defer func() {
+		// With Time on, the score is a race too: Civ V's score graph.
+		if r.Timed() {
+			sv := RaceView{Key: string(Time), Title: "Score", Raw: true, Values: make([][]int, n)}
+			for k := range n {
+				sv.Values[k] = []int{}
+				for _, in := range st.scoreIn[k] {
+					sv.Values[k] = append(sv.Values[k], int(ScoreOf(in).Total))
+				}
+			}
+			race.Views = append(race.Views, sv)
+		}
+	}()
+	if len(r.Targets) == 0 {
+		return race
 	}
 	best := RaceView{Key: "best", Title: "Toward any win", Values: make([][]int, n)}
 	for k := range n {

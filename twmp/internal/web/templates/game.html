@@ -90,7 +90,8 @@
 	<summary>Game details</summary>
 	<div class="tabs">
 		<input class="tabradio" type="radio" name="gtab" id="gt-players" checked><label for="gt-players">Players</label>
-		{{if .Data.Victory}}<input class="tabradio" type="radio" name="gtab" id="gt-win"><label for="gt-win">To win</label>{{end}}
+		{{if .Data.Victory}}<input class="tabradio" type="radio" name="gtab" id="gt-win"><label for="gt-win">To win</label>
+		<input class="tabradio" type="radio" name="gtab" id="gt-score"><label for="gt-score">Score</label>{{end}}
 		{{if and $u.AllowHelpers $u.Role}}<input class="tabradio" type="radio" name="gtab" id="gt-helper"><label for="gt-helper">Your helper</label>{{end}}
 		<input class="tabradio" type="radio" name="gtab" id="gt-settings"><label for="gt-settings">Settings</label>
 
@@ -120,6 +121,8 @@
 			{{else}}{{if .Over}}<p class="lede">Over.</p>{{else}}<p>{{.Day}}</p>{{end}}{{end}}
 			{{with $.Data.Mine}}{{template "mywins" .}}{{else}}<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>{{end}}
 		</section>{{end}}
+
+		{{if .Data.Victory}}<section class="panel tab tab-score">{{template "scoretable" .Data.Scores}}</section>{{end}}
 
 		{{if and $u.AllowHelpers $u.Role}}<section class="panel tab tab-helper">
 			<form method="post" action="/games/{{$u.ID}}/helper">{{template "csrf" $}}

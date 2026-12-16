@@ -37,6 +37,7 @@ type finishView struct {
 	Race    *victory.Race
 	Moments []momentCard
 	Clips   int
+	Scores  *victory.ScoreTable
 }
 
 // momentCard is one of the best moments.
@@ -65,7 +66,7 @@ func (s *Server) gameFinish(r *http.Request, u *universes.Universe, res *victory
 		}
 		return nil
 	}
-	v := &finishView{Podium: f.Podium, Race: f.Race, Rest: res.Text}
+	v := &finishView{Podium: f.Podium, Race: f.Race, Rest: res.Text, Scores: f.Scores}
 	if w := res.Winner; w != "" && strings.HasPrefix(res.Text, w) {
 		v.Winner, v.Rest = w, strings.TrimPrefix(res.Text, w)
 	}
@@ -145,4 +146,25 @@ func momentOf(h *replays.Highlight, viewerID string, day int) momentCard {
 func clockOf(ms int64) string {
 	sec := max(ms/1000, 0)
 	return fmt.Sprintf("%d:%02d", sec/60, sec%60)
+}
+
+// gameScores is the Score tab of game u: exact, with parts, once its
+// stats show (statsVisible: the finish has them); until then the
+// published score, totals only, daily and rounded (victory.PublicScores):
+// the one thing from the census shown while a game is live.
+func (s *Server) gameScores(r *http.Request, u *universes.Universe, f *finishView, over bool) *victory.ScoreTable {
+	if u.Victory == nil {
+		return nil
+	}
+	if over {
+		if f != nil {
+			return f.Scores
+		}
+		return nil
+	}
+	t, err := victory.PublicScores(r.Context(), s.auth.Pool, u.ID)
+	if err != nil {
+		log.Error("twmp: public scores", "universe", u.ID, "err", err)
+	}
+	return t
 }

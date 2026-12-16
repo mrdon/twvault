@@ -1,7 +1,6 @@
 package victory
 
 import (
-	"fmt"
 	"github.com/mrdon/twvault/twmp/internal/textfmt"
 	"strconv"
 )
@@ -41,12 +40,6 @@ func Describe(t Target) string {
 		s += ", held " + days(t.Hold)
 	}
 	return s
-}
-
-// Settled is the end date's line: who finished ahead, and how far.
-func Settled(who string, p Progress) string {
-	pct := int(p.Share * 100)
-	return fmt.Sprintf("Time is up. %s finishes ahead, %d%% of the way to %s.", who, pct, p.Win.Label())
 }
 
 // AlsoWonKind is the bulletin of a win after the game's result.

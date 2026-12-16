@@ -160,7 +160,7 @@ func TestDefaults(t *testing.T) {
 	if bad.Check() == nil {
 		t.Error("8 days accepted")
 	}
-	if (&Rules{Days: 30}).Check() == nil {
+	if (&Rules{Days: 30, Endless: true}).Check() == nil {
 		t.Error("no wins accepted")
 	}
 }
@@ -208,15 +208,29 @@ func TestCheckArea(t *testing.T) {
 	}
 }
 
-func TestLeaderTieBreak(t *testing.T) {
-	a := Score{UserID: "a", Best: Progress{Share: 0.8}, Wealth: 100}
-	b := Score{UserID: "b", Best: Progress{Share: 0.8}, Wealth: 300}
-	c := Score{UserID: "c", Best: Progress{Share: 0.5}, Wealth: 900}
-	if w, ok := Leader([]Score{a, b, c}); !ok || w.UserID != "b" {
-		t.Errorf("leader = %+v", w)
+// The Time win: the highest score, then the richer, then a player
+// over a rival.
+func TestTimeLeader(t *testing.T) {
+	sc := func(n int64) *int64 { return &n }
+	brief := []briefTrader{
+		{Name: "a", UserID: "a", Score: sc(800), Credits: 100},
+		{Name: "b", UserID: "b", Score: sc(800), Credits: 300},
+		{Name: "c", UserID: "c", Score: sc(500), Credits: 900},
 	}
-	if _, ok := Leader([]Score{{UserID: "x"}}); ok {
+	if w, s, ok := timeLeader(brief); !ok || w.Name != "b" || s != 800 {
+		t.Errorf("leader = %+v %d", w, s)
+	}
+	tie := []briefTrader{{Name: "Oro", Rival: true, Score: sc(800), Credits: 300}, {Name: "a", Score: sc(800), Credits: 300}}
+	if w, _, _ := timeLeader(tie); w.Name != "a" {
+		t.Errorf("a dead heat went to %s, not the player", w.Name)
+	}
+	if _, _, ok := timeLeader([]briefTrader{{Name: "x", Score: sc(0)}}); ok {
 		t.Error("a leader with nothing")
+	}
+	// A brief from before scores is scored from what it holds.
+	old := []briefTrader{{Name: "a", Experience: 1000, Credits: 50_000}, {Name: "b", Experience: 100, Planets: 1}}
+	if w, s, _ := timeLeader(old); w.Name != "b" || s != 51 {
+		t.Errorf("old brief: %+v %d", w, s)
 	}
 }
 

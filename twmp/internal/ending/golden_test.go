@@ -20,7 +20,7 @@ var update = flag.Bool("update", false, "rewrite testdata's golden files")
 func cases() map[string]*Stream {
 	out := map[string]*Stream{}
 	for _, align := range []string{"good", "evil"} {
-		for _, win := range []string{"area", "bases", "capitals", "money", "experience"} {
+		for _, win := range []string{"area", "bases", "capitals", "money", "experience", "time"} {
 			name := map[string]string{"good": "fed-", "evil": "ug-"}[align] + win
 			out[name] = Victory(Sample(win, align))
 		}
@@ -55,7 +55,7 @@ func cases() map[string]*Stream {
 	odd.Traders = odd.Traders[:1]
 	out["victory-one-base"] = Victory(odd)
 
-	unknown := Sample("time", "good")
+	unknown := Sample("cosmic", "good")
 	out["victory-unknown-win"] = Victory(unknown)
 	return out
 }

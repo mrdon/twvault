@@ -7,6 +7,7 @@ import (
 	"errors"
 	"slices"
 	"strconv"
+	"strings"
 
 	"github.com/jackc/pgx/v5"
 
@@ -36,10 +37,20 @@ type briefTrader struct {
 	Planets    int      `json:"planets"`
 	Bases      []string `json:"bases,omitempty"`
 	Sectors    int      `json:"sectors"`
+	// Score is their score at the census (score.go); nil in a brief
+	// from before scores, or when the census history failed.
+	Score *int64 `json:"score,omitempty"`
 }
 
-// briefOf are the members ms found in census c, in the order judged.
-func briefOf(c *census.Census, ms []member, r Rules) []briefTrader {
+// briefOf are the members ms found in census c, in the order judged,
+// with their scores from the census's history row hist.
+func briefOf(c *census.Census, ms []member, r Rules, hist []histTrader) []briefTrader {
+	scores := map[string]int64{}
+	for _, h := range hist {
+		if h.Score != nil {
+			scores[strings.ToLower(h.Name)] = h.Score.Total
+		}
+	}
 	each := 1
 	if t, ok := r.Target(Area); ok && t.Fighters > 0 {
 		each = t.Fighters
@@ -55,6 +66,9 @@ func briefOf(c *census.Census, ms []member, r Rules) []briefTrader {
 			ShipType: p.ShipType, Experience: st.Experience, Credits: st.Credits, Bank: st.Bank,
 			Treasuries: st.Treasuries, Planets: len(st.Citadels), Sectors: int(st.Guarded(each))}
 		b.Bases = topBases(c, p.Index)
+		if sc, ok := scores[strings.ToLower(m.handle)]; ok {
+			b.Score = &sc
+		}
 		out = append(out, b)
 	}
 	return out
@@ -158,6 +172,11 @@ func factsOf(ctx context.Context, tx pgx.Tx, universeID, game string, day int, r
 		wealth int64
 		winner bool
 	}
+	timed := res.win == Time
+	var top int64 // the highest score, which a Time result's bars measure against
+	for _, b := range brief {
+		top = max(top, timeScore(b))
+	}
 	var all []ranked
 	for _, b := range brief {
 		bs := users[b.UserID]
@@ -170,8 +189,18 @@ func factsOf(ctx context.Context, tx pgx.Tx, universeID, game string, day int, r
 		}
 		t := ending.Trader{Name: b.Name, Rival: b.Rival, Alignment: b.Alignment, Ship: shipName(b.ShipType),
 			Rank: rank(b.Alignment, b.Experience), Credits: b.Credits, Bank: b.Bank, Treasuries: b.Treasuries,
-			Experience: b.Experience, Planets: b.Planets, Bases: b.Bases, Sectors: b.Sectors}
-		if bs.win != "" {
+			Experience: b.Experience, Planets: b.Planets, Bases: b.Bases, Sectors: b.Sectors, Score: timeScore(b)}
+		switch {
+		case timed:
+			// Time is won on score: everyone's how-close is theirs.
+			bs = best{Time, 0}
+			if top > 0 {
+				bs.share = float64(t.Score) / float64(top)
+			}
+			pct := min(int(bs.share*100), 100)
+			t.Win, t.WinLabel, t.Pct = string(Time), "Score "+Comma(t.Score), pct
+			t.Note = "score " + Comma(t.Score)
+		case bs.win != "":
 			pct := min(int(bs.share*100), 100)
 			t.Win, t.WinLabel, t.Pct = string(bs.win), bs.win.Label(), pct
 			t.Note = targetFacts(r, bs.win).Desc + ": " + strconv.Itoa(pct) + "% of the way"
@@ -185,6 +214,8 @@ func factsOf(ctx context.Context, tx pgx.Tx, universeID, game string, day int, r
 				return -1
 			}
 			return 1
+		case timed && a.t.Score != b.t.Score:
+			return cmp.Compare(b.t.Score, a.t.Score)
 		case a.share != b.share:
 			return cmp.Compare(b.share, a.share)
 		}
@@ -202,6 +233,10 @@ func factsOf(ctx context.Context, tx pgx.Tx, universeID, game string, day int, r
 // targetFacts is win w's target in the game's rules, in the endings'
 // words.
 func targetFacts(r Rules, w Win) ending.Target {
+	if w == Time {
+		return ending.Target{Win: string(Time), Label: TimeLabel, Amount: int64(r.Days),
+			Desc: "the highest score after " + days(r.Days), Hold: "when time runs out"}
+	}
 	t, _ := r.Target(w)
 	out := ending.Target{Win: string(w), Label: w.Label(), Amount: t.Amount, Level: t.Level, Each: t.Fighters,
 		HoldDays: t.Hold, Hold: "at a census"}

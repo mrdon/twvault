@@ -59,7 +59,7 @@ func TestRivalLeadsOnTheEndDate(t *testing.T) {
 		t.Fatal(err)
 	}
 	res, err := victory.GameResult(context.Background(), g.pool, g.id)
-	if err != nil || res == nil || res.Winner != "Oro" || res.How != "end_date" {
+	if err != nil || res == nil || res.Winner != "Oro" || res.How != "won" || res.Win != "time" {
 		t.Fatalf("result = %+v %v", res, err)
 	}
 }
