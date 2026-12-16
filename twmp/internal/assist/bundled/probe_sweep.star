@@ -33,15 +33,17 @@ def restock(home, keep, sent):
     if can <= 0:
         return "keeping %d credits" % keep
     status("Restocking probes at the StarDock (%d sent)" % sent)
-    r = goto(dock)
-    if not r.ok:
-        return "no way to the StarDock: " + r.note
+    if here() != dock:
+        r = goto(dock)
+        if not r.ok:
+            return "no way to the StarDock: " + r.note
     b = buy({"ether_probes": can})
     if probes() == 0:
         return "none bought: " + (b.reason or b.error or "?")
-    r = goto(home)
-    if not r.ok:
-        return "no way back to %d: %s" % (home, r.note)
+    if here() != home:
+        r = goto(home)
+        if not r.ok:
+            return "no way back to %d: %s" % (home, r.note)
     return ""
 
 def count(n, word):

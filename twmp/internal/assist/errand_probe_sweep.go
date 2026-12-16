@@ -15,24 +15,34 @@ import (
 // stay above what the player keeps. Offered while the ship carries
 // probes. No key: new items get none (stars.go).
 
-// probeSweepItem offers Probe sweep while the ship carries probes.
+// probeSweepItem offers Probe sweep while the ship carries probes, or
+// with none aboard once the StarDock is known: a sweep that sent the
+// last one would otherwise hide the item until the player bought more
+// by hand. With none aboard it restocks first.
 func (h *helper) probeSweepItem() (Item, bool) {
 	n := h.probesAboard()
-	if n <= 0 || h.wrecked {
+	if n < 0 || h.wrecked || n == 0 && h.w.StarDock() == 0 {
 		return Item{}, false
 	}
-	return Item{ID: "probesweep", Label: "Probe sweep", Detail: plural(n, "probe") + " aboard",
+	detail, restock, want := plural(n, "probe")+" aboard", "no", h.lastCount(lastSweep, n)
+	if n == 0 {
+		detail, restock, want = "none aboard: restocks first", "yes", h.lastCount(lastSweep, mostProbes)
+	}
+	return Item{ID: "probesweep", Label: "Probe sweep", Detail: detail,
 		More: "Hunt traders with ether probes: each goes where its course shows the most sectors the sweep hasn't seen, " +
 			"and every trader a probe sees is reported. Probes cost no turns; restocking flies to the StarDock and back. Reports › Scripts shows how.",
 		Asks: []Ask{
-			{Prompt: "Probes", Default: fmt.Sprint(h.lastCount(lastSweep, n)), More: fmt.Sprintf("How many to send in all, restocked ones too; %d aboard.", n)},
+			{Prompt: "Probes", Default: fmt.Sprint(want), More: fmt.Sprintf("How many to send in all, restocked ones too; %d aboard.", n)},
 			{Prompt: "Stop at a sighting", Default: "yes", Choices: []string{"yes", "no"}, More: "Stop as soon as a probe sees a trader's ship."},
 			{Prompt: "Stop if one is destroyed", Default: "no", Choices: []string{"yes", "no"}, More: "Stop when a probe is destroyed by someone's fighters (their owner gets mail naming you)."},
-			{Prompt: "Restock at StarDock", Default: "no", Choices: []string{"yes", "no"}, More: "When the probes run out, even with the last one sent, fly to the StarDock, buy more (3,000 credits each) and come back."},
+			{Prompt: "Restock at StarDock", Default: restock, Choices: []string{"yes", "no"}, More: "When the probes run out, even with the last one sent, fly to the StarDock, buy more (3,000 credits each) and come back."},
 			{Prompt: "Keep credits", Default: "0", More: "Don't restock with this many credits or fewer."},
 			h.keepAsk(),
 		}}, true
 }
+
+// mostProbes is how many probes 1.03d lets a ship carry.
+const mostProbes = 25
 
 // lastSweep is the notebook's key for Probe sweep's last count.
 const lastSweep = "sweep.probes"
@@ -60,10 +70,8 @@ func nonZero(n int) *int {
 
 // probeSweepErrand reads Probe sweep's answers into its bundled script.
 func (h *helper) probeSweepErrand(answers []string) (*scriptErrand, string, error) {
-	if h.probesAboard() == 0 {
-		return nil, "", errors.New("No ether probes aboard.")
-	}
-	want, err := count(answer(answers, 0), h.lastCount(lastSweep, max(h.probesAboard(), 1)), "probes")
+	aboard := h.probesAboard()
+	want, err := count(answer(answers, 0), h.lastCount(lastSweep, max(aboard, 1)), "probes")
 	if err != nil {
 		return nil, "", err
 	}
@@ -71,7 +79,7 @@ func (h *helper) probeSweepErrand(answers []string) (*scriptErrand, string, erro
 	for i, what := range []string{"Stop at a sighting", "Stop if one is destroyed", "Restock at StarDock"} {
 		switch strings.ToLower(strings.TrimSpace(answer(answers, i+1))) {
 		case "":
-			yn[i] = map[bool]string{true: "yes", false: "no"}[i == 0]
+			yn[i] = map[bool]string{true: "yes", false: "no"}[i == 0 || i == 2 && aboard == 0]
 		case "y", "yes":
 			yn[i] = "yes"
 		case "n", "no":
@@ -79,6 +87,9 @@ func (h *helper) probeSweepErrand(answers []string) (*scriptErrand, string, erro
 		default:
 			return nil, "", fmt.Errorf("%s? yes or no.", what)
 		}
+	}
+	if aboard == 0 && yn[2] != "yes" {
+		return nil, "", errors.New("No ether probes aboard: answer yes to Restock at StarDock.")
 	}
 	keep, err := wholeAnswer(answer(answers, 4), 0, "Keep credits")
 	if err != nil {

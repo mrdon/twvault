@@ -81,7 +81,8 @@ func TestProbeSweepStopsAtLoss(t *testing.T) {
 	}
 }
 
-// Without probes aboard there is nothing to sweep with.
+// Without probes aboard, and no StarDock known to buy them at, there is
+// nothing to sweep with.
 func TestProbeSweepNeedsProbes(t *testing.T) {
 	c := play(t, &memStore{}, branches)
 	for _, sec := range c.ready(t).Sections {
@@ -169,5 +170,45 @@ func TestProbePlanView(t *testing.T) {
 	// call), so here ranks first.
 	if err != nil || len(p.Launches) != 3 || p.Launches[0].Hops != 0 || p.Launches[1].Sector != 12 {
 		t.Fatalf("launches %+v %v", p.Launches, err)
+	}
+}
+
+// With none aboard but the StarDock known (the last sweep sent them all),
+// Probe sweep is still offered, restock on: it buys first and goes on.
+func TestProbeSweepRestocksFirst(t *testing.T) {
+	var bought []any
+	c := play(t, &memStore{}, branches, func(g *fakeGame) {
+		// At the StarDock, so the helper knows where it is.
+		g.probes, g.dock, g.here, g.credits, g.gear = 0, 20, 20, 10000, true
+		g.pre = func(g *fakeGame, action string, args map[string]any, done map[string]any) ([]map[string]any, bool) {
+			if action != "buy" {
+				return nil, false
+			}
+			items, _ := args["items"].(map[string]any)
+			n, _ := items["ether_probes"].(float64)
+			bought = append(bought, items["ether_probes"])
+			g.probes += int(n)
+			g.credits -= int64(n) * 3000
+			done["bought"] = []map[string]any{{"item": "ether_probes", "count": int(n)}}
+			return nil, true
+		}
+	})
+	it, ok := item(c.ready(t), assist.SectionCommands, "probesweep")
+	if !ok {
+		t.Fatal("not offered with none aboard and the StarDock known")
+	}
+	if it.Detail != "none aboard: restocks first" || it.Asks[3].Default != "yes" {
+		t.Errorf("detail %q, restock default %q", it.Detail, it.Asks[3].Default)
+	}
+	v := c.runID(t, "probesweep", "2", "no", "no", "", "4000")
+	if len(bought) != 1 || bought[0] != float64(2) {
+		t.Errorf("bought %v, want 2 (6,000 credits over the 4,000 kept); note %q", bought, v.Note)
+	}
+	if !strings.HasPrefix(v.Note, "Sent 2 probes") {
+		t.Errorf("note %q", v.Note)
+	}
+	c = play(t, &memStore{}, branches, func(g *fakeGame) { g.dock, g.here, g.gear = 20, 20, true })
+	if v := c.runID(t, "probesweep", "2", "no", "no", "no", "0"); !strings.Contains(v.Note, "Restock at StarDock") {
+		t.Errorf("restock declined with none aboard: %+v", v)
 	}
 }
