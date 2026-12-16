@@ -17,7 +17,7 @@ func gameDay(t time.Time) int {
 
 // noteShown records that sector s was displayed today.
 func (h *helper) noteShown(s int) {
-	if s <= 0 {
+	if s <= 0 || h.w.Date.IsZero() { // no game date seen yet: no day to record
 		return
 	}
 	today := gameDay(h.w.Date)
