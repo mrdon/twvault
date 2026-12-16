@@ -73,7 +73,15 @@
 		const player = window.TwChunks.Player(term);
 		window.TwChunks.keys(player, root);
 		player.onWait = (on) => { els.status.textContent = on ? "Press any key" : ""; };
-		player.onEnd = () => { els.status.textContent = "The end"; els.skip.hidden = true; els.again.hidden = false; };
+		// The last prompt is "Press any key for the podium": answered, it
+		// goes to the game page's podium (or its result, while the game
+		// plays on and the podium waits).
+		player.onEnd = () => {
+			els.status.textContent = "The end";
+			els.skip.hidden = true;
+			els.again.hidden = false;
+			if (root.dataset.after) location.assign(root.dataset.after);
+		};
 		els.skip.addEventListener("click", () => player.skip());
 		els.again.addEventListener("click", () => {
 			els.again.hidden = true;

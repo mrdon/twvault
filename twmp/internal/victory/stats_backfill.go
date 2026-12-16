@@ -75,6 +75,10 @@ func ReadyStats(ctx context.Context, pool *pgxpool.Pool, blobs blob.Store, unive
 			}
 		}
 	}
+	var rules *Rules
+	if err := tx.QueryRow(ctx, `SELECT victory FROM universes WHERE id = $1`, universeID).Scan(&rules); err != nil {
+		return err
+	}
 	have, err := historyDates(ctx, tx, universeID)
 	if err != nil {
 		return err
@@ -125,7 +129,7 @@ func ReadyStats(ctx context.Context, pool *pgxpool.Pool, blobs blob.Store, unive
 			continue
 		}
 		x := last[d]
-		if err := recordHistory(ctx, tx, universeID, x.seq, x.c, x.recs, true); err != nil {
+		if err := recordHistory(ctx, tx, universeID, x.seq, x.c, x.recs, rules, true); err != nil {
 			return err
 		}
 	}

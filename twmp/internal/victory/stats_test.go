@@ -32,7 +32,13 @@ type statsGame struct {
 
 func newStatsGame(t *testing.T) *statsGame {
 	t.Helper()
-	g, ids := newGame(t, money(1_000_000_000), 2)
+	return newStatsGameWith(t, money(1_000_000_000))
+}
+
+// newStatsGameWith is a statsGame ruled by rules.
+func newStatsGameWith(t *testing.T, rules victory.Rules) *statsGame {
+	t.Helper()
+	g, ids := newGame(t, rules, 2)
 	sg := &statsGame{game: g, a: g.h[ids[0]], b: g.h[ids[1]], rival: "Rimmer" + ids[0][:4], ids: ids}
 	for _, id := range ids {
 		sg.exec(`UPDATE universe_members SET trader_name = $2 WHERE universe_id = $1 AND user_id = $3`, g.h[id], id)

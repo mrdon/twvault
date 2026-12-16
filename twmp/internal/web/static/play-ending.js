@@ -4,8 +4,8 @@
 // terminal, in whatever layout and skin it is in. It is drawn for
 // 80x25, so play.js keeps 25 rows while it is on (TwPlayEnding.on),
 // with no scrollback and no cursor. Esc skips to the final screen; any
-// key or a click answers its prompts. The page's "how the call ended"
-// panel comes back once it's over.
+// key or a click answers its prompts. Once it's over the page's "how
+// the call ended" panel comes back, and the game page's podium opens.
 (function () {
 	"use strict";
 
@@ -18,10 +18,15 @@
 		o.refit();
 		const player = window.TwChunks.Player(term);
 		const unkeys = window.TwChunks.keys(player, o.root);
+		// The last prompt is "Press any key for the podium": answered, it
+		// goes to the game page, where the podium is (the result has
+		// just been recorded, so it shows) and the owner chooses.
 		const done = () => {
 			unkeys();
 			o.setStatus("Game over");
 			o.end.hidden = false;
+			const game = o.url.replace(/\/ending\.json(\?.*)?$/, "");
+			if (game !== o.url) location.assign(game + "#podium");
 		};
 		player.onWait = (on) => o.setStatus(on ? "Press any key (Esc skips)" : "The ending");
 		player.onEnd = done;

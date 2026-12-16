@@ -91,6 +91,9 @@ type endingData struct {
 	HelperLayout       string
 	HelperSkins        string
 	Winner, How, Label string
+	// Podium: the game page shows it, so the ending's last prompt goes
+	// there (not while a game kept going is played: statsVisible).
+	Podium bool
 }
 
 func (s *Server) endingPage(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
@@ -103,6 +106,11 @@ func (s *Server) endingPage(w http.ResponseWriter, r *http.Request, u *universes
 		return
 	}
 	d := endingData{U: u, Winner: f.Winner, How: f.How, Label: f.Target.Label}
+	if res, err := victory.GameResult(r.Context(), s.auth.Pool, u.ID); err != nil {
+		log.Error("twmp: game result", "universe", u.ID, "err", err)
+	} else {
+		d.Podium = statsVisible(u, res)
+	}
 	d.HelperLayout, d.HelperSkins = s.helperPrefsAttrs(r)
 	s.render(w, r, http.StatusOK, "ending", page{Title: "The ending: " + u.Name, Nav: "games", Data: d})
 }

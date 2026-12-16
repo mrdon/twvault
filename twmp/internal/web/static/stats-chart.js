@@ -41,6 +41,9 @@
 	//   (a rule there, the days after shaded), endLabel its note
 	//   yMin, yMax (else from the data), fmt (labels and tooltip),
 	//   step (counts, drawn as steps), yTick
+	//   refs: [{y, label}] dashed reference lines
+	//   events: [{series (its index), day, label, text}] marked on the
+	//   line, the label beside, text in the mark's tooltip
 	window.TwChart = function (box, o) {
 		const W = o.width || 560, H = o.height || 240;
 		const m = { l: 46, r: 110, t: 12, b: 28 };
@@ -69,6 +72,10 @@
 			el("line", { x1: X(o.endDay), x2: X(o.endDay), y1: m.t, y2: m.t + ph, class: "c-end" }, svg);
 			el("text", { x: X(o.endDay) - 4, y: m.t + ph - 8, class: "c-note", "text-anchor": "end" }, svg).textContent = o.endLabel || "";
 		}
+		for (const r of o.refs || []) {
+			el("line", { x1: m.l, x2: m.l + pw, y1: Y(r.y), y2: Y(r.y), class: "c-ref" }, svg);
+			el("text", { x: m.l + 4, y: Y(r.y) - 5, class: "c-note" }, svg).textContent = r.label;
+		}
 		const pathOf = (vals) => vals.map((v, i) => {
 			if (!o.step || i === 0) return (i ? "L" : "M") + X(i + 1).toFixed(1) + " " + Y(v).toFixed(1);
 			return "H" + X(i + 1).toFixed(1) + " V" + Y(v).toFixed(1);
@@ -88,12 +95,28 @@
 			const v = e.s.values[e.s.values.length - 1];
 			el("text", { x: e.x + 8, y: e.y + 4, class: "c-label" }, svg).textContent = e.s.name + " " + (o.fmt ? o.fmt(v) : short(v));
 		}
+		// events: a ring on the line, its label beside it (above, or
+		// below when another label is near), its bulletin as a tooltip
+		const placed = [];
+		for (const ev of o.events || []) {
+			const s = o.series[ev.series];
+			if (!s || ev.day < 1 || ev.day > s.values.length) continue;
+			const cx = X(ev.day), cy = Y(s.values[ev.day - 1]);
+			const g = el("g", { class: "c-ev" }, svg);
+			el("circle", { cx, cy, r: 5, class: "c-event", stroke: s.color }, g);
+			el("title", {}, g).textContent = ev.text;
+			let ly = cy - 10;
+			if (placed.some((p) => Math.abs(p.y - ly) < 14 && Math.abs(p.x - cx) < 220)) ly = cy + 18;
+			placed.push({ x: cx, y: ly });
+			el("text", { x: cx - 8, y: ly, class: "c-note", "text-anchor": "end" }, g).textContent = ev.label;
+		}
 		// hover: a crosshair and every trader's value that day
 		const cross = el("line", { y1: m.t, y2: m.t + ph, class: "c-cross", visibility: "hidden" }, svg);
 		const tip = html("div", "c-tip");
 		tip.hidden = true;
 		box.appendChild(tip);
 		const hit = el("rect", { x: m.l, y: m.t, width: pw, height: ph, class: "c-hit" }, svg);
+		svg.querySelectorAll(".c-ev").forEach((g) => svg.appendChild(g)); // their tooltips over the hover's
 		hit.addEventListener("pointermove", (e) => {
 			const r = svg.getBoundingClientRect();
 			const px = ((e.clientX - r.left) / r.width) * W;

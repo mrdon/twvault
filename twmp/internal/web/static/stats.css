@@ -23,6 +23,8 @@ svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
 .c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
 .c-endpt { stroke: #0f1320; stroke-width: 2; }
 .c-cross { stroke: #9aa3b8; stroke-width: 1; }
+.c-ref { stroke: #ffff5599; stroke-width: 1; stroke-dasharray: 4 4; }
+.c-event { fill: #0f1320; stroke-width: 2; }
 .c-hit { fill: transparent; }
 .c-tip { position: absolute; z-index: 5; pointer-events: none; background: #05070df0; border: 1px solid var(--line-hi); padding: 6px 10px; font-size: 14px; line-height: 1.5; color: var(--text); white-space: nowrap; }
 .c-tip .c-tday { font: 14px var(--vga); color: var(--vga-b); }

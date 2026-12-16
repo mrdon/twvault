@@ -95,7 +95,7 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 	}
 	// The judgement runs once the save it looked at is the game's latest
 	// (turns.Referee), so that is the save the census belongs to.
-	keep(ctx, tx, c, saves.Seq(key))
+	keep(ctx, tx, c, saves.Seq(key), rules)
 	if ended != nil {
 		return tx.Commit(ctx)
 	}
@@ -138,10 +138,10 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 
 // keep records census c in the history; failing loses only the
 // history row, never the judgement.
-func keep(ctx context.Context, tx pgx.Tx, c Count, seq int) {
+func keep(ctx context.Context, tx pgx.Tx, c Count, seq int, r *Rules) {
 	sp, err := tx.Begin(ctx)
 	if err == nil {
-		err = recordHistory(ctx, sp, c.UniverseID, seq, c.Census, c.Records, false)
+		err = recordHistory(ctx, sp, c.UniverseID, seq, c.Census, c.Records, r, false)
 		if err == nil {
 			err = sp.Commit(ctx)
 		} else {
