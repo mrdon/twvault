@@ -65,7 +65,7 @@ func TestStatsPage(t *testing.T) {
 	}
 	for _, want := range []string{`<script type="application/json" id="stats-data">`, `"name":"` + name + `"`,
 		`"key":"experience"`, `"values":[[77]]`, `"owners":[[5,0]]`, `"end_label":"` + name + ` wins, day 1"`,
-		"stats-chart.js", "Territory over time"} {
+		"stats-chart.js", "Territory over time", `<select id="s-stat"><option value="experience">Experience</option>`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("stats page lacks %s", want)
 		}

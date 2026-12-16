@@ -1,6 +1,6 @@
 // stats.js: the end-of-game stats page (stats.html). The server sends
-// the game's stats as JSON (victory.Stats): one small multiple a chart,
-// and the territory map, each sector tinted by whose fighters held it
+// the game's stats as JSON (victory.Stats): one large chart of the stat
+// chosen from a list, and the territory map, each sector tinted by whose fighters held it
 // at each day's census, with a day slider and Play.
 (function () {
 	"use strict";
@@ -24,29 +24,34 @@
 		legend.appendChild(s);
 	}
 
+	// One large chart, the stat chosen from the list (as Civ V's
+	// demographics), kept in the URL (?stat=) so it can be linked.
 	const money = (v) => (Math.abs(v) >= 1e6 ? (v / 1e6).toFixed(2) + "M" : v.toLocaleString());
-	const grid = $("s-graphs");
-	for (const c of S.charts || []) {
-		const p = document.createElement("section");
-		p.className = "panel";
-		const h = document.createElement("h2");
-		h.textContent = c.title;
-		const hint = document.createElement("p");
-		hint.className = "hint";
-		hint.textContent = c.hint;
-		const box = document.createElement("div");
-		box.className = "chartbox";
-		p.append(h, hint, box);
-		grid.appendChild(p);
+	const charts = S.charts || [];
+	const pick = $("s-stat");
+	function draw(key) {
+		const c = charts.find((x) => x.key === key) || charts[0];
+		if (!c) return;
+		pick.value = c.key;
+		$("s-hint").textContent = c.hint;
+		const box = $("s-chart");
+		box.replaceChildren();
 		const flat = c.values.flat();
 		window.TwChart(box, {
-			title: c.title, width: 620, height: 220, xMax: S.days, endDay: S.end_day, endLabel: S.end_label,
+			title: c.title, width: 1100, height: 460, xMax: S.days, endDay: S.end_day, endLabel: S.end_label,
 			series: TR.map((t, i) => ({ name: t.name, color: t.color, values: c.values[i] || [] })),
 			step: c.step, fmt: c.money ? money : undefined,
 			yMin: c.step ? 0 : undefined, yMax: c.step ? Math.max(1, ...flat) + 1 : undefined,
 			yTick: c.step ? (v) => (Number.isInteger(v) ? String(v) : "") : undefined,
 		});
 	}
+	function setParam(k, v) {
+		const u = new URL(location.href);
+		if (v) u.searchParams.set(k, v); else u.searchParams.delete(k);
+		history.replaceState(null, "", u);
+	}
+	pick.addEventListener("change", () => { draw(pick.value); setParam("stat", pick.value); });
+	draw(q.get("stat"));
 
 	// ---- territory over time
 	const M = S.map;
@@ -105,7 +110,7 @@
 			none.appendChild(b);
 			key.appendChild(none);
 		}
-		slider.addEventListener("input", () => show(Number(slider.value)));
+		slider.addEventListener("input", () => { show(Number(slider.value)); setParam("day", slider.value); });
 		let timer = null;
 		$("m-play").addEventListener("click", () => {
 			clearInterval(timer);
@@ -125,6 +130,7 @@
 		tabs.forEach((x) => x.setAttribute("aria-selected", String(x === b)));
 		$("s-graphs").hidden = b.dataset.show !== "graphs";
 		$("s-map").hidden = b.dataset.show !== "map";
+		setParam("view", b.dataset.show === "map" ? "map" : "");
 	}));
 	if (q.get("view") === "map") document.querySelector('[data-show="map"]').click();
 	window.statsReady = true;

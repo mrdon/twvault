@@ -13,7 +13,15 @@
 	<span class="legend" id="s-legend"></span>
 </div>
 
-<section id="s-graphs" class="smallmult mt"></section>
+<section id="s-graphs" class="panel mt">
+	<span class="ptitle">Graphs</span>
+	<div class="statpick row">
+		<label for="s-stat">Show</label>
+		<select id="s-stat">{{range .Data.Stats.Charts}}<option value="{{.Key}}">{{.Title}}</option>{{end}}</select>
+	</div>
+	<p class="hint" id="s-hint"></p>
+	<div class="chartbox" id="s-chart"></div>
+</section>
 
 <section id="s-map" class="panel mt" hidden>
 	<span class="ptitle">Territory over time</span>

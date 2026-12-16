@@ -318,8 +318,11 @@ While the game is live nothing shows them: the census reads everyone
   wherever traders are coloured (the podium), so a trader is one colour
   everywhere.
 * **Page:** `templates/stats.html` server-renders `victory.Stats` as
-  JSON; `static/stats-chart.js` draws the small multiples (end labels,
-  crosshair tooltips) and `static/stats.js` the legend and map.
+  JSON. Like Civ V's demographics, one large chart shows the stat chosen
+  from a list (`?stat=experience`, kept in the URL without a reload);
+  `static/stats-chart.js` draws it (end labels, crosshair tooltip, the
+  won day) and `static/stats.js` the list, legend and map (`?view=map`,
+  `?day=`).
 
 #### Adding or changing a win
 

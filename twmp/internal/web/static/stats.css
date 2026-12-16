@@ -1,15 +1,15 @@
-/* The end-of-game stats page (stats.html): small multiples drawn by
-   stats-chart.js, and the territory map. Trader colours come from the
+/* The end-of-game stats page (stats.html): one chart of the chosen
+   stat drawn by stats-chart.js, and the territory map. Trader colours come from the
    server (victory.TraderColour) through the CSSOM: --c on each key. */
 .statsnav { gap: 8px; }
 .statsnav .btn[aria-selected="true"] { background: var(--vga-1); color: var(--vga-f); border-color: var(--vga-9); }
 .statsnav .legend { margin: 0 0 0 16px; }
 .legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px; color: var(--text-2); }
 .legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin: 0 6px 4px 0; background: var(--c); vertical-align: middle; }
-.smallmult { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
-.smallmult .panel h2 { font: 19px var(--vga); color: var(--vga-e); margin: 0; }
-.smallmult .panel .hint { margin: 2px 0 6px; font-size: 14px; }
-@media (max-width: 1000px) { .smallmult { grid-template-columns: 1fr; } }
+.statpick { gap: 10px; flex-wrap: nowrap; }
+.statpick label { display: inline; margin: 0; font: 17px var(--vga); color: var(--vga-e); }
+.statpick select { width: auto; min-width: 260px; margin: 0; font: 17px var(--vga); color: var(--vga-f); background: #05070d; border: 1px solid var(--line-hi); padding: 6px 10px; }
+#s-hint { margin: 8px 0 4px; }
 
 .chartbox { position: relative; }
 svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
