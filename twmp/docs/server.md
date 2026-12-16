@@ -509,6 +509,13 @@ save, the helper's notebook and the game's date included.
   from the next save on are deleted (what the save's own referee and
   news visit wrote is kept), and finished job logs cleared. Members
   who joined after the save keep their membership and start as new.
+* **The census history follows the timeline.** The end-of-game
+  stats' census rows (`census_history`, migration 00046;
+  docs/victories.md, "Stats") are keyed by the save each census was
+  taken at, and are read along the timeline: back from the latest save,
+  jumping at each load's copy to the save it copies (`loaded_from`).
+  So a load leaves out the censuses of what it undid without deleting
+  them, and loading a later save back brings them back.
 * **Kept on a load:** the newer saves (so a load can be undone by
   loading one; numbers only count up, from `snapshot_seq`), the call
   log, replays and clips of undone calls (what happened stays

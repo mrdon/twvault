@@ -254,6 +254,73 @@ then it runs until someone wins.
   rivals from a census of the season's files after each rival's day:
   the calibration hook.
 
+### Stats (December 2026)
+
+Once a game is over, its members see **every trader's numbers day by
+day**, Civ V style, at `/games/{id}/stats`, linked from the game page.
+While the game is live nothing shows them: the census reads everyone
+(fog of war; CLAUDE.md's one exception is a game that has ended).
+
+* **When:** a game with rules and a result (`statsVisible` in
+  `web/games_stats.go`, the one place to change should play go on past
+  a result). **Who:** its members and owner; a public game's onlookers
+  get its highlights, not everyone's numbers.
+* **History** (`victory/stats_history.go`, migration 00046): at every
+  census the referee takes (`Referee.Counted`, for any game with rules,
+  ended or not), one `census_history` row: the save it was taken at
+  (the game's latest when the judgement runs), 1.03d's own date
+  (`census.Day`), and per trader, players and rivals alike:
+  * **experience** as judged (a record past 32,767 counts 0),
+  * **alignment** (`census.Records`, the player record's int16),
+  * **net worth**: credits aboard, the bank and their planets'
+    treasuries (`Standing.Wealth`, as Most money counts it),
+  * **fighters deployed** and **sectors held**: their own fighters'
+    sum and the sectors holding any (corporate fighters are nobody's),
+  * **planets owned**, each `[number, sector, citadel level]`, which
+    gives planets with citadels and the levels at the end,
+  * **times destroyed**: the record's BlownUp count (1.03d's own),
+  * **killed by**: the record's KilledBy, the killer's record number
+    from the destruction until the victim restarts the next day,
+  * and the **territory**: `[sector, record number]` for every sector
+    with a trader's fighters.
+  A failed history row loses only itself (a savepoint), never the
+  judgement.
+* **Derived on reading** (`victory/stats.go`), over every census on
+  the timeline in order: **planets created** counts a planet
+  (number and sector) the first time any census sees it, for the
+  trader owning it then (a planet made and captured between two
+  censuses counts for its captor); **ships destroyed** credits a
+  trader whenever another's BlownUp rises with KilledBy naming them
+  (aliens, mines and self-destruction credit nobody). 1.03d's ship
+  Kills field isn't used: its offset is a guess and it resets when the
+  ship dies.
+* **Days:** a day is a game date with a census, numbered in order, as
+  days played counts dates with a saved call; its numbers are its last
+  census's. The x axis runs to the game's length (or its last day if
+  later); the day of the last census before the result is marked
+  ("Zed wins, day 27"), and days after it shaded.
+* **Rewind:** rows follow the save timeline (server.md, "Saves"), so
+  loading a save leaves out what it undid.
+* **Backfill** (`victory/stats_backfill.go`): games older than the
+  history get it once, when their stats are first viewed (no sweep).
+  Every save on the timeline (recorded saves and the snapshot blobs
+  before them, the newest 3,000 at most) without a census row is read
+  straight from its blob (`snapshot.ReadFile`: TWDATA.DAT and the
+  bank), and the last of each game date the history lacks is recorded,
+  marked `backfilled`. The Big Bang's save counts no day.
+* **Map:** the territory view lays the warp map (`census.Warps`, read
+  from the latest save) out by a seeded force-directed layout
+  (`stats_layout.go`), once, kept in `game_stats_maps` with the
+  backfill's done mark; the page tints each sector by whose fighters
+  held it at each day's census, with a day slider and Play.
+* **Colours:** `victory.TraderColour(i)` over `victory.TraderOrder`
+  (members as they joined, then rivals by slot): use the same pair
+  wherever traders are coloured (the podium), so a trader is one colour
+  everywhere.
+* **Page:** `templates/stats.html` server-renders `victory.Stats` as
+  JSON; `static/stats-chart.js` draws the small multiples (end labels,
+  crosshair tooltips) and `static/stats.js` the legend and map.
+
 #### Adding or changing a win
 
 1. Add a file in `twmp/internal/victory` with a `Win` ID constant (it is
