@@ -24,7 +24,8 @@ import (
 //     and telling of surges, but awards nothing: a later win is told
 //     once as a bulletin (AlsoWon). There is no second settling.
 //   - End the game: the game is over (ended_at); new turns get
-//     ErrGameOver, as before choices existed.
+//     ErrGameOver, as before choices existed. A game played on can
+//     still be ended so later; nothing else changes a choice.
 //
 // Loading a save from before the result clears it and the choice
 // (internal/saves keeps game_results whole).
@@ -56,15 +57,18 @@ func Choose(ctx context.Context, pool *pgxpool.Pool, universeID, actorID, choice
 	defer tx.Rollback(ctx)
 	var win string
 	err = tx.QueryRow(ctx, `SELECT g.win FROM universes u JOIN game_results g ON g.universe_id = u.id
-		WHERE u.id = $1 AND u.ended_at IS NULL AND g.choice IS NULL FOR UPDATE OF u, g`, universeID).Scan(&win)
+		WHERE u.id = $1 AND u.ended_at IS NULL AND (g.choice IS NULL OR (g.choice = 'keep' AND $2 = 'end'))
+		FOR UPDATE OF u, g`, universeID, choice).Scan(&win)
 	if errors.Is(err, pgx.ErrNoRows) {
 		return ErrNoChoice
 	}
 	if err != nil {
 		return err
 	}
+	// Ending a game played on keeps the keep: the result says play
+	// went on past it.
 	if _, err := tx.Exec(ctx, `UPDATE game_results SET choice = $2, chosen_by = $3, chosen_at = now()
-		WHERE universe_id = $1`, universeID, choice, actorID); err != nil {
+		WHERE universe_id = $1 AND choice IS NULL`, universeID, choice, actorID); err != nil {
 		return err
 	}
 	text := "The game's owner chose to play on. The result stands; no further win is awarded."

@@ -376,6 +376,10 @@ and told in the Daily Log):
 * **End the game:** `universes.ended_at` is set and new turns get
   `ErrGameOver`, as every result did before choices existed (results
   from then have `ended_at` set and no choice).
+  A game played on can still be ended by its owner (its page keeps an
+  **End the game** button); the result keeps its `keep`.
+* **Stats** (every trader's census) open with the result, except while
+  a kept game is still played: then they wait for its end.
 * **Saves** keep the result whole (choice, day, endings' facts) and
   the referee's last brief: loading a save from before the win clears
   the result and the choice; loading one after it puts them back.

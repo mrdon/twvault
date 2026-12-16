@@ -80,8 +80,18 @@ func TestResultChoice(t *testing.T) {
 	if strings.Contains(body, `id="choice"`) || !strings.Contains(body, "The game plays on") {
 		t.Error("the page after keep")
 	}
-	if code, _, _ := owner.post(loc+"/choice", url.Values{"choice": {"end"}}); code != http.StatusConflict {
-		t.Errorf("chose twice: %d", code)
+	if code, _, _ := owner.post(loc+"/choice", keep()); code != http.StatusConflict {
+		t.Errorf("kept twice: %d", code)
+	}
+	// A game played on can still be ended, by its owner.
+	if _, _, body = owner.get(loc); !strings.Contains(body, `name="choice" value="end"`) {
+		t.Error("no End the game for a game played on")
+	}
+	if code, _, _ := owner.post(loc+"/choice", url.Values{"choice": {"end"}}); code != http.StatusSeeOther {
+		t.Errorf("end after keep: %d", code)
+	}
+	if code, _, _ := member.get(loc + "/play"); code == http.StatusOK {
+		t.Error("played an ended game")
 	}
 }
 
