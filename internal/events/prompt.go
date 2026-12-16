@@ -12,7 +12,10 @@ var promptRules = []struct {
 	kind string
 	re   *regexp.Regexp
 }{
-	{PromptCIM, regexp.MustCompile(`^:\s*$`)}, // 3.x computer interrogation mode
+	{PromptCIM, regexp.MustCompile(`^:\s*$`)}, // computer interrogation mode (1.03d, 3.x)
+	// 1.03d prints CIM's first ":" on the computer prompt's own line:
+	// "Computer command (?=Help) ? :".
+	{PromptCIM, regexp.MustCompile(`(?i)^Computer command.*\?\s*:\s*$`)},
 	{PromptPause, regexp.MustCompile(`(?i)\[pause\]|press any key|<pause>|\[any key\]`)},
 	{PromptCommand, regexp.MustCompile(`^Command \[`)},
 	{PromptComputer, regexp.MustCompile(`(?i)^Computer command`)},

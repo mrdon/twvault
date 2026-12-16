@@ -55,6 +55,7 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 		out = append(out, s)
 	}
 	out = append(out, d.nav(t)...)
+	out = append(out, cimWarps(t)...)
 	if c := ParseCourse(t.Text); c != nil {
 		out = append(out, c)
 	}
@@ -108,6 +109,11 @@ func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
 	for _, n := range notices {
 		switch n.Kind {
 		case "destroyed_ship":
+			if a := d.attack; n.Who == "" && a != nil && a.Action == "attack_ship" {
+				// An alien's spoils don't name it ("For eliminating
+				// this do-gooder"): it is the ship attacked.
+				n.Who = a.Who
+			}
 			destroyed = n.Who
 		case "left_sector":
 			// "An Escape Pod warps out of this sector!" just after

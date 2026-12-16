@@ -9,7 +9,16 @@ const (
 	TypeExplored = "explored"
 	TypeDeployed = "deployed"
 	TypeAvoids   = "avoids"
+	TypeWarpMap  = "warp_map"
 )
+
+// WarpMap is every sector's warps: the whole universe's map, known to
+// any player since the course plotter finds routes over it (docs/events.md).
+// Warps[i] is sector i+1's warps, in the game's order; empty for none.
+type WarpMap struct {
+	L2
+	Warps [][]int `json:"warps"`
+}
 
 // Explored is the sectors the player has explored, as the computer
 // lists them (in 1.03d, C, K, E).

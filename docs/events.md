@@ -25,7 +25,12 @@ Schema version: **1**.
 - **Fog of war**: L2 events hold only what the game showed the player,
   or the player's own state. A decoder reading data files may only
   decode the player's own records, and records of things the game is
-  displaying to the player at that moment. Only a referee may read all
+  displaying to the player at that moment. One exception: the
+  universe's warps (every sector's warps out) are player knowledge,
+  since the course plotter finds routes over them for no turns, so any
+  player can map them all (zero-turn mapping); `warp_map` carries them.
+  Nothing else of a sector the game isn't displaying (ports, planets,
+  fighters, mines, ships) may go out. Only a referee may read all
   records (`internal/tw103d/census`, twmp's win checks): it never feeds
   events, players or rivals.
 
@@ -35,7 +40,7 @@ Schema version: **1**.
 |-------|--------|---------|
 | L0 raw | `open` `close` `read` `write` `lock` `unlock`; a turn's `keys`/`out` | file events only with `--events-raw` |
 | L1 turns | `turn`, `turn_end` | on |
-| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `planet_scan` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` `game` `explored` `deployed` `avoids` `treasury` | on |
+| L2 semantic | `status` `sector` `port` `trade` `msg` `notice` `confirm` `planet` `planet_scan` `deploy` `buy` `scan` `combat` `course` `encounter` `bank` `news` `rankings` `game` `explored` `deployed` `avoids` `warp_map` `treasury` | on |
 | session | `start` `exit` | on |
 | input channel | `error`, `done` | with `--events-in` |
 
@@ -128,7 +133,7 @@ All carry `seq` (the turn they came from) and `source`:
 
 - `text`: parsed from what the game printed
 - `file`: decoded from the game's own data file I/O
-- `cim`: parsed from 3.x's computer interrogation mode
+- `cim`: parsed from the computer interrogation mode (1.03d, 3.x)
 
 A consumer that gets the same kind of event from two sources should
 prefer the later one; `file` is exact, `text` is what the player saw.
@@ -208,7 +213,10 @@ is not built. Fog of war limits it:
 
 A sector display the player was shown, or a sector's warps alone: the
 computer's inter-sector warps (1.03d's `C`, `I`) give a `sector` event
-with only `sector` and `warps`, for a sector the player has visited.
+with only `sector` and `warps`, for a sector the player has visited, as
+does each explored sector of CIM's warp dump (source `cim`). A `sector`
+event without `cluster` is warps only: no display, and the ship is not
+there.
 
 | field | type | |
 |-------|------|-|
@@ -641,6 +649,31 @@ map.
 |-------|------|-|
 | `sectors` | list | sector numbers, in the game's order |
 
+### warp_map
+
+The whole universe's warps, once per session, with its first turn
+(1.03d: read from the sector records as the session starts, source
+`file`). Warps only, and for every sector, explored or not: the course
+plotter (and CIM's `F`) searches them for any two sectors, so a player
+can recover all of them without spending turns. It says nothing else
+about a sector; a sector in it is not explored. A version whose warps
+can change during play must not send it.
+
+| field | type | |
+|-------|------|-|
+| `warps` | list of lists of int | `warps[i]` is sector i+1's warps, in the game's order; `[]` for none |
+
+A client that started reading the stream late (it attached mid-session,
+reconnected, or skipped the first turn) asks for it again with
+`{"type":"do","id":"m1","action":"warp_map"}`: the stream answers with
+a `warp_map` event and `{"type":"done","id":"m1","ok":true,...}`, at
+whatever prompt the game waits, typing nothing. A version without the
+map answers with an `error` event instead; ask once, not again.
+
+Example (sector 1 warps to 2..7; sector 4 to 3, 365, 489, 5 and 1):
+
+    {"v":1,"t":3,"type":"warp_map","seq":1,"source":"file","warps":[[2,3,4,5,6,7],[...],[...],[3,365,489,5,1],...]}
+
 ### deployed
 
 The player's fighters (or mines) in space, as the game lists them: in
@@ -694,7 +727,7 @@ while the player was away. Defined so far:
 | `probe_destroyed` | your fighters in `sector` destroyed an ether probe |
 | `attacked` | fighters attacked the player's ship in `sector` (warping in: the sector entered): `count` of the player's fighters were destroyed; `who` owns the attackers, when shown |
 | `ship_destroyed` | the player's ship or escape pod was destroyed, by `who` when shown; `sector` where it was destroyed: the sector the game says it will avoid from now on, else the sector the ship was warping into (typed at "To which Sector" or alone at the command prompt, "Warping to Sector 786", the avoided sector warped into, or the autopilot's "Auto Warping to sector"), never the escape pod's, which is displayed next. 1.03d does not always mark that sector avoided (December 2026: mines destroying a Merchant Cruiser warping 450 to 936 printed no avoid line and asked nothing; the pod, back in 450, then warped into 936 with no warning and was destroyed), so a helper must remember it from this `sector`. An escape pod destroyed ("Your *** Escape Pod *** has been destroyed!", no sector or attacker named) kills the trader, who starts over the next day, and the game exits; an action under way ends `exited` |
-| `destroyed_ship` | the player destroyed `who`'s ship, and found `count` credits in it |
+| `destroyed_ship` | the player destroyed `who`'s ship, and found `count` credits in it (an alien's spoils don't name it: `who` is then the ship attacked) |
 | `entered_sector` | `who` entered `sector`, the player's or one the player's fighters guard |
 | `left_sector` | `who` left the player's sector; the escape pod of a ship the player just destroyed is its owner's |
 | `no_turns` | the player has no turns left for what they tried (a move, docking) |
@@ -918,6 +951,8 @@ expects.
 
 A bot can rebuild its map from the game itself: `explored` for the
 sectors, `warps` for each one's warps, `port_report` for each port seen.
+Where the version sends `warp_map`, every sector's warps come at the
+start without asking.
 
 What else events cover for a bot, in 1.03d: buying holds, fighters and
 shields at Sol and equipment at the StarDock (`buy`), the ship's gear
@@ -1046,6 +1081,7 @@ Actions (1.03d):
 | `port_report` | `command`, `computer` | `sector` | the computer's report on a port the player has seen (`C`, `R`): a `port` event with its `sector`. Ends at the command prompt. Not ok (`refused`, the game's words) for a sector never visited |
 | `warps` | `command`, `computer` | `sector` | the computer's warps of a sector the player has visited (`C`, `I`): a `sector` event with only `sector` and `warps`. Ends at the command prompt; `refused` for a sector never visited |
 | `explored` | `command`, `computer` | | the sectors the player has explored (`C`, `K`, `E`): an `explored` event. Ends at the command prompt |
+| `warp_map` | any | | the whole universe's warps again: a `warp_map` event, then `done` ok. Types nothing, so costs no turns and the game never sees it; for a client that missed the one sent with the first turn. An `error` when the game's warps can't be read (or the version has no map) |
 | `avoid` | `command`, `computer` | `sector` (add it to the avoided sectors) or `clear: true` (avoid none); neither only lists them | sets the course plotter's avoided sectors (`C`, `V`), then lists them (`X`): an `avoids` event. Ends at the command prompt |
 | `escape` | any | | gets back to the command prompt: answers no, nothing, 0 or quit at each prompt (trying the next when the game asks again), never a key that spends turns, credits or cargo. At a fighter encounter, a planet's fighters or a ship's hail it types nothing and ends `blocked` with `sector`, as a move stopped there does (retreating, attacking, paying and surrendering cost something: the caller's choice); an action run with `elsewhere` `escape` then ends `blocked` too. Not ok (`unexpected`) when 20 keys did not get out |
 | `deploy` | `command` | `item` (`fighters`, `mines`), `count` (the total to leave in the sector), `mode` (fighters: `defensive`, `offensive`, `toll`; default `defensive`) | ends at the command prompt, with a `deploy` event. Fighters in Federation space (Sol and the sectors around it) are shot down: not ok (`refused`), after a `fed_attacked` notice |
@@ -1057,7 +1093,7 @@ Actions (1.03d):
 | `rob` | `command` | `credits` (a number, or `"max"`: the trade journals' estimate of what the port has) | P, R, then R at the thievery menu. ok after a `robbed` notice; `refused` when the port has less (`rob_failed`); `busted` when caught |
 | `jettison` | `command` | | jettisons all cargo and colonists (`J`, yes). ok once the game is back at the command prompt, with a `jettisoned` notice when it printed one; `refused` (the game's words) in Federation space, which forbids dumping |
 | `destroy_planet` | `planet` | | blows up the planet landed on with Atomic Detonators (`Z`, `D`, yes); ends at the command prompt, with a `planet_destroyed` notice. Not ok (`refused`, the game's words) when the planet still stands |
-| `attack` | `command`, `menu` (the `encounter` prompt) | `who` (at the command prompt: the trader whose ship to attack), `fighters` (a number, or `"max"`: the most one attack allows) | at the command prompt, A, then no to every other ship the game asks about and yes to `who`'s; `no_target` if none is theirs (a ship that lives through an attack warps out to a neighbouring sector, a `left_sector` notice, so a second attack there gets `no_target`). At the `encounter` prompt (no `who`), A against the fighters that stopped the ship, or against the ship hailing it (a Ferrengi; it ends at the command prompt, the Ferrengi destroyed or gone); at a planet's, `max` sends all the ship's fighters up to 9,999 (the prompt reads four digits), and the last round lands the ship: it ends at the planet prompt, `planet` in `done` its number. Ends at the command prompt, or back at the `encounter` prompt when fighters are left; `blocked` (with `sector`) when the fighters are destroyed and a ship in the sector hails (a Ferrengi whose guards they were; measured December 2026): the game waits at the hail. The `combat` event and notices say how it went |
+| `attack` | `command`, `menu` (the `encounter` prompt) | `who` (at the command prompt: the trader whose ship to attack), `fighters` (a number, or `"max"`: the most one attack allows) | at the command prompt, A, then no to every other ship the game asks about (Ferrengi, aliens, Federal ships, then players; a Marker Beacon's "Destroy the Marker Beacon here?" is also no) and yes to `who`'s: a player's or a Ferrengi's or an alien's, of any alignment, `who` as the sector display names it (a title before the name is allowed: aliens are listed "Ensign Hutho Vuethosh" and asked about as "Hutho Vuethosh"). An alien asks again, "Are you sure? (Y/N)": yes. Federal ships ("Attack Captain Zyrain (4,875-75,000) (Y/N)") are never the target. `refused` when the target is good and new (under 1,000 experience) and the sector is FedSpace: Captain Zyrain warns the attacker off and the Intrepid comes to the sector (captured December 2026). `no_target` if none is theirs (a ship that lives through an attack warps out to a neighbouring sector, a `left_sector` notice, so a second attack there gets `no_target`). At the `encounter` prompt (no `who`), A against the fighters that stopped the ship, or against the ship hailing it (a Ferrengi; it ends at the command prompt, the Ferrengi destroyed or gone); at a planet's, `max` sends all the ship's fighters up to 9,999 (the prompt reads four digits), and the last round lands the ship: it ends at the planet prompt, `planet` in `done` its number. Ends at the command prompt, or back at the `encounter` prompt when fighters are left; `blocked` (with `sector`) when the fighters are destroyed and a ship in the sector hails (a Ferrengi whose guards they were; measured December 2026): the game waits at the hail. The `combat` event and notices say how it went |
 | `attack_port` | `command` | `fighters` (per round: a number, or `"max"`), `rounds` (default 1) | P, A, Y, then `fighters` each round for `rounds` rounds, then 0 to break off (unless the port or the ship was destroyed first). Ends at the command prompt |
 
 `"good"` haggling (called `"best"` until `"exact"` beat it; that name
@@ -1140,13 +1176,24 @@ A decoder learns the game's data only from the reads and writes the
 game makes (`File`). It may read the program's own constant tables
 from the game's directory (`Session.Dir`), once, when the session
 starts: they never change during play and hold nothing of the
-universe.
+universe. The one universe table read that way is the warps, for
+`warp_map`: 1.03d's never change once BIGBANG made them. A replay
+restores the game directory its recording started from before the
+session starts, so it reads the same map.
 
-1.03d has no computer interrogation mode to use: its program holds the
-strings of one ("ENDINTERROG", "Invalid interrogation mode", the sysop
-status line "is in Computer Interrogation Mode"), but `^` and the
-control keys at the computer prompt only give "Display Menu?" in the
-unregistered build twvault runs, so its events come from text.
+1.03d has a computer interrogation mode (TWO08.PAS `KeyChain`,
+`Interrogate`; README.103): at the computer prompt, the bytes 200..205
+typed raw, without echo, give the `:` prompt (printed on the computer
+prompt's line: "Computer command (?=Help) ? :"). `I` dumps sectors
+1..1000 a line each, the sector then its warps
+(`   7    8    2    1    6  190  818`), or `   5    0` for a sector the
+player has not explored; the explored ones give `sector` events with
+source `cim`. `F` plots a course between any two sectors; `Q` prints
+ENDINTERROG and goes back to the computer prompt; another key gives
+"Invalid interrogation mode". `R` (the port dump) crashes stock 1.03d with
+runtime error 207 before any port report, dock or trade that session
+(it truncates the uninitialized onboard cargo); the `cim-report` fix in
+`internal/tw103d/fixes` (docs/tw103d-edits.md) makes it safe.
 
 Notes for 3.x (TW2002 v3.34b, on the Win32 emulator): CIM (`^` gives
 the `:` prompt; `I` prints warp lines like ` 260  399  659`, `R` port

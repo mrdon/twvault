@@ -5,6 +5,7 @@ import (
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
+	"github.com/mrdon/twvault/internal/events/twtext"
 )
 
 // attack sends fighters against a ship in the sector (A at the command
@@ -38,12 +39,25 @@ func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	switch t.Prompt.Kind {
 	case events.PromptYesNo:
 		// "Attack Bob's Merchant Cruiser (2,500-500) (Y/N) [N]?", one
-		// ship at a time.
+		// ship at a time: Ferrengi, aliens, Federal ships, then players.
+		line := strings.TrimSpace(t.Prompt.Line)
 		if c := confirmOf(evs, "attack_ship"); c != nil && !a.chosen {
-			if strings.EqualFold(c.Who, a.who) {
+			if sameShipOwner(c.Who, a.who) {
 				a.chosen = true
 				return keys("y")
 			}
+			return keys("n")
+		}
+		switch {
+		case !a.chosen && strings.HasPrefix(line, "Attack "):
+			// A Federal ship ("Attack Captain Zyrain (4,875-75,000)
+			// (Y/N) [N]?", no ship type): never the target.
+			return keys("n")
+		case a.chosen && !a.sent && strings.HasPrefix(line, "Are you sure?"):
+			// Asked after yes to an alien, good or evil: the player
+			// chose it.
+			return keys("y")
+		case !a.chosen && strings.HasPrefix(line, "Destroy the Marker Beacon"):
 			return keys("n")
 		}
 	case events.PromptNumber:
@@ -62,6 +76,11 @@ func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 	case events.PromptPause:
 		return keys("\r")
 	case events.PromptCommand:
+		if a.chosen && !a.sent && strings.Contains(t.Text, "No space piracy will take place") {
+			// A good, new trader or alien in FedSpace: the Intrepid
+			// warns the attacker off and comes to the sector.
+			return fail(events.ReasonRefused, "Captain Zyrain of the Intrepid forbids attacking them in Federation space")
+		}
 		if !a.sent {
 			return fail(events.ReasonNoTarget, fmt.Sprintf("no ship of %s's here", a.who))
 		}
@@ -93,6 +112,25 @@ func (a *attack) Step(t *events.Turn, evs []events.Semantic) events.Step {
 		}
 	}
 	return unexpected(t)
+}
+
+// sameShipOwner reports whether the prompt's owner is who: the sector
+// display may name them with a title the attack prompt leaves off
+// (aliens: "Ensign Hutho Vuethosh" asked as "Hutho Vuethosh").
+func sameShipOwner(prompt, who string) bool {
+	p, w := strings.TrimSpace(prompt), strings.TrimSpace(who)
+	if p == "" {
+		return false
+	}
+	if strings.EqualFold(p, w) {
+		return true
+	}
+	for _, r := range twtext.Ranks {
+		if strings.EqualFold(r+" "+p, w) {
+			return true
+		}
+	}
+	return false
 }
 
 // fighters is how many to send at a confirm's number prompt: the most

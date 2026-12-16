@@ -17,7 +17,13 @@ import (
 // alone is ambiguous (two different Y/N questions while moving).
 
 func init() {
-	events.RegisterActions(func(events.Session) events.Actions { return newActions() }, Versions...)
+	events.RegisterActions(func(s events.Session) events.Actions {
+		a := newActions()
+		if s.Dir != "" {
+			a.st.warps = readWarpMap(s.Dir)
+		}
+		return a
+	}, Versions...)
 }
 
 // state is what the session's turns have shown, shared by its actors.
@@ -46,6 +52,9 @@ type state struct {
 	// terra is the colonists Terra has ready to leave, from the landing
 	// text; nil when not on Terra.
 	terra *int
+	// warps is the universe's warps, read as the session started, for
+	// the warp_map action (warpmap.go); nil when unreadable.
+	warps *events.WarpMap
 }
 
 type priceKey struct {
@@ -174,6 +183,11 @@ func (a *Actions) New(action string, line []byte) (events.Actor, error) {
 		return newTrade(st, args.Buy, args.Sell, args.Haggle)
 	case "land":
 		return &land{st: st, planet: args.Planet, name: args.Name}, nil
+	case "warp_map":
+		if st.warps == nil {
+			return nil, errors.New("warp_map: this game's warps can't be read")
+		}
+		return &warpMapAct{m: st.warps}, nil
 	case "planet_scan":
 		return &planetScan{st: st}, nil
 	case "liftoff":

@@ -64,8 +64,11 @@ func TestClassifyPrompt(t *testing.T) {
 		"How much reward do you want to offer? (You have 180,000)":              PromptNumber,
 		`against?" (Enter Rank #)`:                                              PromptNumber,
 		"[---------------------------------------]":                             PromptText,
-		":":                           PromptCIM,
-		"Returning to a Door.sys BBS": PromptUnknown,
+		":": PromptCIM,
+		// 1.03d's CIM, entered at the computer prompt: the ":" lands on
+		// the prompt's line.
+		"Computer command (?=Help) ? :": PromptCIM,
+		"Returning to a Door.sys BBS":   PromptUnknown,
 	} {
 		if got := ClassifyPrompt(line); got != want {
 			t.Errorf("ClassifyPrompt(%q) = %s, want %s", line, got, want)

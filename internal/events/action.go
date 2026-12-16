@@ -40,6 +40,10 @@ type Step struct {
 	Keys string
 	// Done ends the action. The log fills in its ID, Action and Seq.
 	Done *Done
+	// Events are L2 events the action reports itself, from what the
+	// session already knows rather than from a turn (warp_map), written
+	// as it steps, before any done. The log fills in their Seq.
+	Events []Semantic
 }
 
 // Actions makes a version's actors. One is made per session, so it can
@@ -193,6 +197,10 @@ func (l *Log) step(t *Turn, evs []Semantic) {
 	a := l.active
 	a.steps++
 	s := a.act.Step(t, evs)
+	for _, e := range s.Events {
+		e.l2().Seq = l.seq
+		l.write(typeOf(e), e)
+	}
 	if s.Done == nil && a.steps > maxSteps {
 		s.Done = &Done{Reason: ReasonUnexpected, Error: "the action took too many steps"}
 	}

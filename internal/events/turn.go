@@ -209,6 +209,8 @@ func typeOf(e Semantic) string {
 		return TypeDeployed
 	case *Avoids:
 		return TypeAvoids
+	case *WarpMap:
+		return TypeWarpMap
 	case *ShipSpec:
 		return TypeShipSpec
 	case *Game:

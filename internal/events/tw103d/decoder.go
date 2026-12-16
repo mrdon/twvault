@@ -5,7 +5,9 @@
 // for the player's record and SHIPFILE.DAT for their ship's, at the
 // same record number. Only the logged-in player's own records are
 // decoded: everything else in the files is hidden from the player, and
-// decoding it would break fog of war. SHIPSTAT.DAT, the ship classes'
+// decoding it would break fog of war. The one exception is the
+// universe's warps, which any player can map with the course plotter:
+// they are read once as the session starts (warpmap.go). SHIPSTAT.DAT, the ship classes'
 // stats, is the shipyard's public catalog; the status carries the
 // player's class's limits from it. The class names are the program's
 // (a game may rename them), read once from TW2002.EXE.
@@ -30,16 +32,21 @@ import (
 var Versions = []string{"1.03d"}
 
 func init() {
-	events.Register(func(s events.Session) events.Decoder {
-		d := New(s.Player)
-		if s.Dir != "" {
-			// Unreadable (no program there): the stock names.
-			if names, err := ships.Names(s.Dir); err == nil {
-				d.classes = names
-			}
+	events.Register(func(s events.Session) events.Decoder { return newFor(s) }, Versions...)
+}
+
+// newFor makes the decoder for a session: the game's class names, and
+// the universe's warps (warpmap.go), from its directory.
+func newFor(s events.Session) *Decoder {
+	d := New(s.Player)
+	if s.Dir != "" {
+		// Unreadable (no program there): the stock names.
+		if names, err := ships.Names(s.Dir); err == nil {
+			d.classes = names
 		}
-		return d
-	}, Versions...)
+		d.warps = readWarpMap(s.Dir)
+	}
+	return d
 }
 
 // Decoder is the 1.03d decoder.
@@ -55,6 +62,7 @@ type Decoder struct {
 	statBuf, statHave []byte
 	classes           [ships.Classes]string // the class names the game shows
 	sent              *events.Status
+	warps             *events.WarpMap // the universe's warps, until sent (warpmap.go)
 }
 
 // New returns a decoder for the BBS user player, in a game with the
@@ -126,7 +134,7 @@ func (d *Decoder) shipFile(op events.FileOp) {
 
 // Turn adds a status event when the player's record has changed.
 func (d *Decoder) Turn(t *events.Turn) []events.Semantic {
-	out := d.Decoder.Turn(t)
+	out := append(d.warpMapOnce(), d.Decoder.Turn(t)...)
 	if d.rec == nil {
 		return out
 	}

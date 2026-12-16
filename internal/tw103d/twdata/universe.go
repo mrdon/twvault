@@ -13,6 +13,7 @@ var Sectors = Kind[Sector]{Table{File: DataFile, Size: RecordSize, Base: 19026, 
 
 // Sector record fields.
 const (
+	SectorWarps    = 84  // 6 words: the warps out, 0 for none
 	SectorFighters = 104 // word
 	SectorOwner    = 110 // int16: the fighters' owner (Owner)
 	SectorMode     = 118 // word: the fighters' mode (Mode)
@@ -86,6 +87,19 @@ func DecodeSector(b []byte) Sector {
 		Owner: OwnerOf(Int16(b, SectorOwner)), Mode: Mode(Word(b, SectorMode))}
 	copy(s.raw[:], b)
 	return s
+}
+
+// Warps is the sectors the sector warps to, in the record's order. Read
+// from the record's bytes, not a field: nothing writes warps, which
+// BIGBANG sets once for the game.
+func (s Sector) Warps() []int {
+	var out []int
+	for i := range 6 {
+		if w := Word(s.raw[:], SectorWarps+2*i); w > 0 && w <= MaxSectors {
+			out = append(out, w)
+		}
+	}
+	return out
 }
 
 // Encode is the record with s's fields written over the bytes it was
