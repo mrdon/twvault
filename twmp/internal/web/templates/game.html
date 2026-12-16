@@ -11,7 +11,6 @@
 		{{if $.Data.Owner}}<p>Game over, unless you keep playing.</p>
 		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="keep"><button class="btn primary big" type="submit">Keep playing</button></form>
 		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>
-		<p class="hint">The result stands either way.</p>
 		{{else}}<p>Game over.</p>{{end}}
 	</section>{{end}}{{end}}{{end}}
 	{{if not $u.Role}}
