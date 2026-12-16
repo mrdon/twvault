@@ -9,6 +9,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/internal/tw103d/census"
+	"github.com/mrdon/twvault/twmp/internal/saves"
 )
 
 // The referee keeps score. At each census of a game's files (when turns
@@ -43,7 +44,10 @@ type Count struct {
 	// UserID is the member whose turn took it.
 	UserID string
 	Census *census.Census
-	At     time.Time
+	// Records are the traders' records beyond the census, for the
+	// end-of-game stats' history (stats_history.go); nil for none.
+	Records []census.Record
+	At      time.Time
 }
 
 // Look takes the census of the game in dir now, while the files hold
@@ -55,13 +59,19 @@ func (r *Referee) Look(dir, universeID, userID string, at time.Time) func(contex
 		log.Error("twmp: census", "universe", universeID, "err", err)
 		return nil
 	}
+	recs, err := census.ReadRecords(dir)
+	if err != nil {
+		log.Error("twmp: census records", "universe", universeID, "err", err)
+	}
 	return func(ctx context.Context) error {
-		return r.Counted(ctx, Count{UniverseID: universeID, UserID: userID, Census: c, At: at})
+		return r.Counted(ctx, Count{UniverseID: universeID, UserID: userID, Census: c, Records: recs, At: at})
 	}
 }
 
-// Counted judges a census. A game without rules has nothing to judge,
-// and one already over nothing more.
+// Counted judges a census, and keeps it in the game's history for the
+// end-of-game stats. A game without rules has nothing to judge, and one
+// already over nothing more (its history still grows, should play go
+// on).
 func (r *Referee) Counted(ctx context.Context, c Count) error {
 	tx, err := r.Pool.Begin(ctx)
 	if err != nil {
@@ -72,10 +82,17 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 	// the end date's settling.
 	var rules *Rules
 	var ended *time.Time
-	err = tx.QueryRow(ctx, `SELECT victory, ended_at FROM universes WHERE id = $1 FOR UPDATE`, c.UniverseID).
-		Scan(&rules, &ended)
-	if err != nil || rules == nil || ended != nil || c.Census == nil {
+	var key string
+	err = tx.QueryRow(ctx, `SELECT victory, ended_at, coalesce(latest_blob, initial_blob, '') FROM universes
+		WHERE id = $1 FOR UPDATE`, c.UniverseID).Scan(&rules, &ended, &key)
+	if err != nil || rules == nil || c.Census == nil {
 		return err
+	}
+	// The judgement runs once the save it looked at is the game's latest
+	// (turns.Referee), so that is the save the census belongs to.
+	keep(ctx, tx, c, saves.Seq(key))
+	if ended != nil {
+		return tx.Commit(ctx)
 	}
 	ms, err := members(ctx, tx, c.UniverseID, c.UserID)
 	if err != nil {
@@ -95,6 +112,23 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 		}
 	}
 	return tx.Commit(ctx)
+}
+
+// keep records census c in the history; failing loses only the
+// history row, never the judgement.
+func keep(ctx context.Context, tx pgx.Tx, c Count, seq int) {
+	sp, err := tx.Begin(ctx)
+	if err == nil {
+		err = recordHistory(ctx, sp, c.UniverseID, seq, c.Census, c.Records, false)
+		if err == nil {
+			err = sp.Commit(ctx)
+		} else {
+			sp.Rollback(ctx)
+		}
+	}
+	if err != nil {
+		log.Error("twmp: census history", "universe", c.UniverseID, "err", err)
+	}
 }
 
 // judge checks one member's standing; it reports whether they won.
