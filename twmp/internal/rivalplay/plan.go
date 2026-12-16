@@ -81,17 +81,16 @@ func runSlice(ctx context.Context, slots []int, budget time.Duration, since func
 // plays, to come back as the game allows.
 func grant(tr rolling.Trader, mode universes.TurnMode, last *time.Time, now time.Time) (n int, at time.Time, play bool) {
 	n, at = turns.RollingGrant(mode, last, now, tr)
-	return n, at, tr.Destroyed || n > keptBack
+	// Not while the game still keeps a destroyed trader out.
+	return n, at, tr.WaitDays == 0 && (tr.Destroyed || n > keptBack)
 }
 
 // keptBack is the turns a rival keeps back at the end of its day
 // (brain's reserve): a rival holding no more has nothing to play.
 const keptBack = 2
 
-// benchFor is how long a rival whose slice failed sits out. A failure
-// drops the whole slice (the game's files can't be trusted after it),
-// so a rival that fails every time would otherwise lose every other
-// rival's work too: now it costs them one slice in benchFor.
+// benchFor is how long a rival whose day failed sits out, so one that
+// fails every time doesn't cost every slice its time.
 const benchFor = 6 * time.Hour
 
 // benched says whether r sits out this slice.

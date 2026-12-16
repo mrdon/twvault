@@ -308,6 +308,10 @@ func TestPlayGameEnds(t *testing.T) {
 		{play.Ending{TurnsLeft: 58, HasTurns: true}, "You logged off. Your progress is saved: 58 turns left today."},
 		{play.Ending{TurnsLeft: 1, HasTurns: true}, "You logged off. Your progress is saved: 1 turn left today."},
 		{play.Ending{HasTurns: true, Destroyed: true}, "Game over: your ship was destroyed. Your progress is saved."},
+		// Called again the day the ship was destroyed: the game said how
+		// long it keeps them out, and exited.
+		{play.Ending{LockedOut: 1}, "Your ship was destroyed. You can play again tomorrow."},
+		{play.Ending{LockedOut: 2}, "Your ship was destroyed. You can play again in 2 days."},
 	} {
 		ws, _, err := owner.dial(game+"/play/ws", st.URL)
 		if err != nil {

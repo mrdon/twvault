@@ -3,6 +3,8 @@ package brain
 import (
 	"context"
 	"io"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 
@@ -51,5 +53,29 @@ func TestDayLastFailure(t *testing.T) {
 	}
 	if want := "colonize: planet: refused (not moved: take colonists)"; out.LastFailure != want {
 		t.Errorf("last failure %q, want %q", out.LastFailure, want)
+	}
+}
+
+// Logging in again the day its ship was destroyed (the stream of a real
+// session, December 2026: a self-destruct, then a login): the game
+// keeps the trader out 2 days and exits. The day is sat out, not
+// failed, and the retold death is no new wreck.
+func TestDayLockedOut(t *testing.T) {
+	f, err := os.Open(filepath.Join("testdata", "locked_out_login.jsonl"))
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer f.Close()
+	r := &agent.Rival{Name: "Bob Tester", W: world.New(), Logf: t.Logf}
+	r.D = driver.New(f, func([]byte) {}, r.W.Apply)
+	out, err := Day(context.Background(), r, func(*agent.Rival) agent.Goal { return nil }, Budget{})
+	if err != nil {
+		t.Fatalf("the day failed: %v", err)
+	}
+	if out.Stopped != "destroyed, back in 2 days" {
+		t.Errorf("stopped %q", out.Stopped)
+	}
+	if r.W.Wrecked || len(r.W.Wrecks) > 0 {
+		t.Errorf("a retold death counted: wrecked %v, wrecks %v", r.W.Wrecked, r.W.Wrecks)
 	}
 }

@@ -1,6 +1,7 @@
 package rivalplay
 
 import (
+	"fmt"
 	"time"
 
 	"github.com/mrdon/twvault/internal/tw103d/rolling"
@@ -40,6 +41,9 @@ func owedTurns(dir string, r universes.Rival, g gameInfo, limit int, ahead time.
 		}
 		return min(n, limit), nil
 	}
+	if tr.WaitDays > 0 {
+		return 0, nil // destroyed: the game keeps it out today
+	}
 	if g.mode.Rolling() {
 		n, _, ok := grant(tr, g.mode, r.LastRunAt, g.now)
 		if !ok {
@@ -59,6 +63,26 @@ func classicOwed(tr rolling.Trader) int {
 		return max(tr.Turns, int(tr.DayShare*float64(tr.PerDay)))
 	}
 	return tr.Turns
+}
+
+// waitDays is how many more days the game keeps rival name's trader
+// out after its ship was destroyed: 0 when it may play (or has no
+// trader yet). Reading changes nothing.
+func waitDays(dir, name string) (int, error) {
+	var days int
+	_, err := rolling.Update(dir, name, func(t rolling.Trader) int {
+		days = t.WaitDays
+		return t.Turns
+	})
+	return days, err
+}
+
+// lockedOut is the report of a rival the game keeps out for days.
+func lockedOut(days int) string {
+	if days == 1 {
+		return "destroyed, back in 1 day"
+	}
+	return fmt.Sprintf("destroyed, back in %d days", days)
 }
 
 // plan reports who plays, in order, with the turns each is owed.

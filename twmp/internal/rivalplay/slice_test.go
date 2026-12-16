@@ -166,15 +166,22 @@ func TestRivalsPlayAfterATurn(t *testing.T) {
 		t.Error("the order didn't turn")
 	}
 
-	// A rival that fails: the slice is dropped, the player's turn stands
-	// and the turn is released.
+	// Rivals that fail: the player's turn stands, each one's error is
+	// kept, and the turn is released.
 	playDay = func(context.Context, rivals.Day) (rivals.Report, error) {
 		return rivals.Report{}, errors.New("a rival's bad day")
 	}
 	turn = hangUp(t, svc, id, owner)
-	if turn.SavedKey() == "" || turn.RivalsKey() != "" || latest(t, pool, id) != turn.SavedKey() {
-		t.Errorf("after a failed slice: saved %q, rivals %q, latest %q", turn.SavedKey(), turn.RivalsKey(),
-			latest(t, pool, id))
+	if turn.SavedKey() == "" {
+		t.Errorf("after a failed slice: saved %q", turn.SavedKey())
+	}
+	var failed int
+	if err := pool.QueryRow(ctx, `SELECT count(*) FROM universe_rivals WHERE universe_id = $1 AND last_error IS NOT NULL`,
+		id).Scan(&failed); err != nil {
+		t.Fatal(err)
+	}
+	if failed != len(names) {
+		t.Errorf("%d rivals' errors kept, want %d", failed, len(names))
 	}
 	free(t, pool, id)
 }
@@ -311,8 +318,8 @@ func TestRollingRivalBanksLikeAPlayer(t *testing.T) {
 }
 
 // A rival that fails every time can't keep the others from playing:
-// its slice is dropped and its error kept, it sits out the next slices
-// while the others play and are saved, and when tried again it goes
+// its error is kept and the others play on in the same slice and are
+// saved; it sits out the next slices, and when tried again it goes
 // last.
 func TestFailingRivalDoesNotBlock(t *testing.T) {
 	svc, id, owner := rivalGame(t, false, "Krell Varn", "merchant", "Madame Oro", "baron")
@@ -335,10 +342,11 @@ func TestFailingRivalDoesNotBlock(t *testing.T) {
 		return msg
 	}
 
-	// The cursor starts at 0: Krell goes first and fails.
+	// The cursor starts at 0: Krell goes first and fails; Oro plays on.
 	turn := hangUp(t, svc, id, owner)
-	if turn.RivalsKey() != "" || latest(t, svc.Pool, id) != turn.SavedKey() {
-		t.Fatalf("the failed slice was saved: %q", turn.RivalsKey())
+	if !slices.Equal(calls, []string{"Krell Varn", "Madame Oro"}) || turn.RivalsKey() == "" ||
+		latest(t, svc.Pool, id) != turn.RivalsKey() {
+		t.Fatalf("first slice: played %v, saved %q", calls, turn.RivalsKey())
 	}
 	if m := lastError(); m == nil || !strings.Contains(*m, "bad day") {
 		t.Errorf("Krell's error wasn't kept: %v", m)

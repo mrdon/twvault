@@ -45,6 +45,7 @@ func (e *ending) event(line []byte) {
 		Type  string `json:"type"`
 		Turns *int   `json:"turns"`
 		Kind  string `json:"kind"`
+		Count *int   `json:"count"`
 	}
 	if json.Unmarshal(line, &ev) != nil {
 		return
@@ -57,6 +58,8 @@ func (e *ending) event(line []byte) {
 		if ev.Turns != nil {
 			e.last.TurnsLeft, e.last.HasTurns = *ev.Turns, true
 		}
+	case ev.Type == events.TypeNotice && ev.Kind == "locked_out" && ev.Count != nil:
+		e.last.LockedOut = *ev.Count
 	case ev.Type == events.TypeNotice && ev.Kind == "ship_destroyed":
 		// The game ending right after (nothing more shown) is it
 		// throwing the player out.

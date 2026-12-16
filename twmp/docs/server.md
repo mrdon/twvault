@@ -401,14 +401,23 @@ This replaces the plan above of playing bot days in catch-up.
 * After the slice, a new snapshot is saved with the rivals' changes and
   memories (`.twmp/bots/` in the game directory), with the slice's own
   records in the same transaction; the referee takes a census as after
-  a player's turn; then the turn is released. If a rival fails, the
-  slice is logged and dropped (its files go with the working directory)
-  and the turn is still released: the player's saved turn never
-  depends on the rivals. The failure itself is kept
-  (`universe_rivals.last_error`, `last_error_at`) and the order turned
-  so the failing rival is last: it sits out the next 6 hours of slices
-  while the others play and are saved, then is tried again after them.
-  One that always fails costs the others one slice in six hours.
+  a player's turn; then the turn is released. If a rival fails, only
+  that rival's day does: it is logged, its game hung up and saved as on
+  a dropped carrier (as one out of time), and the others play on in the
+  same slice and are saved (`rivalplay/isolate.go`). Only the server
+  shutting down drops a slice; the player's saved turn never depends
+  on the rivals. The failure itself is kept
+  (`universe_rivals.last_error`, `last_error_at`): the failing rival
+  sits out the next 6 hours of slices, then is tried again after the
+  others.
+* **A destroyed rival sits out.** 1.03d keeps a trader whose ship was
+  destroyed out until its next day ("You must wait for 1 day(s) to get
+  back in."; a day per death, two for a self-destruct). A rival the
+  game keeps out (`rolling.Trader.WaitDays`) is owed nothing, is not
+  started, and its line says "destroyed, back in N days"; no turns are
+  granted or banked meanwhile (a destroyed trader gets a fresh day when
+  it restarts). Should one be started anyway, its login ends
+  `locked_out` and the day is sat out, not failed.
 * **Turns as a player's.** *Rival turns before a call* (Sysop →
   Settings, `sitecfg`) at 0 stops rivals altogether.
   * Classic: the game refills a rival on its first login of a game day,

@@ -458,6 +458,7 @@ func words(d *events.Done) string {
 		events.ReasonWrongPrompt: "not at the command prompt",
 		events.ReasonTimeout:     "it took too long",
 		events.ReasonExited:      "the game exited",
+		events.ReasonLockedOut:   "your ship was destroyed: the game keeps you out for now",
 		events.ReasonAvoided:     "a sector on the way is marked to be avoided",
 	}[d.Reason]
 	switch {

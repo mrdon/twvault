@@ -2,6 +2,7 @@ package twtext
 
 import (
 	"regexp"
+	"slices"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -58,6 +59,10 @@ var noticeRules = []struct {
 	// with no shields left): the trader starts over tomorrow, and the
 	// game goes back to the BBS. No sector or attacker is named.
 	{kind: "ship_destroyed", re: regexp.MustCompile(`^Your \*\*\* Escape Pod \*\*\* has been destroyed!`)},
+	// seen, at login the day a trader died (1.03d's LastOn is moved on a
+	// day per death, two for a self-destruct): the game retells the death
+	// and exits (testdata/103d_locked_out.jsonl).
+	{kind: "locked_out", re: regexp.MustCompile(`^You must wait for (?P<count>[\d,]+) day\(s\) to get back in`)},
 	// seen: the ANSI art ends "TARGET DESTROYED", then the spoils: "You
 	// find Alice's credits worth 647,539!".
 	{kind: "destroyed_ship", re: regexp.MustCompile(`TARGET DESTROYED`),
@@ -141,7 +146,17 @@ func ParseNotices(text string) []*events.Notice {
 			break
 		}
 	}
-	return out
+	return retold(out)
+}
+
+// retold drops the deaths a lock-out retells ("You destroyed your own
+// ship!", "The Ferrengi destroyed your ship!"): already reported when
+// they happened, they are not a ship lost now.
+func retold(ns []*events.Notice) []*events.Notice {
+	if !slices.ContainsFunc(ns, func(n *events.Notice) bool { return n.Kind == "locked_out" }) {
+		return ns
+	}
+	return slices.DeleteFunc(ns, func(n *events.Notice) bool { return n.Kind == "ship_destroyed" })
 }
 
 // noticeLine is a line without a mail body's "> ".

@@ -44,6 +44,14 @@ type Planner func(r *agent.Rival) agent.Goal
 func Day(ctx context.Context, r *agent.Rival, next Planner, b Budget) (Outcome, error) {
 	var out Outcome
 	if err := login(ctx, r); err != nil {
+		if days, ok := lockedOut(r, err); ok {
+			// Destroyed earlier today (another slice of the same day):
+			// the game keeps the trader out. A day to sit out, not a
+			// failure.
+			out.Stopped = fmt.Sprintf("destroyed, back in %s", days)
+			r.Logf("day over: %s", out.Stopped)
+			return out, nil
+		}
 		if !r.D.Exited() && !errors.Is(err, driver.ErrExited) {
 			return out, err
 		}

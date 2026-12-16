@@ -46,7 +46,12 @@ func newLogin(st *state, ship, alias string) (events.Actor, error) {
 
 func (l *login) Start() []string { return nil } // the title screens' pauses, or anywhere after
 
-func (l *login) Step(t *events.Turn, _ []events.Semantic) events.Step {
+func (l *login) Step(t *events.Turn, evs []events.Semantic) events.Step {
+	if n := noticeOf(evs, "locked_out"); n != nil {
+		// Destroyed earlier today: the game keeps the trader out and
+		// exits. Not a failure of the login, a day to sit out.
+		return fail(events.ReasonLockedOut, n.Text)
+	}
 	p := l.st.prompt
 	if t != nil {
 		p = t.Prompt
