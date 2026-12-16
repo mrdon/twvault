@@ -8,10 +8,11 @@
 {{if eq $u.Status "ready"}}
 	{{with .Data.Victory}}{{with .Result}}{{if .Awaiting}}<section class="panel choice" id="choice">
 		<p class="lede">{{.Text}}</p>
-		{{if $.Data.Owner}}<p>Game over, unless you keep playing.</p>
+		<p>Game over.</p>
+		{{if $.Data.Owner}}
 		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="keep"><button class="btn primary big" type="submit">Keep playing</button></form>
 		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>
-		{{else}}<p>Game over.</p>{{end}}
+		{{end}}
 	</section>{{end}}{{end}}{{end}}
 	{{if not $u.Role}}
 	<section class="panel">
