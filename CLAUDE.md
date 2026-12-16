@@ -30,7 +30,9 @@ conform to [docs/events.md](docs/events.md):
   plotter maps them all for no turns), sent as `warp_map`; nothing else
   of an undisplayed sector is. Raw file I/O stays behind `--events-raw`. Only a referee may read all
   records (`internal/tw103d/census`), and what it reads never feeds
-  events, players or rivals.
+  events, players or rivals. Exception: once a game has ended, its
+  end-of-game stats may show every trader's census, day by day; never
+  while it is live.
 - Test parsers and decoders against output captured from a real session
   (testdata), not invented samples, wherever one can be produced.
 
