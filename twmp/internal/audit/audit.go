@@ -26,6 +26,8 @@ const (
 	// (turns.Service.FastForward); not an admin action, kept for the
 	// record.
 	GameForward = "game.forward"
+	// GameLoad: a game's owner loaded one of its saves (internal/saves).
+	GameLoad = "game.load"
 )
 
 // Entry is one audit row, with handles resolved for display.

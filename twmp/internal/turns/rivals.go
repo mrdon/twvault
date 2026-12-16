@@ -10,6 +10,7 @@ import (
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/play"
+	"github.com/mrdon/twvault/twmp/internal/saves"
 )
 
 // Computer rivals play only because a human did (docs/server.md,
@@ -99,6 +100,7 @@ func (t *Turn) playRivals(report func(play.ForwardStep)) {
 		if err := j(ctx); err != nil {
 			log.Error("twmp: judging the game after its rivals", "universe", id, "err", err)
 		}
+		t.svc.judged(ctx, id, key)
 	}
 }
 
@@ -120,7 +122,7 @@ func (t *Turn) rivalSlice(ctx context.Context, report func(play.ForwardStep)) (s
 		Version: t.gs.Version, MaxBusy: svc.MaxBusy, Report: report})
 	if err != nil {
 		if save != nil {
-			err = errors.Join(err, t.lease.saveRivals(ctx, svc, "", save))
+			err = errors.Join(err, t.lease.saveRivals(ctx, svc, saves.Saved{}, save))
 		}
 		return "", err
 	}
@@ -132,7 +134,9 @@ func (t *Turn) rivalSlice(ctx context.Context, report func(play.ForwardStep)) (s
 	if err != nil {
 		return "", err
 	}
-	if err := t.lease.saveRivals(ctx, svc, key, save); err != nil {
+	day := calendarDate(game.GameNow(t.gs.GameDir))
+	rec := saves.Saved{UniverseID: t.lease.universeID, Key: key, Kind: saves.Rivals, UserID: t.userID, Day: &day}
+	if err := t.lease.saveRivals(ctx, svc, rec, save); err != nil {
 		if errors.Is(err, errLostTurn) {
 			svc.Blobs.Delete(ctx, key)
 		}
@@ -141,11 +145,12 @@ func (t *Turn) rivalSlice(ctx context.Context, report func(play.ForwardStep)) (s
 	return key, nil
 }
 
-// saveRivals records key as the universe's latest state (none for a
+// saveRivals records rec.Key as the universe's latest state (none for a
 // failed slice: ""), with the slice's own records, only if this lease
 // still holds the turn. The turn stays held: the referee looks next,
 // then run releases it.
-func (l *lease) saveRivals(ctx context.Context, svc *Service, key string, save RivalSave) error {
+func (l *lease) saveRivals(ctx context.Context, svc *Service, rec saves.Saved, save RivalSave) error {
+	key := rec.Key
 	tx, err := svc.Pool.Begin(ctx)
 	if err != nil {
 		return err
@@ -167,6 +172,11 @@ func (l *lease) saveRivals(ctx context.Context, svc *Service, key string, save R
 	}
 	if err := save(ctx, tx); err != nil {
 		return err
+	}
+	if key != "" {
+		if err := saves.Record(ctx, tx, rec); err != nil {
+			return err
+		}
 	}
 	return tx.Commit(ctx)
 }

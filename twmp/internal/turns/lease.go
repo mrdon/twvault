@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/mrdon/twvault/twmp/internal/saves"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/victory"
 )
@@ -168,6 +169,14 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 			return err
 		}
 	}
+	kind := saves.Call
+	if c.salvaged {
+		kind = saves.Salvage
+	}
+	if err := saves.Record(ctx, tx, saves.Saved{UniverseID: l.universeID, Key: key, Kind: kind, UserID: userID,
+		Day: day.played}); err != nil {
+		return err
+	}
 	return tx.Commit(ctx)
 }
 
@@ -176,6 +185,7 @@ func (l *lease) finish(ctx context.Context, db *pgxpool.Pool, key string, turnsL
 type callLog struct {
 	turnsUsed *int   // nil when the game didn't show turns at both ends
 	helper    string // "" for none, "kelvin", or a period helper's key
+	salvaged  bool   // saved by salvage.go, not the call's own end
 }
 
 // universe is what Open needs to know about a universe and the player.

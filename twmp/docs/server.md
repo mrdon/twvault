@@ -147,8 +147,10 @@ from the plan above:
   play page shows the terminal, not "You're already on this game in
   another window", which stays for a lease held by no live call here.
 * Each turn saves a new snapshot, `universes/<id>/snap-<seq>.zip`;
-  `universes.latest_blob` names the newest (NULL: still the initial
-  blob). No recording yet.
+  `universes.latest_blob` names the game's current one (NULL: still the
+  initial blob). It is usually the newest, but not after the owner
+  loads a save ("Saves", below). Numbers come from
+  `universes.snapshot_seq`, which only counts up.
 * Turns run in the twmp process, not a worker process.
 * Each call's end writes one `universe_turn_log` row, in the same
   transaction as the save (`turns.lease.finish`): `universe_id`,
@@ -450,6 +452,66 @@ This replaces the plan above of playing bot days in catch-up.
 * Measured on the dev machine: two rivals of 20 turns each took 0.9 s
   (0.44 s each); two of 100 turns (they ran out at 58, the game's 60 a
   day less the reserve) 1.6 s.
+
+## Saves (December 2026)
+
+A solo player can save and reload like normal; only the game's owner
+(its creator) can load. On screen these are **saves**; in the code,
+snapshots.
+
+* **Saving** is what already happens: every call's end (or its
+  salvage after a crash or restart), the rivals' moves after a call,
+  and a fast forward write a snapshot blob. Each also writes a row in
+  `universe_snapshots` (migration 00043, `internal/saves`) in the
+  transaction that makes it the game's latest: its seq and key, what
+  saved it (`call`, `salvage`, `rivals`, `forward`), who, the game's
+  date, and `state`. The Big Bang's initial blob is save 0 (`bang`), so
+  loading it starts the game over. There is no Save button: the saves
+  page says that hanging up saves.
+* **Nothing prunes saves.** Blobs are only removed when the game is
+  deleted, so every save stays until then. The owner can give one a
+  label (up to 60 characters) to find it again.
+* `state` is what the database knows of the game's timeline at that
+  save (`saves/state.go`): the universe's calendar and day fields
+  (`day_offset`, a hot seat game's `game_day` and `day_started_at`,
+  `days_played`, `last_day`, `last_day_ends`, `rival_cursor`,
+  `ended_at`), each member's `turns_left`, `out_day`, `done_day` and
+  `turns_granted_at`, each rival's `last_run_at`, `victory_progress`,
+  `rival_victory_progress` and `game_results`. The referee judges a
+  save after its transaction, so once it has, the state is taken again
+  (`saves.Judged`), but only while that save is still the latest.
+  Anything new that moves with the timeline must be added there.
+* **Loading** (`saves.Store.Load`, the owner's Saves page, linked from
+  the game and its Edit page; a confirmation page lists what is undone)
+  sets `latest_blob` to the save and puts its `state` back, in one
+  transaction with a `game.load` audit row. Everything after it is
+  undone for everyone: other players' calls, the rivals' moves and
+  memories (they are in the game's files), fast forwards, turns and
+  days played, progress toward the wins and a result, and the Daily
+  Log (`game_news`), standings and bulletins from the next save on
+  (what the save's own referee and news visit wrote is kept). Members
+  who joined after the save keep their membership and start as new.
+* **Kept on a load:** the newer saves (so a load can be undone by
+  loading one of them; the next save takes `snapshot_seq` + 1, never a
+  kept number), the call log, replays and highlights of undone calls
+  (what happened stays watchable), players' helper notebooks and
+  period helpers' files (the player's own PC, which a sysop's restore
+  never touched), a rival's last failure, and the game's settings.
+  Time doesn't go back: nights that passed since the save run on the
+  next call, as after any break, and a rolling game grants for the
+  time since its saved clock.
+* **Races.** A load takes the turn lease for its transaction (an
+  uncommitted `universe_turns` row), so it is refused while anyone
+  holds one: a live call, a suspended call waiting for its player, the
+  rivals after a call, a fast forward, or a crashed call's expired
+  lease not yet salvaged (salvage never saves a call on top of a load).
+  It is also refused while a call's job (`forward_jobs`, running and
+  touched in the last minute) is still doing the work after the lease
+  is let go: judging, the replay, the Daily Log. A player pressing
+  Play during the load waits on the lease, and `OpenTurn` reads the
+  latest blob again once it holds the lease, so it plays the loaded
+  save. Saves made before migration 00043 are listed (who from their
+  recording) but can't be loaded: they kept no state.
 
 ## Retention
 

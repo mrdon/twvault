@@ -19,6 +19,7 @@ import (
 	"github.com/mrdon/twvault/internal/tw103d/settings"
 	"github.com/mrdon/twvault/twmp/internal/helpers"
 	"github.com/mrdon/twvault/twmp/internal/mods"
+	"github.com/mrdon/twvault/twmp/internal/saves"
 	"github.com/mrdon/twvault/twmp/internal/users"
 	"github.com/mrdon/twvault/twmp/internal/victory"
 )
@@ -506,11 +507,22 @@ func setStatus(ctx context.Context, db users.DB, id, status, detail string) erro
 
 // offset, if known, is the new game's game.HostOffset, so the page and
 // the first call's helper tell its date (GameToday) before any save.
-func setReady(ctx context.Context, db users.DB, id, blobKey string, offset *int) error {
-	_, err := db.Exec(ctx, `UPDATE universes SET status = 'ready', status_detail = '',
-		initial_blob = $2, banged_at = now(), last_active_at = now(), day_offset = coalesce($3, day_offset)
-		WHERE id = $1`, id, blobKey, offset)
-	return err
+// The Big Bang is the game's first save (package saves), which loading
+// starts the game over from.
+func setReady(ctx context.Context, db beginner, id, blobKey string, offset *int) error {
+	return pgx.BeginFunc(ctx, db, func(tx pgx.Tx) error {
+		if _, err := tx.Exec(ctx, `UPDATE universes SET status = 'ready', status_detail = '',
+			initial_blob = $2, banged_at = now(), last_active_at = now(), day_offset = coalesce($3, day_offset)
+			WHERE id = $1`, id, blobKey, offset); err != nil {
+			return err
+		}
+		return saves.Record(ctx, tx, saves.Saved{UniverseID: id, Key: blobKey, Kind: saves.Bang})
+	})
+}
+
+// beginner starts transactions: a pool.
+type beginner interface {
+	Begin(ctx context.Context) (pgx.Tx, error)
 }
 
 // pending lists universes whose Big Bang hasn't finished: new ones, and

@@ -1,0 +1,37 @@
+{{define "content"}}
+{{$u := .Data.U}}{{$s := .Data.Save}}
+<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>Load this save?</h1><p class="sub"><a href="/games/{{$u.ID}}/saves">Back to the saves</a></p></div></div>
+
+<section class="panel">
+	<span class="ptitle">{{if $s.Label}}{{$s.Label}}{{else}}{{$s.What}}{{end}}</span>
+	<p>{{$s.What}}{{if $s.Who}}{{if eq $s.Kind "rivals"}}, after {{$s.Who}}'s call{{else}}, {{$s.Who}}{{end}}{{end}}{{if $s.SavedAt}}, saved {{date $s.SavedAt}} ({{when $s.SavedAt}}){{end}}{{if $s.Day}}, game day {{$s.Day.Format "Jan 2, 2006"}}{{end}}.</p>
+	<p><b>Loading it puts the game back to this save for every player.</b> Everything after it is undone:</p>
+	<ul>
+		<li>every call since, by anyone, and the rivals' moves and fast forwards</li>
+		<li>players' turns left and days played, and the rivals' turns</li>
+		<li>progress toward the wins, and the result if the game was won since</li>
+		<li>the Daily Log, standings and bulletins since</li>
+	</ul>
+	<p class="mt">Kept: replays and highlights of the undone calls, players' helper notebooks, and the game's settings. Time doesn't go back: nights that have passed since run on the next call, as after any break.</p>
+	{{if .Data.After}}
+	<p>The saves after it stay on the list, so you can load one later to undo this:</p>
+	<div class="tablewrap">
+	<table class="t">
+		<tbody>
+		{{range .Data.After}}
+		<tr><td>{{if .SavedAt}}{{date .SavedAt}}{{end}}</td><td>{{.What}}{{if .Who}}{{if eq .Kind "rivals"}}, after {{.Who}}'s call{{else}}, {{.Who}}{{end}}{{end}}{{if .Label}} &middot; <b>{{.Label}}</b>{{end}}</td><td class="r">{{if .Current}}<b>Current</b>{{end}}</td></tr>
+		{{end}}
+		{{if .Data.More}}<tr><td colspan="3" class="dim">and {{.Data.More}} older</td></tr>{{end}}
+		</tbody>
+	</table>
+	</div>
+	{{end}}
+	{{if $u.OnNow}}<p class="hint">{{$u.OnNow}} is on the game now. You can load once it's free.</p>{{end}}
+	<div class="row mt">
+		<form class="inline" method="post" action="/games/{{$u.ID}}/saves/{{$s.Seq}}/load">{{template "csrf" $}}
+			<button class="btn danger" type="submit">Load this save</button>
+		</form>
+		<a class="btn" href="/games/{{$u.ID}}/saves">Cancel</a>
+	</div>
+</section>
+{{end}}

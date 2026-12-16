@@ -1,0 +1,52 @@
+{{define "content"}}
+{{$u := .Data.U}}
+<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>Saves <span class="dim">{{$u.Name}}</span></h1><p class="sub"><a href="/games/{{$u.ID}}">Back to the game</a> &middot; <a href="/games/{{$u.ID}}/edit">Edit</a></p></div></div>
+
+<section class="panel">
+	<span class="ptitle">How saving works</span>
+	<p>The game saves every time a call ends: hang up and it's saved, as on a BBS. The rivals' moves and a fast forward save it too. Every save is kept for as long as the game is.</p>
+	<p>Give a save a label to find it again. <b>Loading</b> a save puts the game back to it for everyone: whatever happened after it is undone. Later saves stay here, so you can load one of them to change your mind.</p>
+	{{if $u.OnNow}}<p class="hint">{{$u.OnNow}} is on the game now. You can load a save once it's free.</p>{{end}}
+</section>
+
+<section class="panel mt">
+	<span class="ptitle">Saves</span>
+	<div class="tablewrap">
+	<table class="t saves">
+		<thead><tr><th>Saved</th><th>Game day</th><th>What</th><th>Label</th><th></th></tr></thead>
+		<tbody>
+		{{range .Data.Saves}}
+		<tr id="save-{{.Seq}}"{{if .Current}} class="current"{{end}}>
+			<td>{{if .SavedAt}}{{date .SavedAt}}<br><span class="dim">{{when .SavedAt}}</span>{{end}}</td>
+			<td>{{if .Day}}{{.Day.Format "Jan 2, 2006"}}{{end}}</td>
+			<td>{{.What}}{{if .Who}}<br><span class="dim">{{if eq .Kind "rivals"}}after {{.Who}}'s call{{else if eq .Kind "forward"}}by {{.Who}}{{else}}{{.Who}}{{end}}</span>{{end}}{{if .LoadedAt}}<br><span class="dim">Loaded {{when .LoadedAt}}</span>{{end}}</td>
+			<td>
+				<form class="labelform" method="post" action="/games/{{$u.ID}}/saves/{{.Seq}}/label">{{template "csrf" $}}
+					<input type="text" name="label" value="{{.Label}}" maxlength="{{$.Data.Max}}" placeholder="Label" aria-label="Label for this save">
+					<button class="btn sm" type="submit">Save</button>
+				</form>
+			</td>
+			<td class="r">{{if .Current}}<b>Current</b>{{else if .Loadable}}<a class="btn sm" href="/games/{{$u.ID}}/saves/{{.Seq}}">Load</a>{{end}}</td>
+		</tr>
+		{{end}}
+		{{range .Data.Earlier}}
+		<tr{{if .Current}} class="current"{{end}}>
+			<td>{{if .SavedAt}}{{date .SavedAt}}<br><span class="dim">{{when .SavedAt}}</span>{{end}}</td>
+			<td></td>
+			<td>{{.What}}{{if .Who}}<br><span class="dim">{{.Who}}</span>{{end}}</td>
+			<td class="dim">Saved before saves could be loaded</td>
+			<td class="r">{{if .Current}}<b>Current</b>{{end}}</td>
+		</tr>
+		{{end}}
+		{{if not (or .Data.Saves .Data.Earlier)}}
+		<tr><td colspan="5" class="dim">No saves yet: the first is made when the Big Bang finishes.</td></tr>
+		{{end}}
+		</tbody>
+	</table>
+	</div>
+	<div class="pager">
+		<span>{{if .Data.Newer}}<a href="/games/{{$u.ID}}/saves">&#9668; Newest</a>{{end}}</span>
+		<span>{{if .Data.Older}}<a href="/games/{{$u.ID}}/saves?before={{.Data.Older}}">Older &#9658;</a>{{end}}</span>
+	</div>
+</section>
+{{end}}

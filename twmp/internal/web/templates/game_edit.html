@@ -56,6 +56,11 @@
 		<button class="btn sm" type="submit">Save</button>
 	</form>
 </section>
+<section class="panel mt">
+	<span class="ptitle">Saves</span>
+	<p>The game saves every time a call ends. You can label a save, or load one to put the game back to it for everyone.</p>
+	<a class="btn sm" href="/games/{{$u.ID}}/saves">Saves</a>
+</section>
 <form class="mt" method="post" action="/games/{{$u.ID}}/delete" data-confirm="Delete {{$u.Name}} for every player, with its replays and clips? This can't be undone.">{{template "csrf" $}}
 	<button class="btn sm danger" type="submit">Delete game</button>
 </form>

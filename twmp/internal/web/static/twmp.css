@@ -596,3 +596,10 @@ ul.rivals { margin: 0; padding: 0; list-style: none; }
 .joblog progress::-moz-progress-bar { background: var(--accent); }
 .joblog li.failed progress::-webkit-progress-value { background: var(--bad); }
 .joblog li.failed progress::-moz-progress-bar { background: var(--bad); }
+
+/* A game's saves (saves.html): the current one stands out; each row's
+   label is a small form. */
+table.saves tr.current td { background: rgba(85, 255, 255, .08); }
+form.labelform { display: flex; gap: 6px; margin: 0; }
+form.labelform input { min-width: 12em; padding: 5px 8px; }
+.gamehead .gameedit .btn + .btn { margin-left: 6px; }

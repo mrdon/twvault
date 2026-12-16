@@ -14,6 +14,7 @@ import (
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/audit"
 	"github.com/mrdon/twvault/twmp/internal/play"
+	"github.com/mrdon/twvault/twmp/internal/saves"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -211,6 +212,7 @@ func (s *Service) forward(ctx context.Context, l *lease, version string, gs *gam
 			if err := j(ctx); err != nil {
 				log.Error("twmp: judging the game after a fast forward", "universe", id, "err", err)
 			}
+			s.judged(ctx, id, newKey)
 		}
 	}
 	return nil
@@ -278,6 +280,11 @@ func (s *Service) saveForward(ctx context.Context, l *lease, key string, offset 
 			if err := rivals(ctx, tx); err != nil {
 				return err
 			}
+		}
+		d := calendarDate(day)
+		if err := saves.Record(ctx, tx, saves.Saved{UniverseID: l.universeID, Key: key, Kind: saves.Forward,
+			UserID: userID, Day: &d}); err != nil {
+			return err
 		}
 		return audit.Record(ctx, tx, &userID, audit.GameForward, nil,
 			map[string]any{"id": l.universeID, "day": day.Format("2006-01-02")})

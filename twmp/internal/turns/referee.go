@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/log"
+	"github.com/mrdon/twvault/twmp/internal/saves"
 )
 
 // ErrGameOver: the game has been won, or its end date has passed.
@@ -41,6 +42,7 @@ func (t *Turn) judge(night, end Judgement) {
 	if t.SavedKey() == "" {
 		return
 	}
+	judged := false
 	for _, j := range []Judgement{night, end} {
 		if j == nil {
 			continue
@@ -48,5 +50,17 @@ func (t *Turn) judge(night, end Judgement) {
 		if err := j(context.Background()); err != nil {
 			log.Error("twmp: judging the game", "universe", t.lease.universeID, "err", err)
 		}
+		judged = true
+	}
+	if judged {
+		t.svc.judged(context.Background(), t.lease.universeID, t.SavedKey())
+	}
+}
+
+// judged keeps what the referee made of the save key with it
+// (saves.Judged), so loading it brings back that progress.
+func (s *Service) judged(ctx context.Context, universeID, key string) {
+	if err := saves.Judged(ctx, s.Pool, universeID, key); err != nil {
+		log.Error("twmp: keeping the judged state with the save", "universe", universeID, "key", key, "err", err)
 	}
 }

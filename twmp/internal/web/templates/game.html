@@ -3,7 +3,7 @@
 <script src="{{static "feedback.js"}}" defer></script>{{end}}{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
-<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div>{{if .Data.Owner}}<a class="btn sm gameedit" href="/games/{{$u.ID}}/edit">Edit</a>{{end}}</div>
+<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>{{$u.Name}}</h1><p class="sub">TradeWars 2002 v{{$u.Version}}, created by {{$u.OwnerName}}. {{template "gamestatus" $u}}</p></div>{{if .Data.Owner}}<span class="gameedit"><a class="btn sm" href="/games/{{$u.ID}}/saves">Saves</a> <a class="btn sm" href="/games/{{$u.ID}}/edit">Edit</a></span>{{end}}</div>
 
 {{if eq $u.Status "ready"}}
 	{{if not $u.Role}}

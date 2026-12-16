@@ -112,6 +112,8 @@ var notices = map[string]string{
 	"helper":     "Saved.",
 	"dayends":    "Saved.",
 	"forwarding": "Saved.",
+	"loaded":     "Loaded. The game is back at that save for everyone.",
+	"label":      "Label saved.",
 	"done":       "You're done for today. The day ends when everyone is.",
 	"newday":     "Everyone's done: a new day has begun. Your turns are ready.",
 	"forward":    "A day has passed. Your turns are ready.",

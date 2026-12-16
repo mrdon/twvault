@@ -198,7 +198,12 @@ func (s *Service) OpenTurn(ctx context.Context, universeID, userID string) (*Tur
 	}
 	dir := filepath.Join(s.WorkDir, universeID, "turn-"+l.token)
 	var day *time.Time
-	err = s.restore(ctx, u.blobKey, dir)
+	// Read again under the lease: the owner may have loaded a save
+	// (package saves) since lookup.
+	u.blobKey, err = s.blobKey(ctx, universeID)
+	if err == nil {
+		err = s.restore(ctx, u.blobKey, dir)
+	}
 	if err == nil {
 		s.upgradeFixes(ctx, universeID, dir)
 		day, err = setCalendar(ctx, s, universeID, dir)

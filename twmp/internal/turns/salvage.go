@@ -204,7 +204,9 @@ func (s *Service) salvageCall(ctx context.Context, l *lease, userID, dir string)
 		return err
 	}
 	// No rivals: they play after the next call that ends cleanly.
-	if err := l.finish(ctx, s.Pool, key, st.turnsLeft(), st.doneDay(), st.Granted, false, st.callLog(),
+	c := st.callLog()
+	c.salvaged = true
+	if err := l.finish(ctx, s.Pool, key, st.turnsLeft(), st.doneDay(), st.Granted, false, c,
 		dayRecordOf(dir), nil); err != nil {
 		s.Blobs.Delete(ctx, key)
 		return err
@@ -215,6 +217,7 @@ func (s *Service) salvageCall(ctx context.Context, l *lease, userID, dir string)
 		if err := end(ctx); err != nil {
 			log.Error("twmp: judging the game", "universe", l.universeID, "err", err)
 		}
+		s.judged(ctx, l.universeID, key)
 	}
 	return nil
 }
