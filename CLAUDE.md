@@ -32,7 +32,9 @@ conform to [docs/events.md](docs/events.md):
   records (`internal/tw103d/census`), and what it reads never feeds
   events, players or rivals. Exception: once a game has ended, its
   end-of-game stats may show every trader's census, day by day; never
-  while it is live.
+  while it is live. Exception: while a game is live, its public score
+  may show each trader's total only, once a game day, rounded to the
+  nearest 100.
 - Test parsers and decoders against output captured from a real session
   (testdata), not invented samples, wherever one can be produced.
 
