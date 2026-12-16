@@ -120,6 +120,7 @@
 .assist-hud.skin-bbs .hud-status { gap: 0; padding: 0; border-top: 3px double var(--vga-9); }
 .assist-hud.skin-bbs .hud-pane + .hud-pane { box-shadow: inset 1px 0 var(--vga-b); }
 .assist-hud.skin-bbs .hud-msg { color: var(--vga-e); }
+.assist-hud.skin-bbs .hud-msg.warn { color: var(--vga-c); }
 .assist-hud.skin-bbs .hud-main { padding: 4px 6px; }
 
 /* ---- The game's screen as a door's (HUD only) ----

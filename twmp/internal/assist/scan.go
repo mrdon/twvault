@@ -153,6 +153,7 @@ func (h *helper) maxPlanets() int {
 // scanned folds in a density or holo scan, the helper's or the
 // player's own.
 func (h *helper) scanned(sc *events.Scan) {
+	h.readDensities(sc)
 	switch sc.Kind {
 	case "density":
 		for _, ss := range sc.Sectors {

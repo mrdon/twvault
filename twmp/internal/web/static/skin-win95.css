@@ -207,6 +207,7 @@ body:has(.playarea.withhud.skin-win95) { background: #008080; }
 
 /* Classic's bar: a failed errand's note in dark red, as a dialog's warning. */
 .cl-bar.skin-win95 .cb-note.failed { color: #800000; }
+.assist-hud.skin-win95 .hud-msg.warn { color: #800000; }
 
 /* The scrollback cue (play.js) as a raised Windows button. */
 .playarea.withhud.skin-win95 .term-more {

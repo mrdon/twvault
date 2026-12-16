@@ -240,13 +240,6 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .assist-hud .hud-stop { font-weight: bold; text-align: center; }
 .assist-hud .hud-running .hud-stop:not(:disabled) { color: var(--hs-stop-fg, var(--hs-accent, var(--vga-e))); }
 
-/* how the last errand ended, whole (the status bar may cut it) */
-.assist-hud .hud-note {
-	margin: 2px 0 8px; padding: 3px 6px;
-	background: var(--hs-list-bg, #000); color: var(--hs-note-fg, var(--hs-list-fg, var(--vga-e)));
-	border: var(--hs-sunken-border, 0 none); box-shadow: var(--hs-sunken-shadow, none);
-}
-
 /* the report pane, under the terminal: as wide as it, since reports
    have columns (ports has nine); it scrolls in the room left. */
 .assist-hud .hud-report { display: flex; flex-direction: column; flex: 1; min-height: 0; }
@@ -282,6 +275,8 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .assist-hud .hud-status { flex-wrap: wrap; }
 .assist-hud .hud-msg { flex: 1 1 9em; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .assist-hud .hud-msg.busy { color: var(--hs-busy-fg, inherit); }
+/* A note that failed or was stopped stands out (each skin its warning). */
+.assist-hud .hud-msg.warn { color: var(--hs-value-neg, #c00); }
 
 /* The Port group (assist-hud.js port): the port's name and class over
    its products. */
@@ -384,8 +379,6 @@ body:has(.playarea.withhud) > .foot { display: none; }
 /* The pair list's More / Fewer toggle. */
 .assist-hud .hud-more { margin: 3px 2px 0; }
 /* The last errand's note: × puts it away. */
-.assist-hud .hud-noteclose { float: right; margin: -2px -2px 0 6px; padding: 0 6px; font: inherit; line-height: 1.2; cursor: pointer; background: none; border: 0; color: inherit; }
-.assist-hud .hud-noteclose:hover { opacity: .7; }
 /* A folded kind's count, after its title (assist-hud-groups.js). */
 .assist-hud .hud-gcount { color: var(--hs-detail-fg, var(--vga-3)); }
 .assist-hud .hud-gcount::before { content: "("; }

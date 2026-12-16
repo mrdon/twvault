@@ -29,7 +29,7 @@ func (h *helper) view() View {
 	w := h.w
 	v := View{Ready: h.ready(), Sector: w.Here, Open: h.open, Note: h.note.note, NoteKind: h.note.kind, Report: h.report,
 		Settings: Settings{Keep: h.nb.Keep, Haggle: h.nb.haggle(), StopAt: h.nb.stopAt()}, Ship: ship(h.self),
-		Port: h.port()}
+		Port: h.port(), Nearby: h.nearby()}
 	if e := h.errand; e != nil {
 		r := &Running{Label: e.label(), Progress: e.progress(), Stopping: e.stopping()}
 		// Keep turns is the player's own answer: not echoed here.

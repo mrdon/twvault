@@ -1,0 +1,82 @@
+/* The sector map at the top of the HUD's helper pane (assist-hud-map.js).
+   Colours per skin through --sm-* variables; the default is bbs's, the
+   game's own VGA palette. --sm-bg is the map's ground: each label sits
+   on a halo of it, so lines stop short of the text without a box. */
+.smap {
+	--sm-bg: #000; --sm-fg: var(--vga-7, #aaa); --sm-dim: var(--vga-8, #555); --sm-acc: var(--vga-b, #5ff);
+	--sm-line: #555; --sm-port: var(--vga-9, #55f); --sm-planet: var(--vga-a, #5f5); --sm-haz: var(--vga-c, #f55);
+	--sm-ship: var(--vga-d, #f5f); --sm-fed: var(--vga-3, #0aa); --sm-dock: var(--vga-e, #ff5);
+	flex: none; margin: 4px 6px 6px; background: var(--sm-bg); color: var(--sm-fg); font: 15px var(--vga);
+}
+.smap-svg { display: block; width: 100%; height: 300px; overflow: visible; }
+.skin-lcars .smap {
+	--sm-fg: var(--lc-peach); --sm-dim: #a3927a; --sm-acc: var(--lc-orange); --sm-line: #6d5c48;
+	--sm-port: var(--lc-blue); --sm-planet: #9d9; --sm-haz: #f66; --sm-ship: var(--lc-lavender);
+	--sm-fed: #6cf; --sm-dock: var(--lc-orange);
+	margin: 2px 8px 6px; font-family: var(--lc-font);
+}
+/* win95: a white field, sunken, as a Windows list box. */
+.skin-win95 .smap {
+	--sm-bg: #fff; --sm-fg: #000; --sm-dim: #808080; --sm-acc: #000080; --sm-line: #a0a0a0;
+	--sm-port: #0000c0; --sm-planet: #007000; --sm-haz: #c00000; --sm-ship: #800080;
+	--sm-fed: #0070c0; --sm-dock: #806000;
+	margin: 4px 4px 6px; padding: 2px;
+	font-family: Tahoma, "MS Sans Serif", "Liberation Sans", Arial, sans-serif;
+	box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #000;
+}
+.smap svg text { font-family: inherit; }
+
+.smap-num { font-size: 15px; fill: var(--sm-fg); stroke: var(--sm-fg); stroke-width: 0; }
+.smap-lab.warp .smap-num { font-size: 17px; fill: var(--sm-acc); stroke: var(--sm-acc); }
+.smap-lab.port.far .smap-num { fill: var(--sm-port); stroke: var(--sm-port); }
+.smap-lab.unx .smap-num { fill: var(--sm-dim); stroke: var(--sm-dim); }
+.smap-cls { font-size: .78em; fill: var(--sm-port); stroke: none; }
+/* Symbols in a font that has them, whatever the skin's own font. */
+.smap-gl { font-family: "DejaVu Sans", "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif; font-size: .7em; stroke: none; font-weight: normal; }
+/* The halo outranks the weights' and symbols' colours and strokes. */
+.smap-num.smap-halo, .smap-halo tspan { fill: var(--sm-bg) !important; stroke: var(--sm-bg) !important; stroke-width: 4px !important; stroke-linejoin: round; }
+.crowded .smap-lab.far .smap-num { font-size: 13px; }
+.skin-lcars .smap-num { font-size: 16px; }
+.skin-lcars .smap-lab.warp .smap-num { font-size: 19px; }
+.skin-lcars .crowded .smap-lab.far .smap-num { font-size: 14px; }
+.skin-win95 .smap-num { font-size: 13px; }
+.skin-win95 .smap-lab.warp .smap-num { font-size: 14px; }
+.skin-win95 .crowded .smap-lab.far .smap-num { font-size: 12px; }
+
+/* Density is the number's weight, in four steps (0, 1-99, 100-499,
+   500+). Antonio (lcars) is variable: four real weights. The VGA font
+   and Tahoma have regular and bold only: the steps between are a thin
+   stroke of the text's own colour. */
+.smap .w0 { font-weight: 400; }
+.smap .w1 { font-weight: 400; stroke-width: .5px; }
+.smap .w2 { font-weight: 700; }
+.smap .w3 { font-weight: 700; stroke-width: .9px; }
+.skin-lcars .smap .w0 { font-weight: 250; stroke-width: 0; }
+.skin-lcars .smap .w1 { font-weight: 400; stroke-width: 0; }
+.skin-lcars .smap .w2 { font-weight: 600; }
+.skin-lcars .smap .w3 { font-weight: 700; stroke-width: .6px; }
+.skin-win95 .smap .w1 { stroke-width: .45px; }
+.skin-win95 .smap .w3 { stroke-width: .8px; }
+
+.smap-lab { outline: none; cursor: default; }
+.smap-lab:is(:focus-visible, :hover) .smap-num:not(.smap-halo) { text-decoration: underline; }
+.smap-lab.here:is(:focus-visible, :hover) .smap-hit { stroke: var(--sm-acc); }
+.smap-hit { fill: transparent; stroke: none; }
+.smap-here { fill: var(--sm-acc); }
+.smap-line { stroke: var(--sm-line); stroke-width: 1; fill: none; }
+.smap-line.warp { stroke: var(--sm-acc); opacity: .55; }
+.smap-line.ow { stroke: var(--sm-haz); opacity: .7; }
+.smap-dot { fill: var(--sm-dim); }
+.smap-dot.seen { fill: var(--sm-fg); }
+.smap .g-port { fill: var(--sm-port); }
+.smap .g-planet { fill: var(--sm-planet); }
+.smap :is(.g-ftr, .g-hit) { fill: var(--sm-haz); }
+.smap .g-ship { fill: var(--sm-ship); }
+.smap .g-fed { fill: var(--sm-fed); }
+.smap .g-dock { fill: var(--sm-dock); }
+.smap :is(.g-end, .g-ow) { fill: var(--sm-fg); }
+.smap .g-note { fill: var(--sm-acc); }
+/* The ship's sector's note, one line under the map; all of it on hover. */
+.skin-win95 .smap-note { font-size: 12px; }
+.smap-note { padding: 0 4px 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--sm-fg); outline: none; }
+.smap-note:focus-visible { text-decoration: underline; }

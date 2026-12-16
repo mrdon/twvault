@@ -23,7 +23,7 @@ for each layout's own skin) for when the server can't be reached
 | Layout | Drives by | Shows | Skins |
 |--------|-----------|-------|-------|
 | `classic` (Classic, default; merges the old `command` and `minimal`) | the bar's buttons for the `here` items; `$` at the command prompt opens the whole menu over the terminal, keys pick (the same keys as the bar's buttons); questions in that box from either | a thin bar under the terminal: `here` items with their keys, the Note (failures lit), the running errand with progress, a meter and Stop (Esc); the menu, its questions and reports only while open | the bar: `bbs` (default), `win95`; the `$` menu none: always ANSI |
-| `hud` (HUD; was "panel", before that "window") | three columns: ship stats left, the terminal filling the middle, the helper's buttons right | every section, status bar (no status line), report pane under the terminal, Stop | `win95` (default), `bbs`, `lcars` |
+| `hud` (HUD; was "panel", before that "window") | three columns: ship stats left, the terminal filling the middle, the helper right: the sector map over its buttons | every section, the sector map, status bar (no status line; the Note shows there only, failures lit), report pane under the terminal, Stop | `win95` (default), `bbs`, `lcars` |
 | `off` | nothing | status line only; keys all go to the game | none |
 
 * **Skins are pure CSS.** Each layout renders one DOM; the skin is a

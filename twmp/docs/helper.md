@@ -75,9 +75,13 @@ first time.
     and a Port group (the port here: name, class, each product's B/S
     and %, how old; the amounts on hover), in the middle the game's
     terminal as large as the window allows (it fills the column's
-    width and the window's height), on the right the actions bar: the
-    running errand and Stop, notes, the starred and pinned actions
-    (see **Stars**) grouped by section, questions, a status bar. A
+    width and the window's height), on the right the helper: the
+    sector map (see **The sector map**), then the actions bar: the
+    running errand and Stop, the starred and pinned actions (see
+    **Stars**) grouped by section, questions, and a status bar. The
+    Note (how the last errand ended) shows only in the status bar's
+    message, which wraps, replaced by the next note; one that failed
+    or was stopped (`note_kind`) is lit in the skin's warning colour. A
     report opens under the
     terminal, as wide as it, so the game stays in view. Below 1100px
     wide the columns fold: the terminal on top, as wide as the window,
@@ -113,6 +117,47 @@ first time.
     Keys work for folded items. What the player opens or folds is kept
     per kind for the session (sessionStorage `twmp.helperOpen`). The
     classic bar folds its "here" buttons the same way.
+  * **The sector map** (`assist-hud-map.js/.css`), at the top of the
+    HUD's helper pane, about 300px tall: the ship's sector as a dot,
+    its warps on an inner ring and the sectors past them on an outer
+    one, each warp's slice of the circle as wide as what lies past it,
+    thin lines, each label on a halo of the ground's colour so lines
+    stop short of it (labels are nudged along their ray when they
+    would overlap). A warp shows its number and port (`317 BSS`, the
+    letters in the port colour); a sector past it its number, ◆ and
+    the number in the port colour for a port. Symbols, never words: ◒
+    planet, ▲ fighters seen (not the player's), ✕ the player was hit
+    there or others' mines seen, ● trader seen, ◇ FedSpace, ★ StarDock,
+    ▪ dead end, → one-way (no warp back), ✎ the player's own sector
+    note (Note sector; shown even on a crowded map), in a symbol font
+    stack so every skin has them. The ship's sector has no label, so
+    its note is one line under the map (cut with an ellipsis, all of it
+    on hover). Density is the number's weight in four steps
+    (0, 1-99, 100-499, 500+): lcars's Antonio has the weights, the VGA
+    font and Tahoma regular and bold, so the steps between are a thin
+    stroke. Unexplored sectors are dim. Past 20 outer sectors their
+    labels are numbers alone, smaller. There is no key: each label
+    (and the dot) is one tab stop with the arrows between them, and
+    tells all on hover and focus (`tip.js`), a fact a line, only what
+    applies: `Note: …` (the player's note; an "avoid" note is a
+    hazard, ✕, as everywhere in the helper), `Port: BSS`, `Figs: 40 (Bob)`, `Mines: 12 (Bob)`,
+    `Planet: yes` (or a count, and how many are yours), `Traders: Zed`,
+    `Hit here: mines`, `FedSpace`, `StarDock`, `Dead end`, `One-way`,
+    `Density: ~200` (`~`: guessed from what was seen; a scan's reading
+    plain, with its age when a day or more old: `Density: 0 (3d)`);
+    `Unexplored` first for a sector never shown. Its aria-label is the
+    same, after "Sector 434". The data is the View's `nearby`
+    (`assist/nearby.go`): computed on each publish from the notebook,
+    the warp map when the game gave one, else the warps seen. Fog of
+    war: contents come only from what the game showed the player (a
+    display or holo scan; a port report for a port), and their own
+    planets and hazards; a sector never shown carries its warps, a
+    density reading if one was taken, and FedSpace and the StarDock,
+    which anyone knows. The density readings are kept in the notebook
+    (`densities`, by game day); a guess weighs what was seen at
+    scan.go's masses (port 100, planet 500, fighter 5). Classic has no
+    helper pane beside the terminal (its bar is under it, the port
+    panel is the port's), so it has no map.
   * **The HUD's menu bar** (`assist-hud-menu.js`): Game (every action
     section as a submenu, each item with its star, then the starred
     actions, Stop while an errand runs, Hang up; the submenus come

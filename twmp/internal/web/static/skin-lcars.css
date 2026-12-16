@@ -146,6 +146,7 @@
 .assist-hud.skin-lcars .hud-pane:last-child { border-radius: 0 9px 9px 0; }
 .assist-hud.skin-lcars .hud-msg { background: var(--lc-elbow); color: #000; }
 .assist-hud.skin-lcars .hud-msg.busy { color: #000; }
+.assist-hud.skin-lcars .hud-msg.warn { background: var(--lc-red); color: #000; }
 
 /* The ship: orange pill heads, values lit orange, right-aligned. */
 .assist-hud.skin-lcars .hud-side { padding: 6px 6px 6px 8px; }
@@ -224,7 +225,6 @@
 .assist-hud.skin-lcars .hud-bar { border: 0 none; padding: 0; gap: 3px; height: 14px; }
 .assist-hud.skin-lcars .hud-bar > span { background: #332818; border-radius: 3px; }
 .assist-hud.skin-lcars .hud-bar > span.on { background: var(--lc-orange); }
-.assist-hud.skin-lcars .hud-note { border-left: 8px solid var(--lc-peach); border-radius: 4px; }
 
 /* ---- The game's screen as the console's main viewer (HUD only) ----
    An orange elbow round the terminal: a bar down its left that bends

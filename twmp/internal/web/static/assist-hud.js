@@ -34,6 +34,7 @@
 			this.reportBox.setAttribute("aria-label", "Report");
 			// What is too much for the panes opens large (assist-hud-big.js).
 			this.big = new window.TwHudBig(this);
+			this.map = new window.TwSectorMap(); // the sector map, over the actions (assist-hud-map.js)
 			this.pairsOpen = false; // the pair list shows all, not the first few
 			// The bar's kinds fold to their header (assist-hud-groups.js);
 			// focus stays on the header's button as it is drawn again.
@@ -150,7 +151,9 @@
 			const focused = this.form && this.form.node.contains(document.activeElement) ? document.activeElement : null;
 			if (!h.asking) this.form = null;
 			this.stats.replaceChildren(this.statsTitle(), this.side(v));
-			this.menu.replaceChildren(this.title(v), this.main(v), this.status(v));
+			const refocus = this.map.focused();
+			this.menu.replaceChildren(...[this.title(v), this.map.render(v), this.main(v), this.status(v)].filter(Boolean));
+			refocus();
 			this.menubar.render(v);
 			this.termStatus.replaceChildren(...this.termPanes(v));
 			const big = this.big.render(v);
@@ -228,24 +231,10 @@
 			return g;
 		}
 
-		// note is how the last errand ended, with × to put it away: it
-		// stays in the status bar, and the next note shows again.
-		note(text) {
-			const n = el("div", "hud-note");
-			const x = el("button", "hud-noteclose", "×");
-			x.type = "button";
-			x.title = "Dismiss (it stays in the status bar)";
-			x.setAttribute("aria-label", "Dismiss");
-			x.addEventListener("click", () => { this.noteGone = text; this.h.render(); });
-			n.append(x, document.createTextNode(text));
-			return n;
-		}
-
 		main(v) {
 			const h = this.h;
 			const main = el("div", "hud-main");
 			if (v && v.running && !v.offline) main.append(this.running(v.running));
-			else if (v && v.note && v.note !== this.noteGone) main.append(this.note(v.note));
 			// Reports and settings show here only to ask an item's
 			// questions, picked from a menu or by its key.
 			for (const s of sectionsOf(v)) {
@@ -486,14 +475,15 @@
 			];
 		}
 
-		// status is the bar of sunken panes along the window's foot. A
-		// long message wraps; a Note is also in the main pane.
+		// status is the bar of sunken panes along the window's foot. Its
+		// message is the only place the Note shows (the next replaces it),
+		// so a long one wraps, and one that failed or was stopped is lit
+		// in the skin's warning colour (note_kind; assist/view.go).
 		status(v) {
 			const bar = el("div", "hud-status");
-			const text = message(v);
-			const msg = el("span", "hud-pane hud-msg", text);
-			msg.title = text;
+			const msg = el("span", "hud-pane hud-msg", message(v));
 			if (v && v.running) msg.classList.add("busy");
+			else if (v && v.note && (v.note_kind === "failed" || v.note_kind === "stopped")) msg.classList.add("warn");
 			bar.append(msg, el("span", "hud-pane", "Sector: " + (v && v.sector ? v.sector : "-")));
 			return bar;
 		}

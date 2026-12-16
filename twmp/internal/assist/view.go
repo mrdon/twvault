@@ -62,6 +62,10 @@ type View struct {
 	// Port is the port in the ship's sector as the player knows it
 	// (port.go), for a port panel. Omitted where there is none.
 	Port *Port `json:"port,omitempty"`
+	// Nearby is the ship's sector, its warps and theirs, as the player
+	// knows them (nearby.go), for a sector map. Omitted until the
+	// sector and its warps are known.
+	Nearby *Nearby `json:"nearby,omitempty"`
 	// Sections in a fixed order: here, pairs, planets, commands,
 	// scripts, reports, settings. A section with no items is left out.
 	// On the player's own planet (an errand-free planet prompt), or at

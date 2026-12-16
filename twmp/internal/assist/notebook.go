@@ -52,6 +52,9 @@ type notes struct {
 	// Fighters is the player's own fighters left in space, as their
 	// listing, deploys and displays showed them (estate_view.go).
 	Fighters *ownFighters `json:"fighters,omitempty"`
+	// Densities is the latest density scan reading of each sector, by
+	// game day, for the sector map (nearby.go).
+	Densities map[int]densityReading `json:"densities,omitempty"`
 }
 
 const (
