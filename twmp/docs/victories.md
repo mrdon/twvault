@@ -37,10 +37,13 @@ What other games taught us:
 | **Capitals** | Hold every other trader's capital and your own at a census | Conqueror |
 | **Most money** | The most credits (ship, bank and citadel treasuries); off by default | Trader |
 | **Most experience** | The most experience points, held a day | Trader, veteran |
+| **Time** | The highest score when the game's last day ends | Everyone |
 
-The game's creator picks which are on. If nobody wins outright, the
-end of the game settles it, unless the creator chose **No end date**:
-then it runs until someone wins.
+The game's creator picks which are on. **Time** is on by default: the
+game lasts its length and, if nobody wins outright first, the highest
+score wins (see Score, below). With Time off the game has no end date
+and runs until someone wins another way; Time off replaces the old
+**No end date** option.
 
 ### Capitals
 
@@ -97,13 +100,13 @@ then it runs until someone wins.
   (`last_day_ends`, or when a fast forward moves the date on), or as a
   day that ends when everyone is done does (`victory.DaysUp`). The page
   shows "Day 11 of 30" (`victory.DayNumber`), and the rivals count
-  their days the same way. **No end date** (`Rules.Endless`) never
+  their days the same way. With Time off (`Rules.Endless`, stored as
+  the old No end date, so games from before map as they are) it never
   ends; its length only sizes the targets.
-* **Race to a target, and settle at the end:** reaching a target
-  wins at once (or after its hold time). At the end, whoever is
-  furthest toward any win that is on finishes ahead; a tie goes to the
-  most money, even with the money win off: two traders at the
-  experience cap tie on experience, and money still tells them apart.
+* **Race to a target, and Time at the end:** reaching a target wins
+  at once (or after its hold time). When the last day ends, the
+  highest score wins by Time; a tie goes to the most money. This
+  replaced settling by whoever was furthest toward any win.
 * **Censuses:** after each turn is saved, while the turn still holds
   the game, and after the nightly maintenance a turn runs on waking
   (judged once that turn is saved). "At the end of your turn" is "at
@@ -195,6 +198,64 @@ then it runs until someone wins.
   Experience 26,000 stands (won day 29-30 solo, 5 of 5).
 * **No TransWarp rule.**
 
+### Score
+
+Civ V style, one number for how a trader is doing
+(`victory/score.go`), from the census, for players and rivals alike.
+The weights are one table (`scoreWeights`), a first draft:
+
+| Part | Points |
+|---|---|
+| Experience | 1 per 100 |
+| Net worth (credits aboard, bank, own planets' treasuries) | 1 per 10,000 |
+| Planets owned | 50 each |
+| Citadel levels, summed over own planets | 25 each |
+| Sectors held (any of their own fighters) | 2 each |
+| Capitals held | 100 each (0 until Capitals is built) |
+| Ships destroyed (other traders', all game) | 50 each |
+
+Alignment never scores. Kills are the stats' (a trader's BlownUp
+rising with KilledBy naming the killer), counted along the timeline:
+each census history row keeps every trader's kills so far and their
+score, total and parts.
+
+**Public while live, a fog-of-war exception.** The census reads
+everyone, so nothing of it shows while a game is live, but for this:
+the score's **total only**, **once a game day** (the day's last
+census, published when the next day's first census is taken) and
+**rounded to the nearest 100** (`game_scores`, migration 00048, read
+by the save timeline). Parts, or a total updated each call, would let
+anyone read a trade, a kill or a new planet off it; a daily rounded
+total doesn't. The game page's **Score** tab shows it to anyone who
+can see the game ("As of day N"); Ask's victory tool sees the same
+table, by handle. Once the stats show (`statsVisible`) the tab shows
+exact totals and their parts at the day the game was decided.
+
+Sanity check (December 2026, rival season TSVs, sectors taken as the
+area win's guarded share): no part dominates the field, but each
+persona's own part dominates its score. A warlord leads by about 2x
+mid-game (866 of its 1,120 points were sectors at day 25, against
+merchants' and barons' 450-500); merchants' net worth is about 90% of
+theirs by day 40; experience is small everywhere (under 100 points).
+Candidates for the next pass: sectors 1 each, experience 1 per 50.
+
+### Time
+
+* **On or off** in the form's "How to win" like the other wins
+  (`win_time`); on by default. On: the game lasts its length in days
+  played, and when the last day ends (`DaysUp`) the referee settles it
+  (`settle.go`): the highest score at the last census (kept in its
+  brief) wins by Time, the richer in a tie, then a player over a
+  rival. Told as "Zed wins by Time: the highest score, 1,840." Off: no
+  end date; the length only sizes the targets.
+* **Countdown:** no 75% warning; the Daily Log says "5 days remain."
+  and "The last day begins." once each (`time.go`).
+* **To win:** a member's Time line: their published score and place
+  and the days left ("You: score 1,200 · #2 · 6 days left").
+* **After the end:** the podium's how-close line is the score (and its
+  share of the winner's); the race chart has a Score tab; the stats
+  list Score first.
+
 ### Built
 
 * `internal/tw103d/census` (twvault): a thin read of everything over
@@ -232,7 +293,7 @@ then it runs until someone wins.
     with, kept in `universe_members.trader_name`) to the player record's BBS
     name, writes bulletins, records a won game's result (see "When a
     game is won", below), and settles games that have played their
-    length every few minutes from each member's last measured progress.
+    length every few minutes, by score (Time).
   * **Pages:** `FormFor` and `ParseForm` are the new-game form's "How
     to win" as generic rows (the template renders any win's inputs),
     `SummaryOf` the game page's day, wins and result, and
@@ -245,8 +306,9 @@ then it runs until someone wins.
     before any). Fog of war: only their own progress rows, plus what
     the game makes public: their place in the game's own trader
     rankings (`game_standings`, for experience) and the latest warning,
-    target met or surge bulletin about each win. Nothing about another
-    trader comes from the census. Others, and everyone once the game
+    target met or surge bulletin about each win, and with Time on the
+    published score (Score, above). Nothing else about another trader
+    comes from the census. Others, and everyone once the game
     ends, see the rules and the result.
 * Migration 00016 (progress with wealth, bulletins, results); 00045
   (each progress row's `value`, what the win counts).
@@ -283,6 +345,7 @@ While the game is live nothing shows them: the census reads everyone
     from the destruction until the victim restarts the next day,
   * **progress**: their share of each win that is on, as the referee
     measures it (`Measure`), for the race on the game page (below),
+  * **kills** so far and **score** (total and parts; see Score),
   * and the **territory**: `[sector, record number]` for every sector
     with a trader's fighters.
   A failed history row loses only itself (a savepoint), never the
@@ -400,11 +463,12 @@ replay viewer's chunk format with pause prompts (`w`) and a `final`
 mark: the approved prototype's art, layered as framing by the winner's
 alignment (good: the Federation's relay; evil: the Underground
 hijacking it) × a centrepiece by win type (area, bases, capitals,
-money, experience) × the final standings. Everyone but the winner,
+money, experience, time) × the final standings. Everyone but the winner,
 and everyone when a rival won, gets **Signal lost** (their own finish),
-then the standings. A new win (a Time/score win, say) needs its own
-centrepiece in `ending`'s `centres` map; without one it gets a plain
-caption screen.
+then the standings. Time's centrepiece runs the last days down on a
+chronometer, then tallies the top three's scores. A new win needs its
+own centrepiece in `ending`'s `centres` map; without one it gets a
+plain caption screen.
 
 Members watch it at `/games/{id}/ending` (`ending.json` is the movie,
 at 9600 baud), in their helper layout and skin, 80x25, no scrollback:
@@ -427,8 +491,8 @@ puts the end of the game first (`web/games_end.go`,
   and **Game log**, and the viewer's own finish ("You won. Your ending
   comes from the Federation ...", "You finished second of 3.").
 * **Podium** (`victory.FinishOf`, `podium.go`): the first three of the
-  endings' facts, which are already in the settling's order: the
-  winner, then the furthest toward any win, the richest in a tie;
+  endings' facts: the winner, then the furthest toward any win (by
+  score after a Time win), the richest in a tie;
   players and rivals alike (a rival shows its preset). Each shows rank
   and ship, how they won or how close they came (a bar), net worth
   (aboard, bank and treasuries, what Most money counts), experience,
