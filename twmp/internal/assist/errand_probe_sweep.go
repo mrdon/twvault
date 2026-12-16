@@ -28,7 +28,7 @@ func (h *helper) probeSweepItem() (Item, bool) {
 			{Prompt: "Probes", Default: fmt.Sprint(h.lastCount(lastSweep, n)), More: fmt.Sprintf("How many to send in all, restocked ones too; %d aboard.", n)},
 			{Prompt: "Stop at a sighting", Default: "yes", Choices: []string{"yes", "no"}, More: "Stop as soon as a probe sees a trader's ship."},
 			{Prompt: "Stop if one is destroyed", Default: "no", Choices: []string{"yes", "no"}, More: "Stop when a probe is destroyed by someone's fighters (their owner gets mail naming you)."},
-			{Prompt: "Restock at StarDock", Default: "no", Choices: []string{"yes", "no"}, More: "When the probes run out, fly to the StarDock, buy more (3,000 credits each) and come back."},
+			{Prompt: "Restock at StarDock", Default: "no", Choices: []string{"yes", "no"}, More: "When the probes run out, even with the last one sent, fly to the StarDock, buy more (3,000 credits each) and come back."},
 			{Prompt: "Keep credits", Default: "0", More: "Don't restock with this many credits or fewer."},
 			h.keepAsk(),
 		}}, true

@@ -138,7 +138,9 @@ def main(a):
 `
 	c := playWith(t, assist.Options{Scripts: scripts(src)}, branches, func(g *fakeGame) { g.probes = 3 })
 	v := c.runID(t, "script:1")
-	want := "True 7; 23:20,21,22,23; 14:12,13,14; skip 14; 20/4 11/3 12/2"
+	// From 20 a probe passes 11, the ship's sector: displayed this call,
+	// so worth nothing, and 20 no longer beats launching here.
+	want := "True 7; 23:20,21,22,23; 14:12,13,14; skip 14; 11/3 20/3 12/2"
 	if v.Note != want {
 		t.Fatalf("note %q, want %q", v.Note, want)
 	}
@@ -163,7 +165,9 @@ func TestProbePlanView(t *testing.T) {
 		t.Fatalf("plan %+v %v", p, err)
 	}
 	p, err = v.ProbePlan(ctx, 1, 1)
-	if err != nil || len(p.Launches) != 3 || p.Launches[0].Hops != 1 {
+	// 12 shows no more than here does (11 itself was displayed this
+	// call), so here ranks first.
+	if err != nil || len(p.Launches) != 3 || p.Launches[0].Hops != 0 || p.Launches[1].Sector != 12 {
 		t.Fatalf("launches %+v %v", p.Launches, err)
 	}
 }

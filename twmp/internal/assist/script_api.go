@@ -176,13 +176,15 @@ Queries (no turns; only what the player has seen):
                their weight. Targets come best first: probe_plan(1) is
                the best next probe. skip: sectors worth nothing (ones
                already seen). weights: a dict over the defaults
-               {"sector": 1, "unexplored": 1, "dead_end": 1, "port": 0,
-               "sighting": 2, "fedspace": 0}: a sector is worth "sector",
-               plus "unexplored" if never displayed nor scanned,
-               "dead_end" if it has one warp out, "port" if it has a
-               known port, "sighting" if another trader was last seen
-               there; FedSpace and the StarDock are worth "fedspace"
-               instead. launches=h: also .launches [.sector .hops .value
+               {"sector": 1, "unexplored": 3, "dead_end": 1, "port": 0,
+               "sighting": 2, "fedspace": 0, "shown": 0}: a sector is
+               worth "sector", plus "unexplored" if never displayed nor
+               scanned, "dead_end" if it has one warp out, "port" if it
+               has a known port, "sighting" if another trader was last
+               seen there; FedSpace and the StarDock are worth
+               "fedspace" instead, and a sector displayed this call (up
+               close, holo or probe: no one else has moved since)
+               "shown". launches=h: also .launches [.sector .hops .value
                .sectors], the sectors within h hops (known routes around
                hazards, nearest 60) ranked by what n probes would show
                from each

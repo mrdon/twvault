@@ -136,7 +136,9 @@ hasn't (`last_probe()` says what it did show); it reports each trader a
 probe sees, stopping at the first unless told not to, optionally stops
 when a probe is destroyed (someone's fighters, whose owner gets mail
 naming the player), and can restock at
-the StarDock while credits stay above "Keep credits". `probe_plan`
+the StarDock while credits stay above "Keep credits": when it runs out
+with more to send, and when its last probe aboard went out (the count
+asked defaults to all aboard). `probe_plan`
 (`assist/probe_plan.go`, the method in `assist/probeplan`) predicts the
 game's own course: 1.03d's plotter searches level by level, each level
 in sector-number order, so among equally short courses it takes the one
@@ -154,7 +156,11 @@ sector with others' fighters (and the owner learns whose it was), so no
 target's course enters one; the destination isn't shown when the sector
 before it has fighters of any owner. Weights come from the notebook
 (unexplored, dead ends, ports, where traders were last seen; FedSpace
-and the StarDock nothing) and the script may change them. With
+and the StarDock nothing, nor a sector displayed this call: calls take
+turns, so nothing has moved there since) and the script may change
+them. A never-seen sector is worth four of one seen on an earlier day,
+so sweep after sweep from one sector reaches new ground instead of
+re-flying long courses through known space. With
 `launches`, it also ranks the sectors a few hops away by what the same
 probes would show from each; flying there and back is the player's call.
 

@@ -23,14 +23,21 @@ import (
 // probeWeights are what seeing a sector is worth, by what the notebook
 // knows of it; a script's weights dict overrides any of them. FedSpace
 // and the StarDock are worth nothing by default: no one can be
-// attacked there, so a hunter has nothing to find.
+// attacked there, so a hunter has nothing to find. Nor is a sector
+// displayed this call: calls take turns, so no other trader has moved
+// since. A sector never seen is worth four of one seen on an earlier
+// day: at one to one, long courses through known space outweighed
+// short ones into the unknown, and a real call's six sweeps from the
+// StarDock re-sent nearly the same 25 courses each time, the last
+// three finding 9, 1 and 0 sectors never seen (TestProbeSweepGoesElsewhere).
 var probeWeights = map[string]float64{
 	"sector":     1, // any sector
-	"unexplored": 1, // more for one never displayed nor scanned
+	"unexplored": 3, // more for one never displayed nor scanned
 	"dead_end":   1, // more for one with a single warp out: where traders hide
 	"port":       0, // more for a known port
 	"sighting":   2, // more where another trader was last seen
 	"fedspace":   0, // FedSpace and the StarDock instead of the above
+	"shown":      0, // one displayed this call instead of the above
 }
 
 // maxLaunches caps the launch sectors probe_plan weighs, nearest first,
@@ -70,6 +77,8 @@ func (h *helper) probeSight(weights map[string]float64, skip map[int]bool) probe
 			switch {
 			case skip[s]:
 				return 0
+			case h.views[s] != nil: // displayed this call (script_fight.go)
+				return weights["shown"]
 			case w.FedSpace(s) || s == dock:
 				return weights["fedspace"]
 			}
@@ -139,7 +148,7 @@ func probePlanQuery(h *helper, args starlark.Tuple, kw []starlark.Tuple) (starla
 		for _, kv := range weightsV.Items() {
 			k, _ := starlark.AsString(kv[0])
 			if _, ok := probeWeights[k]; !ok {
-				return nil, fmt.Errorf("probe_plan: no weight %q (sector, unexplored, dead_end, port, sighting, fedspace)", k)
+				return nil, fmt.Errorf("probe_plan: no weight %q (sector, unexplored, dead_end, port, sighting, fedspace, shown)", k)
 			}
 			f, ok := starlark.AsFloat(kv[1])
 			if !ok {

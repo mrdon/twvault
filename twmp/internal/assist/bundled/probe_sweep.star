@@ -3,7 +3,10 @@
 # earlier probe of the sweep showed (the game's own course, predicted
 # exactly from the warp map), and every trader a probe sees is
 # reported. Probes cost no turns. When they run out it can restock at
-# the StarDock, while credits stay above "Keep credits", and come back.
+# the StarDock, while credits stay above "Keep credits", and come back:
+# mid-sweep to send the rest, and when the last one aboard went out, so
+# the next sweep has some (the count asked is usually all aboard, so
+# restocking only mid-sweep never happened).
 meta = {
     "name": "Probe sweep",
     "description": "Send probes where they show the most unseen sectors; report traders seen.",
@@ -115,5 +118,12 @@ def main(a):
             return "Spotted %s. " % ", ".join(found) + summary(sent, saw)
     note = summary(sent, saw)
     if spotted:
-        return note + " Spotted " + ", ".join(spotted) + "."
-    return note + " No traders seen."
+        note += " Spotted " + ", ".join(spotted) + "."
+    else:
+        note += " No traders seen."
+    if left == 0 and sent > 0 and a["restock"] == "yes":
+        why = restock(home, a["keep_credits"], sent)
+        if why != "":
+            return note + " Restock: %s." % why
+        note += " Restocked: %s aboard." % count(probes(), "probe")
+    return note
