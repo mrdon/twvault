@@ -42,10 +42,13 @@ func TestCensus(t *testing.T) {
 	if c.Day != 14218 {
 		t.Errorf("day = %d", c.Day)
 	}
-	// Credits and experience as the players' own status showed them.
+	// Credits and experience as the players' own status showed them;
+	// the ship file isn't kept here (TestShips).
 	want := []Player{
-		{Index: 2, Name: "Zed Owner", BBSName: "Zed Owner", Corp: 2, Credits: 2_830_806, Bank: 50_000, Experience: 25},
-		{Index: 3, Name: "Krell Raider", BBSName: "Krell Raider", Corp: 1, Credits: 4_438_889, Bank: 11_111, Experience: 50},
+		{Index: 2, Name: "Zed Owner", BBSName: "Zed Owner", Corp: 2, Credits: 2_830_806, Bank: 50_000, Experience: 25,
+			Alignment: 1340, ShipType: -1},
+		{Index: 3, Name: "Krell Raider", BBSName: "Krell Raider", Corp: 1, Credits: 4_438_889, Bank: 11_111, Experience: 50,
+			Alignment: 353, ShipType: -1},
 	}
 	if !reflect.DeepEqual(c.Players, want) {
 		t.Errorf("players = %+v", c.Players)
