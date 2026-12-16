@@ -47,6 +47,7 @@ type Saved struct {
 	UniverseID, Key, Kind string
 	UserID                string     // who played (or pressed), "" for none
 	Day                   *time.Time // the game's date, if known
+	From                  *int       // the save a load put back (load.go)
 }
 
 // Record writes s's row with the game's state as it stands in db, which
@@ -57,12 +58,14 @@ func Record(ctx context.Context, db users.DB, s Saved) error {
 	if s.UserID != "" {
 		user = &s.UserID
 	}
-	_, err := db.Exec(ctx, `INSERT INTO universe_snapshots (universe_id, seq, blob_key, kind, user_id, game_day, state)
+	_, err := db.Exec(ctx, `INSERT INTO universe_snapshots (universe_id, seq, blob_key, kind, user_id, game_day, state,
+			loaded_from)
 		VALUES ($1, $2, $3, $4, $5,
-			coalesce($6::date, (SELECT current_date + day_offset FROM universes WHERE id = $1)), (`+captureSQL+`))
+			coalesce($6::date, (SELECT current_date + day_offset FROM universes WHERE id = $1)), (`+captureSQL+`), $7)
 		ON CONFLICT (universe_id, seq) DO UPDATE SET blob_key = EXCLUDED.blob_key, kind = EXCLUDED.kind,
-			user_id = EXCLUDED.user_id, game_day = EXCLUDED.game_day, saved_at = now(), state = EXCLUDED.state`,
-		s.UniverseID, Seq(s.Key), s.Key, s.Kind, user, s.Day)
+			user_id = EXCLUDED.user_id, game_day = EXCLUDED.game_day, saved_at = now(), state = EXCLUDED.state,
+			loaded_from = EXCLUDED.loaded_from`,
+		s.UniverseID, Seq(s.Key), s.Key, s.Kind, user, s.Day, s.From)
 	return err
 }
 
@@ -78,6 +81,21 @@ func Judged(ctx context.Context, db users.DB, universeID, key string) error {
 	return err
 }
 
+// HelpersKept records a player's new helper files (helperdata.Keep)
+// with the game's current save. A call's notebook is kept as the call
+// ends, around when its save is written: while the call (or its
+// rivals) still holds the game, the current save may be the one before
+// the call, which must not get notes from after it, so it is left to
+// the call's own saves (Record, Judged), which take the helper files as
+// they then stand.
+func HelpersKept(ctx context.Context, db users.DB, universeID string) error {
+	_, err := db.Exec(ctx, `UPDATE universe_snapshots SET state = jsonb_set(state, '{helpers}', `+helpersSQL+`)
+		WHERE universe_id = $1 AND state IS NOT NULL
+		  AND blob_key = (SELECT coalesce(latest_blob, initial_blob) FROM universes WHERE id = $1)
+		  AND NOT EXISTS (SELECT 1 FROM universe_turns WHERE universe_id = $1)`, universeID)
+	return err
+}
+
 // Save is one row of a game's list.
 type Save struct {
 	Seq      int
@@ -88,6 +106,13 @@ type Save struct {
 	SavedAt  *time.Time
 	Label    string
 	LoadedAt *time.Time
+	// From is the save a load put back, of which this is the copy, and
+	// FromAt when that was saved.
+	From   *int
+	FromAt *time.Time
+	// Notebooks: loading it puts the players' helper files back too
+	// (saves made before they were kept leave them as they are).
+	Notebooks bool
 	// Loadable: the save kept the game's state (saves made before
 	// loading existed didn't).
 	Loadable bool
@@ -137,7 +162,9 @@ func List(ctx context.Context, db users.DB, universeID string, before, limit int
 
 func query(ctx context.Context, db users.DB, universeID, tail string, args ...any) ([]Save, error) {
 	rows, err := db.Query(ctx, `SELECT s.seq, s.blob_key, s.kind, coalesce(h.handle, ''), s.game_day, s.saved_at,
-			coalesce(s.label, ''), s.loaded_at, s.state IS NOT NULL,
+			coalesce(s.label, ''), s.loaded_at, s.loaded_from,
+			(SELECT f.saved_at FROM universe_snapshots f WHERE f.universe_id = s.universe_id AND f.seq = s.loaded_from),
+			coalesce(s.state ? 'helpers', false), s.state IS NOT NULL,
 			s.blob_key = coalesce(u.latest_blob, u.initial_blob)
 		FROM universe_snapshots s JOIN universes u ON u.id = s.universe_id
 		LEFT JOIN users h ON h.id = s.user_id
@@ -147,8 +174,8 @@ func query(ctx context.Context, db users.DB, universeID, tail string, args ...an
 	}
 	return pgx.CollectRows(rows, func(r pgx.CollectableRow) (Save, error) {
 		var s Save
-		err := r.Scan(&s.Seq, &s.Key, &s.Kind, &s.Who, &s.Day, &s.SavedAt, &s.Label, &s.LoadedAt,
-			&s.Loadable, &s.Current)
+		err := r.Scan(&s.Seq, &s.Key, &s.Kind, &s.Who, &s.Day, &s.SavedAt, &s.Label, &s.LoadedAt, &s.From, &s.FromAt,
+			&s.Notebooks, &s.Loadable, &s.Current)
 		return s, err
 	})
 }

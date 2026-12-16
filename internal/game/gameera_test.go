@@ -92,3 +92,21 @@ func TestSetYearGame(t *testing.T) {
 		t.Errorf("no 1992 stardate (../../04) on entering the game:\n%s", tail(out.String()))
 	}
 }
+
+// A game restored days after it was saved goes back to its saved date.
+func TestSetEraBack(t *testing.T) {
+	dir := t.TempDir()
+	if err := SetYear(dir, 1992); err != nil {
+		t.Fatal(err)
+	}
+	before := GameNow(dir)
+	if err := SetEraBack(dir, 3); err != nil {
+		t.Fatal(err)
+	}
+	if got := daysBetween(GameNow(dir), before); got != 3 {
+		t.Errorf("moved back %d days, want 3", got)
+	}
+	if DaysSince(time.Now().AddDate(0, 0, -2)) != 2 || DaysSince(time.Now()) != 0 {
+		t.Error("DaysSince")
+	}
+}

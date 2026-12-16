@@ -26,6 +26,12 @@ type Forwarder interface {
 	FastForward(ctx context.Context, universeID, userID string, report func(ForwardStep)) error
 }
 
+// Loader is Sessions that can load one of a game's saves (package
+// saves): the owner's, the caller checks. Its refusals are saves'.
+type Loader interface {
+	LoadSave(ctx context.Context, universeID string, seq int, userID string) error
+}
+
 // The kinds of ForwardStep, in the order they come. StepRivals and
 // StepRival come only for a game with rivals to play, StepGrant only
 // for a rolling game.

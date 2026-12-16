@@ -187,7 +187,7 @@ func TestLoad(t *testing.T) {
 	g.exec(t, `INSERT INTO game_results (universe_id, winner_id, win, how, text) VALUES ($1, $2, 'money', 'won', 'won')`, g.player)
 	g.exec(t, `UPDATE universes SET ended_at = now() WHERE id = $1`)
 
-	if err := g.st.Load(ctx, g.id, 1, g.owner); err != nil {
+	if err := g.load(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 	var latest string
@@ -232,7 +232,7 @@ func TestLoad(t *testing.T) {
 	if err != nil || len(after) != 1 || after[0].Seq != 2 {
 		t.Errorf("after 1: %+v %v", after, err)
 	}
-	if err := g.st.Load(ctx, g.id, 1, g.owner); !errors.Is(err, ErrCurrent) {
+	if err := g.load(ctx, 1); !errors.Is(err, ErrCurrent) {
 		t.Errorf("loading the current save: %v", err)
 	}
 	// Play goes on from the load: the next save numbers on from the
@@ -243,7 +243,7 @@ func TestLoad(t *testing.T) {
 		t.Errorf("next save would be %d", next)
 	}
 	g.save(t, next, Call, g.player, 45, 0.15)
-	if err := g.st.Load(ctx, g.id, 2, g.owner); err != nil {
+	if err := g.load(ctx, 2); err != nil {
 		t.Fatal(err)
 	}
 	g.scalar(t, `SELECT turns_left FROM universe_members WHERE universe_id = $1 AND user_id = $2`, &turns, g.player)
@@ -251,7 +251,7 @@ func TestLoad(t *testing.T) {
 		t.Errorf("back to save 2: turns %d", turns)
 	}
 	// And back to the very start.
-	if err := g.st.Load(ctx, g.id, 0, g.owner); err != nil {
+	if err := g.load(ctx, 0); err != nil {
 		t.Fatal(err)
 	}
 	var left *int
@@ -270,27 +270,27 @@ func TestLoadRefused(t *testing.T) {
 	// Someone on the game.
 	g.exec(t, `INSERT INTO universe_turns (universe_id, user_id, token, expires_at)
 		VALUES ($1, $2, gen_random_uuid(), now() + interval '10 minutes')`, g.player)
-	if err := g.st.Load(ctx, g.id, 0, g.owner); !errors.Is(err, ErrBusy) {
+	if err := g.load(ctx, 0); !errors.Is(err, ErrBusy) {
 		t.Errorf("while someone plays: %v", err)
 	}
 	// A crashed call, its lease expired but not yet salvaged.
 	g.exec(t, `UPDATE universe_turns SET expires_at = now() - interval '1 minute' WHERE universe_id = $1`)
-	if err := g.st.Load(ctx, g.id, 0, g.owner); !errors.Is(err, ErrBusy) {
+	if err := g.load(ctx, 0); !errors.Is(err, ErrBusy) {
 		t.Errorf("with a call to salvage: %v", err)
 	}
 	g.exec(t, `UPDATE universe_turns SET suspended_at = now(), expires_at = now() + interval '10 minutes' WHERE universe_id = $1`)
-	if err := g.st.Load(ctx, g.id, 0, g.owner); !errors.Is(err, ErrSuspended) {
+	if err := g.load(ctx, 0); !errors.Is(err, ErrSuspended) {
 		t.Errorf("with a call suspended: %v", err)
 	}
 	g.exec(t, `DELETE FROM universe_turns WHERE universe_id = $1`)
 	// The work after a call (the referee, the replay) still running.
 	g.exec(t, `INSERT INTO forward_jobs (universe_id, user_id, state, kind) VALUES ($1, $2, 'running', 'call')`, g.player)
-	if err := g.st.Load(ctx, g.id, 0, g.owner); !errors.Is(err, ErrBusy) {
+	if err := g.load(ctx, 0); !errors.Is(err, ErrBusy) {
 		t.Errorf("while the call's work runs: %v", err)
 	}
 	// One a restart cut off doesn't count.
 	g.exec(t, `UPDATE forward_jobs SET updated_at = now() - interval '2 minutes' WHERE universe_id = $1`)
-	if err := g.st.Load(ctx, g.id, 0, g.owner); err != nil {
+	if err := g.load(ctx, 0); err != nil {
 		t.Errorf("after the job was cut off: %v", err)
 	}
 	var latest string
@@ -301,10 +301,10 @@ func TestLoadRefused(t *testing.T) {
 
 	// A save made before saves kept state, or one whose blob is gone.
 	g.exec(t, `UPDATE universe_snapshots SET state = NULL WHERE universe_id = $1 AND seq = 1`)
-	if err := g.st.Load(ctx, g.id, 1, g.owner); !errors.Is(err, ErrNotLoadable) {
+	if err := g.load(ctx, 1); !errors.Is(err, ErrNotLoadable) {
 		t.Errorf("a save without state: %v", err)
 	}
-	if err := g.st.Load(ctx, g.id, 5, g.owner); !errors.Is(err, ErrNotFound) {
+	if err := g.load(ctx, 5); !errors.Is(err, ErrNotFound) {
 		t.Errorf("no such save: %v", err)
 	}
 }
@@ -319,12 +319,126 @@ func TestJudgedOnlyWhileCurrent(t *testing.T) {
 	if err := Judged(ctx, g.st.Pool, g.id, one); err != nil {
 		t.Fatal(err)
 	}
-	if err := g.st.Load(ctx, g.id, 1, g.owner); err != nil {
+	if err := g.load(ctx, 1); err != nil {
 		t.Fatal(err)
 	}
 	var share float64
 	g.scalar(t, `SELECT share FROM victory_progress WHERE universe_id = $1 AND user_id = $2`, &share, g.player)
 	if share != 0.1 {
 		t.Errorf("share %v: a later state was kept with save 1", share)
+	}
+}
+
+func (g *game) load(ctx context.Context, seq int) error {
+	return g.st.Load(ctx, Loading{UniverseID: g.id, Seq: seq, ActorID: g.owner})
+}
+
+// Loading puts back the players' helper files as they were at the
+// save: a note made since is gone. A save from before helper files were
+// kept leaves them be.
+func TestLoadHelpers(t *testing.T) {
+	g := newGame(t)
+	ctx := context.Background()
+	keep := func(key string) {
+		t.Helper()
+		g.exec(t, `INSERT INTO universe_helper_data (universe_id, user_id, helper, blob_key) VALUES ($1, $2, 'notebook', $3)
+			ON CONFLICT (universe_id, user_id, helper) DO UPDATE SET blob_key = EXCLUDED.blob_key`, g.player, key)
+		if err := HelpersKept(ctx, g.st.Pool, g.id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	// Call 1's notebook is kept while the call still holds the game,
+	// before its save: it mustn't go with the Big Bang's save.
+	g.exec(t, `INSERT INTO universe_turns (universe_id, user_id, token, expires_at)
+		VALUES ($1, $2, gen_random_uuid(), now() + interval '10 minutes')`, g.player)
+	keep("nb-1")
+	g.save(t, 1, Call, g.player, 50, 0.1)
+	g.exec(t, `DELETE FROM universe_turns WHERE universe_id = $1`)
+	g.save(t, 2, Call, g.player, 40, 0.1)
+	keep("nb-2") // call 2's notebook, kept once the game is free
+	var key string
+	notebook := func() string {
+		t.Helper()
+		key = ""
+		g.st.Pool.QueryRow(ctx, `SELECT blob_key FROM universe_helper_data WHERE universe_id = $1 AND user_id = $2`,
+			g.id, g.player).Scan(&key)
+		return key
+	}
+	if err := g.load(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	if notebook() != "nb-1" {
+		t.Errorf("notebook after loading save 1: %q", key)
+	}
+	if err := g.load(ctx, 2); err != nil {
+		t.Fatal(err)
+	}
+	if notebook() != "nb-2" {
+		t.Errorf("notebook after loading save 2 back: %q", key)
+	}
+	if err := g.load(ctx, 0); err != nil { // the Big Bang: no notebook yet
+		t.Fatal(err)
+	}
+	if notebook() != "" {
+		t.Errorf("notebook after loading the Big Bang: %q", key)
+	}
+	keep("nb-3")
+	g.exec(t, `UPDATE universe_snapshots SET state = state - 'helpers' WHERE universe_id = $1 AND seq = 1`)
+	if s, _ := Get(ctx, g.st.Pool, g.id, 1); s.Notebooks {
+		t.Error("an old save claims to keep notebooks")
+	}
+	if err := g.load(ctx, 1); err != nil {
+		t.Fatal(err)
+	}
+	if notebook() != "nb-3" {
+		t.Errorf("an old save changed the notebook: %q", key)
+	}
+}
+
+// A load with the game repacked on the save's date (turns.LoadSave)
+// freezes time: the clocks that run on real time move on by the time
+// since the save, the copy becomes the current save, and the save can't
+// be loaded again over its own copy.
+func TestLoadFreezesTime(t *testing.T) {
+	g := newGame(t)
+	ctx := context.Background()
+	g.exec(t, `UPDATE universes SET day_offset = -12000, day_started_at = now(), last_day_ends = now() + interval '5 hours' WHERE id = $1`)
+	g.exec(t, `UPDATE universe_members SET turns_granted_at = now() - interval '1 hour' WHERE universe_id = $1`)
+	g.save(t, 1, Call, g.player, 50, 0.1)
+	g.save(t, 2, Call, g.player, 40, 0.1)
+	// Three days pass.
+	g.exec(t, `UPDATE universe_snapshots SET saved_at = saved_at - interval '3 days' WHERE universe_id = $1`)
+	copyKey := fmt.Sprintf("universes/%s/snap-%06d.zip", g.id, 3)
+	g.put(t, copyKey)
+	err := g.st.Load(ctx, Loading{UniverseID: g.id, Seq: 1, ActorID: g.owner, Key: copyKey, Offset: -12003, Days: 3})
+	if err != nil {
+		t.Fatal(err)
+	}
+	var offset int
+	var started, ends, granted time.Time
+	if err := g.st.Pool.QueryRow(ctx, `SELECT u.day_offset, u.day_started_at, u.last_day_ends, m.turns_granted_at
+		FROM universes u JOIN universe_members m ON m.universe_id = u.id AND m.user_id = $2 WHERE u.id = $1`,
+		g.id, g.player).Scan(&offset, &started, &ends, &granted); err != nil {
+		t.Fatal(err)
+	}
+	near := func(what string, got, want time.Time) {
+		if d := got.Sub(want); d < -time.Minute || d > time.Minute {
+			t.Errorf("%s = %v, want about %v", what, got, want)
+		}
+	}
+	if offset != -12003 {
+		t.Errorf("day offset %d", offset)
+	}
+	now := time.Now()
+	near("the day's start", started, now.Add(72*time.Hour))
+	near("the day's end", ends, now.Add(5*time.Hour+72*time.Hour))
+	near("the grant clock", granted, now.Add(-time.Hour+72*time.Hour))
+	cur, err := List(ctx, g.st.Pool, g.id, 0, 1)
+	if err != nil || len(cur) != 1 || cur[0].Seq != 3 || !cur[0].Current || cur[0].From == nil || *cur[0].From != 1 ||
+		cur[0].Kind != Call || !cur[0].Notebooks {
+		t.Errorf("the copy: %+v %v", cur, err)
+	}
+	if err := g.load(ctx, 1); !errors.Is(err, ErrCurrent) {
+		t.Errorf("loading save 1 over its copy: %v", err)
 	}
 }

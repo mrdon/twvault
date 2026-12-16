@@ -5,14 +5,9 @@
 <section class="panel">
 	<span class="ptitle">{{if $s.Label}}{{$s.Label}}{{else}}{{$s.What}}{{end}}</span>
 	<p>{{$s.What}}{{if $s.Who}}{{if eq $s.Kind "rivals"}}, after {{$s.Who}}'s call{{else}}, {{$s.Who}}{{end}}{{end}}{{if $s.SavedAt}}, saved {{date $s.SavedAt}} ({{when $s.SavedAt}}){{end}}{{if $s.Day}}, game day {{$s.Day.Format "Jan 2, 2006"}}{{end}}.</p>
-	<p><b>Loading it puts the game back to this save for every player.</b> Everything after it is undone:</p>
-	<ul>
-		<li>every call since, by anyone, and the rivals' moves and fast forwards</li>
-		<li>players' turns left and days played, and the rivals' turns</li>
-		<li>progress toward the wins, and the result if the game was won since</li>
-		<li>the Daily Log, standings and bulletins since</li>
-	</ul>
-	<p class="mt">Kept: replays and highlights of the undone calls, players' helper notebooks, and the game's settings. Time doesn't go back: nights that have passed since run on the next call, as after any break.</p>
+	<p><b>Everything goes back to this save, for every player, including the helper's notebook and the game's date.</b> Every call since, by anyone, and the rivals' moves and fast forwards are undone, with the turns, standings, Daily Log and progress toward the wins that came with them. The game picks up on the day it was saved, as if no time had passed.</p>
+	{{if not $s.Notebooks}}<p class="hint">This save was made before saves kept the helper's notebooks: players' notebooks stay as they are now.</p>{{end}}
+	<p class="mt">Not undone: replays and clips of the undone calls, players' scripts, and the game's settings.</p>
 	{{if .Data.After}}
 	<p>The saves after it stay on the list, so you can load one later to undo this:</p>
 	<div class="tablewrap">

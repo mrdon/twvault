@@ -79,7 +79,7 @@ func (t *Turn) setUpHelper(ctx context.Context, status func(string)) error {
 }
 
 // saveHelper stores the helper's files as the player's latest for this
-// game, and drops the blob they replace.
+// game; the blob they replace stays for the saves that name it.
 func (t *Turn) saveHelper(ctx context.Context) error {
 	hr := t.helper
 	if hr.g.ID == "" {

@@ -8,6 +8,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/saves"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
@@ -123,11 +124,18 @@ func (s *Server) loadSave(w http.ResponseWriter, r *http.Request, u *universes.U
 	if !ok {
 		return
 	}
-	err := s.saveStore().Load(r.Context(), u.ID, sv.Seq, auth.From(r.Context()).User.ID)
+	ld, ok := s.play.(play.Loader)
+	if !ok {
+		s.errorPage(w, r, http.StatusServiceUnavailable, "Loading saves is off on this server.")
+		return
+	}
+	err := ld.LoadSave(r.Context(), u.ID, sv.Seq, auth.From(r.Context()).User.ID)
 	switch {
 	case err == nil:
 		log.Info("twmp: save loaded", "universe", u.ID, "seq", sv.Seq)
 		http.Redirect(w, r, "/games/"+u.ID+"/saves?ok=loaded", http.StatusSeeOther)
+	case errors.Is(err, play.ErrRestarting):
+		s.errorPage(w, r, http.StatusServiceUnavailable, "The server is restarting. Try again in a moment.")
 	case errors.Is(err, saves.ErrBusy), errors.Is(err, saves.ErrSuspended), errors.Is(err, saves.ErrCurrent):
 		s.errorPage(w, r, http.StatusConflict, sentence(err.Error()))
 	case errors.Is(err, saves.ErrNotLoadable):

@@ -67,7 +67,7 @@ func newSite(t *testing.T, providers ...*auth.Provider) *site {
 // game caps, which count every game, so only use it with testdb.Fresh.
 func newSiteOn(t *testing.T, pool *pgxpool.Pool, limits bool, providers ...*auth.Provider) *site {
 	t.Helper()
-	st := &site{svc: auth.New(pool), mail: &mailbox{}, sessions: &fakeSessions{}}
+	st := &site{svc: auth.New(pool), mail: &mailbox{}, sessions: &fakeSessions{pool: pool}}
 	st.svc.LimitPerIP = 1 << 20 // every test request comes from 127.0.0.1
 	st.Server = httptest.NewUnstartedServer(nil)
 	base, _ := url.Parse("http://" + st.Listener.Addr().String())

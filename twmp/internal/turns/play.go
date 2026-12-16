@@ -13,7 +13,14 @@ func (s *Service) Play() play.Sessions { return playSessions{s} }
 
 type playSessions struct{ s *Service }
 
-var _ play.Forwarder = playSessions{}
+var (
+	_ play.Forwarder = playSessions{}
+	_ play.Loader    = playSessions{}
+)
+
+func (p playSessions) LoadSave(ctx context.Context, universeID string, seq int, userID string) error {
+	return playErr(p.s.LoadSave(ctx, universeID, seq, userID))
+}
 
 func (p playSessions) Open(ctx context.Context, universeID, userID string) (play.Session, error) {
 	sess, err := p.s.Open(ctx, universeID, userID)

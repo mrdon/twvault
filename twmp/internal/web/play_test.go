@@ -14,10 +14,12 @@ import (
 	"time"
 
 	"github.com/coder/websocket"
+	"github.com/jackc/pgx/v5/pgxpool"
 	"golang.org/x/text/encoding/charmap"
 
 	"github.com/mrdon/twvault/twmp/internal/config"
 	"github.com/mrdon/twvault/twmp/internal/play"
+	"github.com/mrdon/twvault/twmp/internal/saves"
 )
 
 const greeting = "\x1b[2J\x1b[1;33mWelcome to TradeWars 2002\xb0\x1b[0m\r\n"
@@ -39,6 +41,13 @@ type fakeSessions struct {
 	forwardSteps []play.ForwardStep
 	forwardGate  chan struct{}
 	forwardLate  error
+	// pool, for LoadSave: the database's part of a load, without the
+	// repacked game turns makes (turns' own tests cover that).
+	pool *pgxpool.Pool
+}
+
+func (f *fakeSessions) LoadSave(ctx context.Context, universeID string, seq int, userID string) error {
+	return (&saves.Store{Pool: f.pool}).Load(ctx, saves.Loading{UniverseID: universeID, Seq: seq, ActorID: userID})
 }
 
 func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error) {

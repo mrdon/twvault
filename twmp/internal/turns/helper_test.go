@@ -111,8 +111,12 @@ func TestPlayTurnWithHelper(t *testing.T) {
 	if again == saved {
 		t.Error("the second turn's helper files were written over the first's")
 	}
-	if _, err := svc.Blobs.Get(ctx, saved); err == nil {
-		t.Error("the replaced helper files were kept")
+	// The first files stay: the save before this call names them
+	// (package saves), and loading it puts them back.
+	if r, err := svc.Blobs.Get(ctx, saved); err != nil {
+		t.Errorf("the replaced helper files were dropped: %v", err)
+	} else {
+		r.Close()
 	}
 }
 

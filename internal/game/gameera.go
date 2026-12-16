@@ -40,6 +40,24 @@ func SetYear(gameDir string, year int) error {
 	return os.WriteFile(filepath.Join(gameDir, eraFile), []byte(fmt.Sprintf("%d\n", days)), 0o644)
 }
 
+// SetEraBack moves the game's calendar back days (on, if negative) by
+// shifting its era, as if that many fewer host days had passed: a host
+// restoring a game saved days ago puts it back on the date it was saved
+// on, so its own dates (traders last on, the last night run) are where
+// they were and no missed nights run. Nothing in the game's files moves.
+func SetEraBack(gameDir string, days int) error {
+	if days == 0 {
+		return nil
+	}
+	return os.WriteFile(filepath.Join(gameDir, eraFile), []byte(fmt.Sprintf("%d\n", Era(gameDir)-days)), 0o644)
+}
+
+// DaysSince is how many host days (midnights) have passed from t to now.
+func DaysSince(t time.Time) int {
+	now := time.Now()
+	return daysBetween(t.In(now.Location()), now)
+}
+
 // HostOffset is how many days the game's date is from the host's: its
 // era and its day offset together, negative for a game in the past.
 // A host that knows it can tell the game's date without the game's

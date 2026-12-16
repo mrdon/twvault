@@ -5,7 +5,7 @@
 <section class="panel">
 	<span class="ptitle">How saving works</span>
 	<p>The game saves every time a call ends: hang up and it's saved, as on a BBS. The rivals' moves and a fast forward save it too. Every save is kept for as long as the game is.</p>
-	<p>Give a save a label to find it again. <b>Loading</b> a save puts the game back to it for everyone: whatever happened after it is undone. Later saves stay here, so you can load one of them to change your mind.</p>
+	<p>Give a save a label to find it again. <b>Loading</b> a save puts everything back to it for everyone, the helper's notebook and the game's date included: whatever happened after it is undone, and the game picks up on the day it was saved. The loaded save becomes the newest one here; later saves stay, so you can load one of them to change your mind.</p>
 	{{if $u.OnNow}}<p class="hint">{{$u.OnNow}} is on the game now. You can load a save once it's free.</p>{{end}}
 </section>
 
@@ -19,7 +19,7 @@
 		<tr id="save-{{.Seq}}"{{if .Current}} class="current"{{end}}>
 			<td>{{if .SavedAt}}{{date .SavedAt}}<br><span class="dim">{{when .SavedAt}}</span>{{end}}</td>
 			<td>{{if .Day}}{{.Day.Format "Jan 2, 2006"}}{{end}}</td>
-			<td>{{.What}}{{if .Who}}<br><span class="dim">{{if eq .Kind "rivals"}}after {{.Who}}'s call{{else if eq .Kind "forward"}}by {{.Who}}{{else}}{{.Who}}{{end}}</span>{{end}}{{if .LoadedAt}}<br><span class="dim">Loaded {{when .LoadedAt}}</span>{{end}}</td>
+			<td>{{.What}}{{if .Who}}<br><span class="dim">{{if eq .Kind "rivals"}}after {{.Who}}'s call{{else if eq .Kind "forward"}}by {{.Who}}{{else}}{{.Who}}{{end}}</span>{{end}}{{if .From}}<br><span class="dim">Loaded back{{if .FromAt}} from {{date .FromAt}}{{end}}</span>{{end}}{{if .LoadedAt}}<br><span class="dim">Loaded {{when .LoadedAt}}</span>{{end}}</td>
 			<td>
 				<form class="labelform" method="post" action="/games/{{$u.ID}}/saves/{{.Seq}}/label">{{template "csrf" $}}
 					<input type="text" name="label" value="{{.Label}}" maxlength="{{$.Data.Max}}" placeholder="Label" aria-label="Label for this save">

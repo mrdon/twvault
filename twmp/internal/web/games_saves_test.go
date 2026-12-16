@@ -98,7 +98,7 @@ func TestSavesPage(t *testing.T) {
 
 	// The confirmation says what is undone.
 	code, _, confirm := owner.get(loc + "/saves/1")
-	if code != http.StatusOK || !strings.Contains(confirm, "Everything after it is undone") ||
+	if code != http.StatusOK || !strings.Contains(confirm, "Everything goes back to this save") ||
 		!strings.Contains(confirm, `action="`+loc+`/saves/1/load"`) {
 		t.Errorf("confirm page: %d", code)
 	}

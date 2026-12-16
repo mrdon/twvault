@@ -10,8 +10,11 @@ package saves
 // Not kept, on purpose: the game's settings and listing (the owner's
 // choices, not the timeline), members joining or leaving, the call log
 // and replays (history: what happened stays watchable), a rival's last
-// failure (it sits out by real time), and players' helper notebooks
-// (the player's own PC, which a sysop's restore never touched).
+// failure (it sits out by real time, an operational matter), and the
+// players' own work that isn't the game's (scripts, the helper's look).
+//
+// Times: a load also moves the clocks that run on real time by the time
+// since the save (load.go, timeSQL), so the game resumes as it was.
 
 // captureSQL builds the state for universe $1.
 const captureSQL = `SELECT jsonb_build_object(
@@ -28,7 +31,14 @@ const captureSQL = `SELECT jsonb_build_object(
 		FROM victory_progress v WHERE v.universe_id = $1), '[]'),
 	'rival_victory', coalesce((SELECT jsonb_agg(to_jsonb(v) - 'universe_id')
 		FROM rival_victory_progress v WHERE v.universe_id = $1), '[]'),
-	'result', (SELECT to_jsonb(r) - 'universe_id' FROM game_results r WHERE r.universe_id = $1))`
+	'result', (SELECT to_jsonb(r) - 'universe_id' FROM game_results r WHERE r.universe_id = $1),
+	'helpers', ` + helpersSQL + `)`
+
+// helpersSQL is every member's helper files for universe $1: the
+// built-in helper's notebook and period helpers' PCs, by blob key.
+const helpersSQL = `coalesce((SELECT jsonb_agg(jsonb_build_object('user_id', user_id, 'helper', helper,
+		'blob_key', blob_key, 'saved_at', saved_at))
+	FROM universe_helper_data WHERE universe_id = $1), '[]')`
 
 // restoreSQL puts state $2 back for universe $1, one statement each.
 // Members who joined since the save start as new; the hot seat day is
@@ -68,6 +78,13 @@ var restoreSQL = []string{
 	FROM jsonb_to_recordset($2::jsonb -> 'rival_victory') AS x(slot int, win text, share double precision,
 		state jsonb, wealth bigint, updated_at timestamptz)
 	WHERE EXISTS (SELECT 1 FROM universe_rivals WHERE universe_id = $1 AND slot = x.slot)`,
+	// Saves from before helper files were kept leave them as they are.
+	`DELETE FROM universe_helper_data WHERE universe_id = $1 AND $2::jsonb ? 'helpers'`,
+	`INSERT INTO universe_helper_data (universe_id, user_id, helper, blob_key, saved_at)
+	SELECT $1, x.user_id, x.helper, x.blob_key, x.saved_at
+	FROM jsonb_to_recordset(coalesce($2::jsonb -> 'helpers', '[]')) AS x(user_id uuid, helper text, blob_key text,
+		saved_at timestamptz)
+	WHERE EXISTS (SELECT 1 FROM universe_members WHERE universe_id = $1 AND user_id = x.user_id)`,
 	`DELETE FROM game_results WHERE universe_id = $1 AND $2::jsonb IS NOT NULL`,
 	`INSERT INTO game_results (universe_id, winner_id, win, how, share, text, decided_at, winner_rival)
 	SELECT $1, CASE WHEN EXISTS (SELECT 1 FROM users WHERE id = x.winner_id) THEN x.winner_id END,
