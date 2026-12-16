@@ -361,12 +361,12 @@ and the game waits for its **owner** to choose (`victory.Choose`, POST
 and told in the Daily Log):
 
 * **Undecided:** nobody may call, the owner included: turns refuse
-  with `ErrAwaitingChoice` ("Its owner chooses on the game page whether
-  play goes on"), and fast forward too. Letting calls go on would play
+  with `ErrAwaitingChoice` ("This game is over."), and fast forward
+  too: the game is over unless its owner keeps it going. Letting calls go on would play
   turns in a game that may then be ended, and a settled game is past
   its date anyway; the owner decides with one click. The owner sees a
-  banner with **Keep playing** and **End the game**; members see "Zed
-  has won. Ann, the game's owner, decides whether play goes on."
+  banner with **Keep playing** and **End the game**; members see the
+  result and "Game over."
 * **Keep playing:** the result stays recorded and play goes on, past
   the end date too (`victory.OverSQL`). The referee keeps measuring
   and tells warnings and surges, but awards nothing more: a later win

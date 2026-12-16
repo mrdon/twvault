@@ -85,7 +85,7 @@ func forwardRefusal(err error) (int, string) {
 	case errors.Is(err, play.ErrNotFound):
 		return http.StatusNotFound, "There's no such game."
 	case errors.Is(err, play.ErrAwaitingChoice):
-		return http.StatusConflict, "The game has a result. Its owner chooses whether play goes on."
+		return http.StatusConflict, "This game is over."
 	case errors.Is(err, play.ErrNoForward), errors.Is(err, play.ErrGameOver), errors.Is(err, play.ErrNotReady):
 		return http.StatusConflict, "The game can fast forward once every player has played today."
 	case errors.Is(err, play.ErrRestarting):

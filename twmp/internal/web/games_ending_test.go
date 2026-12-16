@@ -51,19 +51,18 @@ func endingGame(t *testing.T) (st *site, loc string, owner, member, outsider *br
 }
 
 func TestResultChoice(t *testing.T) {
-	_, loc, owner, member, outsider, ownerName, _ := endingGame(t)
-	// The owner gets the choice; a member is told who decides.
+	_, loc, owner, member, outsider, _, _ := endingGame(t)
+	// The owner gets the choice; a member is told the game is over.
 	_, _, body := owner.get(loc)
 	if !strings.Contains(body, `name="choice" value="keep"`) || !strings.Contains(body, `name="choice" value="end"`) {
 		t.Error("the owner isn't offered the choice")
 	}
 	_, _, body = member.get(loc)
-	if strings.Contains(body, `name="choice"`) || !strings.Contains(body, ownerName+" has won.") ||
-		!strings.Contains(body, "decides whether play goes on") {
-		t.Error("a member's page doesn't say who decides")
+	if strings.Contains(body, `name="choice"`) || !strings.Contains(body, "Game over.") {
+		t.Error("a member's page doesn't say the game is over")
 	}
 	// Nobody may play meanwhile.
-	if code, _, body := member.get(loc + "/play"); code != http.StatusConflict || !strings.Contains(body, "Its owner chooses") {
+	if code, _, body := member.get(loc + "/play"); code != http.StatusConflict || !strings.Contains(body, "This game is over.") {
 		t.Errorf("play while undecided: %d", code)
 	}
 	// Only the owner chooses, with the form's token.

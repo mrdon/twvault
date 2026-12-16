@@ -43,7 +43,7 @@ const (
 	msgNotMember = "Join this game first."
 	msgNotReady  = "Not ready yet. Try again in a minute."
 	msgOver      = "This game is over."
-	msgAwaiting  = "This game has a result. Its owner chooses on the game page whether play goes on."
+	msgAwaiting  = "This game is over."
 	msgNotFound  = "No such game."
 	msgRestart   = "The server is restarting. Try again in a moment."
 	msgResume    = "The server is restarting. Reconnecting…"

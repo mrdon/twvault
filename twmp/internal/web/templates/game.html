@@ -8,11 +8,11 @@
 {{if eq $u.Status "ready"}}
 	{{with .Data.Victory}}{{with .Result}}{{if .Awaiting}}<section class="panel choice" id="choice">
 		<p class="lede">{{.Text}}</p>
-		{{if $.Data.Owner}}<p>It's your game: play on, or end it here. Nobody can call until you choose.</p>
+		{{if $.Data.Owner}}<p>Game over, unless you keep playing.</p>
 		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="keep"><button class="btn primary big" type="submit">Keep playing</button></form>
 		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>
-		<p class="hint">Keep playing: the result stands and no further win is awarded. End the game: nobody plays it again.</p>
-		{{else}}<p>{{if .Winner}}{{.Winner}} has won. {{end}}{{$u.OwnerName}}, the game's owner, decides whether play goes on.</p>{{end}}
+		<p class="hint">The result stands either way.</p>
+		{{else}}<p>Game over.</p>{{end}}
 	</section>{{end}}{{end}}{{end}}
 	{{if not $u.Role}}
 	<section class="panel">
