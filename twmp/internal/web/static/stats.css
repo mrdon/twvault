@@ -1,0 +1,39 @@
+/* The end-of-game stats page (stats.html): small multiples drawn by
+   stats-chart.js, and the territory map. Trader colours come from the
+   server (victory.TraderColour) through the CSSOM: --c on each key. */
+.statsnav { gap: 8px; }
+.statsnav .btn[aria-selected="true"] { background: var(--vga-1); color: var(--vga-f); border-color: var(--vga-9); }
+.statsnav .legend { margin: 0 0 0 16px; }
+.legend { display: flex; gap: 18px; flex-wrap: wrap; font-size: 15px; color: var(--text-2); }
+.legend span::before { content: ""; display: inline-block; width: 14px; height: 3px; margin: 0 6px 4px 0; background: var(--c); vertical-align: middle; }
+.smallmult { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.smallmult .panel h2 { font: 19px var(--vga); color: var(--vga-e); margin: 0; }
+.smallmult .panel .hint { margin: 2px 0 6px; font-size: 14px; }
+@media (max-width: 1000px) { .smallmult { grid-template-columns: 1fr; } }
+
+.chartbox { position: relative; }
+svg.chart { width: 100%; height: auto; display: block; overflow: visible; }
+.c-grid { stroke: #2a3350; stroke-width: 1; }
+.c-zero { stroke: #44528a; stroke-width: 1; }
+.c-end { stroke: #9aa3b8; stroke-width: 1; stroke-dasharray: 2 3; }
+.c-after { fill: #ffffff08; }
+.c-tick { fill: #9aa3b8; font: 12px var(--ui); }
+.c-note { fill: #b9c1d3; font: 12px var(--ui); }
+.c-label { fill: #e2e6ef; font: 13px var(--ui); }
+.c-line { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+.c-endpt { stroke: #0f1320; stroke-width: 2; }
+.c-cross { stroke: #9aa3b8; stroke-width: 1; }
+.c-hit { fill: transparent; }
+.c-tip { position: absolute; z-index: 5; pointer-events: none; background: #05070df0; border: 1px solid var(--line-hi); padding: 6px 10px; font-size: 14px; line-height: 1.5; color: var(--text); white-space: nowrap; }
+.c-tip .c-tday { font: 14px var(--vga); color: var(--vga-b); }
+.c-tip .sw { display: inline-block; width: 10px; height: 10px; margin-right: 6px; border-radius: 2px; }
+
+.maprow { display: flex; align-items: center; gap: 14px; margin-bottom: 10px; }
+.maprow input[type=range] { flex: 1; accent-color: var(--vga-e); }
+.mapday { font: 20px var(--vga); color: var(--vga-e); min-width: 90px; }
+.mapbox svg { width: 100%; height: auto; display: block; background: #03040a; border: 1px solid var(--line); }
+.mapbox .warp { stroke: #1c2238; stroke-width: 1; }
+.mapbox .sec { fill: #39405a; }
+.mapkey { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 8px; font-size: 15px; color: var(--text-2); }
+.mapkey b { font-family: var(--mono); color: var(--text); font-weight: 500; margin-left: 4px; }
+.mapkey span::before { content: ""; display: inline-block; width: 10px; height: 10px; border-radius: 50%; margin-right: 6px; background: var(--c, #39405a); }

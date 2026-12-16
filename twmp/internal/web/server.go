@@ -100,6 +100,7 @@ func (s *Server) Handler() http.Handler {
 	s.scriptRoutes(mux)
 	s.gameRoutes(mux)
 	s.savesRoutes(mux)
+	s.statsRoutes(mux)
 	s.playRoutes(mux)
 	s.replayRoutes(mux)
 	s.feedRoutes(mux)

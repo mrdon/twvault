@@ -26,6 +26,7 @@
 	{{if not .Data.Forward.Running}}
 	<section class="panel{{if .Data.Forward.Job}} mt{{end}}"{{if and $u.OnNow (not $u.Over)}} data-busy="/games/{{$u.ID}}/status"{{end}}>
 		{{with .Data.Victory}}{{with .Result}}<p class="lede">{{.Text}}</p>{{end}}{{end}}
+		{{if .Data.Stats}}<a class="btn big" href="/games/{{$u.ID}}/stats">Game stats</a>{{end}}
 		{{if $u.Over}}
 		{{else if $u.OnNow}}{{if .Data.Wait}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>{{else}}<p class="lede">Saving your call. This page updates when it's done.</p>{{end}}
 		{{with .Data.Wait}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="back" value="game">

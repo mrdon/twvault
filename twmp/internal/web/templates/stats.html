@@ -1,0 +1,33 @@
+{{define "width"}}wide{{end}}
+{{define "head"}}<link rel="stylesheet" href="{{static "stats.css"}}">
+<script src="{{static "stats-chart.js"}}" defer></script>
+<script src="{{static "stats.js"}}" defer></script>{{end}}
+{{define "content"}}
+{{$u := .Data.U}}
+<div class="pagehead"><div><h1>{{$u.Name}} <span class="dim">stats</span></h1><p class="sub">Every trader, day by day, from the game's census. {{with .Data.Result}}{{.Text}}{{end}} <a href="/games/{{$u.ID}}">Back to the game</a></p></div></div>
+
+{{if .Data.Stats.Last}}
+<div class="statsnav row" role="tablist">
+	<button class="btn sm" type="button" role="tab" data-show="graphs" aria-selected="true">Graphs</button>
+	<button class="btn sm" type="button" role="tab" data-show="map" aria-selected="false">Territory over time</button>
+	<span class="legend" id="s-legend"></span>
+</div>
+
+<section id="s-graphs" class="smallmult mt"></section>
+
+<section id="s-map" class="panel mt" hidden>
+	<span class="ptitle">Territory over time</span>
+	<div class="maprow">
+		<button class="btn sm" type="button" id="m-play">&#9658; Play</button>
+		<input type="range" id="m-day" min="1" max="{{.Data.Stats.Last}}" value="{{.Data.Stats.Last}}" aria-label="Day">
+		<span class="mapday" id="m-dayname">Day {{.Data.Stats.Last}}</span>
+	</div>
+	<div class="mapbox" id="m-box"></div>
+	<div class="mapkey" id="m-key"></div>
+	<p class="hint">Each dot is a sector, tinted by whose fighters guard it at that day's census; lines are warps. The game hides this while it runs; it shows only once the game is over.</p>
+</section>
+<script type="application/json" id="stats-data">{{.Data.Stats}}</script>
+{{else}}
+<section class="panel"><p class="dim">No census was taken in this game, so there is nothing to chart.</p></section>
+{{end}}
+{{end}}
