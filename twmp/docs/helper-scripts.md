@@ -141,8 +141,11 @@ the StarDock while credits stay above "Keep credits". `probe_plan`
 game's own course: 1.03d's plotter searches level by level, each level
 in sector-number order, so among equally short courses it takes the one
 through the lowest-numbered sector of the level before; a queue-ordered
-search (the helper's own routes) picks differently in about one course
-in six. The port is checked against 290 courses a real 1.03d game
+search picks differently in about one course in six. The helper's own
+routes (`assist/routes.go`: `path_to`, hops, the `path` tool) use the
+same search over the warps the player knows, with the sectors the
+helper keeps out of cut from the graph, so with the warp map and no
+hazard in the way a route is the course the game would fly. The port is checked against 290 courses a real 1.03d game
 plotted (`probeplan/testdata/courses.json`, avoids included). The
 courses from one sector form a tree, so the best n destinations are the
 n heaviest chains of its long-path decomposition (exact; a test checks
@@ -295,6 +298,11 @@ answers on its own goroutine from its notebook
 * `known_warps(sector, max_hops)`: the known map within `max_hops`
   (default 3, at most 10), nearest first: each sector's warps, hops and
   `seen` (`known_map()` for scripts).
+* `probe_plan(n, launches)`: a script's `probe_plan(n)` from where
+  the ship is, default weights: value, sectors, `exact`, targets best
+  first (sector, path, shows, new, gain), and with `launches` (hops)
+  the launch sectors nearby ranked. Cut to fit by halving launches,
+  then targets (`launches_more`, `targets_more`).
 * `hazards()`: hurt, avoided and today's suspected sectors.
 * `victory()`: the game's win rules as its page shows them (day,
   length, days left, endless, result, each win that is on with its

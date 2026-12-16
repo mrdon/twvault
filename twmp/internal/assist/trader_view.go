@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"errors"
+	"maps"
 	"slices"
 	"strings"
 	"time"
@@ -52,6 +53,11 @@ type TraderView interface {
 	// Estate is the player's planets, fighters in space, bank,
 	// corporation and gear (estate_view.go).
 	Estate(ctx context.Context) (KnownEstate, error)
+	// ProbePlan is where to send n ether probes from here, as a
+	// script's probe_plan(n) with the default weights; launches >= 0
+	// also ranks the launch sectors within that many hops
+	// (probe_plan.go).
+	ProbePlan(ctx context.Context, n, launches int) (KnownProbePlan, error)
 }
 
 // TraderStatus is the player's own state, as their status displays
@@ -195,6 +201,12 @@ func (v traderView) Pairs(ctx context.Context, near, maxHops int) (KnownPairs, e
 
 func (v traderView) Path(ctx context.Context, from, to int) (KnownPath, error) {
 	return onHelper(ctx, v.h, func(h *helper) KnownPath { return h.knownPath(from, to) })
+}
+
+func (v traderView) ProbePlan(ctx context.Context, n, launches int) (KnownProbePlan, error) {
+	return onHelper(ctx, v.h, func(h *helper) KnownProbePlan {
+		return h.planProbes(n, h.w.Here, nil, maps.Clone(probeWeights), launches)
+	})
 }
 
 func (v traderView) Hazards(ctx context.Context) (KnownHazards, error) {

@@ -148,25 +148,68 @@ func probePlanQuery(h *helper, args starlark.Tuple, kw []starlark.Tuple) (starla
 			weights[k] = f
 		}
 	}
-	g, exact := h.probeGraph()
-	o := h.probeSight(weights, skip)
-	p := probeplan.Make(g, from, n, o)
-	out := map[string]starlark.Value{
-		"near": starlark.MakeInt(from), "value": starlark.Float(p.Value),
-		"sectors": starlark.MakeInt(p.Sectors), "exact": starlark.Bool(exact),
-		"targets": probeTargets(p), "launches": starlark.None,
-	}
 	if launches != starlark.None {
 		hops, err := starlark.AsInt32(launches)
 		if err != nil || hops < 0 {
 			return nil, fmt.Errorf("probe_plan: launches must be a number of hops, 0 or more")
 		}
-		out["launches"] = h.probeLaunches(g, from, hops, n, o)
+		return probeValue(h.planProbes(n, from, skip, weights, hops)), nil
 	}
-	return record(out), nil
+	return probeValue(h.planProbes(n, from, skip, weights, -1)), nil
 }
 
-func probeTargets(p probeplan.Plan) *starlark.List {
+// KnownProbePlan is probe_plan's answer: where to send n ether probes
+// from Near, best first, and with Launches asked for, the launch
+// sectors nearby ranked. Fog of war as probe_plan: the game's warp map
+// and the player's own notebook only.
+type KnownProbePlan struct {
+	Near    int           `json:"near"`
+	Value   float64       `json:"value"`
+	Sectors int           `json:"sectors"`
+	Exact   bool          `json:"exact"`
+	Targets []ProbeTarget `json:"targets"`
+	// TargetsMore counts targets cut to fit (the Ask tools' cap).
+	TargetsMore  int           `json:"targets_more,omitempty"`
+	Launches     []ProbeLaunch `json:"launches,omitempty"`
+	LaunchesMore int           `json:"launches_more,omitempty"`
+}
+
+// ProbeTarget is one probe of a plan (probeplan.Target).
+type ProbeTarget struct {
+	Sector int     `json:"sector"`
+	Path   []int   `json:"path"`
+	Shows  []int   `json:"shows"`
+	New    []int   `json:"new"`
+	Gain   float64 `json:"gain"`
+}
+
+// ProbeLaunch is a launch sector ranked by what the probes would show
+// from it.
+type ProbeLaunch struct {
+	Sector  int     `json:"sector"`
+	Hops    int     `json:"hops"`
+	Value   float64 `json:"value"`
+	Sectors int     `json:"sectors"`
+}
+
+// planProbes plans n probes from a sector; launches is the hops to rank
+// launch sectors within, -1 for none. Script and Ask share it.
+func (h *helper) planProbes(n, from int, skip map[int]bool, weights map[string]float64, launches int) KnownProbePlan {
+	g, exact := h.probeGraph()
+	o := h.probeSight(weights, skip)
+	p := probeplan.Make(g, from, n, o)
+	out := KnownProbePlan{Near: from, Value: p.Value, Sectors: p.Sectors, Exact: exact, Targets: []ProbeTarget{}}
+	for _, t := range p.Targets {
+		out.Targets = append(out.Targets, ProbeTarget{Sector: t.Sector, Path: t.Path, Shows: t.Shows, New: t.New, Gain: t.Gain})
+	}
+	if launches >= 0 {
+		out.Launches = h.probeLaunches(g, from, launches, n, o)
+	}
+	return out
+}
+
+// probeValue is a plan as a script sees it.
+func probeValue(p KnownProbePlan) starlark.Value {
 	var ts []starlark.Value
 	for _, t := range p.Targets {
 		ts = append(ts, record(map[string]starlark.Value{
@@ -174,13 +217,28 @@ func probeTargets(p probeplan.Plan) *starlark.List {
 			"new": ints(t.New), "gain": starlark.Float(t.Gain),
 		}))
 	}
-	return starlark.NewList(ts)
+	out := map[string]starlark.Value{
+		"near": starlark.MakeInt(p.Near), "value": starlark.Float(p.Value),
+		"sectors": starlark.MakeInt(p.Sectors), "exact": starlark.Bool(p.Exact),
+		"targets": starlark.NewList(ts), "launches": starlark.None,
+	}
+	if p.Launches != nil {
+		var ls []starlark.Value
+		for _, l := range p.Launches {
+			ls = append(ls, record(map[string]starlark.Value{
+				"sector": starlark.MakeInt(l.Sector), "hops": starlark.MakeInt(l.Hops),
+				"value": starlark.Float(l.Value), "sectors": starlark.MakeInt(l.Sectors),
+			}))
+		}
+		out["launches"] = starlark.NewList(ls)
+	}
+	return record(out)
 }
 
 // probeLaunches ranks the sectors within hops of near (over known
 // warps around hazards, as a move would go) by what n probes launched
 // there would show.
-func (h *helper) probeLaunches(g probeplan.Graph, near, hops, n int, o probeplan.Sight) *starlark.List {
+func (h *helper) probeLaunches(g probeplan.Graph, near, hops, n int, o probeplan.Sight) []ProbeLaunch {
 	reach := h.hopsFrom(near)
 	var cands []int
 	for s, d := range reach {
@@ -190,12 +248,9 @@ func (h *helper) probeLaunches(g probeplan.Graph, near, hops, n int, o probeplan
 	}
 	slices.SortFunc(cands, func(a, b int) int { return cmp.Or(cmp.Compare(reach[a], reach[b]), cmp.Compare(a, b)) })
 	cands = cands[:min(len(cands), maxLaunches)]
-	var out []starlark.Value
+	out := []ProbeLaunch{}
 	for _, l := range probeplan.Rank(g, cands, n, o) {
-		out = append(out, record(map[string]starlark.Value{
-			"sector": starlark.MakeInt(l.Sector), "hops": starlark.MakeInt(reach[l.Sector]),
-			"value": starlark.Float(l.Value), "sectors": starlark.MakeInt(l.Sectors),
-		}))
+		out = append(out, ProbeLaunch{Sector: l.Sector, Hops: reach[l.Sector], Value: l.Value, Sectors: l.Sectors})
 	}
-	return starlark.NewList(out)
+	return out
 }

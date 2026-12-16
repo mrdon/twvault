@@ -25,6 +25,7 @@ const (
 	toolWin    = "victory"
 	toolRivals = "rivals"
 	toolEstate = "estate"
+	toolProbes = "probe_plan"
 	// maxTraderResult caps a result's bytes; lists past it are cut.
 	maxTraderResult = 4000
 )
@@ -52,6 +53,8 @@ func traderNote(name string) string {
 		return "Looking at the other traders…"
 	case toolEstate:
 		return "Looking at your planets and fighters…"
+	case toolProbes:
+		return "Planning probes…"
 	}
 	return "Reading your game…"
 }
@@ -84,7 +87,7 @@ var traderTools = []tool{
 	},
 	{
 		Name:        toolPath,
-		Description: "The shortest route the player knows between two sectors, around hazards: the sectors, hops, suspects (scan-doubted sectors it must pass through) and unexplored (sectors on it never seen up close). Empty with a note if no route is known.",
+		Description: "The shortest route the player knows between two sectors, around hazards (of equally short ones, the one the game's computer would plot): the sectors, hops, suspects (scan-doubted sectors it must pass through) and unexplored (sectors on it never seen up close). Empty with a note if no route is known.",
 		InputSchema: inputSchema{Type: "object", Properties: map[string]any{
 			"from": intProp("Start sector; omit for where the ship is."),
 			"to":   intProp("Destination sector."),
@@ -112,6 +115,14 @@ var traderTools = []tool{
 		Name:        toolEstate,
 		Description: "What the player owns beyond the ship, as their session showed it: corporation number, Galactic Bank balance (absent: never seen), gear (genesis torpedoes, atomic detonators, mines, beacons, ...), times blown up, their planets nearest first (sector, number, class, citadel level, level building and days left, treasury, fighters, colonists in thousands, corp: their corporation's, seen_days_ago) and their own fighters in space (total, sectors, biggest stacks first with count and mode, and the day of the last full listing).",
 		InputSchema: inputSchema{Type: "object", Properties: map[string]any{}},
+	},
+	{
+		Name:        toolProbes,
+		Description: "Where to send n ether probes from where the ship is so that between them they show the most sectors worth seeing (a script's probe_plan(n), default weights: any sector 1, plus 1 if never displayed nor scanned, plus 1 for a dead end, plus 2 where another trader was last seen; FedSpace and the StarDock 0). value and sectors: what all the probes show; exact: true when courses come from the game's warp map (the game's own courses), false from known warps only; targets best first, each with sector, path (the game's course, here first), shows (sectors it should display; none past others' fighters that would destroy it), new (those no earlier target shows) and gain. With launches, also launches: sectors within that many hops (nearest 60) ranked by what n probes would show from each, with hops, value and sectors.",
+		InputSchema: inputSchema{Type: "object", Properties: map[string]any{
+			"n":        intProp("Probes to plan, 1-25."),
+			"launches": intProp("Hops to rank launch sectors within, 0 or more; omit for none."),
+		}, Required: []string{"n"}},
 	},
 	{
 		Name:        toolHazard,
@@ -143,6 +154,9 @@ type traderInput struct {
 	Near    int `json:"near"`
 	From    int `json:"from"`
 	To      int `json:"to"`
+	N       int `json:"n"`
+	// Launches is nil when omitted: 0 hops ranks the ship's sector alone.
+	Launches *int `json:"launches"`
 }
 
 // runTrader runs one trader tool call on view: its result, and whether
@@ -198,6 +212,21 @@ func runTrader(ctx context.Context, view assist.TraderView, c contentBlock) (str
 		var r assist.KnownEstate
 		if r, err = view.Estate(ctx); err == nil {
 			b, err = fit(&r, cutHalf(&r.Fighters.List, &r.Fighters.More), cutHalf(&r.Planets, &r.PlanetsMore))
+		}
+	case toolProbes:
+		if in.N < 1 || in.N > 25 {
+			return "n must be 1 to 25 (a ship carries at most 25 probes).", true
+		}
+		launches := -1
+		if in.Launches != nil {
+			if *in.Launches < 0 {
+				return "launches must be a number of hops, 0 or more.", true
+			}
+			launches = *in.Launches
+		}
+		var r assist.KnownProbePlan
+		if r, err = view.ProbePlan(ctx, in.N, launches); err == nil {
+			b, err = fit(&r, cutHalf(&r.Launches, &r.LaunchesMore), cutHalf(&r.Targets, &r.TargetsMore))
 		}
 	case toolHazard:
 		var r assist.KnownHazards

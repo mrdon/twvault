@@ -118,4 +118,10 @@ func TestCourseEdges(t *testing.T) {
 	if Courses(g, 2).Path(3) != nil {
 		t.Error("from an avoided sector the game plots nothing")
 	}
+	// A sector the caller won't enter is neither passed nor reached.
+	g.Avoid, g.Enter = nil, func(s int) bool { return s != 2 }
+	tr = Courses(g, 1)
+	if tr.Path(2) != nil || tr.Path(3) != nil || tr.Hops[2] != -1 {
+		t.Errorf("not entering 2: %v, %v", tr.Path(2), tr.Path(3))
+	}
 }

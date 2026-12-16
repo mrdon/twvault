@@ -109,41 +109,6 @@ func (e *goTo) leg(h *helper, d *events.Done) (step, end) {
 	return h.towards(e.to, &e.plotted)
 }
 
-// routeThrough is a route from one sector to another that may pass
-// through suspected sectors pass allows, but never a hazard or a
-// sector the game avoids; nil without one.
-func (h *helper) routeThrough(from, to int, pass func(int) bool) []int {
-	w := h.w
-	ok := func(s int) bool {
-		if !h.unsafe(s) {
-			return true
-		}
-		_, sus := h.nb.Suspects[s]
-		return sus && pass(s) && !h.hazard(s) && !w.Unsafe(s)
-	}
-	prev := map[int]int{from: 0}
-	queue := []int{from}
-	for len(queue) > 0 && prev[to] == 0 {
-		s := queue[0]
-		queue = queue[1:]
-		for _, n := range warpsOf(w, s) {
-			if _, seen := prev[n]; !seen && n != from && ok(n) {
-				prev[n] = s
-				queue = append(queue, n)
-			}
-		}
-	}
-	if _, found := prev[to]; !found || to == from {
-		return nil
-	}
-	path := []int{to}
-	for s := to; s != from; {
-		s = prev[s]
-		path = append([]int{s}, path...)
-	}
-	return path
-}
-
 // skips counts the suspects the errand skipped, for Explore's note:
 // ", skipped 2 suspect"; "" if none.
 func (h *helper) skips() string {

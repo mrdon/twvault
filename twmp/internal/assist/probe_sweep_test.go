@@ -1,8 +1,11 @@
 package assist_test
 
 import (
+	"context"
+	"slices"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/mrdon/twvault/twmp/internal/assist"
 	"github.com/mrdon/twvault/twmp/internal/assist/textui"
@@ -143,5 +146,24 @@ def main(a):
 	c = playWith(t, assist.Options{Scripts: scripts(bad)}, branches)
 	if v := c.runID(t, "script:1"); !strings.Contains(v.Note, `no weight "nope"`) {
 		t.Fatalf("bad weight: %q", v.Note)
+	}
+}
+
+// Ask's probe_plan is the script's: the same plan from here with the
+// default weights, launches ranked only when asked for.
+func TestProbePlanView(t *testing.T) {
+	a := &fakeAnswerer{}
+	c := playWith(t, assist.Options{Scripts: scripts(), Answerer: a}, branches)
+	v := traderView(t, c, a)
+	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
+	defer cancel()
+	p, err := v.ProbePlan(ctx, 2, -1)
+	if err != nil || p.Near != 11 || !p.Exact || p.Sectors != 7 || len(p.Targets) != 2 || p.Launches != nil ||
+		p.Targets[0].Sector != 23 || !slices.Equal(p.Targets[0].Path, []int{11, 20, 21, 22, 23}) {
+		t.Fatalf("plan %+v %v", p, err)
+	}
+	p, err = v.ProbePlan(ctx, 1, 1)
+	if err != nil || len(p.Launches) != 3 || p.Launches[0].Hops != 1 {
+		t.Fatalf("launches %+v %v", p.Launches, err)
 	}
 }

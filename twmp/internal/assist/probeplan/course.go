@@ -30,6 +30,11 @@ type Graph struct {
 	// course may still end in one but never pass through it, and from
 	// an avoided sector there is no course at all.
 	Avoid func(s int) bool
+	// Enter says whether a course may go into a sector at all, even to
+	// end there (nil: any). The game has no such rule: it is for a
+	// caller that keeps out of sectors of its own (the helper's
+	// hazards) yet wants the game's pick among the courses left.
+	Enter func(s int) bool
 }
 
 // Sectors is the highest sector number.
@@ -57,9 +62,8 @@ type Tree struct {
 // level, marks its unmarked warps as the next level with it as their
 // previous sector. So of the equally short ways into a sector the game
 // takes the one through the lowest-numbered sector of the level before.
-// (A queue-ordered search, as the helper's own routes are, differs from
-// the third level on: it visits a level in the order its sectors were
-// found, not by number.) The plotter stops scanning once it marks the
+// (A queue-ordered search differs from the third level on: it visits a
+// level in the order its sectors were found, not by number.) The plotter stops scanning once it marks the
 // destination, but every sector on the way there was marked in an
 // earlier, complete level, so one full search gives every course.
 func Courses(g Graph, from int) Tree {
@@ -81,7 +85,7 @@ func Courses(g Graph, from int) Tree {
 		var next []int
 		for _, s := range level {
 			for _, w := range g.out(s) {
-				if w <= 0 || w > n || t.Hops[w] >= 0 {
+				if w <= 0 || w > n || t.Hops[w] >= 0 || g.Enter != nil && !g.Enter(w) {
 					continue
 				}
 				t.Hops[w], t.Parent[w] = hops, s

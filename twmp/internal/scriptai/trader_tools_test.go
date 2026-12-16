@@ -103,7 +103,7 @@ func TestAnswerReadsTheTradersData(t *testing.T) {
 	}
 	first := (*got)[0]
 	names := strings.Join(toolNames(first), ",")
-	if names != "search_guides,read_section,my_status,ports_near,known_pairs,path,known_warps,victory,rivals,estate,hazards" {
+	if names != "search_guides,read_section,my_status,ports_near,known_pairs,path,known_warps,victory,rivals,estate,probe_plan,hazards" {
 		t.Fatalf("tools %s", names)
 	}
 	if !strings.Contains(systemText(first), "A game is attached") {
@@ -244,7 +244,7 @@ func TestWriteWithToolPhase(t *testing.T) {
 		t.Fatalf("%d calls, view %v, tokens %d", len(*got), v.calls, used)
 	}
 	first := (*got)[0]
-	if names := strings.Join(toolNames(first), ","); names != "my_status,ports_near,known_pairs,path,known_warps,victory,rivals,estate,hazards,last_runs,write_script" ||
+	if names := strings.Join(toolNames(first), ","); names != "my_status,ports_near,known_pairs,path,known_warps,victory,rivals,estate,probe_plan,hazards,last_runs,write_script" ||
 		first["tool_choice"] != nil || !strings.Contains(systemText(first), "read live state") {
 		t.Fatalf("first request: tools %s, choice %v", names, first["tool_choice"])
 	}

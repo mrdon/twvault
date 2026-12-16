@@ -400,50 +400,6 @@ func warpsOf(w *world.World, s int) []int {
 	return ws
 }
 
-// routes is a breadth-first search over the warps the player knows:
-// hops to every sector reachable from from, and each one's previous
-// sector on a shortest route (ties to the lower sector). Sectors the
-// ship was hurt in, or the game avoids, are never on a route.
-func (h *helper) routes(from int) (hops, prev map[int]int) {
-	w := h.w
-	if from == 0 {
-		return nil, nil
-	}
-	hops, prev = map[int]int{from: 0}, map[int]int{}
-	queue := []int{from}
-	for len(queue) > 0 {
-		s := queue[0]
-		queue = queue[1:]
-		for _, n := range warpsOf(w, s) {
-			if _, ok := hops[n]; !ok && !h.unsafe(n) {
-				hops[n], prev[n] = hops[s]+1, s
-				queue = append(queue, n)
-			}
-		}
-	}
-	return hops, prev
-}
-
-func (h *helper) hopsFrom(from int) map[int]int {
-	hops, _ := h.routes(from)
-	return hops
-}
-
-// route is the known route from one sector to another, both included,
-// or nil.
-func (h *helper) route(from, to int) []int {
-	hops, prev := h.routes(from)
-	if _, ok := hops[to]; !ok {
-		return nil
-	}
-	path := []int{to}
-	for s := to; s != from; {
-		s = prev[s]
-		path = append([]int{s}, path...)
-	}
-	return path
-}
-
 // product names a product as the game does.
 func product(p string) string {
 	words := strings.Split(p, "_")
