@@ -15,7 +15,7 @@ func TestNewGameFormHasWins(t *testing.T) {
 	st := newSite(t)
 	b := st.browser(t)
 	st.signInByEmail(t, b, uniqueEmail(), uniqueHandle())
-	_, _, body := b.get("/games/new")
+	_, _, body := b.get("/games/new?preset=original")
 	// Money is off but filled in, ready to switch on; experience is
 	// on, held a day.
 	money, _ := victory.Suggested(victory.DefaultLength, 250).Target(victory.Money)

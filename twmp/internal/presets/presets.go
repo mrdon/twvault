@@ -47,8 +47,23 @@ type Preset struct {
 	Notes      []string `json:"notes"`   // values that had to change
 	Dropped    []string `json:"dropped"` // what 1.03d can't have
 	Kept       string   `json:"kept"`    // e.g. "12 of 58 settings"
-	// Rivals is how many computer rivals the form starts with.
+	// Rivals is how many computer rivals the form starts with, at
+	// random personas unless RivalKinds names them.
 	Rivals int `json:"rivals,omitempty"`
+	// House presets only (house.go): the rivals' personas (rivals.Presets
+	// keys), the add-ons, and how the game is won (nil: the defaults).
+	RivalKinds []string `json:"-"`
+	Mods       []string `json:"-"`
+	Wins       *Wins    `json:"-"`
+}
+
+// Wins are a preset's victory rules: the game's length, whether it has
+// an end date, and the wins that start on (victory.Win IDs) at their
+// default targets. No wins and an end date: the high score wins.
+type Wins struct {
+	Days    int
+	Endless bool
+	On      []string
 }
 
 // House reports whether the preset is TW Kelvin's own rather than an
@@ -73,19 +88,28 @@ func mustLoad(b []byte) []Preset {
 	return ps
 }
 
-// List returns the presets in display order.
-func List() []Preset { return append([]Preset(nil), all...) }
+// offered are the edits the form shows, in order: the best known.
+// The rest stay in presets.json so games made from them still find them.
+var offered = []string{"ww2", "spaceballs"}
 
-// House are TW Kelvin's own presets: Classic with a few changes, for a
-// quicker game. The form offers them beside Classic.
+// List returns the edits the form offers, in display order.
+func List() []Preset {
+	var out []Preset
+	for _, k := range offered {
+		for _, p := range all {
+			if p.Key == k {
+				out = append(out, p)
+			}
+		}
+	}
+	return out
+}
+
+// Edits returns every edit, offered or not.
+func Edits() []Preset { return append([]Preset(nil), all...) }
+
+// HouseList are TW Kelvin's own presets, offered first, Default first.
 func HouseList() []Preset { return append([]Preset(nil), house...) }
-
-var house = []Preset{{
-	Key: "fast", Name: "Fast Start",
-	Blurb:    "1,000 turns a day, 3,000 credits, StarDock shown, photons on, 5 rivals.",
-	Settings: classicWith(settings.Values{"turns_per_day": 1000, "initial_credits": 3000, "show_stardock": 1, "photon_duration": 20}),
-	Rivals:   5,
-}}
 
 // classicWith is BIGBANG's defaults with the given changes.
 func classicWith(v settings.Values) settings.Values {
@@ -98,12 +122,7 @@ func classicWith(v settings.Values) settings.Values {
 
 // Lookup finds a preset by key.
 func Lookup(key string) (Preset, bool) {
-	for _, p := range house {
-		if p.Key == key {
-			return p, true
-		}
-	}
-	for _, p := range all {
+	for _, p := range append(append(HouseList(), retired...), all...) {
 		if p.Key == key {
 			return p, true
 		}

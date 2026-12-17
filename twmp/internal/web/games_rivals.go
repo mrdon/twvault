@@ -9,6 +9,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/internal/tw103d/ships"
+	"github.com/mrdon/twvault/twmp/internal/presets"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 	"github.com/mrdon/twvault/twmp/internal/users"
 )
@@ -63,9 +64,13 @@ func rowNames(rows []rivalRow) []string {
 }
 
 // presetRivals are a preset's rivals as new rows: made-up names, each
-// playing a preset picked at random.
-func presetRivals(n int) []rivalRow {
-	names, kinds := universes.RivalNames(n, nil), universes.RandomRivalPresets(n)
+// playing the persona the preset names, or one picked at random.
+func presetRivals(p presets.Preset) []rivalRow {
+	kinds := p.RivalKinds
+	if kinds == nil {
+		kinds = universes.RandomRivalPresets(p.Rivals)
+	}
+	names := universes.RivalNames(len(kinds), nil)
 	rows := make([]rivalRow, len(names))
 	for i := range rows {
 		rows[i] = rivalRow{Name: names[i], Preset: kinds[i]}

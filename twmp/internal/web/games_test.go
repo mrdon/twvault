@@ -65,7 +65,7 @@ func TestCreateShareAndJoinGame(t *testing.T) {
 	owner := st.browser(t)
 	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
 
-	if code, _, body := owner.get("/games/new"); code != 200 || !strings.Contains(body, `name="turns_per_day" value="250"`) ||
+	if code, _, body := owner.get("/games/new?preset=original"); code != 200 || !strings.Contains(body, `name="turns_per_day" value="250"`) ||
 		!strings.Contains(body, "Galactic Bank") {
 		t.Fatalf("new game form: %d", code)
 	}

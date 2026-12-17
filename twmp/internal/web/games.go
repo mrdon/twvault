@@ -4,6 +4,7 @@ import (
 	"errors"
 	"maps"
 	"net/http"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -136,7 +137,7 @@ type newGameData struct {
 	Fixes       []fixRow
 	Backports   []fixRow // later versions' behaviours, off unless chosen
 	Presets     []presets.Preset
-	House       []presets.Preset // TW Kelvin's own presets, beside Classic
+	House       []presets.Preset // TW Kelvin's own presets, before the edits
 	Preset      *presets.Preset  // the edit the settings started from, if any
 	// Advanced opens the settings, e.g. to show a problem with one.
 	Advanced bool
@@ -269,8 +270,14 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 	}
 	spec.Backports = q["backport"]
 	key := q.Get("preset")
+	if !q.Has("preset") {
+		key = presets.Default
+	}
 	if p, ok := presets.Lookup(key); ok {
 		spec.Settings = maps.Clone(p.Settings)
+		if p.Mods != nil { // a house preset picks its own add-ons
+			spec.Mods = slices.Clone(p.Mods)
+		}
 		// Picking an edit means wanting its ship names, so renaming
 		// starts on; the creator can still switch it off.
 		spec.Ships.Names = p.ShipNames.Changed()
@@ -280,11 +287,11 @@ func (s *Server) newGameForm(w http.ResponseWriter, r *http.Request) {
 			spec.Ships.Stats = &stats
 		}
 	}
-	def := victory.Defaults(victory.DefaultLength, turnsPerDay(spec.Settings))
-	spec.Victory = &def
+	p, _ := presets.Lookup(key)
+	spec.Victory = presetVictory(p, turnsPerDay(spec.Settings))
 	d := s.newGameData(spec, key, nil)
-	if p, ok := presets.Lookup(key); ok && p.Rivals > 0 {
-		d.Rivals = newRivalsForm(presetRivals(p.Rivals))
+	if rows := presetRivals(p); len(rows) > 0 {
+		d.Rivals = newRivalsForm(rows)
 	}
 	s.render(w, r, http.StatusOK, "game_new", page{Title: "Start a new game", Nav: "games", Data: d})
 }

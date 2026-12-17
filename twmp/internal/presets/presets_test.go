@@ -168,7 +168,7 @@ func TestReadArchiveRejects(t *testing.T) {
 
 // The shipped presets must fill the form with values it accepts.
 func TestShippedPresets(t *testing.T) {
-	ps := List()
+	ps := Edits()
 	if len(ps) == 0 {
 		t.Fatal("no presets")
 	}
@@ -261,13 +261,31 @@ func TestHousePresets(t *testing.T) {
 		if err := p.Settings.Validate(); err != nil {
 			t.Errorf("%s: %v", p.Key, err)
 		}
-		for _, e := range List() {
+		for _, e := range Edits() {
 			if e.Key == p.Key {
 				t.Errorf("%s: also an edit's key", p.Key)
 			}
 		}
 		if got, ok := Lookup(p.Key); !ok || got.Name != p.Name {
 			t.Errorf("lookup %s", p.Key)
+		}
+	}
+	for _, e := range List() {
+		if !slices.Contains(offered, e.Key) {
+			t.Errorf("%s offered", e.Key)
+		}
+	}
+	if len(List()) != len(offered) {
+		t.Errorf("offered %d edits, want %d", len(List()), len(offered))
+	}
+	if p, ok := Lookup(Default); !ok || p.Key != HouseList()[0].Key {
+		t.Errorf("default %q isn't the first house preset", Default)
+	}
+	// Games made from a retired preset or an edit no longer offered
+	// still find it.
+	for _, k := range []string{"ice2010", "hht2021", "funsville", "greekgods2", "ww1"} {
+		if _, ok := Lookup(k); !ok {
+			t.Errorf("lookup %s", k)
 		}
 	}
 	fast, _ := Lookup("fast")
