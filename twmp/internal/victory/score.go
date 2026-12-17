@@ -9,7 +9,7 @@ import "strings"
 //
 // The referee scores every trader at every census (stats_history.go)
 // and keeps it in the history. While the game is live only the totals
-// of each day's last census are published, rounded (score_public.go):
+// of each day's last census are published (score_public.go):
 // a narrow exception to the fog of war.
 
 // Time is the Time win: the highest score when the game's last day
@@ -100,17 +100,6 @@ func scoreInputOf(h histTrader, kills int64) ScoreInput {
 		in.Citadels += int64(p[2])
 	}
 	return in
-}
-
-// scoreRound is what published scores are rounded to.
-const scoreRound = 100
-
-// roundScore rounds n to the nearest scoreRound, halves up.
-func roundScore(n int64) int64 {
-	if n < 0 {
-		return 0
-	}
-	return (n + scoreRound/2) / scoreRound * scoreRound
 }
 
 // isTime says w is the Time win, by its stored ID.

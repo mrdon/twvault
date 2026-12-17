@@ -2,14 +2,6 @@ package victory
 
 import "testing"
 
-func TestRoundScore(t *testing.T) {
-	for in, want := range map[int64]int64{0: 0, 49: 0, 50: 100, 149: 100, 150: 200, 1234: 1200, -5: 0} {
-		if got := roundScore(in); got != want {
-			t.Errorf("round %d = %d, want %d", in, got, want)
-		}
-	}
-}
-
 // A kill is credited along the timeline: the victim's times destroyed
 // rise with KilledBy naming the killer; aliens and one's own doing
 // credit nobody, and kills carry over.

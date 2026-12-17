@@ -25,7 +25,7 @@ func TestScoreFromCensusParts(t *testing.T) {
 
 // The public score is each day's last census, published when the next
 // day begins: a change during the day isn't seen until then, and
-// totals are rounded to 100, without their parts.
+// totals show without their parts.
 func TestScorePublishedDaily(t *testing.T) {
 	g := newStatsGameWith(t, expRace())
 	ctx := context.Background()
@@ -53,17 +53,16 @@ func TestScorePublishedDaily(t *testing.T) {
 	if s == nil || s.Day != 1 || s.Exact || s.Parts != nil || len(s.Rows) != 3 {
 		t.Fatalf("day 1: %+v", s)
 	}
-	if r := s.Rows[0]; r.Name != g.a || r.Score != 200 || r.Rank != 1 || r.Parts != nil {
+	if r := s.Rows[0]; r.Name != g.a || r.Score != 170 || r.Rank != 1 || r.Parts != nil {
 		t.Errorf("leader %+v", r)
 	}
-	// The rival's 35 and b's 0 round to 0: they share second place,
-	// by name.
-	if s.Rows[1].Rank != 2 || s.Rows[2].Rank != 2 || s.Rows[1].Score != 0 {
+	// The rival's 37, then b's 0.
+	if s.Rows[1].Rank != 2 || s.Rows[2].Rank != 3 || s.Rows[1].Score != 37 || s.Rows[2].Score != 0 {
 		t.Errorf("the rest %+v", s.Rows[1:])
 	}
 	// Day 2 goes on: still day 1's.
 	g.counted(g.census(101, 31_000, map[int]int{3: 2}, nil))
-	if s := scores(); s.Day != 1 || s.Rows[0].Score != 200 {
+	if s := scores(); s.Day != 1 || s.Rows[0].Score != 170 {
 		t.Errorf("mid-day 2: %+v", s)
 	}
 	// The member's Time line reads the same: their score and place, and
@@ -72,7 +71,7 @@ func TestScorePublishedDaily(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w := m.Wins[0]; w.Label != "Time" || !w.Score || w.Now != "score 200 · #1" || w.Held != "6 days left" ||
+	if w := m.Wins[0]; w.Label != "Time" || !w.Score || w.Now != "score 170 · #1" || w.Held != "6 days left" ||
 		w.Target != "the highest score after 30 days" {
 		t.Errorf("time line %+v", w)
 	}

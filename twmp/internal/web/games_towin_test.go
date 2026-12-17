@@ -173,7 +173,7 @@ func TestScoreTabLive(t *testing.T) {
 	for _, b := range []*browser{owner, onlooker} {
 		_, _, body = b.get(loc)
 		for _, want := range []string{`<table class="t scores">`, `<td>1</td><td>Oro <span class="dim">(rival)</span></td><td class="num">1,500</td>`,
-			`<td>2</td><td>` + name + `</td><td class="num">1,200</td>`, "As of day 3. Updated once a day, rounded to the nearest 100."} {
+			`<td>2</td><td>` + name + `</td><td class="num">1,200</td>`, "As of day 3. Updated once a day."} {
 			if !strings.Contains(body, want) {
 				t.Errorf("score tab lacks %s", want)
 			}

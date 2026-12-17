@@ -15,10 +15,10 @@ import (
 
 // The public score (docs/victories.md, "Score"). The census reads
 // every trader, so while a game is live nothing from it is shown, but
-// for this: each trader's score total, rounded to the nearest 100, as
-// of the last census of each game day, published when the next day's
-// first census is taken. Total only, daily and rounded, so nobody can
-// read a trade, a kill or a planet off it. Once the game is over the
+// for this: each trader's score total as of the last census of each
+// game day, published when the next day's first census is taken. Total
+// only and daily, so a single call's trade, kill or planet is blurred
+// into the day. Once the game is over the
 // page shows exact totals and their parts (Stats.ScoreTable).
 
 // ScoreTable is the game page's Score tab.
@@ -86,7 +86,7 @@ func publishScores(ctx context.Context, db users.DB, universeID string) error {
 		if t.Score != nil {
 			s = *t.Score
 		}
-		out = append(out, published{Name: t.Name, Rival: rivals[strings.ToLower(t.Name)], Score: roundScore(s.Total)})
+		out = append(out, published{Name: t.Name, Rival: rivals[strings.ToLower(t.Name)], Score: max(s.Total, 0)})
 	}
 	_, err = db.Exec(ctx, `INSERT INTO game_scores (universe_id, day, game_date, seq, scores) VALUES ($1, $2, $3, $4, $5)
 		ON CONFLICT (universe_id, day) DO UPDATE SET game_date = EXCLUDED.game_date, seq = EXCLUDED.seq,
@@ -109,7 +109,7 @@ func rivalNames(ctx context.Context, db users.DB, universeID string) (map[string
 }
 
 // PublicScores is the game's latest published score on its current
-// timeline: totals only, rounded; nil before any day is published.
+// timeline: totals only; nil before any day is published.
 func PublicScores(ctx context.Context, db users.DB, universeID string) (*ScoreTable, error) {
 	sr, err := loadSaveRows(ctx, db, universeID)
 	if err != nil {
@@ -156,7 +156,7 @@ func PublicScores(ctx context.Context, db users.DB, universeID string) (*ScoreTa
 	for _, p := range latest.scores {
 		t.Rows = append(t.Rows, ScoreRow{Name: p.Name, Rival: p.Rival, Score: p.Score})
 	}
-	// Equal rounded scores share a place and go by name: their exact
+	// Equal scores share a place and go by name: their exact
 	// order is the census's.
 	slices.SortStableFunc(t.Rows, func(a, b ScoreRow) int {
 		if c := cmp.Compare(b.Score, a.Score); c != 0 {

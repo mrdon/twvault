@@ -48,7 +48,7 @@ type GameFacts struct {
 	// News is the game's Daily Journal, newest first.
 	News []GameNews
 	// Scores is the Score tab as the game page shows it: while live,
-	// totals published daily, rounded (victory.PublicScores); nil
+	// totals published daily (victory.PublicScores); nil
 	// before any.
 	Scores *victory.ScoreTable
 }
@@ -109,8 +109,8 @@ type KnownVictory struct {
 	Note   string       `json:"note,omitempty"`
 }
 
-// KnownScores is the game's public score table: as of Day, rounded to
-// the nearest 100 while the game is live (Exact once it is over).
+// KnownScores is the game's public score table: as of Day,
+// totals only while the game is live (Exact, with parts, once it is over).
 type KnownScores struct {
 	Day     int          `json:"day"`
 	Exact   bool         `json:"exact,omitempty"`

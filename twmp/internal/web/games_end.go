@@ -150,7 +150,7 @@ func clockOf(ms int64) string {
 
 // gameScores is the Score tab of game u: exact, with parts, once its
 // stats show (statsVisible: the finish has them); until then the
-// published score, totals only, daily and rounded (victory.PublicScores):
+// published score, totals only, daily (victory.PublicScores):
 // the one thing from the census shown while a game is live.
 func (s *Server) gameScores(r *http.Request, u *universes.Universe, f *finishView, over bool) *victory.ScoreTable {
 	if u.Victory == nil {

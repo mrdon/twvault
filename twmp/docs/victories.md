@@ -222,11 +222,10 @@ score, total and parts.
 **Public while live, a fog-of-war exception.** The census reads
 everyone, so nothing of it shows while a game is live, but for this:
 the score's **total only**, **once a game day** (the day's last
-census, published when the next day's first census is taken) and
-**rounded to the nearest 100** (`game_scores`, migration 00048, read
-by the save timeline). Parts, or a total updated each call, would let
-anyone read a trade, a kill or a new planet off it; a daily rounded
-total doesn't. The game page's **Score** tab shows it to anyone who
+census, published when the next day's first census is taken)
+(`game_scores`, migration 00048, read by the save timeline). Parts, or
+a total updated each call, would let anyone read a trade, a kill or a
+new planet off it; a daily total blurs one call into the day. The game page's **Score** tab shows it to anyone who
 can see the game ("As of day N"); Ask's victory tool sees the same
 table, by handle. Once the stats show (`statsVisible`) the tab shows
 exact totals and their parts at the day the game was decided.
