@@ -10,9 +10,9 @@
 		<tr>
 			<td><a class="gamename" href="/games/{{.ID}}"><img class="gameart" src="{{.ArtPath}}" alt="" width="96" height="60">{{.Name}}</a>{{if eq .Role "owner"}} <span class="dim">(yours)</span>{{end}}</td>
 			<td>{{template "gamestatus" .}}</td>
-			<td>{{with .TurnsLeft}}{{.}} <span class="dim">at your last call</span>{{else}}<span class="dim">&ndash;</span>{{end}}</td>
+			<td>{{if .Over}}<span class="dim">&ndash;</span>{{else}}{{with .TurnsLeft}}{{.}} <span class="dim">at your last call</span>{{else}}<span class="dim">&ndash;</span>{{end}}{{end}}</td>
 			<td>{{template "lastplayed" .}}</td>
-			<td class="r">{{if and $.Data.CanPlay (eq .Status "ready") (not .OnNow)}}<a class="btn sm primary" href="/games/{{.ID}}/play">&#9658; Play</a>{{end}}
+			<td class="r">{{if and $.Data.CanPlay (eq .Status "ready") (not .OnNow) (not .Over)}}<a class="btn sm primary" href="/games/{{.ID}}/play">&#9658; Play</a>{{end}}
 				{{if eq .Role "owner"}}<form class="inline" method="post" action="/games/{{.ID}}/delete" data-confirm="Delete {{.Name}} for every player, with its replays and clips? This can't be undone.">{{template "csrf" $}}<button class="btn sm danger" type="submit">Delete</button></form>{{end}}</td>
 		</tr>
 		{{end}}

@@ -11,7 +11,6 @@
 		<a class="btn big" href="/games/{{$u.ID}}/happened">Game log</a>
 		{{if and .Awaiting $.Data.Owner}}
 		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="keep"><button class="btn big" type="submit">Keep playing</button></form>
-		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>
 		{{end}}
 	</div>
 </section>

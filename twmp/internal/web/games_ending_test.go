@@ -53,10 +53,11 @@ func endingGame(t *testing.T) (st *site, loc string, owner, member, outsider *br
 
 func TestResultChoice(t *testing.T) {
 	_, loc, owner, member, outsider, _, _ := endingGame(t)
-	// The owner gets the choice; a member is told the game is over.
+	// The owner may keep playing; the game is already over, so there is
+	// nothing to end. A member is told it's over.
 	_, _, body := owner.get(loc)
-	if !strings.Contains(body, `name="choice" value="keep"`) || !strings.Contains(body, `name="choice" value="end"`) {
-		t.Error("the owner isn't offered the choice")
+	if !strings.Contains(body, `name="choice" value="keep"`) || strings.Contains(body, `name="choice" value="end"`) {
+		t.Error("the owner isn't offered just Keep playing")
 	}
 	_, _, body = member.get(loc)
 	if strings.Contains(body, `name="choice"`) || !strings.Contains(body, ">Game over<") {

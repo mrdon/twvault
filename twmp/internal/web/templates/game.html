@@ -14,7 +14,6 @@
 		<p>Game over.</p>
 		{{if $.Data.Owner}}
 		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="keep"><button class="btn primary big" type="submit">Keep playing</button></form>
-		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>
 		{{end}}
 	</section>{{end}}{{end}}{{end}}
 	{{with .Data.Finish}}{{template "finishbanner" $}}{{end}}
