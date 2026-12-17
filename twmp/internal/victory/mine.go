@@ -121,7 +121,11 @@ func MineOf(ctx context.Context, db users.DB, universeID, userID string, r *Rule
 			if t.Hold > 0 {
 				held := 0
 				if p.state.Since != nil {
-					held = min(Nights(*p.state.Since, p.at), t.Hold)
+					last := p.at // the game's day it was last checked on, when kept
+					if p.state.BaseDay != nil {
+						last = *p.state.BaseDay
+					}
+					held = min(Nights(*p.state.Since, last), t.Hold)
 				}
 				w.Held = "held " + itoa(held) + " of " + days(t.Hold)
 			}

@@ -470,3 +470,25 @@ func TestSurgeBulletin(t *testing.T) {
 		t.Errorf("the next day: %+v", bs)
 	}
 }
+
+// A hold counts the game's days: a fast forward moves the game's
+// calendar (its day offset) a day on without a night passing on the
+// host's, and that day counts toward the hold.
+func TestHoldCountsFastForwards(t *testing.T) {
+	rules := victory.Rules{Days: 30, Targets: []victory.Target{{Win: victory.Experience, Amount: 30_000, Hold: 1}}}
+	g, ids := newGame(t, rules, 1)
+	h := g.h[ids[0]]
+	now := time.Date(2026, 12, 17, 4, 15, 0, 0, time.UTC)
+	g.count(ids[0], now, map[string]trader{h: {exp: 31_000}})
+	if g.ended() {
+		t.Fatal("won before holding a day")
+	}
+	// Fast forward: the same host day, the game's next.
+	if _, err := g.pool.Exec(context.Background(), `UPDATE universes SET day_offset = day_offset + 1 WHERE id = $1`, g.id); err != nil {
+		t.Fatal(err)
+	}
+	g.count(ids[0], now.Add(10*time.Minute), map[string]trader{h: {exp: 32_000}})
+	if !g.ended() {
+		t.Error("a day held through a fast forward didn't win")
+	}
+}

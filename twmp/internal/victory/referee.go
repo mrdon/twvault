@@ -87,12 +87,16 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 	var ended *time.Time
 	var key string
 	var decided bool
+	var offset int
 	err = tx.QueryRow(ctx, `SELECT victory, ended_at, coalesce(latest_blob, initial_blob, ''),
-			EXISTS (SELECT 1 FROM game_results g WHERE g.universe_id = u.id)
-		FROM universes u WHERE id = $1 FOR UPDATE`, c.UniverseID).Scan(&rules, &ended, &key, &decided)
+			EXISTS (SELECT 1 FROM game_results g WHERE g.universe_id = u.id), day_offset
+		FROM universes u WHERE id = $1 FOR UPDATE`, c.UniverseID).Scan(&rules, &ended, &key, &decided, &offset)
 	if err != nil || rules == nil || c.Census == nil {
 		return err
 	}
+	// Holds count the game's days, not the host's: a fast forward moves
+	// the game's calendar (the offset its save recorded) a day on.
+	gameAt := c.At.AddDate(0, 0, offset)
 	// The judgement runs once the save it looked at is the game's latest
 	// (turns.Referee), so that is the save the census belongs to.
 	hist := keep(ctx, tx, c, saves.Seq(key), rules)
@@ -124,7 +128,7 @@ func (r *Referee) Counted(ctx context.Context, c Count) error {
 		if !ok {
 			continue // no trader yet, or deleted by the game
 		}
-		won, err := judge(ctx, tx, c.UniverseID, m, *rules, StandingOf(c.Census, p), c.At, decided)
+		won, err := judge(ctx, tx, c.UniverseID, m, *rules, StandingOf(c.Census, p), gameAt, decided)
 		if err != nil {
 			return err
 		}
