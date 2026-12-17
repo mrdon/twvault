@@ -1,28 +1,28 @@
 # 103d_combat
-kill seq=28 at=5s play=1s-5s: Destroyed Tester's ship
+kill seq=28 at=5s play=0s-5s value=0: Destroyed Tester's ship
 # 103d_destroyed_mail
-death seq=4 at=3s play=3s-4s: Your ship was destroyed by Tester2; escaped in a pod to sector 450
+death seq=4 at=3s play=0s-4s value=0: Your ship was destroyed by Tester2; escaped in a pod to sector 450
 # 103d_port_destroyed
-port seq=35 at=5s play=2s-6s: Destroyed the port Zaibon in sector 501
+port seq=35 at=5s play=0s-6s value=0: Destroyed the port Zaibon in sector 501
 # 103d_mines_attack
-mines seq=13 at=5s play=2s-9s: Hit 5 mines in sector 1000
-ambush seq=14 at=6s play=3s-10s: Alice's fighters attacked your ship in sector 1000: 328 fighters lost
-attack seq=22 at=14s play=7s-14s: Attacked Alice's Merchant Cruiser: lost 1,200 fighters, destroyed 1,166
+mines seq=13 at=5s play=0s-9s value=0: Hit 5 mines in sector 1000
+ambush seq=14 at=6s play=1s-10s value=0: Alice's fighters attacked your ship in sector 1000: 328 fighters lost
+attack seq=22 at=14s play=5s-14s value=0: Attacked Alice's Merchant Cruiser: lost 1,200 fighters, destroyed 1,166
 # 103d_fed_deploy
-fed seq=8 at=3s play=3s-3s: The Federation shot down your fighters in sector 1
+fed seq=8 at=3s play=0s-3s value=0: The Federation shot down your fighters in sector 1
 # 103d_capture_steal
-kill seq=9 at=5s play=1s-9s: Destroyed Alice's ship
-claim seq=11 at=7s play=4s-11s: Claimed the planet Home
-theft seq=31 at=27s play=24s-31s: Stole 10 holds of equipment
-busted seq=58 at=45s play=42s-45s: Busted at a port
+kill seq=9 at=5s play=0s-9s value=0: Destroyed Alice's ship
+capture seq=11 at=7s play=2s-11s value=0: Captured Home from Alice
+theft seq=31 at=27s play=22s-31s value=0: Stole 10 holds of equipment
+busted seq=58 at=45s play=40s-45s value=0: Busted at a port
 # 103d_hardware_planet
-planet seq=53 at=48s play=45s-52s: Made the planet Home in sector 1000
+planet seq=53 at=48s play=43s-52s value=0: Made the planet Home in sector 1000
 # 103d_trades
 # 103d_reward
-kill seq=14 at=6s play=2s-10s: Destroyed Bob's ship
-reward seq=24 at=16s play=13s-16s: Collected a 23,500 credit reward for BOB
+kill seq=14 at=6s play=0s-10s value=0: Destroyed Bob's ship
+reward seq=24 at=16s play=11s-16s value=0: Collected a 23,500 credit reward for BOB
 # 103d_port_crimes
-robbery seq=14 at=10s play=7s-14s: Robbed 200 credits from a port in sector 442
-death seq=25 at=21s play=16s-21s: Your ship was destroyed by Asgard
+robbery seq=14 at=10s play=5s-14s value=0: Robbed 200 credits from a port in sector 442
+death seq=25 at=21s play=14s-21s value=0: Your ship was destroyed by Asgard
 # 103d_fighters_attack
-attack seq=10 at=4s play=1s-4s: Attacked The Ferrengi's fighters: lost 199 fighters, destroyed 200
+attack seq=10 at=4s play=0s-4s value=0: Attacked The Ferrengi's fighters: lost 199 fighters, destroyed 200

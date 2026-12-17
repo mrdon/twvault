@@ -1,14 +1,12 @@
 package web
 
 import (
-	"context"
 	"fmt"
 	"net/http"
 	"strconv"
 	"strings"
 
 	"github.com/mrdon/twvault/internal/log"
-	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/blob"
 	"github.com/mrdon/twvault/twmp/internal/replays"
 	"github.com/mrdon/twvault/twmp/internal/universes"
@@ -31,13 +29,12 @@ type finishView struct {
 	// Lead is the result's text up to the winner's name (shown bold,
 	// Winner), Rest the rest; Day "Day 27 of 30."
 	Lead, Winner, Rest, Day string
-	// Hint is the viewer's own finish, "" for an onlooker.
-	Hint    string
-	Podium  []victory.Place
-	Race    *victory.Race
-	Moments []momentCard
-	Clips   int
-	Scores  *victory.ScoreTable
+	// Awaiting: the owner hasn't chosen to keep playing or end it.
+	Awaiting bool
+	Podium   []victory.Place
+	Race     *victory.Race
+	Moments  []momentCard
+	Scores   *victory.ScoreTable
 }
 
 // momentCard is one of the best moments.
@@ -66,7 +63,7 @@ func (s *Server) gameFinish(r *http.Request, u *universes.Universe, res *victory
 		}
 		return nil
 	}
-	v := &finishView{Podium: f.Podium, Race: f.Race, Rest: res.Text, Scores: f.Scores}
+	v := &finishView{Podium: f.Podium, Race: f.Race, Rest: res.Text, Scores: f.Scores, Awaiting: res.Awaiting()}
 	if w := res.Winner; w != "" && strings.HasPrefix(res.Text, w) {
 		v.Winner, v.Rest = w, strings.TrimPrefix(res.Text, w)
 	}
@@ -77,61 +74,26 @@ func (s *Server) gameFinish(r *http.Request, u *universes.Universe, res *victory
 		}
 		v.Day += "."
 	}
-	if u.Role != "" {
-		v.Hint = s.finishHint(ctx, u, f)
-	}
 	if s.replays != nil {
 		hs, err := replays.Visible(ctx, s.auth.Pool, u.ID, viewer(r), 5000)
 		if err != nil {
 			log.Error("twmp: visible highlights", "universe", u.ID, "err", err)
 		}
-		for _, h := range replays.Best(hs, f.DayOf, bestMoments) {
+		places := map[string]int{}
+		for i, t := range f.Facts.Traders {
+			places[strings.ToLower(t.Name)] = i + 1
+		}
+		for _, h := range replays.Best(hs, f.DayOf, bestMoments, places) {
 			v.Moments = append(v.Moments, momentOf(h, viewer(r), f.DayOf(h.CreatedAt)))
-			if h.Kind == replays.KindClip {
-				v.Clips++
-			}
 		}
 	}
 	return v
 }
 
-// finishHint is how the viewing member finished.
-func (s *Server) finishHint(ctx context.Context, u *universes.Universe, f *victory.Finish) string {
-	name, err := victory.MemberTrader(ctx, s.auth.Pool, u.ID, auth.From(ctx).User.ID)
-	if err != nil || name == "" {
-		return ""
-	}
-	ts := f.Facts.Traders
-	for i, t := range ts {
-		if !strings.EqualFold(t.Name, name) {
-			continue
-		}
-		if i == 0 && strings.EqualFold(f.Facts.Winner, name) {
-			if f.Facts.How != "won" {
-				return "You finished ahead."
-			}
-			if t.Alignment < 0 {
-				return "You won. Your ending comes from the Underground: you finished with evil alignment."
-			}
-			return "You won. Your ending comes from the Federation: you finished with good alignment."
-		}
-		return "You finished " + ordinal(i+1) + " of " + strconv.Itoa(len(ts)) + "."
-	}
-	return ""
-}
-
-func ordinal(n int) string {
-	words := []string{"", "first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"}
-	if n < len(words) {
-		return words[n]
-	}
-	return strconv.Itoa(n) + "th"
-}
-
 // momentOf is highlight h's card for viewerID, on game day day.
 func momentOf(h *replays.Highlight, viewerID string, day int) momentCard {
 	c := momentCard{ID: h.ID, Kind: h.Kind, Day: day, Clip: h.Kind == replays.KindClip,
-		Len: clockOf(h.LengthMS()), Scene: scenes[h.Kind], Sub: "Auto highlight"}
+		Len: clockOf(h.LengthMS()), Scene: scenes[h.Kind]}
 	if c.Clip {
 		c.Text = "“" + h.Text + "”"
 		c.Sub = "Clip by " + h.Player

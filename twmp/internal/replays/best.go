@@ -19,9 +19,11 @@ import (
 // sees only published ones and their own (Visible), as in the feed.
 
 // bestRank orders the tagger's kinds, most dramatic first; kinds not
-// listed (mines, busted, escape, attack) are never picked.
+// listed (mines, busted, escape, attack) are never picked. Within a
+// rank the biggest come first (weight).
 var bestRank = map[string]int{
 	KindKill:    1,
+	KindCapture: 1,
 	KindClaim:   2,
 	KindPort:    3,
 	KindDeath:   4,
@@ -61,10 +63,13 @@ func Visible(ctx context.Context, db *pgxpool.Pool, universeID, viewerID string,
 }
 
 // Best picks at most n of hs: their clips first, by when they happened,
-// then the biggest tagged moments by bestRank, at most bestEach of a kind
-// or of a game day (dayOf), shown in game order. hs are the highlights
-// the viewer may watch (Visible).
-func Best(hs []*Highlight, dayOf func(time.Time) int, n int) []*Highlight {
+// then the biggest tagged moments by bestRank and weight, at most
+// bestEach of a kind or of a game day (dayOf), never the same twice (a
+// second kill of one trader), shown in game order. hs
+// are the highlights the viewer may watch (Visible). places are the
+// traders' final places by lower-case name (nil: unknown): beating one
+// who finished higher counts for more.
+func Best(hs []*Highlight, dayOf func(time.Time) int, n int, places map[string]int) []*Highlight {
 	var clips, auto []*Highlight
 	firstPlanet := map[string]bool{} // user IDs
 	var trade *Highlight
@@ -99,7 +104,8 @@ func Best(hs []*Highlight, dayOf func(time.Time) int, n int) []*Highlight {
 		perDay[dayOf(h.CreatedAt)]++
 	}
 	slices.SortStableFunc(auto, func(a, b *Highlight) int {
-		return cmp.Or(cmp.Compare(bestRank[a.Kind], bestRank[b.Kind]), byTime(a, b))
+		return cmp.Or(cmp.Compare(bestRank[a.Kind], bestRank[b.Kind]),
+			cmp.Compare(weight(b, places), weight(a, places)), byTime(a, b))
 	})
 	perKind := map[string]int{}
 	var picked []*Highlight
@@ -108,7 +114,9 @@ func Best(hs []*Highlight, dayOf func(time.Time) int, n int) []*Highlight {
 			break
 		}
 		d := dayOf(h.CreatedAt)
-		if perKind[h.Kind] >= bestEach || d > 0 && perDay[d] >= bestEach {
+		if perKind[h.Kind] >= bestEach || d > 0 && perDay[d] >= bestEach || slices.ContainsFunc(picked, func(p *Highlight) bool {
+			return p.Text == h.Text // the same foe again
+		}) {
 			continue
 		}
 		perKind[h.Kind]++
@@ -130,4 +138,29 @@ func tradeCredits(text string) int64 {
 	}
 	n, _ := strconv.ParseInt(strings.ReplaceAll(m[1], ",", ""), 10, 64)
 	return n
+}
+
+var (
+	killedRE   = regexp.MustCompile(`^Destroyed (.+?)'s? ship$`)
+	capturedRE = regexp.MustCompile(` from (.+)$`)
+)
+
+// weight is how big h was: its Value, doubled for beating the winner,
+// half again for the runner-up, and so on (places); 0 tagged before
+// values were kept.
+func weight(h *Highlight, places map[string]int) float64 {
+	var m []string
+	switch h.Kind {
+	case KindKill:
+		m = killedRE.FindStringSubmatch(h.Text)
+	case KindCapture:
+		m = capturedRE.FindStringSubmatch(h.Text)
+	}
+	w := float64(h.Value)
+	if m != nil {
+		if p := places[strings.ToLower(m[1])]; p > 0 {
+			w *= 1 + 1/float64(p)
+		}
+	}
+	return w
 }

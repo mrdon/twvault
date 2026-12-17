@@ -71,6 +71,7 @@ func PublishedCounts(ctx context.Context, db *pgxpool.Pool, universeIDs []string
 // viewer: the screen as it was at the start, drawn afresh, then the
 // output to the end, with times from the start. The output before it
 // only builds that first screen and is not sent, as with the clip.
+// It is paced (pace.go), so a fast fight plays out.
 func (s *Service) Window(ctx context.Context, h *Highlight) ([]Chunk, int64, error) {
 	rec, err := GetRecording(ctx, s.Pool, h.RecordingID)
 	if err != nil {
@@ -80,10 +81,11 @@ func (s *Service) Window(ctx context.Context, h *Highlight) ([]Chunk, int64, err
 	if err != nil {
 		return nil, 0, err
 	}
+	all, end := pace(all, h.StartMS, h.EndMS)
 	scr := screen.New(screen.Width, screen.Height)
 	var out []Chunk
 	for _, c := range all {
-		if c.At > h.EndMS {
+		if c.At > end {
 			break
 		}
 		if c.At < h.StartMS {
@@ -98,5 +100,5 @@ func (s *Service) Window(ctx context.Context, h *Highlight) ([]Chunk, int64, err
 	if out == nil {
 		out = []Chunk{{At: 0, Data: scr.Dump()}}
 	}
-	return out, h.EndMS - h.StartMS, nil
+	return out, end - h.StartMS, nil
 }

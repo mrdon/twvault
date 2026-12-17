@@ -1,0 +1,279 @@
+108357	{"v":1,"type":"turn","seq":60}
+108416	{"v":1,"type":"turn","seq":61}
+108416	{"v":1,"type":"status","seq":61,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":19,"turns":817,"credits":5264210,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-8752,"experience":5424,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+108416	{"v":1,"type":"status","seq":61,"source":"text","turns":817}
+112162	{"v":1,"type":"turn","seq":62}
+112162	{"v":1,"type":"status","seq":62,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":671,"turns":816,"credits":5264210,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-8752,"experience":5424,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+115973	{"v":1,"type":"turn","seq":63}
+117394	{"v":1,"type":"turn","seq":64}
+117394	{"v":1,"type":"confirm","seq":64,"source":"text","action":"attack_fighters","answer":"number","cancel":"0\r","sector":671,"who":"Rogue Mercenaries","max":3000,"text":"How many fighters do you wish to use (0 to 3000) [0]?"}
+118919	{"v":1,"type":"turn","seq":65}
+118919	{"v":1,"type":"confirm","seq":65,"source":"text","action":"attack_ship","answer":"number","cancel":"0\r","sector":671,"who":"Rogue Mercenaries","max":3000,"text":"How many fighters do you wish to use (0 to 3000) [0]?"}
+122792	{"v":1,"type":"turn","seq":66}
+122792	{"v":1,"type":"status","seq":66,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":671,"turns":816,"credits":5289468,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":9803,"shields":750,"alignment":-8743,"experience":5429,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+122792	{"v":1,"type":"notice","seq":66,"source":"text","kind":"bounty_received","text":"You just received 25,258 Bounty Credits for that!","count":25258}
+122792	{"v":1,"type":"combat","seq":66,"source":"text","who":"Rogue Mercenaries","sector":671,"sent":500,"lost":197,"killed":346,"enemy_left":0,"text":"You lost 197 fighter(s)\nYou destroyed 346 enemy fighters.\nYou destroyed all the fighters."}
+129889	{"v":1,"type":"turn","seq":67}
+129949	{"v":1,"type":"turn","seq":68}
+132800	{"v":1,"type":"turn","seq":69}
+134559	{"v":1,"type":"turn","seq":70}
+134559	{"v":1,"type":"status","seq":70,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":478,"turns":813,"credits":5289468,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":9803,"shields":750,"alignment":-8743,"experience":5429,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+137320	{"v":1,"type":"turn","seq":71}
+139074	{"v":1,"type":"turn","seq":72}
+140185	{"v":1,"type":"turn","seq":73}
+140185	{"v":1,"type":"status","seq":73,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":808,"credits":5289468,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":9803,"shields":750,"alignment":-8743,"experience":5429,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+141010	{"v":1,"type":"turn","seq":74}
+141066	{"v":1,"type":"turn","seq":75}
+142763	{"v":1,"type":"turn","seq":76}
+142878	{"v":1,"type":"turn","seq":77}
+142878	{"v":1,"type":"status","seq":77,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":807,"credits":5289468,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":9803,"shields":750,"alignment":-8743,"experience":5429,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+142878	{"v":1,"type":"status","seq":77,"source":"text","turns":807}
+146328	{"v":1,"type":"turn","seq":78}
+147488	{"v":1,"type":"turn","seq":79}
+150865	{"v":1,"type":"turn","seq":80}
+150865	{"v":1,"type":"status","seq":80,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":906,"turns":806,"credits":5289468,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":9803,"shields":750,"alignment":-8743,"experience":5429,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+152675	{"v":1,"type":"turn","seq":81}
+152675	{"v":1,"type":"confirm","seq":81,"source":"text","action":"attack_fighters","answer":"number","cancel":"0\r","sector":906,"who":"Pirate Pete","max":3000,"text":"How many fighters do you wish to use (0 to 3000) [0]?"}
+154555	{"v":1,"type":"turn","seq":82}
+154555	{"v":1,"type":"status","seq":82,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":906,"turns":806,"credits":5289468,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":9446,"shields":750,"alignment":-8798,"experience":5452,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+154555	{"v":1,"type":"combat","seq":82,"source":"text","who":"Pirate Pete","sector":906,"sent":1000,"lost":357,"killed":573,"enemy_left":0,"text":"You lost 357 fighter(s)\nYou destroyed 573 enemy fighters.\nYou destroyed all the fighters."}
+156890	{"v":1,"type":"turn","seq":83}
+166561	{"v":1,"type":"turn","seq":84}
+166617	{"v":1,"type":"turn","seq":85}
+166617	{"v":1,"type":"turn","seq":86}
+166617	{"v":1,"type":"confirm","seq":86,"source":"text","action":"attack_ship","answer":"yes_no","cancel":"n","sector":906,"who":"Pirate Pete","ship":"StarMaster","text":"Attack Pirate Pete's StarMaster (9,446-573) (Y/N) [N]?"}
+166617	{"v":1,"type":"turn","seq":87}
+166617	{"v":1,"type":"confirm","seq":87,"source":"text","action":"attack_ship","answer":"number","cancel":"0\r","sector":906,"who":"Pirate Pete","ship":"StarMaster","max":3000,"text":"How many fighters do you wish to use (0 to 3000) [0]?"}
+166617	{"v":1,"type":"turn","seq":88}
+166617	{"v":1,"type":"status","seq":88,"source":"file","trader":"Zed","rank":"Enemy of the State","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":906,"turns":806,"credits":5289468,"holds":32,"holds_empty":32,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":8636,"shields":750,"alignment":-8924,"experience":5506,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+166617	{"v":1,"type":"combat","seq":88,"source":"text","who":"Pirate Pete","sector":906,"sent":884,"lost":810,"left":8636,"text":"You lost 810 fighter(s), 8636 remain."}
+166728	{"v":1,"type":"turn","seq":89}
+166728	{"v":1,"type":"status","seq":89,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":906,"turns":806,"credits":5289468,"holds":56,"holds_empty":56,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":8636,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+166728	{"v":1,"type":"notice","seq":89,"source":"text","kind":"destroyed_ship","text":"\u2514\u250c\u2510\u2518\u2514TARGET DESTROYED\nFor eliminating this do-gooder you receive 2820 experience point(s).\nYou destroyed the ship and salvaged these cargo holds:","who":"Pirate Pete"}
+166728	{"v":1,"type":"notice","seq":89,"source":"text","kind":"left_sector","text":"An Escape Pod warps out of this sector!","who":"Pirate Pete"}
+166728	{"v":1,"type":"turn","seq":90}
+166728	{"v":1,"type":"turn","seq":91}
+166728	{"v":1,"type":"turn","seq":92}
+166728	{"v":1,"type":"turn","seq":93}
+166728	{"v":1,"type":"turn","seq":94}
+166728	{"v":1,"type":"turn","seq":95}
+166728	{"v":1,"type":"turn","seq":96}
+166728	{"v":1,"type":"status","seq":96,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":906,"turns":805,"credits":5289468,"holds":56,"holds_empty":56,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":8636,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+166728	{"v":1,"type":"status","seq":96,"source":"text","turns":805}
+169366	{"v":1,"type":"turn","seq":97}
+169424	{"v":1,"type":"turn","seq":98}
+188025	{"v":1,"type":"turn","seq":99}
+191003	{"v":1,"type":"turn","seq":100}
+191003	{"v":1,"type":"status","seq":100,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":791,"turns":804,"credits":5289468,"holds":56,"holds_empty":56,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":8636,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+191649	{"v":1,"type":"turn","seq":101}
+191708	{"v":1,"type":"turn","seq":102}
+192348	{"v":1,"type":"turn","seq":103}
+192348	{"v":1,"type":"status","seq":103,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":797,"credits":5289468,"holds":56,"holds_empty":56,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":8636,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+193231	{"v":1,"type":"turn","seq":104}
+193286	{"v":1,"type":"turn","seq":105}
+194634	{"v":1,"type":"turn","seq":106}
+196318	{"v":1,"type":"turn","seq":107}
+196318	{"v":1,"type":"status","seq":107,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":796,"credits":5289468,"holds":56,"holds_empty":56,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":8636,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+197191	{"v":1,"type":"turn","seq":108}
+197191	{"v":1,"type":"status","seq":108,"source":"text","turns":796}
+197599	{"v":1,"type":"turn","seq":109}
+198011	{"v":1,"type":"turn","seq":110}
+199656	{"v":1,"type":"turn","seq":111}
+202593	{"v":1,"type":"turn","seq":112}
+202593	{"v":1,"type":"status","seq":112,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":796,"credits":5069003,"holds":56,"holds_empty":56,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+206927	{"v":1,"type":"turn","seq":113}
+207985	{"v":1,"type":"turn","seq":114}
+209323	{"v":1,"type":"turn","seq":115}
+209323	{"v":1,"type":"status","seq":115,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":796,"credits":5031059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":false},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+210374	{"v":1,"type":"turn","seq":116}
+211246	{"v":1,"type":"turn","seq":117}
+212708	{"v":1,"type":"turn","seq":118}
+213295	{"v":1,"type":"turn","seq":119}
+216629	{"v":1,"type":"turn","seq":120}
+220589	{"v":1,"type":"turn","seq":121}
+221686	{"v":1,"type":"turn","seq":122}
+221686	{"v":1,"type":"status","seq":122,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":796,"credits":5001059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":0,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+229013	{"v":1,"type":"turn","seq":123}
+230538	{"v":1,"type":"turn","seq":124}
+230538	{"v":1,"type":"status","seq":124,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":796,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+231828	{"v":1,"type":"turn","seq":125}
+232589	{"v":1,"type":"turn","seq":126}
+232998	{"v":1,"type":"turn","seq":127}
+234404	{"v":1,"type":"turn","seq":128}
+256031	{"v":1,"type":"turn","seq":129}
+257547	{"v":1,"type":"turn","seq":130}
+258602	{"v":1,"type":"turn","seq":131}
+258602	{"v":1,"type":"status","seq":131,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":569,"turns":795,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+259364	{"v":1,"type":"turn","seq":132}
+259425	{"v":1,"type":"turn","seq":133}
+259956	{"v":1,"type":"turn","seq":134}
+259956	{"v":1,"type":"status","seq":134,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":931,"turns":794,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+260486	{"v":1,"type":"turn","seq":135}
+260544	{"v":1,"type":"turn","seq":136}
+261129	{"v":1,"type":"turn","seq":137}
+261129	{"v":1,"type":"status","seq":137,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":739,"turns":792,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+261654	{"v":1,"type":"turn","seq":138}
+261715	{"v":1,"type":"turn","seq":139}
+262771	{"v":1,"type":"turn","seq":140}
+262884	{"v":1,"type":"turn","seq":141}
+262884	{"v":1,"type":"status","seq":141,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":739,"turns":791,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+262884	{"v":1,"type":"status","seq":141,"source":"text","turns":791}
+263354	{"v":1,"type":"turn","seq":142}
+263354	{"v":1,"type":"status","seq":142,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":121,"turns":790,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+263999	{"v":1,"type":"turn","seq":143}
+264057	{"v":1,"type":"turn","seq":144}
+265286	{"v":1,"type":"turn","seq":145}
+265405	{"v":1,"type":"turn","seq":146}
+265405	{"v":1,"type":"status","seq":146,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":121,"turns":789,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+265405	{"v":1,"type":"status","seq":146,"source":"text","turns":789}
+269744	{"v":1,"type":"turn","seq":147}
+272032	{"v":1,"type":"turn","seq":148}
+272032	{"v":1,"type":"status","seq":148,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":788,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":280,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+272032	{"v":1,"type":"notice","seq":148,"source":"text","kind":"mine_hit","text":"\u2588\u2588\u2588\u2588 12 space mine(s) detonate near you!\nThe console reports damages of 154 battle points!","sector":200,"count":12}
+272032	{"v":1,"type":"notice","seq":148,"source":"text","kind":"attacked","text":"Fighter Attack!\nCombat computer reports damages of 316 battle points!","sector":200,"who":"The Ferrengi"}
+276260	{"v":1,"type":"turn","seq":149}
+281233	{"v":1,"type":"turn","seq":150}
+294879	{"v":1,"type":"turn","seq":151}
+295635	{"v":1,"type":"turn","seq":152}
+299154	{"v":1,"type":"turn","seq":153}
+301157	{"v":1,"type":"turn","seq":154}
+305231	{"v":1,"type":"turn","seq":155}
+306176	{"v":1,"type":"turn","seq":156}
+307001	{"v":1,"type":"turn","seq":157}
+309183	{"v":1,"type":"turn","seq":158}
+309709	{"v":1,"type":"turn","seq":159}
+311765	{"v":1,"type":"turn","seq":160}
+311881	{"v":1,"type":"turn","seq":161}
+311881	{"v":1,"type":"status","seq":161,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":787,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":280,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+311881	{"v":1,"type":"status","seq":161,"source":"text","turns":787}
+312292	{"v":1,"type":"turn","seq":162}
+312292	{"v":1,"type":"planet_scan","seq":162,"source":"text","sector":200,"planets":[{"number":2,"name":"Ferrengal","owner":"The Ferrengi","citadel":3,"fighters":6320,"military_reaction":40,"qcannon_atmos":30,"class":"M"}]}
+320541	{"v":1,"type":"turn","seq":163}
+321072	{"v":1,"type":"turn","seq":164}
+321072	{"v":1,"type":"status","seq":164,"source":"text","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":787,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":280,"alignment":-9315,"experience":8326,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true}}
+331074	{"v":1,"type":"turn","seq":165}
+331074	{"v":1,"type":"planet_scan","seq":165,"source":"text","sector":200,"planets":[{"number":2,"name":"Ferrengal","owner":"The Ferrengi","citadel":3,"fighters":6320,"military_reaction":40,"qcannon_atmos":30,"class":"M"}]}
+333307	{"v":1,"type":"turn","seq":166}
+333307	{"v":1,"type":"status","seq":166,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":787,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":7280,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+333307	{"v":1,"type":"notice","seq":166,"source":"text","kind":"quasar_blast","text":"Quasar Blast!\nThe console reports damages of 3000 battle points!\n2720 K3-A Fighters destroyed by the blast!","sector":200,"count":2720}
+338311	{"v":1,"type":"turn","seq":167}
+338311	{"v":1,"type":"status","seq":167,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":787,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":4016,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+338311	{"v":1,"type":"notice","seq":167,"source":"text","kind":"attacked","text":"Fighter Attack!\nCombat computer reports damages of 3264 battle points!\n3264 K3-A Fighters destroyed by the attack!","sector":200,"count":3264}
+340081	{"v":1,"type":"turn","seq":168}
+342680	{"v":1,"type":"turn","seq":169}
+347678	{"v":1,"type":"turn","seq":170}
+349553	{"v":1,"type":"turn","seq":171}
+353021	{"v":1,"type":"turn","seq":172}
+353255	{"v":1,"type":"turn","seq":173}
+354258	{"v":1,"type":"turn","seq":174}
+354373	{"v":1,"type":"turn","seq":175}
+357455	{"v":1,"type":"turn","seq":176}
+357455	{"v":1,"type":"status","seq":176,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":121,"turns":786,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":4016,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+358396	{"v":1,"type":"turn","seq":177}
+359401	{"v":1,"type":"turn","seq":178}
+359401	{"v":1,"type":"status","seq":178,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":739,"turns":785,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":4016,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+359814	{"v":1,"type":"turn","seq":179}
+359933	{"v":1,"type":"turn","seq":180}
+360525	{"v":1,"type":"turn","seq":181}
+360525	{"v":1,"type":"status","seq":181,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":982,"turns":783,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":4016,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+361051	{"v":1,"type":"turn","seq":182}
+361111	{"v":1,"type":"turn","seq":183}
+361582	{"v":1,"type":"turn","seq":184}
+361582	{"v":1,"type":"status","seq":184,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":632,"turns":781,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":4016,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+361936	{"v":1,"type":"turn","seq":185}
+362053	{"v":1,"type":"turn","seq":186}
+362521	{"v":1,"type":"turn","seq":187}
+362521	{"v":1,"type":"status","seq":187,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":1,"turns":779,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":4016,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+362992	{"v":1,"type":"turn","seq":188}
+363109	{"v":1,"type":"turn","seq":189}
+363522	{"v":1,"type":"turn","seq":190}
+363522	{"v":1,"type":"status","seq":190,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":777,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":4016,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+364057	{"v":1,"type":"turn","seq":191}
+364174	{"v":1,"type":"turn","seq":192}
+364648	{"v":1,"type":"turn","seq":193}
+365816	{"v":1,"type":"turn","seq":194}
+366519	{"v":1,"type":"turn","seq":195}
+366577	{"v":1,"type":"turn","seq":196}
+366751	{"v":1,"type":"turn","seq":197}
+369877	{"v":1,"type":"turn","seq":198}
+371226	{"v":1,"type":"turn","seq":199}
+372157	{"v":1,"type":"turn","seq":200}
+372157	{"v":1,"type":"status","seq":200,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":776,"credits":4941059,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":4016,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+372864	{"v":1,"type":"turn","seq":201}
+372864	{"v":1,"type":"status","seq":201,"source":"text","turns":776}
+373566	{"v":1,"type":"turn","seq":202}
+374387	{"v":1,"type":"turn","seq":203}
+375155	{"v":1,"type":"turn","seq":204}
+377216	{"v":1,"type":"turn","seq":205}
+381276	{"v":1,"type":"turn","seq":206}
+381276	{"v":1,"type":"status","seq":206,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":776,"credits":3973858,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+382339	{"v":1,"type":"turn","seq":207}
+384105	{"v":1,"type":"turn","seq":208}
+384105	{"v":1,"type":"status","seq":208,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":387,"turns":776,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+386337	{"v":1,"type":"turn","seq":209}
+387740	{"v":1,"type":"turn","seq":210}
+388793	{"v":1,"type":"turn","seq":211}
+391078	{"v":1,"type":"turn","seq":212}
+391253	{"v":1,"type":"turn","seq":213}
+391253	{"v":1,"type":"status","seq":213,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":569,"turns":775,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+392136	{"v":1,"type":"turn","seq":214}
+392136	{"v":1,"type":"status","seq":214,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":931,"turns":774,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+393609	{"v":1,"type":"turn","seq":215}
+393962	{"v":1,"type":"turn","seq":216}
+394891	{"v":1,"type":"turn","seq":217}
+395770	{"v":1,"type":"turn","seq":218}
+395947	{"v":1,"type":"turn","seq":219}
+395947	{"v":1,"type":"status","seq":219,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":739,"turns":772,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+397061	{"v":1,"type":"turn","seq":220}
+397061	{"v":1,"type":"status","seq":220,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":121,"turns":771,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+398879	{"v":1,"type":"turn","seq":221}
+398995	{"v":1,"type":"turn","seq":222}
+402578	{"v":1,"type":"turn","seq":223}
+402694	{"v":1,"type":"turn","seq":224}
+402694	{"v":1,"type":"status","seq":224,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":121,"turns":770,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":10,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+402694	{"v":1,"type":"status","seq":224,"source":"text","turns":770}
+410221	{"v":1,"type":"turn","seq":225}
+410516	{"v":1,"type":"turn","seq":226}
+411749	{"v":1,"type":"turn","seq":227}
+412920	{"v":1,"type":"turn","seq":228}
+412920	{"v":1,"type":"status","seq":228,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":121,"turns":770,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":9,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+416567	{"v":1,"type":"turn","seq":229}
+417450	{"v":1,"type":"turn","seq":230}
+418930	{"v":1,"type":"turn","seq":231}
+418930	{"v":1,"type":"status","seq":231,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":121,"turns":770,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+420883	{"v":1,"type":"turn","seq":232}
+422421	{"v":1,"type":"turn","seq":233}
+422421	{"v":1,"type":"status","seq":233,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":769,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":10000,"shields":750,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+425719	{"v":1,"type":"turn","seq":234}
+425719	{"v":1,"type":"planet_scan","seq":234,"source":"text","sector":200,"planets":[{"number":2,"name":"Ferrengal","owner":"The Ferrengi","citadel":3,"fighters":3792,"military_reaction":40,"qcannon_atmos":30,"class":"M"}]}
+427292	{"v":1,"type":"turn","seq":235}
+427292	{"v":1,"type":"status","seq":235,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":769,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":8201,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+427292	{"v":1,"type":"notice","seq":235,"source":"text","kind":"quasar_blast","text":"Quasar Blast!\nThe console reports damages of 2549 battle points!\n1799 K3-A Fighters destroyed by the blast!","sector":200,"count":1799}
+429814	{"v":1,"type":"turn","seq":236}
+429814	{"v":1,"type":"status","seq":236,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":769,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":6287,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+429814	{"v":1,"type":"notice","seq":236,"source":"text","kind":"attacked","text":"Fighter Attack!\nCombat computer reports damages of 1914 battle points!\n1914 K3-A Fighters destroyed by the attack!","sector":200,"count":1914}
+431437	{"v":1,"type":"turn","seq":237}
+432845	{"v":1,"type":"turn","seq":238}
+432845	{"v":1,"type":"confirm","seq":238,"source":"text","action":"attack_planet","answer":"number","cancel":"0\r","sector":200,"planet":"Ferrengal","text":"How many fighters do you wish to use?"}
+437027	{"v":1,"type":"turn","seq":239}
+437027	{"v":1,"type":"status","seq":239,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":769,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":2287,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+437027	{"v":1,"type":"combat","seq":239,"source":"text","planet":"Ferrengal","sector":200,"sent":4000,"lost":4000,"left":2287,"killed":2109,"enemy_left":167,"text":"You lost 4000 fighter(s)\nYou destroyed 2109 enemy fighters."}
+439554	{"v":1,"type":"turn","seq":240}
+439554	{"v":1,"type":"confirm","seq":240,"source":"text","action":"attack_planet","answer":"number","cancel":"0\r","sector":200,"planet":"Ferrengal","text":"How many fighters do you wish to use?"}
+440846	{"v":1,"type":"turn","seq":241}
+440846	{"v":1,"type":"status","seq":241,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":769,"credits":3832582,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":1919,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+440846	{"v":1,"type":"planet","seq":241,"source":"text","number":2,"sector":200,"name":"Ferrengal","class":"M","class_name":"Earth Type","created_by":"<UNKNOWN>","owner":"The Ferrengi","products":[{"product":"fuel_ore","colonists":577,"daily":192,"amount":7226,"on_board":0},{"product":"organics","colonists":577,"daily":82,"amount":3408,"on_board":0},{"product":"equipment","colonists":577,"daily":44,"amount":1977,"on_board":0}],"fighters":{"daily":31,"amount":0,"on_board":1919},"citadel":3,"treasury":260014,"military_reaction":40,"qcannon_power":72,"qcannon_atmos":30,"qcannon_sector":0}
+440846	{"v":1,"type":"notice","seq":241,"source":"text","kind":"invaded_planet","text":"You destroyed all the fighters, the planet is cleared to invade!","sector":200,"planet":"Ferrengal","number":2}
+440846	{"v":1,"type":"combat","seq":241,"source":"text","planet":"Ferrengal","sector":200,"sent":1000,"lost":368,"killed":167,"enemy_left":0,"text":"You lost 368 fighter(s)\nYou destroyed 167 enemy fighters.\nYou destroyed all the fighters, the planet is cleared to invade!"}
+448251	{"v":1,"type":"turn","seq":242}
+451187	{"v":1,"type":"turn","seq":243}
+451187	{"v":1,"type":"notice","seq":243,"source":"text","kind":"planet_claimed","text":"<Claim Ownership of this Planet>","sector":200,"planet":"Ferrengal","number":2}
+453246	{"v":1,"type":"turn","seq":244}
+453246	{"v":1,"type":"planet","seq":244,"source":"text","number":2,"sector":200,"name":"Ferrengal","class":"M","class_name":"Earth Type","created_by":"<UNKNOWN>","owner":"Zed","products":[{"product":"fuel_ore","colonists":577,"daily":192,"amount":7226,"on_board":0},{"product":"organics","colonists":577,"daily":82,"amount":3408,"on_board":0},{"product":"equipment","colonists":577,"daily":44,"amount":1977,"on_board":0}],"fighters":{"daily":31,"amount":0,"on_board":1919},"citadel":3,"treasury":260014,"military_reaction":40,"qcannon_power":72,"qcannon_atmos":30,"qcannon_sector":0}
+457593	{"v":1,"type":"turn","seq":245}
+459647	{"v":1,"type":"turn","seq":246}
+466001	{"v":1,"type":"turn","seq":247}
+468058	{"v":1,"type":"turn","seq":248}
+476594	{"v":1,"type":"turn","seq":249}
+476594	{"v":1,"type":"status","seq":249,"source":"file","trader":"Zed","rank":"Enemy of the People","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":200,"turns":769,"credits":4092595,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":1919,"shields":0,"alignment":-9315,"experience":8326,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+478607	{"v":1,"type":"turn","seq":250}

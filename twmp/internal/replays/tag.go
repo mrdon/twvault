@@ -20,7 +20,8 @@ const (
 	KindEscape  = "escape"  // notice escape_pod
 	KindPort    = "port"    // notice port_destroyed
 	KindPlanet  = "planet"  // notice planet_created
-	KindClaim   = "claim"   // notice planet_claimed
+	KindClaim   = "claim"   // notice planet_claimed, of a planet nobody else owned
+	KindCapture = "capture" // notice planet_claimed, of another's planet
 	KindBusted  = "busted"  // notice busted
 	KindRobbery = "robbery" // notice robbed
 	KindTheft   = "theft"   // notice stole
@@ -35,15 +36,21 @@ const (
 const BigTrade = 10000
 
 // How much of the session a highlight plays: from a few turns before the
-// moment (the command that led to it), but never more than Lead before,
-// to Tail after.
+// moment (the command that led to it), and at least MinLead, but never
+// more than Lead before, to Tail after.
 const (
 	LeadTurns = 3
+	MinLead   = 5 * time.Second
 	Lead      = 15 * time.Second
 	Tail      = 4 * time.Second
 	// mergeTurns: the same kind of moment against the same target this
 	// close is one highlight (a port attacked round after round).
 	mergeTurns = 6
+	// A climax (a ship destroyed, a planet captured) takes in the fight
+	// against the same foe up to fightSpan before it, and plays from up
+	// to ClimaxLead before it (pace.go squeezes the pauses).
+	fightSpan  = 60 * time.Second
+	ClimaxLead = 45 * time.Second
 )
 
 // Moment is a tagged highlight in a recording. Times are on the game's
@@ -53,9 +60,21 @@ type Moment struct {
 	Seq        int64         // the turn it happened in
 	At         time.Duration // when the game showed it
 	Start, End time.Duration // what to play
+	// Value is how big it was, to rank the best moments by: a kill's
+	// experience gained; a capture's fighters destroyed taking it, and
+	// 1,000 a citadel level.
+	Value int64
 
 	subject string // for merging repeats
+	foe     string // attack: the trader or planet ("planet X") fought
 	sums    [2]int // attack: fighters lost and destroyed so far
+	climax  bool
+}
+
+// seenPlanet is what the player last saw of a planet.
+type seenPlanet struct {
+	owner   string
+	citadel int
 }
 
 // Tagger finds highlights in a session's event stream. Feed it each line
@@ -67,10 +86,16 @@ type Tagger struct {
 	rank    string
 	target  events.Confirm // the last attack the player confirmed
 	moments []*Moment
+	trader  string // the player's name
+	exp     int    // their experience, -1 unknown
+	gain    [2]int // the last rise in experience: turn, points
+	planets map[string]seenPlanet
 }
 
 // NewTagger starts tagging a session.
-func NewTagger() *Tagger { return &Tagger{turnAt: map[int64]time.Duration{}} }
+func NewTagger() *Tagger {
+	return &Tagger{turnAt: map[int64]time.Duration{}, exp: -1, planets: map[string]seenPlanet{}}
+}
 
 // Event takes one line of the event stream, written at time at.
 func (t *Tagger) Event(at time.Duration, line []byte) {
@@ -107,12 +132,44 @@ func (t *Tagger) Event(at time.Duration, line []byte) {
 		}
 	case events.TypeStatus:
 		var s events.Status
-		if json.Unmarshal(line, &s) == nil && s.Rank != "" {
-			if t.rank != "" && s.Rank != t.rank {
-				t.add(s.Seq, KindRank, "", fmt.Sprintf("Now %s %s (was %s)", article(s.Rank), s.Rank, t.rank))
-			}
-			t.rank = s.Rank
+		if json.Unmarshal(line, &s) == nil {
+			t.status(&s)
 		}
+	case events.TypePlanet:
+		var p events.PlanetInfo
+		if json.Unmarshal(line, &p) == nil && p.Name != "" {
+			t.planets[p.Name] = seenPlanet{owner: p.Owner, citadel: deref(p.Citadel)}
+		}
+	case events.TypePlanetScan:
+		var p events.PlanetScan
+		if json.Unmarshal(line, &p) == nil {
+			for _, sp := range p.Planets {
+				if !sp.Shielded {
+					t.planets[sp.Name] = seenPlanet{owner: sp.Owner, citadel: sp.Citadel}
+				}
+			}
+		}
+	}
+}
+
+func (t *Tagger) status(s *events.Status) {
+	if s.Trader != "" {
+		t.trader = s.Trader
+	}
+	if s.Experience != nil {
+		if n := *s.Experience - t.exp; t.exp >= 0 && n > 0 {
+			t.gain = [2]int{int(s.Seq), n}
+			if k := t.recent(s.Seq, KindKill); k != nil && k.Seq < s.Seq && k.Value == 0 {
+				k.Value = int64(n) // shown after the kill's report
+			}
+		}
+		t.exp = *s.Experience
+	}
+	if s.Rank != "" {
+		if t.rank != "" && s.Rank != t.rank {
+			t.add(s.Seq, KindRank, "", fmt.Sprintf("Now %s %s (was %s)", article(s.Rank), s.Rank, t.rank))
+		}
+		t.rank = s.Rank
 	}
 }
 
@@ -123,6 +180,9 @@ func (t *Tagger) notice(n *events.Notice) {
 	}
 	switch n.Kind {
 	case "attacked":
+		if count == 0 {
+			return // the shields took it: nothing to watch
+		}
 		by := ""
 		if who != "" {
 			by = who + "'s "
@@ -131,13 +191,17 @@ func (t *Tagger) notice(n *events.Notice) {
 	case "mine_hit":
 		t.add(n.Seq, KindMines, "", fmt.Sprintf("Hit %s%s", plural(count, "mine"), sector))
 	case "destroyed_ship":
-		t.climax(t.add(n.Seq, KindKill, who, fmt.Sprintf("Destroyed %s ship", possessive(who))))
+		m := t.add(n.Seq, KindKill, who, fmt.Sprintf("Destroyed %s ship", possessive(who)))
+		if t.gain[0] == int(n.Seq) && m.Value == 0 {
+			m.Value = int64(t.gain[1]) // the status before the report
+		}
+		t.climax(m, who)
 	case "ship_destroyed":
 		text := "Your ship was destroyed"
 		if who != "" {
 			text += " by " + who
 		}
-		t.climax(t.add(n.Seq, KindDeath, "", text))
+		t.climax(t.add(n.Seq, KindDeath, "", text), who)
 	case "escape_pod":
 		to := strings.Replace(sector, " in ", " to ", 1)
 		if d := t.recent(n.Seq, KindDeath); d != nil {
@@ -146,15 +210,24 @@ func (t *Tagger) notice(n *events.Notice) {
 		}
 		t.add(n.Seq, KindEscape, "", "Escaped in a pod"+to)
 	case "port_destroyed":
-		t.climax(t.add(n.Seq, KindPort, who, fmt.Sprintf("Destroyed the port %s%s", who, sector)))
+		t.climax(t.add(n.Seq, KindPort, who, fmt.Sprintf("Destroyed the port %s%s", who, sector)), "")
 	case "planet_created":
 		t.add(n.Seq, KindPlanet, n.Planet, fmt.Sprintf("Made the planet %s%s", n.Planet, sector))
 	case "planet_claimed":
-		text := "Claimed a planet"
-		if n.Planet != "" {
-			text = "Claimed the planet " + n.Planet
+		p := t.planets[n.Planet]
+		switch {
+		case n.Planet == "":
+			t.add(n.Seq, KindClaim, "", "Claimed a planet")
+		case t.trader != "" && strings.EqualFold(p.owner, t.trader):
+			// already theirs: claimed again, or for their corporation
+		case p.owner != "":
+			m := t.add(n.Seq, KindCapture, n.Planet, "Captured "+n.Planet+" from "+p.owner)
+			killed := t.climax(m, "planet "+n.Planet)
+			m.Value = max(m.Value, int64(killed+1000*p.citadel))
+		default:
+			t.add(n.Seq, KindClaim, n.Planet, "Claimed the planet "+n.Planet)
 		}
-		t.add(n.Seq, KindClaim, n.Planet, text)
+		t.planets[n.Planet] = seenPlanet{owner: t.trader, citadel: p.citadel}
 	case "busted":
 		t.add(n.Seq, KindBusted, "", "Busted at a port")
 	case "robbed":
@@ -173,8 +246,10 @@ func (t *Tagger) combat(c *events.Combat) {
 	if who == "" && c.Port == "" {
 		who = t.target.Who // the attack's confirm named the target
 	}
-	what := possessive(who) + " fighters"
+	what, foe := possessive(who)+" fighters", who
 	switch {
+	case c.Planet != "":
+		what, foe = "the planet "+c.Planet, "planet "+c.Planet
 	case c.Port != "":
 		what = "the port " + c.Port
 	case t.target.Action == "attack_ship" && t.target.Seq >= c.Seq-mergeTurns:
@@ -186,12 +261,13 @@ func (t *Tagger) combat(c *events.Combat) {
 	case who == "":
 		what = "fighters"
 	}
-	for _, k := range []string{KindKill, KindPort, KindDeath} {
+	for _, k := range []string{KindKill, KindPort, KindDeath, KindCapture} {
 		if t.recent(c.Seq, k) != nil {
 			return // the report after the end of the fight: part of that highlight
 		}
 	}
 	m := t.add(c.Seq, KindAttack, what, "")
+	m.foe = foe
 	m.sums[0] += c.Lost
 	m.sums[1] += deref(c.Killed)
 	m.Text = fmt.Sprintf("Attacked %s: lost %s", what, plural(m.sums[0], "fighter"))
@@ -226,29 +302,38 @@ func (t *Tagger) add(seq int64, kind, subject, text string) *Moment {
 		}
 	}
 	m := &Moment{Kind: kind, Text: text, Seq: seq, At: t.at(seq), subject: subject}
-	m.Start = m.At
+	m.Start = max(0, m.At-MinLead) // fast turns (a helper's) are a blur
 	if seq > LeadTurns {
 		if at, ok := t.turnAt[seq-LeadTurns]; ok {
-			m.Start = at
+			m.Start = min(m.Start, at)
 		}
 	}
 	t.moments = append(t.moments, m)
 	return m
 }
 
-// climax folds the fighting that led up to m (a ship or port destroyed)
-// into it: one highlight tells the whole fight.
-func (t *Tagger) climax(m *Moment) {
+// climax folds the fighting that led up to m (a ship or port destroyed,
+// a planet captured) into it: one highlight tells the whole fight. That
+// is the fighting just before it, and the attacks on foe (a trader, or
+// "planet X") and what hit back in the fightSpan before. It returns the
+// fighters the attacks on foe destroyed.
+func (t *Tagger) climax(m *Moment, foe string) (killed int) {
+	m.climax = true
 	kept := t.moments[:0]
 	for _, o := range t.moments {
-		if o != m && m.Seq-o.Seq <= mergeTurns &&
-			(o.Kind == KindAttack || o.Kind == KindAmbush || o.Kind == KindMines) {
+		fight := o.Kind == KindAttack || o.Kind == KindAmbush || o.Kind == KindMines
+		near := m.Seq-o.Seq <= mergeTurns || foe != "" && m.At-o.At <= fightSpan
+		if o != m && fight && near && (m.Seq-o.Seq <= mergeTurns || o.Kind != KindAttack || o.foe == foe) {
 			m.Start = min(m.Start, o.Start)
+			if foe != "" && o.foe == foe {
+				killed += o.sums[1]
+			}
 			continue
 		}
 		kept = append(kept, o)
 	}
 	t.moments = kept
+	return killed
 }
 
 // recent is the last moment of kind tagged within mergeTurns of seq.
@@ -276,7 +361,11 @@ func (t *Tagger) Moments(end time.Duration) []Moment {
 	out := make([]Moment, 0, len(t.moments))
 	for _, m := range t.moments {
 		mm := *m
-		mm.Start = max(0, mm.Start, mm.At-Lead)
+		lead := Lead
+		if m.climax {
+			lead = ClimaxLead
+		}
+		mm.Start = max(0, mm.Start, mm.At-lead)
 		mm.End = min(end, mm.At+Tail)
 		out = append(out, mm)
 	}

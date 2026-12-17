@@ -116,6 +116,8 @@ func (s *Service) draw(ctx context.Context, rec *Recording, opt clip.Options) (*
 	if err != nil {
 		return nil, err
 	}
+	screen, to := pace(screen, opt.From.Milliseconds(), opt.To.Milliseconds())
+	opt.To = ms(to)
 	c := clip.New(opt)
 	for _, ch := range screen {
 		c.Write(ms(ch.At), ch.Data)

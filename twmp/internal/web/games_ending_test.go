@@ -59,7 +59,7 @@ func TestResultChoice(t *testing.T) {
 		t.Error("the owner isn't offered the choice")
 	}
 	_, _, body = member.get(loc)
-	if strings.Contains(body, `name="choice"`) || !strings.Contains(body, "Game over.") {
+	if strings.Contains(body, `name="choice"`) || !strings.Contains(body, ">Game over<") {
 		t.Error("a member's page doesn't say the game is over")
 	}
 	// Nobody may play meanwhile.

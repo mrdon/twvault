@@ -1,0 +1,99 @@
+1272010	{"v":1,"type":"turn","seq":2700}
+1272010	{"v":1,"type":"turn","seq":2701}
+1272069	{"v":1,"type":"turn","seq":2702}
+1272069	{"v":1,"type":"turn","seq":2703}
+1272069	{"v":1,"type":"status","seq":2703,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":981,"turns":304,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3597,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1272069	{"v":1,"type":"status","seq":2703,"source":"text","turns":304}
+1276072	{"v":1,"type":"turn","seq":2704}
+1276589	{"v":1,"type":"turn","seq":2705}
+1277707	{"v":1,"type":"turn","seq":2706}
+1277707	{"v":1,"type":"status","seq":2706,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":848,"turns":303,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3597,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1279877	{"v":1,"type":"turn","seq":2707}
+1279935	{"v":1,"type":"turn","seq":2708}
+1284517	{"v":1,"type":"turn","seq":2709}
+1285512	{"v":1,"type":"turn","seq":2710}
+1285512	{"v":1,"type":"status","seq":2710,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":981,"turns":302,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3597,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1286395	{"v":1,"type":"turn","seq":2711}
+1286395	{"v":1,"type":"status","seq":2711,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":782,"turns":301,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3597,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1286924	{"v":1,"type":"turn","seq":2712}
+1286981	{"v":1,"type":"turn","seq":2713}
+1289503	{"v":1,"type":"turn","seq":2714}
+1289559	{"v":1,"type":"turn","seq":2715}
+1289559	{"v":1,"type":"status","seq":2715,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":782,"turns":300,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3597,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1289559	{"v":1,"type":"status","seq":2715,"source":"text","turns":300}
+1294716	{"v":1,"type":"turn","seq":2716}
+1294716	{"v":1,"type":"status","seq":2716,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":734,"turns":299,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3597,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1294716	{"v":1,"type":"notice","seq":2716,"source":"text","kind":"entered_sector","text":"Captain Zyrain warps into the sector.","who":"Captain Zyrain"}
+1296767	{"v":1,"type":"turn","seq":2717}
+1296827	{"v":1,"type":"turn","seq":2718}
+1300048	{"v":1,"type":"turn","seq":2719}
+1300222	{"v":1,"type":"turn","seq":2720}
+1300222	{"v":1,"type":"status","seq":2720,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":734,"turns":298,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3597,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1300222	{"v":1,"type":"status","seq":2720,"source":"text","turns":298}
+1304573	{"v":1,"type":"turn","seq":2721}
+1305507	{"v":1,"type":"turn","seq":2722}
+1305507	{"v":1,"type":"notice","seq":2722,"source":"text","kind":"left_sector","text":"Captain Zyrain warps out of the sector.","who":"Captain Zyrain"}
+1306684	{"v":1,"type":"turn","seq":2723}
+1306684	{"v":1,"type":"status","seq":2723,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":573,"turns":297,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3597,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1314094	{"v":1,"type":"turn","seq":2724}
+1314094	{"v":1,"type":"turn","seq":2725}
+1314094	{"v":1,"type":"turn","seq":2726}
+1314094	{"v":1,"type":"confirm","seq":2726,"source":"text","action":"attack_ship","answer":"yes_no","cancel":"n","sector":573,"who":"Raider Rick","ship":"StarMaster","text":"Attack Raider Rick's StarMaster (3,597-52) (Y/N) [N]?"}
+1314094	{"v":1,"type":"turn","seq":2727}
+1314094	{"v":1,"type":"confirm","seq":2727,"source":"text","action":"attack_ship","answer":"number","cancel":"0\r","sector":573,"who":"Raider Rick","ship":"StarMaster","max":3000,"text":"How many fighters do you wish to use (0 to 3000) [0]?"}
+1314094	{"v":1,"type":"turn","seq":2728}
+1314094	{"v":1,"type":"status","seq":2728,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":573,"turns":297,"credits":3721224,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3563,"shields":750,"alignment":-10543,"experience":12192,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1314094	{"v":1,"type":"combat","seq":2728,"source":"text","who":"Raider Rick","sector":573,"sent":81,"lost":34,"left":3563,"text":"You lost 34 fighter(s), 3563 remain."}
+1314205	{"v":1,"type":"turn","seq":2729}
+1314205	{"v":1,"type":"status","seq":2729,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":573,"turns":297,"credits":3731143,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3563,"shields":750,"alignment":-10515,"experience":12416,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1314205	{"v":1,"type":"notice","seq":2729,"source":"text","kind":"destroyed_ship","text":"\u2514\u250c\u2510\u2518\u2514TARGET DESTROYED\nYou find Raider Rick's credits worth 9,918!","who":"Raider Rick","count":9918}
+1314205	{"v":1,"type":"notice","seq":2729,"source":"text","kind":"left_sector","text":"An Escape Pod warps out of this sector!","who":"Raider Rick"}
+1316276	{"v":1,"type":"turn","seq":2730}
+1317811	{"v":1,"type":"turn","seq":2731}
+1317868	{"v":1,"type":"turn","seq":2732}
+1320751	{"v":1,"type":"turn","seq":2733}
+1320751	{"v":1,"type":"status","seq":2733,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":734,"turns":296,"credits":3731143,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3563,"shields":750,"alignment":-10515,"experience":12416,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1323042	{"v":1,"type":"turn","seq":2734}
+1323161	{"v":1,"type":"turn","seq":2735}
+1324157	{"v":1,"type":"turn","seq":2736}
+1324273	{"v":1,"type":"turn","seq":2737}
+1324273	{"v":1,"type":"status","seq":2737,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":734,"turns":295,"credits":3731143,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3563,"shields":750,"alignment":-10515,"experience":12416,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1324273	{"v":1,"type":"status","seq":2737,"source":"text","turns":295}
+1327093	{"v":1,"type":"turn","seq":2738}
+1327093	{"v":1,"type":"planet_scan","seq":2738,"source":"text","sector":734,"planets":[{"number":3,"name":"Bob Prime","owner":"Baron Bob","citadel":2,"fighters":229,"military_reaction":0,"class":"M"},{"number":4,"name":"Bob II","owner":"Baron Bob","citadel":1,"fighters":85,"military_reaction":0,"class":"M"},{"number":5,"name":"Bob III","owner":"Baron Bob","citadel":1,"fighters":51,"military_reaction":0,"class":"M"}]}
+1332011	{"v":1,"type":"turn","seq":2739}
+1332011	{"v":1,"type":"planet","seq":2739,"source":"text","number":4,"sector":734,"name":"Bob II","class":"M","class_name":"Earth Type","created_by":"Baron Bob","owner":"Baron Bob","products":[{"product":"fuel_ore","colonists":238,"daily":79,"amount":266,"on_board":0},{"product":"organics","colonists":297,"daily":42,"amount":216,"on_board":0},{"product":"equipment","colonists":656,"daily":50,"amount":125,"on_board":0}],"fighters":{"daily":17,"amount":85,"on_board":3563},"citadel":1,"treasury":0,"building":"Combat Control Computer","build_days":3}
+1341144	{"v":1,"type":"turn","seq":2740}
+1342196	{"v":1,"type":"turn","seq":2741}
+1342196	{"v":1,"type":"planet_scan","seq":2741,"source":"text","sector":734,"planets":[{"number":3,"name":"Bob Prime","owner":"Baron Bob","citadel":2,"fighters":229,"military_reaction":0,"class":"M"},{"number":4,"name":"Bob II","owner":"Baron Bob","citadel":1,"fighters":85,"military_reaction":0,"class":"M"},{"number":5,"name":"Bob III","owner":"Baron Bob","citadel":1,"fighters":51,"military_reaction":0,"class":"M"}]}
+1344711	{"v":1,"type":"turn","seq":2742}
+1345993	{"v":1,"type":"turn","seq":2743}
+1348163	{"v":1,"type":"turn","seq":2744}
+1348860	{"v":1,"type":"turn","seq":2745}
+1348860	{"v":1,"type":"confirm","seq":2745,"source":"text","action":"attack_planet","answer":"number","cancel":"0\r","sector":734,"planet":"Bob Prime","text":"How many fighters do you wish to use?"}
+1350137	{"v":1,"type":"turn","seq":2746}
+1350137	{"v":1,"type":"status","seq":2746,"source":"file","trader":"Zed","rank":"Enemy of Humankind","ship":"Death","ship_type":"Dzerhinsky BattleShip","sector":734,"turns":295,"credits":3731143,"holds":80,"holds_empty":80,"cargo":{"fuel_ore":0,"organics":0,"equipment":0},"colonists":0,"fighters":3151,"shields":750,"alignment":-10515,"experience":12416,"corp":0,"times_blown_up":0,"gear":{"mines":0,"beacons":0,"genesis_torpedoes":0,"ether_probes":0,"atomic_detonators":0,"corbomite":0,"cloaks":0,"mine_disruptors":8,"scanner":"holo","psychic_probe":false,"planet_scanner":true},"ship_limits":{"holds":80,"fighters":10000,"shields":750,"mines":25,"beacons":50,"genesis_torpedoes":1,"fighters_per_attack":3000,"holo_scanner":true,"planet_scanner":true,"transwarp":false}}
+1350137	{"v":1,"type":"planet","seq":2746,"source":"text","number":3,"sector":734,"name":"Bob Prime","class":"M","class_name":"Earth Type","created_by":"Baron Bob","owner":"Baron Bob","products":[{"product":"fuel_ore","colonists":519,"daily":173,"amount":562,"on_board":0},{"product":"organics","colonists":567,"daily":81,"amount":300,"on_board":0},{"product":"equipment","colonists":1183,"daily":62,"amount":122,"on_board":0}],"fighters":{"daily":31,"amount":0,"on_board":3151},"citadel":2,"treasury":0,"building":"Quasar Cannon","build_days":4,"military_reaction":0}
+1350137	{"v":1,"type":"notice","seq":2746,"source":"text","kind":"invaded_planet","text":"You destroyed all the fighters, the planet is cleared to invade!","sector":734,"planet":"Bob Prime","number":3}
+1350137	{"v":1,"type":"combat","seq":2746,"source":"text","planet":"Bob Prime","sector":734,"sent":3000,"lost":412,"killed":229,"enemy_left":0,"text":"You lost 412 fighter(s)\nYou destroyed 229 enemy fighters.\nYou destroyed all the fighters, the planet is cleared to invade!"}
+1356156	{"v":1,"type":"turn","seq":2747}
+1359438	{"v":1,"type":"turn","seq":2748}
+1359438	{"v":1,"type":"notice","seq":2748,"source":"text","kind":"planet_claimed","text":"<Claim Ownership of this Planet>","sector":734,"planet":"Bob Prime","number":3}
+1361020	{"v":1,"type":"turn","seq":2749}
+1361952	{"v":1,"type":"turn","seq":2750}
+1361952	{"v":1,"type":"planet_scan","seq":2750,"source":"text","sector":734,"planets":[{"number":3,"name":"Bob Prime","owner":"Zed","citadel":2,"fighters":0,"military_reaction":0,"class":"M"},{"number":4,"name":"Bob II","owner":"Baron Bob","citadel":1,"fighters":85,"military_reaction":0,"class":"M"},{"number":5,"name":"Bob III","owner":"Baron Bob","citadel":1,"fighters":51,"military_reaction":0,"class":"M"}]}
+1363649	{"v":1,"type":"turn","seq":2751}
+1363649	{"v":1,"type":"planet","seq":2751,"source":"text","number":3,"sector":734,"name":"Bob Prime","class":"M","class_name":"Earth Type","created_by":"Baron Bob","owner":"Zed","products":[{"product":"fuel_ore","colonists":519,"daily":173,"amount":562,"on_board":0},{"product":"organics","colonists":567,"daily":81,"amount":300,"on_board":0},{"product":"equipment","colonists":1183,"daily":62,"amount":122,"on_board":0}],"fighters":{"daily":31,"amount":0,"on_board":3151},"citadel":2,"treasury":0,"building":"Quasar Cannon","build_days":4,"military_reaction":0}
+1364525	{"v":1,"type":"turn","seq":2752}
+1364525	{"v":1,"type":"notice","seq":2752,"source":"text","kind":"planet_claimed","text":"<Claim Ownership of this Planet>","sector":734,"planet":"Bob Prime","number":3}
+1365112	{"v":1,"type":"turn","seq":2753}
+1366342	{"v":1,"type":"turn","seq":2754}
+1367227	{"v":1,"type":"turn","seq":2755}
+1367227	{"v":1,"type":"planet_scan","seq":2755,"source":"text","sector":734,"planets":[{"number":3,"name":"Bob Prime","owner":"Zed","citadel":2,"fighters":0,"military_reaction":0,"class":"M"},{"number":4,"name":"Bob II","owner":"Baron Bob","citadel":1,"fighters":85,"military_reaction":0,"class":"M"},{"number":5,"name":"Bob III","owner":"Baron Bob","citadel":1,"fighters":51,"military_reaction":0,"class":"M"}]}
+1369444	{"v":1,"type":"turn","seq":2756}
+1369444	{"v":1,"type":"planet","seq":2756,"source":"text","number":5,"sector":734,"name":"Bob III","class":"M","class_name":"Earth Type","created_by":"Baron Bob","owner":"Baron Bob","products":[{"product":"fuel_ore","colonists":179,"daily":59,"amount":316,"on_board":0},{"product":"organics","colonists":224,"daily":32,"amount":189,"on_board":0},{"product":"equipment","colonists":494,"daily":38,"amount":279,"on_board":0}],"fighters":{"daily":12,"amount":51,"on_board":3151},"citadel":1,"treasury":0}
+1371198	{"v":1,"type":"turn","seq":2757}
+1371198	{"v":1,"type":"notice","seq":2757,"source":"text","kind":"planet_claimed","text":"<Claim Ownership of this Planet>","sector":734,"planet":"Bob III","number":5}
+1372909	{"v":1,"type":"turn","seq":2758}
+1373858	{"v":1,"type":"turn","seq":2759}
+1376931	{"v":1,"type":"turn","seq":2760}

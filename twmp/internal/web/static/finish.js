@@ -1,9 +1,10 @@
 // finish.js: the race, day by day, on the game page once a game is over
 // (_finish.html; victory.Race as JSON). One chart, drawn by
 // stats-chart.js, of each trader's percent of the way toward a win at
-// each day's census: the best of the wins ("Toward any win") or one
-// win's, picked by tab, with the Daily Log's 75% warning line and its
-// bulletins marked; with Time on, a Score tab of each trader's score. The podium and the moments are server-rendered.
+// each day's census: the best of the wins ("Win progress") or one
+// win's, picked by tab, with targets met marked; with Time on, a Score
+// tab of each trader's score. The podium and the moments are
+// server-rendered.
 (function () {
 	"use strict";
 	const $ = (id) => document.getElementById(id);
@@ -35,18 +36,17 @@
 			// The score: points, not a share of a target.
 			window.TwChart(box, {
 				title: "Score, by day", width: 1000, height: 340,
-				xMax: R.days, endDay: R.end_day, endLabel: R.end_label,
+				xMax: R.days, endDay: R.end_day,
 				series: TR.map((t, i) => ({ name: t.name, color: t.color, values: v.values[i] || [] })),
 				yMin: 0, fmt: (y) => y.toLocaleString(),
 			});
 			return;
 		}
 		window.TwChart(box, {
-			title: "Progress toward a win, by day: " + v.title, width: 1000, height: 340,
-			xMax: R.days, endDay: R.end_day, endLabel: R.end_label,
+			title: v.title + ", by day", width: 1000, height: 340,
+			xMax: R.days, endDay: R.end_day,
 			series: TR.map((t, i) => ({ name: t.name, color: t.color, values: v.values[i] || [] })),
 			yMin: 0, yMax: 100, yTick: (y) => y + "%", fmt: (y) => y + "%",
-			refs: [{ y: 75, label: "75%: the Daily Log warns everyone" }],
 			events: (R.events || []).filter((e) => v.key === "best" || e.win === v.key)
 				.map((e) => ({ series: e.t, day: e.day, label: e.label, text: e.text })),
 		});

@@ -40,8 +40,8 @@ func (g *statsGame) finish() *victory.Finish {
 }
 
 // A rival wins: it heads the podium, the race shows each day's share
-// toward any win and toward each, the Daily Log's warning is marked on
-// its day, and the win's day is the chart's rule.
+// toward any win and toward each, the Daily Log's warning is not
+// marked, and the win's day is the chart's rule.
 func TestFinishRivalWins(t *testing.T) {
 	g := newStatsGameWith(t, expRace())
 	g.save(1)
@@ -71,9 +71,8 @@ func TestFinishRivalWins(t *testing.T) {
 	if want := [][]int{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}}; !reflect.DeepEqual(r.Views[2].Values, want) {
 		t.Errorf("money %v", r.Views[2].Values)
 	}
-	if len(r.Events) != 1 || r.Events[0].Trader != 0 || r.Events[0].Day != 2 || r.Events[0].Win != "experience" ||
-		r.Events[0].Label != g.a+" nears Most experience" || r.Events[0].Text == "" {
-		t.Errorf("events %+v", r.Events)
+	if len(r.Events) != 0 {
+		t.Errorf("events %+v: the warning is news, not a mark", r.Events)
 	}
 
 	if len(f.Podium) != 3 {

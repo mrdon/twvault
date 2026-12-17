@@ -11,6 +11,7 @@
 {{define "content"}}
 {{$u := .Data.U}}{{$h := .Data.H}}
 <div class="playbar">
+	<a class="btn sm" href="/games/{{$u.ID}}">&#9668; {{$u.Name}}</a>
 	<h1>{{$h.Text}}</h1>
 	<span class="spacer"></span>
 	<span class="playstatus" id="replay-time" role="status"></span>

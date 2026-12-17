@@ -14,6 +14,8 @@ type sceneLine struct{ C, T string }
 var scenes = map[string][]sceneLine{
 	replays.KindClaim: {{"d", "  ·    ·      ·"}, {"c", "       ▄███▄"}, {"c", "      ███████"},
 		{"y", "       ▀███▀  ◄═══"}, {"w", "  Landing party ashore"}, {"y", "  Planet claimed!"}},
+	replays.KindCapture: {{"r", "  ░▒▓ INVASION ▓▒░"}, {"c", "       ▄███▄"}, {"c", "      ███████"},
+		{"r", "  ═══► ▀███▀  ◄═══"}, {"w", "  Defenses down"}, {"y", "  Planet captured!"}},
 	replays.KindKill: {{"d", "   ·        ·"}, {"r", `     \  *  /`}, {"y", "   ── * * * ──"},
 		{"r", `     /  *  \`}, {"w", "  Target destroyed."}, {"d", "  Fighters lost: 0"}},
 	replays.KindDeath: {{"r", "  ▓▓ HULL BREACH ▓▓"}, {"d", ""}, {"y", `     \ | /`}, {"r", "   ── BOOM ──"},
