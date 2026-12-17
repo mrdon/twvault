@@ -6,6 +6,7 @@ import (
 	"errors"
 	"os"
 	"sync"
+	"time"
 
 	"golang.org/x/sys/windows"
 )
@@ -87,16 +88,31 @@ func (l *winLocker) Unlock(f *os.File, off, n int64) error {
 // locks on a range. f must not hold a lock overlapping the range itself:
 // the probe would find its own lock (acquireShare probes before f takes
 // any).
+//
+// Another process probing the same range at the same moment holds it
+// exclusively for an instant, and would read as a conflict: two nodes
+// opening one file together would both be refused. A probe lock is gone
+// in microseconds while a real holder keeps its lock, so a conflict
+// counts only once it outlasts a few retries.
 func (l *winLocker) Conflicts(f *os.File, off, n int64) (bool, error) {
-	err := winLock(f, off, n, windows.LOCKFILE_EXCLUSIVE_LOCK)
-	if lockViolation(err) {
-		return true, nil
+	for try := 0; ; try++ {
+		err := winLock(f, off, n, windows.LOCKFILE_EXCLUSIVE_LOCK)
+		if err == nil {
+			return false, winUnlock(f, off, n)
+		}
+		if !lockViolation(err) {
+			return false, err
+		}
+		if try == probeRetries {
+			return true, nil
+		}
+		time.Sleep(time.Millisecond)
 	}
-	if err != nil {
-		return false, err
-	}
-	return false, winUnlock(f, off, n)
 }
+
+// probeRetries bounds how long Conflicts waits out another process's
+// probe before calling the range held.
+const probeRetries = 20
 
 func (l *winLocker) Release(f *os.File) {
 	l.mu.Lock()
