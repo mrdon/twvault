@@ -51,6 +51,10 @@ const (
 	// to ClimaxLead before it (pace.go squeezes the pauses).
 	fightSpan  = 60 * time.Second
 	ClimaxLead = 45 * time.Second
+	// A capture plays from the warp into the planet's sector, so the
+	// mines, the Quasar cannon and the fighters that met the invader
+	// are in it, if that was at most ArrivalLead before.
+	ArrivalLead = 3 * time.Minute
 )
 
 // Moment is a tagged highlight in a recording. Times are on the game's
@@ -69,6 +73,7 @@ type Moment struct {
 	foe     string // attack: the trader or planet ("planet X") fought
 	sums    [2]int // attack: fighters lost and destroyed so far
 	climax  bool
+	lead    time.Duration // how far before At it may play from, if not the default
 }
 
 // seenPlanet is what the player last saw of a planet.
@@ -90,6 +95,11 @@ type Tagger struct {
 	exp     int    // their experience, -1 unknown
 	gain    [2]int // the last rise in experience: turn, points
 	planets map[string]seenPlanet
+	// The player's sector, and when they set off for it: the turn
+	// before the one that showed them there, so the warp plays.
+	sector            int
+	turnPrev, turnCur time.Duration
+	arrived           time.Duration // -1 once a planet was taken there
 }
 
 // NewTagger starts tagging a session.
@@ -110,6 +120,7 @@ func (t *Tagger) Event(at time.Duration, line []byte) {
 	switch h.Type {
 	case events.TypeTurn:
 		t.turnAt[h.Seq] = at
+		t.turnPrev, t.turnCur = t.turnCur, at
 	case events.TypeNotice:
 		var n events.Notice
 		if json.Unmarshal(line, &n) == nil {
@@ -156,6 +167,9 @@ func (t *Tagger) status(s *events.Status) {
 	if s.Trader != "" {
 		t.trader = s.Trader
 	}
+	if s.Sector != nil && *s.Sector != t.sector {
+		t.sector, t.arrived = *s.Sector, t.turnPrev
+	}
 	if s.Experience != nil {
 		if n := *s.Experience - t.exp; t.exp >= 0 && n > 0 {
 			t.gain = [2]int{int(s.Seq), n}
@@ -195,13 +209,13 @@ func (t *Tagger) notice(n *events.Notice) {
 		if t.gain[0] == int(n.Seq) && m.Value == 0 {
 			m.Value = int64(t.gain[1]) // the status before the report
 		}
-		t.climax(m, who)
+		t.climax(m, who, -1)
 	case "ship_destroyed":
 		text := "Your ship was destroyed"
 		if who != "" {
 			text += " by " + who
 		}
-		t.climax(t.add(n.Seq, KindDeath, "", text), who)
+		t.climax(t.add(n.Seq, KindDeath, "", text), who, -1)
 	case "escape_pod":
 		to := strings.Replace(sector, " in ", " to ", 1)
 		if d := t.recent(n.Seq, KindDeath); d != nil {
@@ -210,7 +224,7 @@ func (t *Tagger) notice(n *events.Notice) {
 		}
 		t.add(n.Seq, KindEscape, "", "Escaped in a pod"+to)
 	case "port_destroyed":
-		t.climax(t.add(n.Seq, KindPort, who, fmt.Sprintf("Destroyed the port %s%s", who, sector)), "")
+		t.climax(t.add(n.Seq, KindPort, who, fmt.Sprintf("Destroyed the port %s%s", who, sector)), "", -1)
 	case "planet_created":
 		t.add(n.Seq, KindPlanet, n.Planet, fmt.Sprintf("Made the planet %s%s", n.Planet, sector))
 	case "planet_claimed":
@@ -222,8 +236,14 @@ func (t *Tagger) notice(n *events.Notice) {
 			// already theirs: claimed again, or for their corporation
 		case p.owner != "":
 			m := t.add(n.Seq, KindCapture, n.Planet, "Captured "+n.Planet+" from "+p.owner)
-			killed := t.climax(m, "planet "+n.Planet)
+			since := time.Duration(-1)
+			if n.Sector != nil && *n.Sector == t.sector && t.arrived >= 0 && m.At-t.arrived <= ArrivalLead {
+				since = t.arrived
+				m.Start, m.lead = min(m.Start, since), ArrivalLead
+			}
+			killed := t.climax(m, "planet "+n.Planet, since)
 			m.Value = max(m.Value, int64(killed+1000*p.citadel))
+			t.arrived = -1 // the next planet taken here: its own fight only
 		default:
 			t.add(n.Seq, KindClaim, n.Planet, "Claimed the planet "+n.Planet)
 		}
@@ -315,15 +335,17 @@ func (t *Tagger) add(seq int64, kind, subject, text string) *Moment {
 // climax folds the fighting that led up to m (a ship or port destroyed,
 // a planet captured) into it: one highlight tells the whole fight. That
 // is the fighting just before it, and the attacks on foe (a trader, or
-// "planet X") and what hit back in the fightSpan before. It returns the
-// fighters the attacks on foe destroyed.
-func (t *Tagger) climax(m *Moment, foe string) (killed int) {
+// "planet X") and what hit back in the fightSpan before, or since since
+// (the arrival in a captured planet's sector; -1 for none). It returns
+// the fighters the attacks on foe destroyed.
+func (t *Tagger) climax(m *Moment, foe string, since time.Duration) (killed int) {
 	m.climax = true
 	kept := t.moments[:0]
 	for _, o := range t.moments {
 		fight := o.Kind == KindAttack || o.Kind == KindAmbush || o.Kind == KindMines
 		near := m.Seq-o.Seq <= mergeTurns || foe != "" && m.At-o.At <= fightSpan
-		if o != m && fight && near && (m.Seq-o.Seq <= mergeTurns || o.Kind != KindAttack || o.foe == foe) {
+		visit := since >= 0 && o.At >= since // met on arrival, or fought for it
+		if o != m && fight && (visit || near && (m.Seq-o.Seq <= mergeTurns || o.Kind != KindAttack || o.foe == foe)) {
 			m.Start = min(m.Start, o.Start)
 			if foe != "" && o.foe == foe {
 				killed += o.sums[1]
@@ -364,6 +386,9 @@ func (t *Tagger) Moments(end time.Duration) []Moment {
 		lead := Lead
 		if m.climax {
 			lead = ClimaxLead
+		}
+		if m.lead > 0 {
+			lead = m.lead
 		}
 		mm.Start = max(0, mm.Start, mm.At-lead)
 		mm.End = min(end, mm.At+Tail)

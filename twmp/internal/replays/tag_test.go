@@ -119,7 +119,8 @@ func tagTimed(t *testing.T, name string) []Moment {
 // kill, worth the experience it gave. Pirate Pete's kill is worth far
 // more. Taking the Ferrengi's home planet, and Baron Bob's, is a capture
 // that tells the fight for it, worth the fighters destroyed and the
-// citadel; claiming your own planet again is nothing.
+// citadel, played from the warp into the planet's sector; claiming
+// your own planet again is nothing.
 func TestTagKelvinFights(t *testing.T) {
 	var got strings.Builder
 	for _, name := range []string{"kelvin_chase", "kelvin_ferrengal", "kelvin_bob_prime"} {

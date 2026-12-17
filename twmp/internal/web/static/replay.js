@@ -6,6 +6,9 @@
 // is, so it is the only way to get the screen as it was. It is a few KB a
 // turn, so that is quick, and seeking never asks the server for anything.
 //
+// On a highlight (highlight.html) it plays like a video: a progress bar
+// and a Replay button, nothing else.
+//
 // On a whole turn (watch.html) there is also a scrub bar, with ticks at
 // the turn's highlights, and start and end markers that choose a clip;
 // the Save clip form posts the range and the server checks it. Opened on
@@ -20,6 +23,7 @@
 	const $ = (id) => document.getElementById(id);
 	const els = {
 		term: $("term"), play: $("replay-play"), back: $("replay-back"), time: $("replay-time"),
+		progress: $("replay-progress"), fill: $("replay-fill"), again: $("replay-again"),
 		scrub: $("scrub"), head: $("scrub-head"), range: $("scrub-range"), mIn: $("scrub-in"), mOut: $("scrub-out"),
 		cin: $("clip-in"), cout: $("clip-out"), preview: $("clip-preview"), save: $("clip-save"),
 		label: $("clip-range"), fStart: $("clip-start"), fEnd: $("clip-end"),
@@ -74,8 +78,13 @@
 	}
 
 	function show() {
-		els.time.textContent = clock(pos) + " / " + clock(duration);
-		els.play.textContent = timer ? "Pause" : (next >= chunks.length || atClipEnd() ? "Play again" : "Play");
+		if (els.time) els.time.textContent = clock(pos) + " / " + clock(duration);
+		if (els.play) els.play.textContent = timer ? "Pause" : (next >= chunks.length || atClipEnd() ? "Play again" : "Play");
+		if (els.fill) {
+			const p = duration ? Math.round((100 * pos) / duration) : 0;
+			els.fill.style.width = p + "%"; // through the CSSOM, which the CSP allows
+			els.progress.setAttribute("aria-valuenow", p);
+		}
 		if (!els.scrub) return;
 		view = zoomed ? S.follow(view, pos, duration) : whole();
 		// Positions are set through the CSSOM, which the CSP allows.
@@ -142,7 +151,8 @@
 			return;
 		}
 		writeTo(pos);
-		if (next >= chunks.length) pause();
+		// The last screen holds to the end, as the clip does.
+		if (next >= chunks.length && pos >= duration) pause();
 		show();
 	}
 
@@ -309,15 +319,21 @@
 
 		const resp = await fetch(root.dataset.src, { credentials: "same-origin" });
 		if (!resp.ok) {
-			els.time.textContent = await resp.text();
+			(els.time || els.progress).textContent = await resp.text();
 			return;
 		}
 		const data = await resp.json();
 		({ chunks, duration } = window.TwChunks.parse(data));
 		limit = data.duration || duration;
-		els.play.addEventListener("click", () => (timer ? pause() : play()));
-		els.back.addEventListener("click", () => seek(pos - BACK_MS));
-		els.play.disabled = els.back.disabled = false;
+		if (els.play) {
+			els.play.addEventListener("click", () => (timer ? pause() : play()));
+			els.back.addEventListener("click", () => seek(pos - BACK_MS));
+			els.play.disabled = els.back.disabled = false;
+		}
+		if (els.again) {
+			els.again.addEventListener("click", () => { pause(); seek(0); play(); });
+			els.again.disabled = false;
+		}
 		setupClip();
 		seek(Number(root.dataset.from) || 0);
 		play();
