@@ -11,6 +11,7 @@ import (
 	"github.com/mrdon/twvault/internal/dos"
 	"github.com/mrdon/twvault/internal/events"
 	"github.com/mrdon/twvault/internal/replay"
+	"github.com/mrdon/twvault/internal/screen"
 )
 
 // A session played through a helper records and replays like any other:
@@ -107,20 +108,37 @@ func pcPlain(screen *syncBuf) string { return pcANSI.ReplaceAllString(screen.Str
 
 // waitScreen waits for the text to appear on the helper's screen after
 // *seen, and moves *seen past it; it fails if the session ends first.
-func waitScreen(t *testing.T, screen *syncBuf, done chan error, seen *int, text string) {
+// The helper's starfield twinkles while the game writes, so its stars
+// can land inside a prompt in the output stream ("[Pa··use]"); a
+// prompt the game waits at is also found on the rendered screen, on
+// the cursor's line, once new output has come since *seen.
+func waitScreen(t *testing.T, out *syncBuf, done chan error, seen *int, text string) {
 	t.Helper()
 	deadline := time.Now().Add(3 * time.Minute)
 	for time.Now().Before(deadline) {
 		select {
 		case err := <-done:
-			t.Fatalf("session ended waiting for %q: %v\n%s", text, err, tail(screen.String()))
+			t.Fatalf("session ended waiting for %q: %v\n%s", text, err, tail(out.String()))
 		case <-time.After(100 * time.Millisecond):
 		}
-		if i := strings.Index(pcPlain(screen)[*seen:], text); i >= 0 {
+		plain := pcPlain(out)
+		if i := strings.Index(plain[*seen:], text); i >= 0 {
 			*seen += i + len(text)
 			time.Sleep(300 * time.Millisecond) // let the screen finish
 			return
 		}
+		if len(plain) > *seen && atPrompt(out, text) {
+			*seen = len(plain)
+			time.Sleep(300 * time.Millisecond)
+			return
+		}
 	}
-	t.Fatalf("no %q on the helper's screen:\n%s", text, tail(screen.String()))
+	t.Fatalf("no %q on the helper's screen:\n%s", text, tail(out.String()))
+}
+
+// atPrompt says whether the rendered screen's cursor line shows text.
+func atPrompt(out *syncBuf, text string) bool {
+	scr := screen.New(screen.Width, screen.Height)
+	scr.Write([]byte(out.String()))
+	return strings.Contains(scr.CursorLine(), text)
 }
