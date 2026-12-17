@@ -31,6 +31,7 @@ type page struct {
 	P     *auth.Principal
 	CSRF  string
 	Dev   bool
+	Base  string // the site's public URL, for link previews
 	OK    string // a success notice
 	Error string // a problem with what the caller just did
 	Data  any
@@ -77,6 +78,7 @@ func (s *Server) render(w http.ResponseWriter, r *http.Request, status int, name
 	pg.P = auth.From(r.Context())
 	pg.CSRF = auth.CSRFToken(r.Context())
 	pg.Dev = s.cfg.Dev
+	pg.Base = s.cfg.BaseURL.String()
 	if pg.OK == "" {
 		pg.OK = notices[r.URL.Query().Get("ok")]
 	}
