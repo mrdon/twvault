@@ -38,10 +38,7 @@ func testHelperReadyForGame(t *testing.T, id string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dirs := Dirs{Data: t.TempDir()}
-	if err := dirs.Install(v, func(string) {}); err != nil {
-		t.Fatal(err)
-	}
+	dirs := preparedDirs(t, v)
 	if err := dirs.InstallHelper(h, func(string) {}, nil); err != nil {
 		t.Fatal(err)
 	}

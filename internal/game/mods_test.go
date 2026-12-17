@@ -72,6 +72,7 @@ func TestMain(m *testing.M) {
 	if base103d.dir != "" {
 		os.RemoveAll(base103d.dir)
 	}
+	removePreparedGames()
 	os.Exit(code)
 }
 
@@ -88,7 +89,7 @@ func modGame(t *testing.T) *Session {
 			return
 		}
 		d := Dirs{Data: base103d.dir}
-		if base103d.err = d.Install(v, func(string) {}); base103d.err != nil {
+		if base103d.err = copyPrepared(v, d.GameDir(v)); base103d.err != nil {
 			return
 		}
 		s := &Session{Version: v, GameDir: d.GameDir(v), Caller: Caller{Name: "Tester", Node: 1}}

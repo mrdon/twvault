@@ -36,9 +36,11 @@ jobs:
       - name: Vet
         run: go vet ./...
 
-      # The full suite boots every game version in the emulator.
+      # The full suite boots every game version in the emulator. The
+      # slowest packages run in the sessions jobs beside this one, and
+      # twmp's in the twmp job, against Postgres.
       - name: Test
-        run: go test -timeout 10m ./...
+        run: .github/gotest.sh -timeout 10m $(go list ./... | grep -v -E '/internal/game$|/internal/tw103d/fixes$|/twmp(/|$)')
 
       # The POSIX record locks macOS uses work the same on Linux.
       - name: Test the macOS locks
@@ -62,6 +64,40 @@ jobs:
           distribution: goreleaser
           version: "~> v2"
           args: build --snapshot --clean --single-target
+
+  # The packages that play whole sessions, one after another, each half
+  # of internal/game on its own runner. Its sessions half is the tests
+  # named here; any other test, new ones included, runs in the rest.
+  # The tests time the game by its output going quiet, so they stay off
+  # t.Parallel and a busy runner.
+  sessions:
+    name: Test ${{ matrix.shard }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - shard: internal/game sessions
+            args: -run "$SESSIONS" ./internal/game
+          - shard: internal/game rest
+            args: -skip "$SESSIONS" ./internal/game
+          - shard: internal/tw103d/fixes
+            args: ./internal/tw103d/fixes
+    env:
+      SESSIONS: '^(TestSuspendResume103d|TestHelperReadyForGame|TestRecordReplay103d|TestRecordReplayWithHelper|TestReplayClip103d|TestShipEditsReachTheGame|TestTWGS334.*|TestTW2002Versions)$'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: .github/gotest.sh -timeout 10m ${{ matrix.args }}
 
   # File locking differs per platform (it decides whether TradeWars 2002
   # v3 takes players together), so its tests also run on Windows here,
@@ -122,7 +158,7 @@ jobs:
         env:
           TWMP_TEST_DATABASE_URL: postgres://twmp:twmp@localhost:5432/twmp?sslmode=disable
           TWMP_TEST_REQUIRE_DB: "1"
-        run: go test -timeout 10m ./twmp/...
+        run: .github/gotest.sh -timeout 10m ./twmp/...
 
   # Deploys main to Dokku once the tests pass. The SSH key lives in the
   # "production" environment, which only main may use, so a workflow on a
@@ -130,7 +166,7 @@ jobs:
   # the old container serving if the new one fails to boot.
   deploy:
     name: Deploy
-    needs: [test, platforms]
+    needs: [test, sessions, platforms]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
@@ -164,7 +200,7 @@ jobs:
   # here never holds up twvault's deploy.
   deploy-twmp:
     name: Deploy TW Kelvin
-    needs: [test, twmp]
+    needs: [test, sessions, twmp]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
