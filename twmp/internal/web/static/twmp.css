@@ -411,8 +411,8 @@ details.advanced[open] > summary { margin-bottom: 18px; }
 .scores th.num, .scores td.num { text-align: right; }
 .scores td:nth-child(2) { white-space: nowrap; }
 .tabs > .tab { display: none; }
-#gt-players:checked ~ .tab-players, #gt-win:checked ~ .tab-win, #gt-score:checked ~ .tab-score,
-#gt-helper:checked ~ .tab-helper, #gt-settings:checked ~ .tab-settings { display: block; }
+#gt-players:checked ~ .tab-players, #gt-helper:checked ~ .tab-helper, #gt-settings:checked ~ .tab-settings,
+#lt-latest:checked ~ .tab-latest, #lt-win:checked ~ .tab-win, #lt-score:checked ~ .tab-score { display: block; }
 
 /* ---------- play: the terminal, large and centred, with a quiet top line ---------- */
 [hidden] { display: none !important; }

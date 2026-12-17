@@ -60,13 +60,26 @@
 
 	{{with .Data.Finish}}{{template "finish" $}}{{end}}
 
-	<section class="panel mt">
-		<span class="ptitle">{{if $u.Role}}Latest{{else}}Highlights{{end}}</span>
+	{{/* The game as it goes, for anyone who can see it: what happened,
+	   how it's won, and the score. */}}
+	<div class="tabs mt">
+		<input class="tabradio" type="radio" name="ltab" id="lt-latest" checked><label for="lt-latest">{{if $u.Role}}Latest{{else}}Highlights{{end}}</label>
+		{{if .Data.Victory}}<input class="tabradio" type="radio" name="ltab" id="lt-win"><label for="lt-win">To win</label>
+		<input class="tabradio" type="radio" name="ltab" id="lt-score"><label for="lt-score">Score</label>{{end}}
+	<section class="panel tab tab-latest">
 		{{if .Data.Latest}}{{template "feeditems" .Data.Latest}}
 		{{else if $u.Role}}<p class="dim">Nothing yet.</p>
 		{{else}}<p class="dim">None published yet.</p>{{end}}
 		<p class="hint">{{if $u.Role}}<a href="/games/{{$u.ID}}/happened">Full game log</a>{{if .Data.Published}} &middot; {{end}}{{end}}{{if .Data.Published}}<a href="/games/{{$u.ID}}/highlights">All highlights</a>{{end}}</p>
 	</section>
+	{{with .Data.Victory}}<section class="panel tab tab-win">
+			{{with .Result}}<p class="lede">{{.Text}}</p>
+			{{else}}{{if .Over}}<p class="lede">Over.</p>{{else}}<p>{{.Day}}</p>{{end}}{{end}}
+			{{with $.Data.Mine}}{{template "mywins" .}}{{else}}<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>{{end}}
+		</section>{{end}}
+
+	{{if .Data.Victory}}<section class="panel tab tab-score">{{template "scoretable" .Data.Scores}}</section>{{end}}
+	</div>
 {{else if eq $u.Status "failed"}}
 	<section class="panel">
 		<p>{{$u.StatusDetail}}</p>
@@ -91,8 +104,6 @@
 	<summary>Game details</summary>
 	<div class="tabs">
 		<input class="tabradio" type="radio" name="gtab" id="gt-players" checked><label for="gt-players">Players</label>
-		{{if .Data.Victory}}<input class="tabradio" type="radio" name="gtab" id="gt-win"><label for="gt-win">To win</label>
-		<input class="tabradio" type="radio" name="gtab" id="gt-score"><label for="gt-score">Score</label>{{end}}
 		{{if and $u.AllowHelpers $u.Role}}<input class="tabradio" type="radio" name="gtab" id="gt-helper"><label for="gt-helper">Your helper</label>{{end}}
 		<input class="tabradio" type="radio" name="gtab" id="gt-settings"><label for="gt-settings">Settings</label>
 
@@ -117,13 +128,6 @@
 			{{end}}
 		</section>
 
-		{{with .Data.Victory}}<section class="panel tab tab-win">
-			{{with .Result}}<p class="lede">{{.Text}}</p>
-			{{else}}{{if .Over}}<p class="lede">Over.</p>{{else}}<p>{{.Day}}</p>{{end}}{{end}}
-			{{with $.Data.Mine}}{{template "mywins" .}}{{else}}<ul class="wins">{{range .Wins}}<li>{{.}}</li>{{end}}</ul>{{end}}
-		</section>{{end}}
-
-		{{if .Data.Victory}}<section class="panel tab tab-score">{{template "scoretable" .Data.Scores}}</section>{{end}}
 
 		{{if and $u.AllowHelpers $u.Role}}<section class="panel tab tab-helper">
 			<form method="post" action="/games/{{$u.ID}}/helper">{{template "csrf" $}}

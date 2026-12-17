@@ -158,7 +158,7 @@ func TestScoreTabLive(t *testing.T) {
 	owner, loc := st.winsGame(t, "public")
 	id := strings.TrimPrefix(loc, "/games/")
 	_, _, body := owner.get(loc)
-	if !strings.Contains(body, `id="gt-score"`) || !strings.Contains(body, "No score yet.") {
+	if !strings.Contains(body, `id="lt-score"`) || !strings.Contains(body, "No score yet.") {
 		t.Fatal("no Score tab before a score")
 	}
 	var name string
