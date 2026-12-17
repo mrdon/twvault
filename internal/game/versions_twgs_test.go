@@ -43,10 +43,7 @@ func TestTWGS334Boots(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dirs := Dirs{Data: t.TempDir()}
-	if err := dirs.Install(v, func(string) {}); err != nil {
-		t.Fatalf("install: %v", err)
-	}
+	dirs := preparedDirs(t, v)
 	s := &Session{Version: v, GameDir: dirs.GameDir(v), Caller: Caller{Name: "Test Player"}}
 	if err := s.Prepare(func(string) {}); err != nil {
 		t.Fatalf("prepare: %v", err)
@@ -89,10 +86,7 @@ func TestTWGS334TEDIT(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dirs := Dirs{Data: t.TempDir()}
-	if err := dirs.Install(v, func(string) {}); err != nil {
-		t.Fatalf("install: %v", err)
-	}
+	dirs := preparedDirs(t, v)
 	s := &Session{Version: v, GameDir: dirs.GameDir(v), Caller: Caller{Name: "Test Player"}}
 	if err := s.Prepare(func(string) {}); err != nil {
 		t.Fatalf("prepare: %v", err)
@@ -156,10 +150,7 @@ func TestTWGS334NextDay(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	dirs := Dirs{Data: t.TempDir()}
-	if err := dirs.Install(v, func(string) {}); err != nil {
-		t.Fatalf("install: %v", err)
-	}
+	dirs := preparedDirs(t, v)
 	s := &Session{Version: v, GameDir: dirs.GameDir(v), Caller: Caller{Name: "Test Player"}}
 	if err := s.Prepare(func(string) {}); err != nil {
 		t.Fatalf("prepare: %v", err)

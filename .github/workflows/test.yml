@@ -37,8 +37,10 @@ jobs:
         run: go vet ./...
 
       # The full suite boots every game version in the emulator.
+      # internal/game, most of the time, runs in the game job beside
+      # this one, and twmp's packages in the twmp job, against Postgres.
       - name: Test
-        run: .github/gotest.sh -timeout 10m ./...
+        run: .github/gotest.sh -timeout 10m $(go list ./... | grep -v -E '/internal/game$|/twmp(/|$)')
 
       # The POSIX record locks macOS uses work the same on Linux.
       - name: Test the macOS locks
@@ -62,6 +64,39 @@ jobs:
           distribution: goreleaser
           version: "~> v2"
           args: build --snapshot --clean --single-target
+
+  # internal/game plays whole sessions, one after another; it is split
+  # in two so each half gets its own runner. The sessions half is the
+  # tests named here; any other test, new ones included, runs in the
+  # rest. The tests time the game by its output going quiet, so they
+  # stay off t.Parallel and a busy runner.
+  game:
+    name: Test internal/game (${{ matrix.shard }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [sessions, rest]
+    env:
+      SESSIONS: '^(TestSuspendResume103d|TestHelperReadyForGame|TestRecordReplay103d|TestRecordReplayWithHelper|TestReplayClip103d|TestShipEditsReachTheGame|TestTWGS334.*|TestTW2002Versions)$'
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Go
+        uses: actions/setup-go@v7
+        with:
+          go-version-file: go.mod
+
+      - name: Test
+        run: |
+          if [ "${{ matrix.shard }}" = sessions ]; then
+            .github/gotest.sh -timeout 10m -run "$SESSIONS" ./internal/game
+          else
+            .github/gotest.sh -timeout 10m -skip "$SESSIONS" ./internal/game
+          fi
 
   # File locking differs per platform (it decides whether TradeWars 2002
   # v3 takes players together), so its tests also run on Windows here,
@@ -130,7 +165,7 @@ jobs:
   # the old container serving if the new one fails to boot.
   deploy:
     name: Deploy
-    needs: [test, platforms]
+    needs: [test, game, platforms]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production
@@ -164,7 +199,7 @@ jobs:
   # here never holds up twvault's deploy.
   deploy-twmp:
     name: Deploy TW Kelvin
-    needs: [test, twmp]
+    needs: [test, game, twmp]
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     environment: production

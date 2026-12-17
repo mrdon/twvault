@@ -23,10 +23,7 @@ func TestReplayClip103d(t *testing.T) {
 		t.Skip("creates a universe and plays a session")
 	}
 	v, _ := Lookup("1.03d")
-	dirs := Dirs{Data: t.TempDir()}
-	if err := dirs.Install(v, func(string) {}); err != nil {
-		t.Fatal(err)
-	}
+	dirs := preparedDirs(t, v)
 	s := &Session{Version: v, GameDir: dirs.GameDir(v), Caller: Caller{Name: "Tester", Node: 1}}
 	if err := s.Prepare(func(string) {}); err != nil {
 		t.Fatal(err)

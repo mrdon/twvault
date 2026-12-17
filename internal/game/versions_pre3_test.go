@@ -15,7 +15,8 @@ func TestTW2002Versions(t *testing.T) {
 	if testing.Short() {
 		t.Skip("creates a universe per version (a few minutes in parallel)")
 	}
-	vs := append(pre3Versions(), versions["1.03d"])
+	// 1.03d is left out: most of this package plays it.
+	vs := pre3Versions()
 	for _, id := range []string{"3.01", "3.02", "3.04", "3.05", "3.08", "3.09"} {
 		vs = append(vs, versions[id])
 	}

@@ -19,8 +19,8 @@ jq -r 'select(.Action == "fail") | [.Package, (.Test // "")] | @tsv' "$json" |
 			'select(.Action == "output" and .Package == $p and (.Test // "") == $t) | .Output' "$json"
 	done
 
-echo "--- slowest tests"
-jq -r 'select(.Test != null and (.Test | contains("/") | not) and (.Action == "pass" or .Action == "fail"))
+echo "--- slowest tests (a parent includes its subtests)"
+jq -r 'select(.Test != null and (.Action == "pass" or .Action == "fail"))
   | "\(.Elapsed)\t\(.Action)\t\(.Package | sub(".*/twvault/"; ""))\t\(.Test)"' "$json" |
 	sort -rn | head -40
 rm -f "$json"
