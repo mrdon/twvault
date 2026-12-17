@@ -1,3 +1,4 @@
+{{define "head"}}<link rel="stylesheet" href="{{static "finish.css"}}">{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
 <div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>Highlights</h1><p class="sub">{{$u.Name}}, created by {{$u.OwnerName}}.{{if .P}} <a href="/games/{{$u.ID}}">The game</a>{{end}}</p></div></div>
