@@ -30,7 +30,8 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	// Browse works signed out: public games only, as the home page promises.
 	mux.HandleFunc("GET /browse", s.browseGames)
 	mux.Handle("GET /addons", user(s.addons))
-	mux.Handle("GET /games/{id}", user(s.gamePage))
+	// A public game's page works signed out too (viewGame decides).
+	mux.HandleFunc("GET /games/{id}", s.gamePage)
 	mux.Handle("GET /games/{id}/status", user(s.gameStatus))
 	mux.Handle("POST /games/{id}/join", user(s.joinPublic))
 	mux.Handle("POST /games/{id}/invite", user(s.ownerOnly(s.newInvite)))
@@ -427,33 +428,11 @@ type gameData struct {
 	Scores    *victory.ScoreTable  // the Score tab: published while live, exact once the stats show
 }
 
-// loadGame finds the game in the path that the caller may see: members
-// see their games, everyone signed in sees public ones. Others get a 404,
-// so private games can't be discovered by id.
-func (s *Server) loadGame(w http.ResponseWriter, r *http.Request) *universes.Universe {
-	id := r.PathValue("id")
-	if !validID(id) {
-		http.NotFound(w, r)
-		return nil
-	}
-	u, err := universes.Get(r.Context(), s.auth.Pool, id, auth.From(r.Context()).User.ID)
-	if errors.Is(err, universes.ErrNotFound) || err == nil && u.Role == "" && u.Visibility != universes.Public {
-		s.errorPage(w, r, http.StatusNotFound, "There's no such game, or it's private.")
-		return nil
-	}
-	if err != nil {
-		log.Error("twmp: load game", "err", err)
-		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load the game. Please try again.")
-		return nil
-	}
-	return u
-}
-
 // ownerOnly lets only the universe's owner through. Ownership is a
 // property of the universe, not a role, so it's checked here once.
 func (s *Server) ownerOnly(h func(http.ResponseWriter, *http.Request, *universes.Universe)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		u := s.loadGame(w, r)
+		u := s.viewGame(w, r)
 		if u == nil {
 			return
 		}
@@ -466,13 +445,13 @@ func (s *Server) ownerOnly(h func(http.ResponseWriter, *http.Request, *universes
 }
 
 func (s *Server) gamePage(w http.ResponseWriter, r *http.Request) {
-	if u := s.loadGame(w, r); u != nil {
+	if u := s.viewGame(w, r); u != nil {
 		s.showGame(w, r, u)
 	}
 }
 
 func (s *Server) showGame(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
-	d := gameData{U: u, Owner: u.OwnedBy(auth.From(r.Context()).User.ID), CanPlay: s.play != nil, Feedback: signedIn(r),
+	d := gameData{U: u, Owner: signedIn(r) && u.OwnedBy(viewer(r)), CanPlay: s.play != nil, Feedback: signedIn(r),
 		Helpers: helpers.List()}
 	players, err := universes.Players(r.Context(), s.auth.Pool, u.ID)
 	if err != nil {

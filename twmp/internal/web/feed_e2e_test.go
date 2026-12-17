@@ -177,6 +177,20 @@ func TestFeedEndToEnd(t *testing.T) {
 	if code, _, _ := anon.get(loc + "/happened"); code == 200 {
 		t.Error("signed out, the game log shows")
 	}
+	// Signed out, the public game's page shows the published highlight
+	// and nothing unpublished, Highlights shows its thumbnail, and Join
+	// asks to sign in.
+	if code, _, body := anon.get(loc); code != 200 || !strings.Contains(body, toldA) || strings.Contains(body, said) ||
+		!strings.Contains(body, `href="/signin?next=`+loc+`"`) || !strings.Contains(body, loc+"/highlights") {
+		t.Errorf("signed-out game page: %d", code)
+	}
+	if _, _, body := anon.get(loc + "/highlights"); !strings.Contains(body, hl+"/thumb.png") ||
+		!strings.Contains(body, `href="/signin?next=`+loc+`"`) {
+		t.Error("signed-out highlights lack the thumbnail or Join")
+	}
+	if code, _, _ := anon.get(hl + "/thumb.png"); code != 200 {
+		t.Errorf("signed-out thumbnail: %d", code)
+	}
 	c := st.browser(t)
 	st.signInByEmail(t, c, uniqueEmail(), uniqueHandle())
 	if _, _, body := c.get("/browse"); !strings.Contains(body, loc+"/highlights") {

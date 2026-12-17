@@ -75,7 +75,7 @@ func (s *Server) setDayEnds(w http.ResponseWriter, r *http.Request, u *universes
 // doneForToday is a member saying they've played all they mean to
 // today, with turns to spare. The day ends once everyone has.
 func (s *Server) doneForToday(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}

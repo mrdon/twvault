@@ -32,7 +32,7 @@ func (s *Server) endingRoutes(mux *http.ServeMux) {
 // memberOnly lets only the game's members through.
 func (s *Server) memberOnly(h func(http.ResponseWriter, *http.Request, *universes.Universe)) http.HandlerFunc {
 	return func(w http.ResponseWriter, r *http.Request) {
-		u := s.loadGame(w, r)
+		u := s.viewGame(w, r)
 		if u == nil {
 			return
 		}

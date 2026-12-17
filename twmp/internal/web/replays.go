@@ -82,7 +82,7 @@ type happenedData struct {
 
 // game loads the game for a member: watching is for its players.
 func (s *Server) memberGame(w http.ResponseWriter, r *http.Request) *universes.Universe {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return nil
 	}
@@ -98,7 +98,7 @@ func (s *Server) memberGame(w http.ResponseWriter, r *http.Request) *universes.U
 // read a door's bulletins before playing; a member also sees their own
 // key moments and calls.
 func (s *Server) happened(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}

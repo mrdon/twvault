@@ -95,7 +95,7 @@ func (s *Server) gameWait(r *http.Request, u *universes.Universe) *waitData {
 // free game, or about one's own call, does nothing. back=game returns
 // to the game's page rather than the play page.
 func (s *Server) askToWait(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}

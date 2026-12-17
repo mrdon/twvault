@@ -14,7 +14,7 @@ import (
 // docs/victories.md, "Stats"): every trader's census, day by day, and
 // whose fighters held which sectors. The game hides all of it while it
 // runs, so the page opens only once the game is over (statsVisible), and
-// then to anyone who can see the game (loadGame: a public game's
+// then to anyone who can see the game (viewGame: a public game's
 // onlookers too): nothing is left to hide.
 
 func (s *Server) statsRoutes(mux *http.ServeMux) {
@@ -37,7 +37,7 @@ type statsData struct {
 }
 
 func (s *Server) statsPage(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}

@@ -47,7 +47,7 @@ func (s *Server) inviteURL(r *http.Request, id string) string {
 
 // joinPublic joins a listed game from Browse or its page.
 func (s *Server) joinPublic(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}

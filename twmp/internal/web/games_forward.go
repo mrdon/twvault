@@ -112,7 +112,7 @@ func (s *Server) forwardResult(ctx context.Context, universeID, userID string) s
 // play theirs, then the night runs. It runs in the background
 // (forwards.Runner); the game page shows its progress.
 func (s *Server) fastForward(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}
@@ -177,7 +177,7 @@ type forwardJSON struct {
 // polls while it runs to move the bar and the log, reloading the page
 // when it ends. Members only.
 func (s *Server) forwardStatus(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}
