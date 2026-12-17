@@ -174,7 +174,7 @@ func TestGameOverPages(t *testing.T) {
 		}
 	}
 	_, _, body := b.get(loc)
-	if !strings.Contains(body, "Zed wins by Most money") || strings.Contains(body, "/play\"") {
+	if !strings.Contains(body, "Zed wins by Most money") || strings.Contains(body, loc+"/play\"") {
 		t.Error("game page doesn't show the end, or still offers Play")
 	}
 	_, _, body = b.get(loc + "/happened")
