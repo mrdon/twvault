@@ -91,32 +91,18 @@ func (s *Server) pathSave(w http.ResponseWriter, r *http.Request, u *universes.U
 }
 
 type loadData struct {
-	U     *universes.Universe
-	Save  saves.Save
-	After []saves.Save // what loading it undoes, newest first
-	More  int          // saves after those listed
+	U    *universes.Universe
+	Save saves.Save
 }
 
-// loadAfterShown is how many of the saves a load undoes are listed.
-const loadAfterShown = 20
-
-// loadConfirm says what loading the save undoes, and asks.
+// loadConfirm asks before loading the save.
 func (s *Server) loadConfirm(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
 	sv, ok := s.pathSave(w, r, u)
 	if !ok {
 		return
 	}
-	d := loadData{U: u, Save: sv}
-	after, err := saves.After(r.Context(), s.auth.Pool, u.ID, sv.Seq)
-	if err != nil {
-		log.Error("twmp: saves after", "universe", u.ID, "err", err)
-	}
-	if len(after) > loadAfterShown {
-		d.More = len(after) - loadAfterShown
-		after = after[:loadAfterShown]
-	}
-	d.After = after
-	s.render(w, r, http.StatusOK, "save_load", page{Title: "Load a save: " + u.Name, Nav: "games", Data: d})
+	s.render(w, r, http.StatusOK, "save_load", page{Title: "Load a save: " + u.Name, Nav: "games",
+		Data: loadData{U: u, Save: sv}})
 }
 
 func (s *Server) loadSave(w http.ResponseWriter, r *http.Request, u *universes.Universe) {

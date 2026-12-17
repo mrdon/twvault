@@ -2,15 +2,9 @@
 {{$u := .Data.U}}
 <div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>Saves <span class="dim">{{$u.Name}}</span></h1><p class="sub"><a href="/games/{{$u.ID}}">Back to the game</a> &middot; <a href="/games/{{$u.ID}}/edit">Edit</a></p></div></div>
 
-<section class="panel">
-	<span class="ptitle">How saving works</span>
-	<p>The game saves every time a call ends: hang up and it's saved, as on a BBS. The rivals' moves and a fast forward save it too. Every save is kept for as long as the game is.</p>
-	<p>Give a save a label to find it again. <b>Loading</b> a save puts everything back to it for everyone, the helper's notebook and the game's date included: whatever happened after it is undone, and the game picks up on the day it was saved. The loaded save becomes the newest one here; later saves stay, so you can load one of them to change your mind.</p>
-	{{if $u.OnNow}}<p class="hint">{{$u.OnNow}} is on the game now. You can load a save once it's free.</p>{{end}}
-</section>
+{{if $u.OnNow}}<p class="hint">{{$u.OnNow}} is on. Load once it's free.</p>{{end}}
 
 <section class="panel mt">
-	<span class="ptitle">Saves</span>
 	<div class="tablewrap">
 	<table class="t saves">
 		<thead><tr><th>Saved</th><th>Game day</th><th>What</th><th>Label</th><th></th></tr></thead>
@@ -34,12 +28,12 @@
 			<td>{{if .SavedAt}}{{date .SavedAt}}<br><span class="dim">{{when .SavedAt}}</span>{{end}}</td>
 			<td></td>
 			<td>{{.What}}{{if .Who}}<br><span class="dim">{{.Who}}</span>{{end}}</td>
-			<td class="dim">Saved before saves could be loaded</td>
+			<td class="dim">Can't load</td>
 			<td class="r">{{if .Current}}<b>Current</b>{{end}}</td>
 		</tr>
 		{{end}}
 		{{if not (or .Data.Saves .Data.Earlier)}}
-		<tr><td colspan="5" class="dim">No saves yet: the first is made when the Big Bang finishes.</td></tr>
+		<tr><td colspan="5" class="dim">No saves yet.</td></tr>
 		{{end}}
 		</tbody>
 	</table>

@@ -60,7 +60,7 @@ func TestSavesPage(t *testing.T) {
 	if code != http.StatusOK {
 		t.Fatalf("saves page: %d", code)
 	}
-	for _, want := range []string{`id="save-2"`, `id="save-1"`, `id="save-0"`, "Big Bang", "hang up and it's saved",
+	for _, want := range []string{`id="save-2"`, `id="save-1"`, `id="save-0"`, "Big Bang",
 		`href="` + loc + `/saves/1"`} {
 		if !strings.Contains(page, want) {
 			t.Errorf("saves page lacks %q", want)
