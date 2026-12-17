@@ -23,7 +23,7 @@
 	const $ = (id) => document.getElementById(id);
 	const els = {
 		term: $("term"), play: $("replay-play"), back: $("replay-back"), time: $("replay-time"),
-		progress: $("replay-progress"), fill: $("replay-fill"), again: $("replay-again"),
+		progress: $("replay-progress"), fill: $("replay-fill"), again: $("replay-again"), toggle: $("replay-toggle"),
 		scrub: $("scrub"), head: $("scrub-head"), range: $("scrub-range"), mIn: $("scrub-in"), mOut: $("scrub-out"),
 		cin: $("clip-in"), cout: $("clip-out"), preview: $("clip-preview"), save: $("clip-save"),
 		label: $("clip-range"), fStart: $("clip-start"), fEnd: $("clip-end"),
@@ -80,6 +80,8 @@
 	function show() {
 		if (els.time) els.time.textContent = clock(pos) + " / " + clock(duration);
 		if (els.play) els.play.textContent = timer ? "Pause" : (next >= chunks.length || atClipEnd() ? "Play again" : "Play");
+		// One button: Pause while playing, Play when paused, Replay at the end.
+		if (els.toggle) els.toggle.textContent = timer ? "Pause" : (pos >= duration ? "Replay" : "Play");
 		if (els.fill) {
 			const p = duration ? Math.round((100 * pos) / duration) : 0;
 			els.fill.style.width = p + "%"; // through the CSSOM, which the CSP allows
@@ -329,6 +331,13 @@
 			els.play.addEventListener("click", () => (timer ? pause() : play()));
 			els.back.addEventListener("click", () => seek(pos - BACK_MS));
 			els.play.disabled = els.back.disabled = false;
+		}
+		if (els.toggle) {
+			els.toggle.addEventListener("click", () => {
+				if (timer) pause();
+				else { if (pos >= duration) seek(0); play(); }
+			});
+			els.toggle.disabled = false;
 		}
 		if (els.again) {
 			els.again.addEventListener("click", () => { pause(); seek(0); play(); });
