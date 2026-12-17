@@ -62,7 +62,7 @@ func TestPortRegenInGame(t *testing.T) {
 		days int
 	}{
 		{StockPortRegen, 2},
-		{StockPortRegen, 12}, // capped at 10
+		{StockPortRegen, 12},    // capped at 10
 		{PortRegen{100, 10}, 1}, // a patched percent: full in a day
 		{PortRegen{0, 10}, 5},
 		{PortRegen{10, 3}, 6}, // capped at 3
