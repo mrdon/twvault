@@ -15,7 +15,7 @@
 	<nav class="nav">
 		{{if .P}}<a href="/games"{{if eq .Nav "games"}} aria-current="page"{{end}}>My games</a>{{end}}
 		<a href="/about"{{if eq .Nav "about"}} aria-current="page"{{end}}>About</a>
-		<details class="navmenu"><summary{{if or (eq .Nav "about_play") (eq .Nav "about_win") (eq .Nav "about_host")}} class="cur"{{end}}>Features</summary><div>
+		<details class="navmenu"><summary{{if or (eq .Nav "about_play") (eq .Nav "about_win") (eq .Nav "about_host")}} class="here"{{end}}>Features</summary><div>
 			<a href="/play"{{if eq .Nav "about_play"}} aria-current="page"{{end}}>Play</a>
 			<a href="/win"{{if eq .Nav "about_win"}} aria-current="page"{{end}}>Win</a>
 			<a href="/host"{{if eq .Nav "about_host"}} aria-current="page"{{end}}>Host</a>
