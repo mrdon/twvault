@@ -92,6 +92,14 @@ p { margin: 0 0 .6em; }
 .nav a:hover { opacity: 1; color: var(--vga-f); }
 .nav a[aria-current="page"] { opacity: 1; color: var(--vga-0); background: var(--vga-7); }
 .topbar .spacer { flex: 1; }
+.navmenu { position: relative; }
+.navmenu summary { list-style: none; cursor: pointer; font: 17px var(--vga); color: var(--vga-f); opacity: .8; padding: 6px 12px; }
+.navmenu summary::-webkit-details-marker { display: none; }
+.navmenu summary::after { content: " \25BE"; }
+.navmenu summary:hover, .navmenu[open] summary { opacity: 1; }
+.navmenu summary.cur { opacity: 1; color: var(--vga-0); background: var(--vga-7); }
+.navmenu > div { position: absolute; top: 100%; left: 0; z-index: 20; display: flex; flex-direction: column; min-width: 140px; background: var(--bg); border: 3px double var(--line-hi); padding: 4px 0; }
+.navmenu > div a { padding: 6px 14px; }
 .who { display: flex; align-items: center; gap: 12px; font-size: 16px; }
 .bell { position: relative; font: 16px var(--vga); color: var(--text-2); text-decoration: none; margin-right: 8px; }
 .bell b { position: absolute; top: -8px; right: -12px; background: var(--vga-c); color: #000; font: 13px/1 var(--mono); padding: 2px 5px; border-radius: 9px; }

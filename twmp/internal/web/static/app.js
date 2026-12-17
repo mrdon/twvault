@@ -240,3 +240,10 @@ window.drawJobLog = drawJobLog;
 		location.assign(a.href);
 	}
 })();
+
+// The header's Features menu: a click anywhere else closes it.
+document.addEventListener("click", function (e) {
+	document.querySelectorAll("details.navmenu[open]").forEach(function (d) {
+		if (!d.contains(e.target)) d.removeAttribute("open");
+	});
+});

@@ -15,6 +15,11 @@
 	<nav class="nav">
 		{{if .P}}<a href="/games"{{if eq .Nav "games"}} aria-current="page"{{end}}>My games</a>{{end}}
 		<a href="/about"{{if eq .Nav "about"}} aria-current="page"{{end}}>About</a>
+		<details class="navmenu"><summary{{if or (eq .Nav "about_play") (eq .Nav "about_win") (eq .Nav "about_host")}} class="cur"{{end}}>Features</summary><div>
+			<a href="/play"{{if eq .Nav "about_play"}} aria-current="page"{{end}}>Play</a>
+			<a href="/win"{{if eq .Nav "about_win"}} aria-current="page"{{end}}>Win</a>
+			<a href="/host"{{if eq .Nav "about_host"}} aria-current="page"{{end}}>Host</a>
+		</div></details>
 		<a href="/browse"{{if eq .Nav "browse"}} aria-current="page"{{end}}>Browse</a>
 		{{if .P}}<a href="/account"{{if eq .Nav "account"}} aria-current="page"{{end}}>Account</a>{{end}}
 		{{if and .P (.P.HasRole "admin")}}<a href="/admin"{{if or (eq .Nav "admin") (eq .Nav "users") (eq .Nav "audit") (eq .Nav "agames") (eq .Nav "settings")}} aria-current="page"{{end}}>Sysop</a>{{end}}
