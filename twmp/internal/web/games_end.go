@@ -37,12 +37,12 @@ type finishView struct {
 	Scores   *victory.ScoreTable
 }
 
-// momentCard is one of the best moments.
+// momentCard is a highlight's card: the best moments, the published
+// highlights. Its thumbnail is the clip's first frame (thumb.png).
 type momentCard struct {
-	ID, Kind, Text, Sub, Len string
-	Clip                     bool
-	Day                      int
-	Scene                    []sceneLine
+	Game, ID, Kind, Text, Sub, Len string
+	Clip                           bool
+	Day                            int
 }
 
 // gameFinish is the game page's end of game u with result res, which
@@ -92,12 +92,11 @@ func (s *Server) gameFinish(r *http.Request, u *universes.Universe, res *victory
 
 // momentOf is highlight h's card for viewerID, on game day day.
 func momentOf(h *replays.Highlight, viewerID string, day int) momentCard {
-	c := momentCard{ID: h.ID, Kind: h.Kind, Day: day, Clip: h.Kind == replays.KindClip,
-		Len: clockOf(h.LengthMS()), Scene: scenes[h.Kind]}
+	c := momentCard{Game: h.UniverseID, ID: h.ID, Kind: h.Kind, Day: day, Clip: h.Kind == replays.KindClip,
+		Len: clockOf(h.LengthMS())}
 	if c.Clip {
 		c.Text = "“" + h.Text + "”"
 		c.Sub = "Clip by " + h.Player
-		c.Scene = clipScene(h.Player)
 	} else {
 		c.Text = h.TextFor(viewerID)
 	}

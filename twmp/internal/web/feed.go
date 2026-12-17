@@ -36,6 +36,7 @@ func (s *Server) feedRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /games/{id}/highlights/{hl}", s.highlightPage)
 	mux.HandleFunc("GET /games/{id}/highlights/{hl}/window", s.highlightWindow)
 	mux.HandleFunc("GET /games/{id}/highlights/{hl}/clip.gif", s.clipDownload)
+	mux.HandleFunc("GET /games/{id}/highlights/{hl}/thumb.png", s.highlightThumb)
 }
 
 // viewer is the caller's user ID, "" when signed out.
@@ -119,7 +120,7 @@ func init() {
 
 type highlightsData struct {
 	U         *universes.Universe
-	Published []*replays.Highlight
+	Published []momentCard
 }
 
 func (s *Server) highlightsPage(w http.ResponseWriter, r *http.Request) {
@@ -128,14 +129,20 @@ func (s *Server) highlightsPage(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	hs, err := replays.Published(r.Context(), s.auth.Pool, u.ID, 100)
-	told(hs, "")
 	if err != nil {
 		log.Error("twmp: published highlights", "universe", u.ID, "err", err)
 		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't load the highlights. Please try again.")
 		return
 	}
-	s.render(w, r, http.StatusOK, "highlights", page{Title: "Highlights: " + u.Name, Nav: "games",
-		Data: highlightsData{U: u, Published: hs}})
+	d := highlightsData{U: u}
+	for _, h := range hs {
+		c := momentOf(h, "", 0)
+		if c.Sub == "" {
+			c.Sub = h.Player + ", " + h.CreatedAt.Format("Jan 2")
+		}
+		d.Published = append(d.Published, c)
+	}
+	s.render(w, r, http.StatusOK, "highlights", page{Title: "Highlights: " + u.Name, Nav: "games", Data: d})
 }
 
 type highlightData struct {

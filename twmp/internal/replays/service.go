@@ -12,6 +12,7 @@
 //	universes/<id>/rec-<seq>.screen.gz     its timed screen output
 //	universes/<id>/clips/<highlight>-<key>.gif   a highlight's clip, as
 //	                                             clip.Options.GIFKey names it
+//	universes/<id>/clips/<highlight>-thumb-<key>.png  its thumbnail (thumb.go)
 package replays
 
 import (
@@ -43,12 +44,15 @@ type Service struct {
 	// WorkDir holds scratch game directories for replays (a cache).
 	WorkDir string
 
-	once sync.Once
-	sem  chan struct{} // one replay at a time: each takes a core
-	wg   sync.WaitGroup
+	once   sync.Once
+	sem    chan struct{} // one replay at a time: each takes a core
+	thumbs chan struct{} // thumbnails rendering (thumb.go)
+	wg     sync.WaitGroup
 }
 
-func (s *Service) init() { s.once.Do(func() { s.sem = make(chan struct{}, 1) }) }
+func (s *Service) init() {
+	s.once.Do(func() { s.sem, s.thumbs = make(chan struct{}, 1), make(chan struct{}, thumbRenders) })
+}
 
 var snapRE = regexp.MustCompile(`^(universes/[^/]+)/snap-(\d+)\.zip$`)
 

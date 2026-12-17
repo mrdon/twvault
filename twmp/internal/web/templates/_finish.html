@@ -51,12 +51,6 @@
 
 {{if .Moments}}<section class="panel mt" id="moments">
 	<span class="ptitle">Best moments</span>
-	<div class="moments">{{range .Moments}}
-		<a class="moment" href="/games/{{$u.ID}}/highlights/{{.ID}}">
-			<span class="thumb"><pre>{{range .Scene}}<span class="{{.C}}">{{.T}}</span>
-{{end}}</pre><span class="play">&#9658;</span><span class="len">{{.Len}}</span><span class="tag{{if .Clip}} clip{{end}}">{{.Kind}}</span></span>
-			<span class="cap">{{.Text}}<small>{{if .Day}}Day {{.Day}}{{if .Sub}} &middot; {{end}}{{end}}{{.Sub}}</small></span>
-		</a>{{end}}
-	</div>
+	{{template "momentcards" .Moments}}
 </section>{{end}}
 {{end}}{{end}}

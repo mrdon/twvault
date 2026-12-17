@@ -525,8 +525,9 @@ puts the end of the game first (`web/games_end.go`,
   `twmp retag <game>` tags a game's calls again after a tagger change. **Privacy:** a highlight stays its player's unless
   published, the end of the game included, so a viewer sees only
   published moments and their own (`replays.Visible`), told about the
-  player by name (`TextFor`). A clip's thumbnail is a small ANSI scene
-  per kind, not its GIF (five GIFs would cost a render each).
+  player by name (`TextFor`). A moment's thumbnail is its clip's first
+  frame, a PNG rendered once on first request and kept as a blob
+  (`replays.Thumb`, `/games/{id}/highlights/{hl}/thumb.png`).
 * **While a kept game plays on:** only the result and its buttons, as
   before; the podium, race and moments wait for the end, as the stats
   do. While the owner is still choosing, they show (the stats do too).

@@ -238,6 +238,26 @@ func (s *Server) clipDownload(w http.ResponseWriter, r *http.Request) {
 	s.serveGIF(w, r, h, fmt.Sprintf("attachment; filename=\"tw-kelvin-%s.gif\"", gifName.ReplaceAllString(h.Kind, "")))
 }
 
+// highlightThumb is the highlight's first frame, PNG (replays.Thumb),
+// for whoever may watch it.
+func (s *Server) highlightThumb(w http.ResponseWriter, r *http.Request) {
+	_, h := s.watchable(w, r)
+	if h == nil {
+		return
+	}
+	b, err := s.replays.Thumb(r.Context(), h)
+	if err != nil {
+		log.Error("twmp: thumbnail", "highlight", h.ID, "err", err)
+		http.Error(w, "Couldn't make the thumbnail.", http.StatusInternalServerError)
+		return
+	}
+	w.Header().Set("Content-Type", "image/png")
+	w.Header().Set("Content-Length", strconv.Itoa(len(b)))
+	// Private: unpublishing must stop it showing at shared caches.
+	w.Header().Set("Cache-Control", "private, max-age=86400")
+	w.Write(b)
+}
+
 var gifName = regexp.MustCompile(`[^a-z_]`)
 
 func (s *Server) serveGIF(w http.ResponseWriter, r *http.Request, h *replays.Highlight, disposition string) {
