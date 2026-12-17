@@ -19,7 +19,7 @@
 
 	const legend = $("s-legend");
 	for (const t of TR) {
-		const s = span("", t.name + (t.rival ? " (rival)" : ""));
+		const s = span("", t.name + (t.rival ? " (bot)" : ""));
 		s.style.setProperty("--c", t.color);
 		legend.appendChild(s);
 	}

@@ -56,7 +56,7 @@ func TestCreateGameWithRivals(t *testing.T) {
 	}
 	st.waitReady(t, strings.TrimPrefix(loc, "/games/"))
 	_, _, body = owner.get(loc)
-	for _, want := range []string{"Computer rivals", krell, "pirate", "Madame Oro", "baron"} {
+	for _, want := range []string{"Bots", krell, "pirate", "Madame Oro", "baron"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("game page lacks %q", want)
 		}
@@ -74,7 +74,7 @@ func TestCreateGameWithRivals(t *testing.T) {
 	if code != 200 {
 		t.Fatalf("invite page: %d", code)
 	}
-	for _, want := range []string{"Computer rivals", krell, "(pirate)", "Madame Oro", "(baron)"} {
+	for _, want := range []string{"Bots", krell, "(pirate)", "Madame Oro", "(baron)"} {
 		if !strings.Contains(body, want) {
 			t.Errorf("join page lacks %q", want)
 		}

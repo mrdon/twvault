@@ -21,7 +21,7 @@
 	const legend = $("r-legend");
 	for (const t of TR) {
 		const s = document.createElement("span");
-		s.textContent = t.name + (t.rival ? " (rival)" : "");
+		s.textContent = t.name + (t.rival ? " (bot)" : "");
 		s.style.setProperty("--c", t.color);
 		legend.appendChild(s);
 	}
