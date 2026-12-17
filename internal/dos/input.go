@@ -22,8 +22,8 @@ type Input struct {
 	// gate, when set, decides when queued keys reach the program: they
 	// wait in held until the program next looks at the queue, so a
 	// session journal (journal.go) can note, or replay, the instruction
-	// at which each one arrived. tapq holds the bytes it let through,
-	// for the tap.
+	// at which each one arrived. tapq holds the bytes of keys that
+	// reached the program since it last looked, for the tap.
 	gate inputGate
 	held []uint32
 	tapq []byte
@@ -37,9 +37,10 @@ type Input struct {
 // with the queue locked, each time the program looks at the queue.
 type inputGate interface{ admit(in *Input) }
 
-// SetTap has f called with the bytes of every keystroke queued from now
-// on (nil to stop). Extended keys without an ASCII code are left out.
-// Behind a gate, f sees keys when they reach the program.
+// SetTap has f called with the bytes of every keystroke the program
+// can read from now on (nil to stop), when the program next looks at
+// the queue, gate or none. Extended keys without an ASCII code are left
+// out.
 func (in *Input) SetTap(f func([]byte)) {
 	in.mu.Lock()
 	in.tap = f
@@ -58,7 +59,10 @@ func (in *Input) setGate(g inputGate) {
 		// recording, or a helper's while the game was starting) go
 		// behind it too, so a journal notes when the program sees them;
 		// a replay starts with an empty queue and would never have them.
+		// The tap sees them when the gate lets them through, as in a
+		// replay, not now as well.
 		in.held, in.buf = in.buf, nil
+		in.tapq = nil
 	}
 	in.gate = g
 	in.unlock()
@@ -119,21 +123,17 @@ func (in *Input) Write(p []byte) (int, error) {
 	for i, b := range p {
 		e[i] = uint32(b)
 	}
-	in.queue(e, p)
+	in.queue(e)
 	return len(p), nil
 }
 
 // WriteKeys queues BIOS keystrokes (AX words as INT 16h returns them).
 func (in *Input) WriteKeys(keys ...uint16) {
 	e := make([]uint32, len(keys))
-	var ascii []byte
 	for i, k := range keys {
 		e[i] = entryKey | uint32(k)
-		if byte(k) != 0 {
-			ascii = append(ascii, byte(k))
-		}
 	}
-	in.queue(e, ascii)
+	in.queue(e)
 }
 
 // WriteMouse queues a mouse report from the terminal. Like keys, it
@@ -141,7 +141,7 @@ func (in *Input) WriteKeys(keys ...uint16) {
 func (in *Input) WriteMouse(ev MouseEvent) {
 	e := entryMouse | uint32(min(max(ev.Col, 0), 127)) |
 		uint32(min(max(ev.Row, 0), 31))<<7 | uint32(ev.Buttons&7)<<12
-	in.queue([]uint32{e}, nil)
+	in.queue([]uint32{e})
 }
 
 // takeMouse takes the mouse reports that have reached the program.
@@ -159,21 +159,18 @@ func (in *Input) takeMouse() []MouseEvent {
 	return evs
 }
 
-// queue adds entries, tapping ascii now unless a gate holds them back.
-func (in *Input) queue(e []uint32, ascii []byte) {
+// queue adds entries. The tap sees them at the program's next look,
+// not now: keys queued just before a gate is set would otherwise be
+// tapped twice, now and when the gate lets them through, and a
+// recording's event stream would differ from its replay's.
+func (in *Input) queue(e []uint32) {
 	in.mu.Lock()
-	tap := in.tap
 	if in.gate != nil {
 		in.held = append(in.held, e...)
-		tap = nil
 	} else {
 		in.show(e, false)
-		in.tapq = nil // tapped below, as ascii
 	}
 	in.mu.Unlock()
-	if tap != nil && len(ascii) > 0 {
-		tap(ascii)
-	}
 	in.signal()
 }
 

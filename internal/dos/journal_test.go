@@ -149,6 +149,43 @@ func TestJournalTypeAhead(t *testing.T) {
 	}
 }
 
+// Type-ahead queued once the tap is set but before the gate (a helper's
+// sends while the game loads) reaches the tap once, when the program
+// sees it, as in the replay: not also when it was queued.
+func TestJournalTypeAheadTappedOnce(t *testing.T) {
+	dir := t.TempDir()
+	if err := os.WriteFile(filepath.Join(dir, "CLOCK.COM"), clockProg, 0o644); err != nil {
+		t.Fatal(err)
+	}
+	var tapped []byte
+	tap := func(p []byte) { tapped = append(tapped, p...) }
+	in := NewInput()
+	in.SetTap(tap)
+	in.Write([]byte("abq"))
+	m, _ := clockMachine(t, dir, in)
+	j := &memJournal{}
+	start := time.Date(2026, 12, 2, 23, 59, 59, 0, time.UTC)
+	m.Record(j, start)
+	if err := m.Run(); err != nil {
+		if _, ok := err.(*ErrExit); !ok {
+			t.Fatal(err)
+		}
+	}
+	recorded := string(tapped)
+	tapped = nil
+	r, _ := clockMachine(t, dir, nil)
+	r.Replay(j, start)
+	r.Console.In.SetTap(tap)
+	if err := r.Run(); err != nil {
+		if _, ok := err.(*ErrExit); !ok {
+			t.Fatal(err)
+		}
+	}
+	if recorded != "abq" || string(tapped) != "abq" {
+		t.Errorf("tapped %q recording, %q replaying; want \"abq\"", recorded, tapped)
+	}
+}
+
 // A replay whose program does not match its journal reports where.
 func TestJournalDiverges(t *testing.T) {
 	dir := t.TempDir()
