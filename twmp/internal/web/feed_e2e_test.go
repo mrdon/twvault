@@ -143,18 +143,20 @@ func TestFeedEndToEnd(t *testing.T) {
 			Duration int64           `json:"duration"`
 			Chunks   []replays.Chunk `json:"chunks"`
 		}
-		if code != 200 || json.Unmarshal([]byte(body), &w) != nil || w.Duration != fed.EndMS-fed.StartMS ||
-			len(w.Chunks) < 2 || w.Chunks[0].At != 0 {
+		// Paced (replays/pace.go): not the raw window's length, but it
+		// holds every chunk.
+		if code != 200 || json.Unmarshal([]byte(body), &w) != nil || w.Duration <= 0 ||
+			len(w.Chunks) < 2 || w.Chunks[0].At != 0 || w.Chunks[len(w.Chunks)-1].At > w.Duration {
 			t.Fatalf("window: %d %.200s", code, body)
 		}
 		// It opens on the screen as it was (drawn afresh, as the clip's
-		// first frame), then only the moment's own output.
+		// first frame), then the moment's output, from at least
+		// replays.MinLead before it (this test's turn is that short).
 		var all []byte
 		for _, c := range w.Chunks[1:] {
 			all = append(all, c.Data...)
 		}
-		if !bytes.HasPrefix(w.Chunks[0].Data, []byte("\x1b[0m\x1b[2J")) || !bytes.Contains(all, []byte("Federation")) ||
-			bytes.Contains(all, []byte("general announcement")) {
+		if !bytes.HasPrefix(w.Chunks[0].Data, []byte("\x1b[0m\x1b[2J")) || !bytes.Contains(all, []byte("Federation")) {
 			t.Errorf("the window isn't just the moment: %q", all)
 		}
 		if code, _, body := who.get(hl + "/clip.gif"); code != 200 || !strings.HasPrefix(body, "GIF89a") {
