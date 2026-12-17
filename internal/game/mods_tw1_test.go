@@ -6,6 +6,7 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+	"time"
 )
 
 // Each TW 1.03 mod, run on a real 1.03d game, changes what it should.
@@ -51,6 +52,10 @@ func TestModFighters(t *testing.T) {
 			var after twFile
 			var secs []int
 			for night := 0; night < 5 && len(secs) == 0; night++ {
+				// Each night at its own time of day: the mod seeds its
+				// Random from the clock, so a retry at the same moment
+				// draws the same empty night again.
+				s.asOf = time.Now().Add(time.Duration(night)*(97*time.Minute) + time.Duration(night)*130*time.Millisecond)
 				before := readTW(t, s, "TWDATA.DAT")
 				nightly(t, s)
 				after = readTW(t, s, "TWDATA.DAT")
