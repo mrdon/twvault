@@ -162,6 +162,9 @@ p { margin: 0 0 .6em; }
 .chip.info { color: var(--vga-b); border-color: #1f5f6b; }
 .chip.bot { color: var(--p-krell); border-color: #6b3d1a; }
 .chip.live::before { animation: blink 1s steps(2) infinite; }
+.chip.saving::before { animation: chip-spin 1.2s linear infinite; }
+@keyframes chip-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .chip.saving::before { animation: none; } }
 
 .avatar {
 	display: inline-grid; place-items: center; flex: none;

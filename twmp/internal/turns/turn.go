@@ -196,6 +196,11 @@ func (t *Turn) run() {
 		close(t.done)
 		return
 	}
+	// The player's session is over; what's left holds the game for the
+	// save, the referee and the rivals. The game's pages say so.
+	if serr := t.lease.saving(context.Background(), t.svc.Pool); serr != nil {
+		log.Error("twmp: mark turn saving", "universe", t.lease.universeID, "err", serr)
+	}
 	if err != nil {
 		log.Error("twmp: turn", "universe", t.lease.universeID, "err", err)
 		fmt.Fprintf(t.out, "\r\n\x1b[0mSomething went wrong; the game was stopped.\r\n")

@@ -206,18 +206,20 @@ window.drawJobLog = drawJobLog;
 
 // The game page while a call holds the game (often the player's own,
 // still saving after they hung up): reload once it's free, so Play and
-// Fast forward come back without clicking around.
+// Fast forward come back without clicking around, and once the call's
+// session ends, so the page says it's saving.
 (function () {
 	var el = document.querySelector("[data-busy]");
 	if (!el) {
 		return;
 	}
 	var url = el.getAttribute("data-busy");
+	var saving = el.hasAttribute("data-saving");
 	var poll = function () {
 		fetch(url, {credentials: "same-origin", cache: "no-store"}).then(function (r) {
 			return r.ok ? r.json() : null;
 		}).then(function (j) {
-			if (j && !j.on_now) {
+			if (j && (!j.on_now || !!j.saving !== saving)) {
 				window.location.reload();
 				return;
 			}

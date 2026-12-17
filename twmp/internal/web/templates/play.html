@@ -54,7 +54,7 @@
 </div>
 {{if .Data.Wait}}{{with .Data.Wait}}
 <section class="panel playmsg">
-	<p class="lede">{{.Handle}} is on. They've been on for {{.For}}.</p>
+	<p class="lede">{{if .Saving}}{{.Handle}}'s call is being saved.{{else}}{{.Handle}} is on. They've been on for {{.For}}.{{end}}</p>
 	<div class="row">{{if .Asked}}<span class="waitnote">We'll email you when it's free.</span> <form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="cancel" value="1"><button class="btn" type="submit">Cancel</button></form>{{else}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<button class="btn primary" type="submit">Email me when it's free</button></form>{{end}}
 	<a class="btn" href="/games/{{$u.ID}}">Back to the game</a></div>
 </section>

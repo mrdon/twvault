@@ -60,7 +60,7 @@ func (l *lease) suspend(ctx context.Context, db *pgxpool.Pool, window time.Durat
 // still theirs until a salvage claims it (which clears suspended_at).
 func resumeLease(ctx context.Context, db *pgxpool.Pool, universeID, userID string, ttl time.Duration, server int32) (*lease, error) {
 	var tok string
-	err := db.QueryRow(ctx, `UPDATE universe_turns SET suspended_at = NULL,
+	err := db.QueryRow(ctx, `UPDATE universe_turns SET suspended_at = NULL, phase = 'playing',
 			expires_at = now() + make_interval(secs => $3), server_id = nullif($4::integer, 0)
 		WHERE universe_id::text = $1 AND user_id::text = $2 AND suspended_at IS NOT NULL
 		RETURNING token::text`, universeID, userID, ttl.Seconds(), server).Scan(&tok)

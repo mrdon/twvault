@@ -100,12 +100,15 @@
 				const ours = j && j.kind === "call" && (j.state === "running" || j.age < 60);
 				if (!ours) {
 					if (seen) els.again.hidden = false;
+					setStatus("Offline");
 					return;
 				}
 				seen = true;
 				window.drawJobLog(els.endLog, j.lines);
 				els.endLog.hidden = false;
 				els.again.hidden = j.state === "running";
+				// The call is over but not done with until it's saved.
+				setStatus(j.state === "running" ? "Saving…" : "Offline");
 				if (j.state === "running") setTimeout(poll, 1000);
 				// The call decided the game: its ending, in this terminal.
 				else if (j.ending && window.TwPlayEnding) window.TwPlayEnding({ term, url: j.ending, root, end: els.end, setStatus, refit: fit });

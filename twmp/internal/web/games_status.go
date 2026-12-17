@@ -17,12 +17,15 @@ type bangProgress struct {
 	// OnNow: someone's call (perhaps the asker's own, still saving)
 	// holds the game; the game page reloads once it's free.
 	OnNow bool `json:"on_now"`
+	// Saving: that call's session has ended and it is being saved. The
+	// game page reloads when this changes, to say so.
+	Saving bool `json:"saving"`
 }
 
 func progressOf(u *universes.Universe) bangProgress {
 	p := bangProgress{Status: u.Status, Detail: u.StatusDetail,
 		Step: universes.BangStep(u.Status, u.StatusDetail), Steps: universes.BangSteps,
-		OnNow: u.OnNow != ""}
+		OnNow: u.OnNow != "", Saving: u.OnNow != "" && u.Saving}
 	if u.Status == universes.StatusNew || p.Detail == "" {
 		p.Detail = "Waiting for the games ahead of it..."
 	}

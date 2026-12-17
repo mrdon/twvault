@@ -1,4 +1,4 @@
-{{define "gamestatus"}}{{if eq .Status "ready"}}{{if .Over}}<span class="chip nodot">Over</span>{{else if .OnNow}}<span class="chip wait">{{.OnNow}} is on</span>{{else}}<span class="chip go">Ready</span>{{end}}{{else if eq .Status "failed"}}<span class="chip live">Big Bang failed</span>{{else}}<span class="chip wait">Big Bang running</span>{{end}}{{end}}
+{{define "gamestatus"}}{{if eq .Status "ready"}}{{if .Over}}<span class="chip nodot">Over</span>{{else if .OnNow}}{{if .Saving}}<span class="chip wait saving">Saving&hellip;</span>{{else}}<span class="chip wait">{{.OnNow}} is on</span>{{end}}{{else}}<span class="chip go">Ready</span>{{end}}{{else if eq .Status "failed"}}<span class="chip live">Big Bang failed</span>{{else}}<span class="chip wait">Big Bang running</span>{{end}}{{end}}
 {{define "lastplayed"}}{{if .LastPlayer}}{{.LastPlayer}}, {{when .LastPlayedAt}}{{else}}<span class="dim">Nobody yet</span>{{end}}{{end}}
 {{define "published"}}{{$u := .U}}{{if .Published}}<ul class="happened">
 	{{range .Published}}<li><span class="hlkind">{{kindLabel .Kind}}</span>

@@ -161,7 +161,8 @@ func (s *Service) settle(ctx context.Context, lo *leftover) (freed bool, err err
 func (s *Service) claim(ctx context.Context, universeID, token string) (l *lease, userID string, held bool, err error) {
 	err = s.Pool.QueryRow(ctx, `UPDATE universe_turns t
 		SET expires_at = now() + make_interval(secs => $3), server_id = nullif($4::integer, 0),
-		    suspended_at = NULL -- its player can no longer resume it (resumeLease)
+		    suspended_at = NULL, -- its player can no longer resume it (resumeLease)
+		    phase = 'saving' -- nobody is on: the call is saved as left, or dropped
 		WHERE t.universe_id::text = $1 AND t.token::text = $2
 		  AND (t.expires_at <= now() OR t.server_id IS NOT NULL AND NOT EXISTS (SELECT 1 FROM pg_locks k
 			WHERE k.locktype = 'advisory' AND k.granted AND k.objsubid = 2

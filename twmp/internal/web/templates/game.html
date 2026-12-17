@@ -36,13 +36,14 @@
 	</section>
 	{{end}}
 	{{if and (not .Data.Forward.Running) (not (and .Data.Finish $u.Over))}}
-	<section class="panel{{if .Data.Forward.Job}} mt{{end}}"{{if and $u.OnNow (not $u.Over)}} data-busy="/games/{{$u.ID}}/status"{{end}}>
+	<section class="panel{{if .Data.Forward.Job}} mt{{end}}"{{if and $u.OnNow (not $u.Over)}} data-busy="/games/{{$u.ID}}/status"{{if $u.Saving}} data-saving="1"{{end}}{{end}}>
 		{{with .Data.Victory}}{{with .Result}}{{if not .Awaiting}}{{if not $.Data.Finish}}<p class="lede">{{.Text}}</p>{{end}}{{if and .Kept (not .Ended)}}<p class="hint">The game plays on.</p>
 		{{if $.Data.Owner}}<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>{{end}}{{end}}{{end}}{{end}}{{end}}
 		{{if not .Data.Finish}}{{if .Data.Ending.Has}}<a class="btn big" id="see-ending" href="/games/{{$u.ID}}/ending"{{if .Data.Ending.Auto}} data-auto="1"{{end}}>See the ending</a>{{end}}
 		{{if .Data.Stats}}<a class="btn big" href="/games/{{$u.ID}}/stats">Game stats</a>{{end}}{{end}}
 		{{if $u.Over}}
-		{{else if $u.OnNow}}{{if .Data.Wait}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>{{else}}<p class="lede">Saving your call. This page updates when it's done.</p>{{end}}
+		{{else if $u.OnNow}}{{if not $u.Saving}}{{if .Data.Wait}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>{{else}}<p class="lede">You're on this game in another window.</p>{{end}}
+		{{else if .Data.Wait}}<p class="lede">{{$u.OnNow}}'s call is being saved.</p>{{else}}<p class="lede">Saving your call. This page updates when it's done.</p>{{end}}
 		{{with .Data.Wait}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="back" value="game">
 			{{if .Asked}}<input type="hidden" name="cancel" value="1"><span class="waitnote">We'll email you when it's free.</span> <button class="btn sm" type="submit">Cancel</button>
 			{{else}}<button class="btn primary big" type="submit">Email me when it's free</button>{{end}}</form>{{end}}

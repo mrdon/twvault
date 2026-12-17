@@ -86,6 +86,9 @@ type Universe struct {
 	TurnsThisWeek int
 	// OnNow is the handle of whoever is taking a turn right now, if anyone.
 	OnNow string
+	// Saving: OnNow's session has ended, and the game is held only while
+	// their call is saved (and the rivals play): they aren't on.
+	Saving bool
 	// LastPlayer finished the latest turn, at LastPlayedAt ("" and nil
 	// before anyone has played).
 	LastPlayer   string
@@ -314,6 +317,8 @@ var selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.version,
 		coalesce((SELECT role FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		coalesce((SELECT h.handle FROM universe_turns t JOIN users h ON h.id = t.user_id
 			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
+		coalesce((SELECT t.phase = 'saving' FROM universe_turns t
+			WHERE t.universe_id = u.id AND t.expires_at > now()), false),
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers, u.allow_assist,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
@@ -330,7 +335,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	u := &Universe{}
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
-		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.LastPlayer, &u.LastPlayedAt,
+		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.Saving, &u.LastPlayer, &u.LastPlayedAt,
 		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndedAt, &u.DaysPlayed, &u.LastDay, &u.over, &u.Awaiting,
 		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay,
 		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours, &u.DayOffset, &u.AllowForward, &u.RivalCloaks)

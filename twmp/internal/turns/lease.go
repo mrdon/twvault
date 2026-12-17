@@ -45,7 +45,8 @@ func take(ctx context.Context, db *pgxpool.Pool, universeID, userID string, ttl 
 		VALUES ($1, $2, $3, now() + make_interval(secs => $4), nullif($5::integer, 0))
 		ON CONFLICT (universe_id) DO UPDATE
 			SET user_id = EXCLUDED.user_id, token = EXCLUDED.token,
-			    taken_at = now(), expires_at = EXCLUDED.expires_at, server_id = EXCLUDED.server_id
+			    taken_at = now(), expires_at = EXCLUDED.expires_at, server_id = EXCLUDED.server_id,
+			    phase = 'playing'
 			WHERE universe_turns.expires_at <= now()
 		RETURNING token::text`, universeID, userID, tok, ttl.Seconds(), server).Scan(&tok)
 	if errors.Is(err, pgx.ErrNoRows) {
@@ -73,6 +74,15 @@ func (l *lease) refresh(ctx context.Context, db *pgxpool.Pool, ttl time.Duration
 		return errLostTurn
 	}
 	_, err = db.Exec(ctx, `UPDATE universes SET last_active_at = now() WHERE id = $1`, l.universeID)
+	return err
+}
+
+// saving marks the lease as held only for the work after its call:
+// the player's session has ended (migration 00049). A lease already
+// lost is left alone.
+func (l *lease) saving(ctx context.Context, db *pgxpool.Pool) error {
+	_, err := db.Exec(ctx, `UPDATE universe_turns SET phase = 'saving' WHERE universe_id = $1 AND token = $2`,
+		l.universeID, l.token)
 	return err
 }
 

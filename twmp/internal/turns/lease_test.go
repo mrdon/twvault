@@ -146,3 +146,84 @@ func TestPlayErrors(t *testing.T) {
 		t.Fatalf("non-member: %v", err)
 	}
 }
+
+// A lease reads 'playing' while its call's session runs and 'saving'
+// once only the work after it holds the game; a new holder, a resumed
+// call and a salvage each set it as what they are.
+func TestLeasePhase(t *testing.T) {
+	ctx := context.Background()
+	pool := testdb.Open(t)
+	a, _ := newPlayer(t, pool)
+	b, _ := newPlayer(t, pool)
+	id := newUniverse(t, pool, "universes/x/initial.zip", a, b)
+	phase := func() string {
+		t.Helper()
+		var p string
+		if err := pool.QueryRow(ctx, `SELECT phase FROM universe_turns WHERE universe_id = $1`, id).Scan(&p); err != nil {
+			t.Fatal(err)
+		}
+		return p
+	}
+
+	la, err := take(ctx, pool, id, a, time.Minute, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := phase(); p != "playing" {
+		t.Errorf("a new lease is %q", p)
+	}
+	if err := la.saving(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	if p := phase(); p != "saving" {
+		t.Errorf("after the session ended: %q", p)
+	}
+
+	// A saving holder that crashed: the next player's lease is theirs to play.
+	if _, err := pool.Exec(ctx, `UPDATE universe_turns SET expires_at = now() - interval '1 second'
+		WHERE universe_id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	lb, err := take(ctx, pool, id, b, time.Minute, 0)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if p := phase(); p != "playing" {
+		t.Errorf("taken over: %q", p)
+	}
+	// The old holder can't mark its successor's lease.
+	if err := la.saving(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	if p := phase(); p != "playing" {
+		t.Errorf("the old holder marked the new lease: %q", p)
+	}
+
+	// Suspended and resumed: its player is back on.
+	if err := lb.saving(ctx, pool); err != nil {
+		t.Fatal(err)
+	}
+	if err := lb.suspend(ctx, pool, time.Minute); err != nil {
+		t.Fatal(err)
+	}
+	lr, err := resumeLease(ctx, pool, id, b, time.Minute, 0)
+	if err != nil || lr == nil {
+		t.Fatalf("resume: %v, %v", lr, err)
+	}
+	if p := phase(); p != "playing" {
+		t.Errorf("resumed: %q", p)
+	}
+
+	// Salvaged after its server stopped: nobody is on.
+	if _, err := pool.Exec(ctx, `UPDATE universe_turns SET expires_at = now() - interval '1 second'
+		WHERE universe_id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	svc := &Service{Pool: pool, LeaseTTL: time.Minute}
+	if l, _, _, err := svc.claim(ctx, id, lr.token); err != nil || l == nil {
+		t.Fatalf("claim: %v, %v", l, err)
+	}
+	if p := phase(); p != "saving" {
+		t.Errorf("salvaging: %q", p)
+	}
+}

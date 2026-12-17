@@ -71,3 +71,45 @@ func TestCallEndSteps(t *testing.T) {
 		t.Errorf("steps %s, ended %d times; want %s, once", strings.Join(steps, " "), ends, strings.Join(want, " "))
 	}
 }
+
+// phaseRivals records, as the rivals play, how the game's pages see the
+// held game.
+type phaseRivals struct {
+	pool interface {
+		QueryRow(context.Context, string, ...any) pgx.Row
+	}
+	got *string
+}
+
+func (phaseRivals) Due(context.Context, string) (bool, error) { return true, nil }
+
+func (r phaseRivals) Play(ctx context.Context, s RivalSlice) (RivalSave, error) {
+	return nil, r.pool.QueryRow(ctx, `SELECT phase FROM universe_turns WHERE universe_id = $1`, s.UniverseID).Scan(r.got)
+}
+
+// While the call plays, its lease is 'playing'; once the player hangs
+// up, the lease still held for the save and the rivals is 'saving'.
+func TestCallPhase(t *testing.T) {
+	svc, key := realService(t)
+	ctx := context.Background()
+	owner, _ := newPlayer(t, svc.Pool)
+	id := newUniverse(t, svc.Pool, key, owner)
+	var during string
+	svc.Rivals = phaseRivals{pool: svc.Pool, got: &during}
+	turn, err := svc.OpenTurn(ctx, id, owner)
+	if err != nil {
+		t.Fatal(err)
+	}
+	var phase string
+	if err := svc.Pool.QueryRow(ctx, `SELECT phase FROM universe_turns WHERE universe_id = $1`, id).Scan(&phase); err != nil || phase != "playing" {
+		t.Errorf("during the call: %q (%v)", phase, err)
+	}
+	go io.Copy(io.Discard, turn)
+	turn.Hangup()
+	if err := waitTurn(t, turn, nil); err != nil {
+		t.Fatal(err)
+	}
+	if during != "saving" {
+		t.Errorf("as the rivals played: %q", during)
+	}
+}

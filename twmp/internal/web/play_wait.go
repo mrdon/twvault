@@ -25,6 +25,7 @@ type waitData struct {
 	Handle string // who is on
 	For    string // for how long, in words
 	Asked  bool   // the caller has asked for an email
+	Saving bool   // their session has ended; their call is being saved
 }
 
 // checkLine fills in the waiting page if someone is on the game. busy
@@ -62,7 +63,7 @@ func (s *Server) checkLine(r *http.Request, u *universes.Universe, d *playData, 
 		if err != nil {
 			log.Error("twmp: asked to wait", "universe", u.ID, "err", err)
 		}
-		d.Wait = &waitData{Handle: on.Handle, For: lasted(time.Since(on.Since)), Asked: asked}
+		d.Wait = &waitData{Handle: on.Handle, For: lasted(time.Since(on.Since)), Asked: asked, Saving: on.Saving}
 	}
 }
 
@@ -85,7 +86,7 @@ func (s *Server) gameWait(r *http.Request, u *universes.Universe) *waitData {
 	if err != nil {
 		log.Error("twmp: asked to wait", "universe", u.ID, "err", err)
 	}
-	return &waitData{Handle: on.Handle, For: lasted(time.Since(on.Since)), Asked: asked}
+	return &waitData{Handle: on.Handle, For: lasted(time.Since(on.Since)), Asked: asked, Saving: on.Saving}
 }
 
 // askToWait has the caller emailed when the game is free, or with
