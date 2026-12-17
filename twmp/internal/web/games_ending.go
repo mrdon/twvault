@@ -87,17 +87,16 @@ func (s *Server) gameEnding(r *http.Request, u *universes.Universe) endingInfo {
 }
 
 type endingData struct {
-	U                  *universes.Universe
-	HelperLayout       string
-	HelperSkins        string
-	Winner, How, Label string
+	U            *universes.Universe
+	HelperLayout string
+	HelperSkins  string
 	// Podium: the game page shows it, so the ending's last prompt goes
 	// there (not while a game kept going is played: statsVisible).
 	Podium bool
 }
 
 func (s *Server) endingPage(w http.ResponseWriter, r *http.Request, u *universes.Universe) {
-	f, ok, err := victory.Facts(r.Context(), s.auth.Pool, u.ID)
+	_, ok, err := victory.Facts(r.Context(), s.auth.Pool, u.ID)
 	if err != nil {
 		log.Error("twmp: ending facts", "universe", u.ID, "err", err)
 	}
@@ -105,7 +104,7 @@ func (s *Server) endingPage(w http.ResponseWriter, r *http.Request, u *universes
 		s.errorPage(w, r, http.StatusNotFound, "This game has no ending yet.")
 		return
 	}
-	d := endingData{U: u, Winner: f.Winner, How: f.How, Label: f.Target.Label}
+	d := endingData{U: u}
 	if res, err := victory.GameResult(r.Context(), s.auth.Pool, u.ID); err != nil {
 		log.Error("twmp: game result", "universe", u.ID, "err", err)
 	} else {

@@ -1,0 +1,12 @@
+# kelvin_chase
+kill seq=675 at=14m48.655s play=14m43.429s-14m52.655s value=70: Destroyed Careful Carl's ship
+# kelvin_ferrengal
+attack seq=66 at=2m2.792s play=1m55.973s-2m6.792s value=0: Attacked Rogue Mercenaries' ship: lost 197 fighters, destroyed 346
+kill seq=89 at=2m46.728s play=2m27.488s-2m50.728s value=2820: Destroyed Pirate Pete's ship
+mines seq=148 at=4m32.032s play=4m25.286s-4m36.032s value=0: Hit 12 mines in sector 200
+ambush seq=167 at=5m38.311s play=5m23.311s-5m42.311s value=0: Enemy fighters attacked your ship in sector 200: 3,264 fighters lost
+capture seq=243 at=7m31.187s play=7m2.421s-7m35.187s value=5276: Captured Ferrengal from The Ferrengi
+# kelvin_bob_prime
+kill seq=2729 at=21m54.205s play=21m49.094s-21m58.205s value=224: Destroyed Raider Rick's ship
+capture seq=2748 at=22m39.438s play=22m25.137s-22m43.438s value=2229: Captured Bob Prime from Baron Bob
+capture seq=2757 at=22m51.198s play=22m46.198s-22m55.198s value=1000: Captured Bob III from Baron Bob

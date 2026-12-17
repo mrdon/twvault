@@ -132,6 +132,10 @@ are built: see `docs/helper.md`.
 * Highlights are tagged automatically from L2 events in `docs/events.md`:
   attacks, fighters destroyed, planets captured or destroyed, busts, big
   trades.
+  A ship destroyed or a planet captured takes in the fight before it.
+  A highlight (its viewer and GIF) plays paced: each screen shows at
+  least 0.3 s and pauses shrink to 1.5 s, so a fight a helper ran
+  through in a few timer ticks plays out (`replays/pace.go`).
 * Fog of war: during a game you can replay only your own sessions. The
   full interleaved view of everyone unlocks when the game ends.
 * The rule for what a player sees of others while the game runs: what

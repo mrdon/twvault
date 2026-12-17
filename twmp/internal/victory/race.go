@@ -52,9 +52,10 @@ type RaceEvent struct {
 	Text   string `json:"text"`  // the bulletin, for its tooltip
 }
 
-// raceKinds are the bulletins marked: the win itself is the chart's
-// "won on day N" rule, and the settling is the end.
-var raceKinds = []string{Warn, Complete, Surge, AlsoWonKind}
+// raceKinds are the bulletins marked: targets met. The win itself is
+// the chart's "won on day N" rule, and the settling is the end. The
+// warnings and surges are only news: marked, they buried the chart.
+var raceKinds = []string{Complete, AlsoWonKind}
 
 // raceOf lays the timeline's rows out as the race for rules r, with
 // st's traders and days (build); nil when no win is on.
@@ -115,7 +116,7 @@ func raceOf(tl []statRow, st *Stats, r *Rules) *Race {
 	if len(r.Targets) == 0 {
 		return race
 	}
-	best := RaceView{Key: "best", Title: "Toward any win", Values: make([][]int, n)}
+	best := RaceView{Key: "best", Title: "Win progress", Values: make([][]int, n)}
 	for k := range n {
 		best.Values[k] = make([]int, st.Last)
 		for d := range st.Last {
@@ -218,15 +219,8 @@ func raceEvents(ctx context.Context, db users.DB, universeID string, race *Race,
 // eventLabel is a bulletin's short name on the chart.
 func eventLabel(kind string, w Win, who string) string {
 	switch kind {
-	case Warn:
-		return who + " nears " + w.Label()
 	case Complete:
 		return who + " meets " + w.Label()
-	case Surge:
-		if w == Experience {
-			return who + "'s experience soaring"
-		}
-		return who + " surges"
 	case AlsoWonKind:
 		return who + " also meets " + w.Label()
 	}

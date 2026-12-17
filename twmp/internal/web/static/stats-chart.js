@@ -96,7 +96,8 @@
 			el("text", { x: e.x + 8, y: e.y + 4, class: "c-label" }, svg).textContent = e.s.name + " " + (o.fmt ? o.fmt(v) : short(v));
 		}
 		// events: a ring on the line, its label beside it (above, or
-		// below when another label is near), its bulletin as a tooltip
+		// below at the plot's top or when another label is near), its
+		// bulletin as a tooltip
 		const placed = [];
 		for (const ev of o.events || []) {
 			const s = o.series[ev.series];
@@ -106,7 +107,7 @@
 			el("circle", { cx, cy, r: 5, class: "c-event", stroke: s.color }, g);
 			el("title", {}, g).textContent = ev.text;
 			let ly = cy - 10;
-			if (placed.some((p) => Math.abs(p.y - ly) < 14 && Math.abs(p.x - cx) < 220)) ly = cy + 18;
+			if (ly < m.t + 14 || placed.some((p) => Math.abs(p.y - ly) < 14 && Math.abs(p.x - cx) < 220)) ly = cy + 18;
 			placed.push({ x: cx, y: ly });
 			el("text", { x: cx - 8, y: ly, class: "c-note", "text-anchor": "end" }, g).textContent = ev.label;
 		}

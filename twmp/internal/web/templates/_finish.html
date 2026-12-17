@@ -6,11 +6,14 @@
 	<span class="ptitle">{{if $u.Over}}Game over{{else}}The result{{end}}</span>
 	<p class="lede">{{with .Winner}}<b>{{.}}</b>{{end}}{{.Rest}} {{.Day}}</p>
 	<div class="row">
-		{{if $.Data.Ending.Has}}<a class="btn primary big" id="see-ending" href="/games/{{$u.ID}}/ending"{{if $.Data.Ending.Auto}} data-auto="1"{{end}}>&#9658; See the ending</a>{{end}}
+		{{if $.Data.Ending.Has}}<a class="btn primary big" id="see-ending" href="/games/{{$u.ID}}/ending"{{if $.Data.Ending.Auto}} data-auto="1"{{end}}>&#9658; Ending</a>{{end}}
 		<a class="btn big" href="/games/{{$u.ID}}/stats">Stats</a>
 		<a class="btn big" href="/games/{{$u.ID}}/happened">Game log</a>
+		{{if and .Awaiting $.Data.Owner}}
+		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="keep"><button class="btn big" type="submit">Keep playing</button></form>
+		<form class="inline" method="post" action="/games/{{$u.ID}}/choice">{{template "csrf" $}}<input type="hidden" name="choice" value="end"><button class="btn big" type="submit">End the game</button></form>
+		{{end}}
 	</div>
-	{{with .Hint}}<p class="hint">{{.}}</p>{{end}}
 </section>
 {{end}}{{end}}
 
@@ -40,11 +43,10 @@
 </section>{{end}}
 
 {{with .Race}}<section class="panel mt" id="race">
-	<span class="ptitle">The race, day by day</span>
+	<span class="ptitle">Race</span>
 	<div class="chartpick" role="tablist" id="r-pick"></div>
 	<div class="legend" id="r-legend"></div>
 	<div class="chartbox" id="r-chart"></div>
-	<p class="hint">How far each trader was toward a win at each day's census: the best of the wins this game had on, or one win's. The Daily Log warned everyone at 75%.{{range .Views}}{{if .Raw}} Score is each trader's score.{{end}}{{end}}</p>
 	<script type="application/json" id="race-data">{{.}}</script>
 </section>{{end}}
 
@@ -54,9 +56,8 @@
 		<a class="moment" href="/games/{{$u.ID}}/highlights/{{.ID}}">
 			<span class="thumb"><pre>{{range .Scene}}<span class="{{.C}}">{{.T}}</span>
 {{end}}</pre><span class="play">&#9658;</span><span class="len">{{.Len}}</span><span class="tag{{if .Clip}} clip{{end}}">{{.Kind}}</span></span>
-			<span class="cap">{{.Text}}<small>{{if .Day}}Day {{.Day}} &middot; {{end}}{{.Sub}}</small></span>
+			<span class="cap">{{.Text}}<small>{{if .Day}}Day {{.Day}}{{if .Sub}} &middot; {{end}}{{end}}{{.Sub}}</small></span>
 		</a>{{end}}
 	</div>
-	<p class="hint">{{if .Clips}}{{if eq .Clips 1}}1 saved clip{{else}}{{.Clips}} saved clips{{end}} from the game, then the biggest moments the replay tagger found.{{else}}The biggest moments the replay tagger found.{{end}} Only published moments show, and your own. Each plays in the replay viewer.</p>
 </section>{{end}}
 {{end}}{{end}}

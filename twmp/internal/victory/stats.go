@@ -146,8 +146,15 @@ func historyRows(ctx context.Context, db users.DB, universeID string) ([]statRow
 	if err != nil {
 		return nil, err
 	}
-	rows, err := db.Query(ctx, `SELECT seq, game_date, taken_at, traders, territory FROM census_history
-		WHERE universe_id = $1 ORDER BY seq, taken_at, id`, universeID)
+	// A backfilled row was taken when the stats were first viewed, after
+	// the game: its day ended when its save was made (or, for a save
+	// older than the snapshot table's rows, the last call before it
+	// ended), which is what dates moments and bulletins (DayAt).
+	rows, err := db.Query(ctx, `SELECT h.seq, h.game_date, CASE WHEN h.backfilled THEN coalesce(
+			(SELECT s.saved_at FROM universe_snapshots s WHERE s.universe_id = h.universe_id AND s.seq = h.seq),
+			(SELECT max(r.ended_at) FROM turn_recordings r WHERE r.universe_id = h.universe_id AND r.snapshot_seq <= h.seq),
+			h.taken_at) ELSE h.taken_at END, h.traders, h.territory
+		FROM census_history h WHERE h.universe_id = $1 ORDER BY h.seq, h.taken_at, h.id`, universeID)
 	if err != nil {
 		return nil, err
 	}

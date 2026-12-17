@@ -189,12 +189,12 @@ func (s *Service) tagOnce(ctx context.Context, id string) error {
 	defer tx.Rollback(ctx)
 	for _, m := range p.Moments {
 		if _, err := tx.Exec(ctx, `INSERT INTO highlights
-			(recording_id, universe_id, user_id, kind, text, seq, start_ms, at_ms, end_ms, created_at)
-			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
+			(recording_id, universe_id, user_id, kind, text, seq, start_ms, at_ms, end_ms, created_at, value)
+			VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
 			ON CONFLICT (recording_id, seq, kind) DO NOTHING`,
 			rec.ID, rec.UniverseID, rec.UserID, m.Kind, m.Text, m.Seq,
 			m.Start.Milliseconds(), m.At.Milliseconds(), m.End.Milliseconds(),
-			rec.StartedAt.Add(m.At)); err != nil { // when it happened, roughly: lists sort by it
+			rec.StartedAt.Add(m.At), m.Value); err != nil { // when it happened, roughly: lists sort by it
 			return err
 		}
 	}
@@ -260,7 +260,7 @@ func (s *Service) GIF(ctx context.Context, h *Highlight) ([]byte, error) {
 		return nil, err
 	}
 	opt := clipOptions(h.StartMS, h.EndMS, f)
-	key := filepath.ToSlash(filepath.Join("universes", h.UniverseID, "clips", h.ID+"-"+opt.GIFKey()+".gif"))
+	key := filepath.ToSlash(filepath.Join("universes", h.UniverseID, "clips", h.ID+"-paced-"+opt.GIFKey()+".gif"))
 	if h.GIFKey == key {
 		if b, err := s.readBlob(ctx, key); err == nil {
 			return b, nil

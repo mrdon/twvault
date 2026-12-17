@@ -53,7 +53,7 @@ var kindLabels = map[string]string{
 	replays.KindAttack: "Combat", replays.KindAmbush: "Ambushed", replays.KindMines: "Mines",
 	replays.KindKill: "Kill", replays.KindDeath: "Destroyed", replays.KindEscape: "Escape pod",
 	replays.KindPort: "Port destroyed", replays.KindPlanet: "New planet", replays.KindClaim: "Planet taken",
-	replays.KindBusted: "Busted", replays.KindRobbery: "Robbery", replays.KindTheft: "Theft",
+	replays.KindCapture: "Planet captured", replays.KindBusted: "Busted", replays.KindRobbery: "Robbery", replays.KindTheft: "Theft",
 	replays.KindFed: "The Feds", replays.KindReward: "Reward", replays.KindTrade: "Big trade",
 	replays.KindRank: "New rank", replays.KindClip: "Clip",
 }

@@ -76,14 +76,14 @@ func TestFinishPage(t *testing.T) {
 		`class="pod p1 tc0"`, `class="pod p2 `, "Won by <b>Planet bases</b>", "Citadels</dt><dd>4</dd>",
 		`<script type="application/json" id="race-data">`, `"key":"best"`, "finish.js", "stats-chart.js",
 		"Owner&#39;s secret clip", memberName + " destroyed Lady Vex&#39;s ship",
-		"You won. Your ending comes from the Federation",
 		// The Score tab, exact with its parts now: a planet (50) at level 4 (100).
 		`<th class="num" title="Citadel levels: 25 each">Citadels</th>`, `<td class="num">150</td>`, "Exact scores at the end, day 1."} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner's page lacks %s", want)
 		}
 	}
-	for _, not := range []string{"Member&#39;s secret clip", "Hit 3 mines"} {
+	for _, not := range []string{"Member&#39;s secret clip", "Hit 3 mines", "Your ending comes from",
+		"the replay tagger found", "Daily Log warned"} {
 		if strings.Contains(body, not) {
 			t.Errorf("owner's page shows %s", not)
 		}
@@ -92,7 +92,7 @@ func TestFinishPage(t *testing.T) {
 	// the kill told as theirs.
 	body = page(member)
 	if !strings.Contains(body, "Member&#39;s secret clip") || strings.Contains(body, "Owner&#39;s secret clip") ||
-		!strings.Contains(body, "Destroyed Lady Vex&#39;s ship") || !strings.Contains(body, "You finished second of 3.") {
+		!strings.Contains(body, "Destroyed Lady Vex&#39;s ship") || strings.Contains(body, "You finished") {
 		t.Error("a member's moments or finish")
 	}
 	// An onlooker of the public game: published moments only, no finish

@@ -113,12 +113,18 @@
 
 	// keys wires the page's keys to a player while it plays: Esc skips
 	// to the final screen, any other key (or a click on el) answers a
-	// prompt. It returns a function that unwires them.
+	// prompt. It returns a function that unwires them. A click on the
+	// terminal focuses xterm.js's hidden textarea: keys typed there are
+	// the player's, not a form's (the play page's terminal has it focused
+	// all along).
 	function keys(player, el) {
 		const down = (e) => {
-			if (!player.playing() || e.target.closest("input, textarea, select")) return;
-			if (e.key === "Escape") { e.preventDefault(); player.skip(); return; }
+			if (!player.playing()) return;
+			const field = e.target.closest && e.target.closest("input, textarea, select");
+			if (field && !field.closest(".xterm")) return;
+			if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); player.skip(); return; }
 			if (["Shift", "Control", "Alt", "Meta"].includes(e.key)) return;
+			e.stopPropagation(); // not to the finished call's terminal
 			if (player.waiting()) { e.preventDefault(); player.key(); }
 		};
 		const click = () => player.key();

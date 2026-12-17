@@ -26,7 +26,7 @@ func (h *Highlight) TextFor(viewerID string) string {
 // ("Destroyed the port Zaibon"): told of someone, it gets their name.
 var subjectless = map[string]bool{
 	KindAttack: true, KindMines: true, KindKill: true, KindEscape: true, KindPort: true,
-	KindPlanet: true, KindClaim: true, KindRobbery: true, KindTheft: true, KindReward: true,
+	KindPlanet: true, KindClaim: true, KindCapture: true, KindRobbery: true, KindTheft: true, KindReward: true,
 	KindTrade: true,
 }
 
