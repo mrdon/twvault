@@ -19,8 +19,9 @@
 	{{with .Data.Finish}}{{template "finishbanner" $}}{{end}}
 	{{if not $u.Role}}{{if not .Data.Finish}}
 	<section class="panel">
-		<form class="inline" method="post" action="/games/{{$u.ID}}/join">{{template "csrf" $}}<button class="btn primary big" type="submit">&#9658; Join the game</button></form>
+		{{if $.P}}<form class="inline" method="post" action="/games/{{$u.ID}}/join">{{template "csrf" $}}<button class="btn primary big" type="submit">&#9658; Join the game</button></form>
 		<a class="btn big" href="/games/{{$u.ID}}/happened">Game log</a>
+		{{else}}<a class="btn primary big" href="/signin?next=/games/{{$u.ID}}">&#9658; Join the game</a>{{end}}
 	</section>
 	{{end}}{{else}}
 	{{with .Data.Forward.Job}}

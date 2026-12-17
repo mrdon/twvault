@@ -92,7 +92,7 @@ type playData struct {
 }
 
 func (s *Server) playPage(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}
@@ -141,7 +141,7 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, "Cross-origin request refused.", http.StatusForbidden)
 		return
 	}
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}

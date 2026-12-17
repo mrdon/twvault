@@ -137,14 +137,16 @@ func TestToWinRulesOnlyForOthersAndAfterTheEnd(t *testing.T) {
 		id, ownerID)
 	stranger := st.browser(t)
 	st.signInByEmail(t, stranger, uniqueEmail(), uniqueHandle())
-	_, _, body := stranger.get(loc)
-	if !strings.Contains(body, "Most experience: 26,000 experience points, held 1 day") ||
-		strings.Contains(body, "mywins") || strings.Contains(body, "13,000") {
-		t.Error("stranger's tab isn't the rules alone")
+	for _, b := range []*browser{stranger, st.browser(t)} { // signed in, and out
+		code, _, body := b.get(loc)
+		if code != 200 || !strings.Contains(body, "Most experience: 26,000 experience points, held 1 day") ||
+			strings.Contains(body, "mywins") || strings.Contains(body, "13,000") {
+			t.Errorf("stranger's tab isn't the rules alone: %d", code)
+		}
 	}
 	st.exec(t, `INSERT INTO game_results (universe_id, win, how, text) VALUES ($1, 'experience', 'won', 'Zed wins by Most experience: 26,000 experience points.')`, id)
 	st.exec(t, `UPDATE universes SET ended_at = now() WHERE id = $1`, id)
-	_, _, body = owner.get(loc)
+	_, _, body := owner.get(loc)
 	if !strings.Contains(body, "Zed wins by Most experience") || strings.Contains(body, "mywins") ||
 		strings.Contains(body, "13,000") {
 		t.Error("ended game's tab isn't the result and rules")
@@ -170,7 +172,7 @@ func TestScoreTabLive(t *testing.T) {
 		`[{"name": "`+name+`", "score": 1200}, {"name": "Oro", "rival": true, "score": 1500}]`)
 	onlooker := st.browser(t)
 	st.signInByEmail(t, onlooker, uniqueEmail(), uniqueHandle())
-	for _, b := range []*browser{owner, onlooker} {
+	for _, b := range []*browser{owner, onlooker, st.browser(t)} { // the last signed out
 		_, _, body = b.get(loc)
 		for _, want := range []string{`<table class="t scores">`, `<td>1</td><td>Oro <span class="dim">(bot)</span></td><td class="num">1,500</td>`,
 			`<td>2</td><td>` + name + `</td><td class="num">1,200</td>`, "As of day 3. Updated once a day."} {

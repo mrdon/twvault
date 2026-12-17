@@ -83,5 +83,12 @@ func SafeNext(next string) string {
 	if len(next) > 1 && (next[1] == '/' || next[1] == '\\') {
 		return ""
 	}
+	// Browsers drop tabs and newlines from URLs ("/\t/host" is
+	// "//host"), so refuse any control character and any backslash.
+	for _, c := range next {
+		if c < 0x20 || c == 0x7f || c == '\\' {
+			return ""
+		}
+	}
 	return next
 }

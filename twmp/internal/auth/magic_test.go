@@ -136,6 +136,8 @@ func TestSafeNext(t *testing.T) {
 	for in, want := range map[string]string{
 		"/account": "/account", "": "", "https://evil.example": "", "//evil.example": "",
 		`/\evil.example`: "", "account": "", "/admin/users?q=x": "/admin/users?q=x",
+		"/\t/evil.example": "", "/\n/evil.example": "", "/games/x\\..\\evil": "",
+		"/games/abc/join": "/games/abc/join",
 	} {
 		if got := auth.SafeNext(in); got != want {
 			t.Errorf("SafeNext(%q) = %q, want %q", in, got, want)

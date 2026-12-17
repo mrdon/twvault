@@ -36,7 +36,7 @@ func progressOf(u *universes.Universe) bangProgress {
 // polls while a game is made: it moves the bar and reloads the page
 // once, when the game is ready (or the Big Bang failed).
 func (s *Server) gameStatus(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}

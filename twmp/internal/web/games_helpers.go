@@ -55,7 +55,7 @@ func (s *Server) deleteGame(w http.ResponseWriter, r *http.Request, u *universes
 // chooseHelper records which helper (or none) the member plays through
 // in this game.
 func (s *Server) chooseHelper(w http.ResponseWriter, r *http.Request) {
-	u := s.loadGame(w, r)
+	u := s.viewGame(w, r)
 	if u == nil {
 		return
 	}

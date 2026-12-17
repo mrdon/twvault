@@ -1,9 +1,9 @@
 {{define "head"}}<link rel="stylesheet" href="{{static "finish.css"}}">{{end}}
 {{define "content"}}
 {{$u := .Data.U}}
-<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>Highlights</h1><p class="sub">{{$u.Name}}, created by {{$u.OwnerName}}.{{if .P}} <a href="/games/{{$u.ID}}">The game</a>{{end}}</p></div></div>
+<div class="pagehead gamehead"><img class="gameart big" src="{{$u.ArtPath}}" alt="" width="160" height="100"><div><h1>Highlights</h1><p class="sub">{{$u.Name}}, created by {{$u.OwnerName}}. <a href="/games/{{$u.ID}}">The game</a></p></div></div>
 <section class="panel">
 	{{template "published" .Data}}
 </section>
-{{if not .P}}<div class="row mt"><a class="btn primary" href="/signin">Dial in</a><span class="dim">Sign in to join a game or start your own.</span></div>{{end}}
+{{if not .P}}<div class="row mt"><a class="btn primary" href="/signin?next=/games/{{$u.ID}}">&#9658; Join the game</a></div>{{end}}
 {{end}}
