@@ -1,0 +1,44 @@
+{{define "width"}}wide{{end}}
+{{define "content"}}
+<article class="about">
+	<h1 class="about-title">About</h1>
+	<p class="about-lede">TW Kelvin is TradeWars 2002 as if v2 never happened.</p>
+
+	<section class="feat" id="split">
+		<h2>The split</h2>
+		<p>TradeWars 2002 began as a BBS door. One caller at a time dialed in, spent the day's turns and hung up. Then it went multi-node. The v2 betas, v3 and TWGS put every player in the universe at once.</p>
+		<p>That made it a race. Scripts ran all night, and keeping up meant staying online. For a lot of players it became a second job.</p>
+		<img src="{{static "img/about-timeline.png"}}" alt="Timeline: 1991, one caller at a time. In 1993 it splits: v2 betas, v3 and TWGS go multi-node; TW Kelvin stays single-node." width="1068" height="297" loading="lazy">
+	</section>
+
+	<section class="feat" id="branch">
+		<h2>The other branch</h2>
+		<p>In TW Kelvin the game stays one caller at a time. Nobody else is on during your call, so speed wins nothing. A script spends the same turns your own hands would. You win on how you spend your turns.</p>
+		<blockquote class="about-quote"><p>&ldquo;TW was more fun for more people when it was &lsquo;one at a time&rsquo;.&rdquo;</p><footer>John Pritchett, 2011</footer></blockquote>
+	</section>
+
+	<section class="feat" id="real">
+		<h2>The real game</h2>
+		<p>It runs TW2002.EXE v1.03d, the registered DOS program, on an emulated PC on the server. Not a remake.</p>
+		<img src="{{static "img/about-title.png"}}" alt="The TradeWars 2002 title screen in the terminal" width="960" height="626" loading="lazy">
+	</section>
+
+	<section class="feat" id="added">
+		<h2>What we added</h2>
+		<ul class="about-list">
+			<li><b>Speed:</b> the helper runs on the server beside the game, so scripts move as fast as the game answers, not at modem speed. Fast forward skips the wait for tomorrow, so a whole game can take an evening instead of weeks.</li>
+			<li><b>Bots:</b> up to 10 computer traders, so a small game still feels full.</li>
+			<li><b>An ending:</b> 1.03d never ends. A TW Kelvin game ends in days, with a winner.</li>
+			<li><b>Replays:</b> watch any call again and share the best part.</li>
+			<li><b>Helpers:</b> for the grind: pair trading, exploring. You still make the calls.</li>
+		</ul>
+	</section>
+
+	<section class="feat" id="who">
+		<h2>Who it's for</h2>
+		<p>People who played TradeWars on a BBS and haven't in 20 or 30 years. It's the game you remember, at your speed: finish a game in an evening, or spread it over a month. Nobody is on while you are, so there's no one to race.</p>
+	</section>
+
+	{{template "aboutfoot" "about"}}
+</article>
+{{end}}

@@ -127,7 +127,7 @@ func (s Save) What() string {
 	case Salvage:
 		return "Call, saved after a server restart"
 	case Rivals:
-		return "Rivals' moves"
+		return "Bots' moves"
 	case Forward:
 		return "Fast forward"
 	case Bang:

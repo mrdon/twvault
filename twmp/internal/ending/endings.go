@@ -28,7 +28,7 @@ var (
 		good: true, band: 1, edge: 9, accent: 14, dim: 8, hi: 11, mine: 11, prompt: 11,
 		nameGrad:   []paint{solid(15), solid(15), solid(11), solid(11), solid(3), solid(3), tex('▓', 3)},
 		nameShadow: tex('░', 1),
-		head:       "FEDERATION RECORD OF VICTORY", ledger: "FEDERATION ROLL OF HONOUR",
+		head:       "FEDERATION RECORD OF VICTORY", ledger: "FEDERATION ROLL OF HONOR",
 		sign: "── Office of the Federation Council, Sol ──",
 		more: "[ Press any key to continue ]", last: "[ Press any key for the podium ]",
 	}

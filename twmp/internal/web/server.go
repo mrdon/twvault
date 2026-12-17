@@ -93,6 +93,7 @@ func (s *Server) Handler() http.Handler {
 	mux.Handle("GET /static/", http.StripPrefix("/static/", cacheStatic(http.FileServerFS(static))))
 	mux.HandleFunc("GET /favicon.ico", func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(http.StatusNoContent) })
 	mux.HandleFunc("GET /{$}", s.home)
+	s.aboutRoutes(mux)
 	mux.HandleFunc("GET /art/{id}", gameArt)
 	s.signinRoutes(mux)
 	s.accountRoutes(mux)

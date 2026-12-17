@@ -42,7 +42,7 @@ var (
 		}
 		return out
 	}()
-	screenChoices = []choice{{"colour", "Colour"}, {"amber", "Amber"}, {"green", "Green"}}
+	screenChoices = []choice{{"colour", "Color"}, {"amber", "Amber"}, {"green", "Green"}}
 )
 
 type pickerData struct {

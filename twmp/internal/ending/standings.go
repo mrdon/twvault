@@ -87,11 +87,11 @@ func top3(s *Stream, f *Facts, w *Trader, F *frame, y0 int) {
 		bar(s, y, 20, 26, pct, barFg, 8, 4)
 		room := 80 - 53 // the label runs from column 53
 		if tr.Rival {
-			room -= len(" (rival)")
+			room -= len(" (bot)")
 		}
 		s.put(y, 47, padStart(itoa(pct), 3)+"%", 15).add("  "+clip(tr.WinLabel, room), 7)
 		if tr.Rival {
-			s.add(" (rival)", 8)
+			s.add(" (bot)", 8)
 		}
 	}
 }

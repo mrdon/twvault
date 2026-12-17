@@ -1,0 +1,66 @@
+{{define "width"}}wide{{end}}
+{{define "content"}}
+<article class="about">
+	<h1 class="about-title">Host</h1>
+	<p class="about-lede">Run your own game, as a sysop did.</p>
+
+	<section class="feat" id="presets">
+		<h2>Start from a preset</h2>
+		<p>Pick a starting point, then change anything. Ours: Casual with Bots, Crowded Galaxy, Score Sprint, Turf War, Sandbox, Big Turns and Original 1.03d. Two are adapted from TradeWars 3 edits: World War II and SpaceBalls.</p>
+		<img src="{{static "img/host-presets.png"}}" alt="New game: the preset cards" width="1084" height="682" loading="lazy">
+	</section>
+
+	<section class="feat" id="length">
+		<h2>Winning and game length</h2>
+		<p>Turn each way to win on or off and set its target. Set the length in days, or play until someone wins. Using fast forward, a 30-day game can be played in one sitting.</p>
+		<p>Choose classic or rolling turns, when the day ends, and whether players may fast forward.</p>
+		<img src="{{static "img/host-win.png"}}" alt="New game: ways to win with their targets, and turns" width="1084" height="892" loading="lazy">
+	</section>
+
+	<section class="feat" id="tedit">
+		<h2>TEDIT settings</h2>
+		<p>The game's own settings: turns per day, starting credits, fighters and holds, StarDock shown, corp size, photon length, port regeneration and more.</p>
+		<img src="{{static "img/host-tedit.png"}}" alt="Game settings (TEDIT)" width="1084" height="660" loading="lazy">
+	</section>
+
+	<section class="feat" id="ships">
+		<h2>Ships</h2>
+		<p>Rename the ship classes, change their stats, and set prices as a percentage of normal. Cheaper ships make a shorter game.</p>
+		<img src="{{static "img/host-ships.png"}}" alt="Ships: names, prices and stats for each class" width="1084" height="640" loading="lazy">
+	</section>
+
+	<section class="feat" id="addons">
+		<h2>Sysop add-ons</h2>
+		<p>15 add-ons sysops ran in 1992 and 1993, including Roaming StarDock, Galactic Bank Interest, Rogue Mercenaries and TW Missions.</p>
+		<img src="{{static "img/host-addons.png"}}" alt="Sysop add-ons, each with a switch" width="1084" height="580" loading="lazy">
+	</section>
+
+	<section class="feat" id="fixes">
+		<h2>Bug fixes and later changes</h2>
+		<p>1.03d shipped with exploits that broke games. The AEDIT patches sysops applied are on by default. Switch them off to play it as it shipped.</p>
+		<p>Changes from later versions, each a switch: port trades shown in the sector display, rolling turns, single-step autopilot.</p>
+		<img src="{{static "img/host-fixes.png"}}" alt="Bug fixes, each with a switch" width="1084" height="702" loading="lazy">
+	</section>
+
+	<section class="feat" id="bots">
+		<h2>Bots and helpers</h2>
+		<p>Up to 10 bots, set when the game is made. Name each, pick a style, and set how bold, forgiving, loyal and chatty it is. Cloaks on or off.</p>
+		<p>Helpers allowed: Kelvin Helper, Trade Wars Helper 8.8, both or neither.</p>
+		<img src="{{static "img/host-bots.png"}}" alt="Bots: a name, a style and four dials each" width="1084" height="580" loading="lazy">
+	</section>
+
+	<section class="feat" id="listing">
+		<h2>Listing and invites</h2>
+		<p>Give the game a name, a description and planet art. List it publicly, or keep it private and share an invite link. Revoke or replace the link any time.</p>
+		<img src="{{static "img/host-edit.png"}}" alt="Edit game: art, name, description, invite link and who can join" width="1084" height="597" loading="lazy">
+	</section>
+
+	<section class="feat" id="saves">
+		<h2>Saves</h2>
+		<p>The game saves after every call. Load an earlier save to undo a mistake, and label the ones worth keeping.</p>
+		<img src="{{static "img/host-saves.png"}}" alt="Saves: each call and each round of bot moves, with Load and a label" width="1084" height="420" loading="lazy">
+	</section>
+
+	{{template "aboutfoot" "host"}}
+</article>
+{{end}}

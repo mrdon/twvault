@@ -1,0 +1,69 @@
+{{define "width"}}wide{{end}}
+{{define "content"}}
+<article class="about">
+	<h1 class="about-title">Win</h1>
+	<p class="about-lede">Every game ends with a winner, in hours if you like.</p>
+
+	<section class="feat" id="ways">
+		<h2>Ways to win</h2>
+		<p>The host picks which are on, and each target.</p>
+		<ul class="about-list">
+			<li><b>Time:</b> the highest score when the last day ends.</li>
+			<li><b>Most experience:</b> reach the target.</li>
+			<li><b>Most money:</b> reach a credit target, counting the bank and citadel treasuries.</li>
+			<li><b>Planet bases:</b> own a set number of planets with citadels of a set level.</li>
+			<li><b>Area of control:</b> keep a set number of fighters in a set share of all sectors.</li>
+		</ul>
+		<p>Except for Time, a target must be held for a set number of days. The <b>To win</b> tab shows each one and how close you are.</p>
+		<img src="{{static "img/win-towin.png"}}" alt="To win tab: the day, and each way to win with its target" width="1084" height="384" loading="lazy">
+	</section>
+
+	<section class="feat" id="score">
+		<h2>Score, once a day</h2>
+		<p>The <b>Score</b> tab ranks every trader once a game day. Points come from experience, net worth, planets, citadels, sectors held and ships destroyed. While the game is live it shows totals only. When it ends, it shows how each score was made.</p>
+		<img src="{{static "img/win-score.png"}}" alt="Score tab: a player and five bots ranked by score" width="1084" height="397" loading="lazy">
+	</section>
+
+	<section class="feat" id="ending">
+		<h2>The ending</h2>
+		<p>When someone wins, the game plays an ANSI ending. A good trader gets the Federation's record of victory. An evil one gets the Underground's hijacked broadcast.</p>
+		<p>The host then ends the game or plays on.</p>
+		<img src="{{static "img/win-ending.png"}}" alt="The Underground ending: SIGNAL HIJACKED" width="1084" height="557" loading="lazy">
+		<img src="{{static "img/win-ledger.png"}}" alt="The Underground ledger: the winner's stats and the top three" width="1084" height="557" loading="lazy">
+	</section>
+
+	<section class="feat" id="podium">
+		<h2>The podium</h2>
+		<p>The top three, with rank, ship, score, net worth and planets. Below them, how close the others came.</p>
+		<img src="{{static "img/win-podium.png"}}" alt="Podium: the winner and two bots" width="1084" height="532" loading="lazy">
+	</section>
+
+	<section class="feat" id="race">
+		<h2>The race</h2>
+		<p>Each trader's progress toward a win, day by day, with a tab for each way to win.</p>
+		<img src="{{static "img/win-race.png"}}" alt="Race chart: progress toward a win, by day, for every trader" width="1084" height="478" loading="lazy">
+	</section>
+
+	<section class="feat" id="stats">
+		<h2>Stats</h2>
+		<p>Eleven charts for every trader, day by day: score, experience, net worth, sectors held, ships destroyed and more. A map shows who held each sector, and plays the game back day by day.</p>
+		<p>They show everyone's numbers, so they open when the game ends.</p>
+		<img src="{{static "img/win-stats.png"}}" alt="Stats: net worth by day for every trader" width="1084" height="562" loading="lazy">
+	</section>
+
+	<section class="feat" id="highlights">
+		<h2>Highlights</h2>
+		<p>Every call is recorded. The game marks your big moments as you play: ambushes, kills, planets captured. The best of them show on the game page at the end.</p>
+		<img src="{{static "img/win-moments.png"}}" alt="Best moments: an ambush, a planet captured and two kills, each with a clip" width="1084" height="286" loading="lazy">
+	</section>
+
+	<section class="feat" id="clips">
+		<h2>Clips and GIFs</h2>
+		<p>Cut a clip of up to a minute from any of your calls and save it as a GIF. Play it back at modem speed, speed it up, or cut the dead time. Pick full color, amber or green, with or without a CRT look.</p>
+		<p>Share a clip with a link, or publish it to the game's highlights.</p>
+		<img src="{{static "img/win-clip.png"}}" alt="Clip editor: the call, the clip markers and the GIF options" width="1084" height="850" loading="lazy">
+	</section>
+
+	{{template "aboutfoot" "win"}}
+</article>
+{{end}}

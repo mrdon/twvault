@@ -101,7 +101,7 @@ func (t *tracker) apply(s play.ForwardStep) (fill bool) {
 	case play.StepSaveHelper:
 		t.begin("Saving your helper", 0)
 	case play.StepSaveRivals:
-		t.begin("Saving the rivals' moves", 0)
+		t.begin("Saving the bots' moves", 0)
 	case play.StepReplay:
 		t.begin("Saving the replay", 0)
 	}

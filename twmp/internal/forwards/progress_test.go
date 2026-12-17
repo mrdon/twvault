@@ -76,7 +76,7 @@ func TestTrackerCallEnd(t *testing.T) {
 		got = append(got, l.Text+" "+l.State)
 	}
 	want := []string{"Saving the game done", "Saving your helper done", "A: 10 of 10 turns done",
-		"Saving the rivals' moves done", "Saving the replay failed"}
+		"Saving the bots' moves done", "Saving the replay failed"}
 	if len(got) != len(want) {
 		t.Fatalf("lines %q", got)
 	}

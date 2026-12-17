@@ -62,7 +62,7 @@ func gameEdits(u *universes.Universe, rivals int) string {
 		parts = append(parts, strconv.Itoa(n)+" bug fixes")
 	}
 	if rivals > 0 {
-		parts = append(parts, plural(rivals, "rival"))
+		parts = append(parts, plural(rivals, "bot"))
 	}
 	return strings.Join(parts, " · ")
 }

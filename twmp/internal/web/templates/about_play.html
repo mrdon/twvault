@@ -1,0 +1,71 @@
+{{define "width"}}wide{{end}}
+{{define "content"}}
+<article class="about">
+	<h1 class="about-title">Play</h1>
+	<p class="about-lede">Play a game in an evening, or over a month.</p>
+
+	<section class="feat" id="terminal">
+		<h2>The terminal</h2>
+		<p>The ANSI screens, prompts and keys you remember.</p>
+		<img src="{{static "img/play-terminal.png"}}" alt="Sector 1 and the Command prompt, after a message from another trader" width="960" height="668" loading="lazy">
+	</section>
+
+	<section class="feat" id="bots">
+		<h2>Bots</h2>
+		<p>Most presets come with bots: up to 10 computer traders in your universe. Each has a style: merchant, careful, reckless, raider, pirate, thief, baron or warlord. They trade, build planets and hunt other traders. Attack one and it remembers.</p>
+		<p>Bots move when you play: a few moves as your day starts, the rest after you hang up.</p>
+		<img src="{{static "img/play-bots.png"}}" alt="Overnight reports of a bot attacking your fighters, and a bot in your sector" width="1000" height="500" loading="lazy">
+	</section>
+
+	<section class="feat" id="join">
+		<h2>Join a game or start your own</h2>
+		<p>Browse the public games, join with a friend's invite link, or start one for just you and the bots.</p>
+		<img src="{{static "img/play-browse.png"}}" alt="Browse games: three public games with their art, rules and Join buttons" width="1084" height="570" loading="lazy">
+	</section>
+
+	<section class="feat" id="schedule">
+		<h2>Your speed</h2>
+		<ul class="about-list">
+			<li><b>Classic turns:</b> a full day's turns at once. The day ends at midnight or when everyone's done, as the host sets.</li>
+			<li><b>Rolling turns:</b> turns come in through the day and bank for up to 3 days.</li>
+			<li><b>Fast forward:</b> once everyone has played today, move the game to tomorrow now.</li>
+			<li><b>Busy line:</b> if someone else is on, ask for an email when the game is free.</li>
+		</ul>
+		<img src="{{static "img/play-game.png"}}" alt="Game page with Play, Fast forward 24 hours and Done for today" width="1084" height="236" loading="lazy">
+	</section>
+
+	<section class="feat" id="away">
+		<h2>While you were away</h2>
+		<p>The game log shows the Daily Log news and how the rankings moved since your last call.</p>
+		<img src="{{static "img/play-log.png"}}" alt="Game log: trader rankings and the Daily Log" width="1084" height="570" loading="lazy">
+	</section>
+
+	<section class="feat" id="twhelp">
+		<h2>Trade Wars Helper 8.8</h2>
+		<p>The helper you ran between your PC and the BBS. It maps the universe as you fly and finds trade pairs. Type <code>/?</code> for its commands.</p>
+		<img src="{{static "img/play-twhelp.png"}}" alt="Trade Wars Helper 8.8's menu in the terminal, with its command list beside it" width="1084" height="541" loading="lazy">
+	</section>
+
+	<section class="feat" id="kelvin">
+		<h2>Kelvin Helper</h2>
+		<p>Built in beside the terminal, for the grind. It runs on the server beside the game, so errands and scripts run at full speed, not modem speed.</p>
+		<ul class="about-list">
+			<li><b>Notebook:</b> every sector, port and warp you've seen, kept between calls.</li>
+			<li><b>Sector map:</b> the sectors around you and how they connect.</li>
+			<li><b>Errands:</b> explore, go to a sector, or trade a pair of ports until your turns run low. It stops if your ship is hit.</li>
+			<li><b>Layout:</b> a bar under the terminal, or a full console with your ship's stats. Skins: BBS, Windows 95 and LCARS.</li>
+		</ul>
+		<img src="{{static "img/play-hud.png"}}" alt="Kelvin Helper's console in the LCARS skin: ship stats, the terminal and a sector map" width="1084" height="590" loading="lazy">
+		<img src="{{static "img/play-classic.png"}}" alt="Kelvin Helper's menu over the terminal, BBS skin" width="960" height="668" loading="lazy">
+	</section>
+
+	<section class="feat" id="scripts">
+		<h2>Scripts without coding</h2>
+		<p>Kelvin Helper can automate anything you'd script, and you don't need to know how to code. Say what you want in plain English; Claude writes the script, and you see it before it runs. <b>Ask</b> answers questions about 1.03d.</p>
+		<p>Both are part of Kelvin Helper and need your own Claude API key.</p>
+		<img src="{{static "img/play-script.png"}}" alt="A script asked for in plain English, and Claude's summary of the script it wrote" width="1000" height="500" loading="lazy">
+	</section>
+
+	{{template "aboutfoot" "play"}}
+</article>
+{{end}}
