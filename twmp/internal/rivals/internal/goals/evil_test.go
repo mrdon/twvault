@@ -1,6 +1,7 @@
 package goals
 
 import (
+	"context"
 	"testing"
 
 	"github.com/mrdon/twvault/internal/events"
@@ -67,5 +68,75 @@ func TestBoldThievesRiskMore(t *testing.T) {
 	}
 	if maxBusts(bold) <= maxBusts(timid) {
 		t.Errorf("busts taken: bold %d, timid %d", maxBusts(bold), maxBusts(timid))
+	}
+}
+
+// stealGame is a thief at port 20 in a row of ports 20-21-22 that all
+// buy equipment, and a game that lets every sale and steal work. It
+// returns the sectors the thief stole at, in order, after steps steps.
+func stealGame(t *testing.T, lastSteal bool, steps int, ports ...int) []int {
+	w := evilWorld(1200, -150, 50000)
+	w.LastSteal = lastSteal
+	w.Here = 20
+	w.Status.Sector = events.Ptr(20)
+	for _, s := range ports {
+		w.Ports[s] = &world.PortInfo{Sector: s, Trade: "SSB"}
+	}
+	w.Sectors[20] = &events.Sector{Warps: []int{21}}
+	w.Sectors[21] = &events.Sector{Warps: []int{20, 22}}
+	w.Sectors[22] = &events.Sector{Warps: []int{21}}
+	var stoleAt []int
+	_, r := newShopGame(t, w, func(action string, args map[string]any) ([]map[string]any, map[string]any) {
+		switch action {
+		case "move":
+			return []map[string]any{status(map[string]any{"sector": args["sector"]})}, nil
+		case "trade":
+			return []map[string]any{status(map[string]any{"holds_empty": 60, "cargo": map[string]any{"equipment": 0}})}, nil
+		case "steal":
+			stoleAt = append(stoleAt, w.Here)
+			n := int(args["count"].(float64))
+			return []map[string]any{status(map[string]any{"holds_empty": 60 - n, "cargo": map[string]any{"equipment": n}})}, nil
+		}
+		return nil, nil
+	})
+	r.P = agent.Presets["thief"]
+	g := &SellSteal{Turns: 100}
+	for range steps {
+		st, err := g.Step(context.Background(), r)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if st == agent.Done {
+			break
+		}
+	}
+	return stoleAt
+}
+
+// With the last-steal backport the thief works two adjacent ports,
+// never stealing twice running at one; without it, it stays at one.
+func TestSellStealLastSteal(t *testing.T) {
+	got := stealGame(t, true, 15, 20, 21)
+	if len(got) < 4 {
+		t.Fatalf("last-steal: stole at %v, want several steals", got)
+	}
+	for i := 1; i < len(got); i++ {
+		if got[i] == got[i-1] {
+			t.Fatalf("last-steal: stole at %v: twice running at %d", got, got[i])
+		}
+	}
+	got = stealGame(t, false, 15, 20, 21)
+	if len(got) < 4 {
+		t.Fatalf("stock: stole at %v, want several steals", got)
+	}
+	for _, s := range got {
+		if s != 20 {
+			t.Fatalf("stock: stole at %v, want port 20 only", got)
+		}
+	}
+	// Last-steal with no two adjacent ports: it stops rather than steal
+	// where the next steal is a sure bust.
+	if got := stealGame(t, true, 15, 20, 22); len(got) != 0 {
+		t.Errorf("last-steal, no pair: stole at %v", got)
 	}
 }

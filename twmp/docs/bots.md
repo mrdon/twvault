@@ -620,7 +620,9 @@ compared as calendar dates, not a UTC midnight against local time).
   for an Evil persona (the `thief` preset): planet busts (the same
   Genesis price and steps as building; a busted planet leaves the
   estate), jettisoned colonists, then sell-steal. A port that busted it
-  is never worked again: 1.03d shows no other trader's bust.
+  is never worked again: 1.03d shows no other trader's bust. Sell-steal
+  works one port; with the last-steal backport on, two adjacent ports in
+  turn (goals/stealpair.go).
 * **Hunting**: a prowl looks first where each trader was seen in the
   last `ThreatDays` (evil traders first), then the pairs' ports. The
   evil top titles ("Galactic Scourge" and up) are decoded, so a thief

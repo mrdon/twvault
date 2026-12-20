@@ -24,6 +24,9 @@ type Crime struct {
 	Stolen     int  // holds stolen
 	Busts      int
 	Planets    int // planets blown up
+	// StoleAt is the sector of the session's last steal, worked or
+	// busted: with World.LastSteal on, the game busts the next one there.
+	StoleAt int
 }
 
 // crime counts today's steals, busts and planet busts from notices.

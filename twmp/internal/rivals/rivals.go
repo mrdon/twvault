@@ -12,6 +12,7 @@ import (
 	"io"
 	"math/rand/v2"
 	"path/filepath"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -175,6 +176,12 @@ func PlayDay(ctx context.Context, d Day) (Report, error) {
 	if w.Regrowth, err = fixes.ReadPortRegen(d.GameDir); err != nil {
 		return rep, err
 	}
+	// So is the last-steal backport (sell-steal needs two ports).
+	applied, err := fixes.Applied(d.GameDir)
+	if err != nil {
+		return rep, err
+	}
+	w.LastSteal = slices.Contains(applied, fixes.LastSteal)
 	w.ForgetCloak, w.NoCloaks = lapses(d), !d.Cloaks
 	w.Wins = d.Wins
 	r := &agent.Rival{Name: d.Name, Ship: d.Ship, W: w, Rand: rand.New(seed(d)), P: persona(d),

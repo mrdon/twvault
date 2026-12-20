@@ -303,12 +303,17 @@ var stolen = []string{"equipment", "organics", "fuel_ore"}
 
 // SellSteal is SSM: at a port that buys a product, sell it and steal
 // it back, over and over; busted, move on to the next such port, until
-// the turns or the nerve (busts) run out.
+// the turns or the nerve (busts) run out. With the last-steal backport
+// (World.LastSteal) a second steal running at one port is a sure bust,
+// so it works two adjacent ports instead, alternating (stealpair.go).
 type SellSteal struct {
 	Turns   int
 	start   int
 	port    int
 	product string
+	// pair is the two ports worked under last-steal, the nearer first;
+	// port is the one of them it heads for.
+	pair [2]int
 	// skip is ports given up on today: no way there, or the port
 	// would not trade or be robbed.
 	skip map[int]bool
@@ -334,7 +339,11 @@ func (g *SellSteal) Step(ctx context.Context, r *agent.Rival) (agent.Status, err
 	case !CanSteal(w, r.P):
 		return agent.Done, nil
 	}
-	if g.port == 0 || w.Busted[g.port] || g.skip[g.port] || w.Unsafe(g.port) {
+	if w.LastSteal {
+		if !g.pairStep(w, r) {
+			return agent.Done, nil
+		}
+	} else if g.port == 0 || w.Busted[g.port] || g.skip[g.port] || w.Unsafe(g.port) {
 		g.port, g.product = g.choose(w, g.skip)
 		if g.port == 0 {
 			r.Logf("sell-steal: no port to work")
@@ -364,6 +373,7 @@ func (g *SellSteal) Step(ctx context.Context, r *agent.Rival) (agent.Status, err
 		r.Logf("sell-steal: %d holds free, too few", n)
 		return agent.Done, nil // other cargo aboard: trading will clear it
 	}
+	w.Crime.StoleAt = w.Here // the game remembers the try, bust or not
 	_, err := r.Do(ctx, "steal", map[string]any{"product": g.product, "count": n})
 	return agent.Running, g.failed(r, err)
 }

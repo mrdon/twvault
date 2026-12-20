@@ -238,6 +238,12 @@ errand won't buy:
   steps as building), colonists jettisoned for alignment, then
   sell-steal at ports that buy equipment, never at a port that busted
   it (World.Busted, permanent: 1.03d shows no other trader's bust).
+  Stock 1.03d remembers no successful steal, so it works one port. With
+  the last-steal backport (World.LastSteal, from fixes.Applied) a second
+  steal running at one sector is a sure bust, so it works two adjacent
+  ports, alternating, and never steals twice running where it last stole
+  this session (Crime.StoleAt); with no such pair known it stops
+  (goals/stealpair.go).
 
 **Goals read the persona** through goals/persona.go: knobs stay the
 shared defaults and a persona leans them (`agent.Scale`: the knob at 5,

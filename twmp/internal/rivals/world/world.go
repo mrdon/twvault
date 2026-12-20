@@ -99,6 +99,10 @@ type World struct {
 	// Regrowth is how fast the game's ports regrow, a rule of the game
 	// the sysop set (market.go). Not remembered: the caller sets it.
 	Regrowth fixes.PortRegen
+	// LastSteal says the game has the last-steal backport: thieving
+	// twice running at one sector in a session is a sure bust (evil.go).
+	// Not remembered: the caller sets it.
+	LastSteal bool
 	// Dropped is the pairs that stopped paying, by key, with the date.
 	Dropped map[string]string
 	// LastPair is the pair being worked, so a rival keeps to it from
