@@ -89,31 +89,37 @@ func (h *helper) noteOnArrival() {
 	}
 	s := h.w.Here
 	h.noted = s // as arrivalNote: once per arrival
-	n := h.sectorNote(s)
-	if h.w.Busted[s] {
-		// The port keeps who it last caught: a steal or rob there busts
-		// them outright, so say so before they type one. (An errand
-		// can't: SSM skips the port, a script's steal is refused.)
-		n = strings.TrimPrefix(n+"; "+bustedHere, "; ")
-	}
-	if n != "" {
+	if n := h.arrivalText(s, true); n != "" {
 		h.setNote(done(fmt.Sprintf("Sector %d: %s", s, n)))
 	}
 }
 
 // arrivalNote adds the note of the sector the ship is in to text, once
-// per arrival.
-func (h *helper) arrivalNote(text string) string {
+// per arrival. warn adds a busted port's warning: to a move's end, not
+// to a bust's or a script's output.
+func (h *helper) arrivalNote(text string, warn bool) string {
 	s := h.w.Here
 	if s == h.noted {
 		return text
 	}
 	h.noted = s
-	n := h.sectorNote(s)
+	n := h.arrivalText(s, warn)
 	if n == "" {
 		return text
 	}
 	return strings.TrimSpace(text + fmt.Sprintf(" Sector %d: %s", s, n))
+}
+
+// arrivalText is what to say on arriving in s: its note, and with warn,
+// that its port busted the player. The port keeps who it last caught:
+// a steal or rob there busts them outright, so say so before they type
+// one (SSM skips the port; a script's steal is refused).
+func (h *helper) arrivalText(s int, warn bool) string {
+	n := h.sectorNote(s)
+	if warn && h.w.Busted[s] {
+		n = strings.TrimPrefix(n+"; "+bustedHere, "; ")
+	}
+	return n
 }
 
 // bustedHere is the warning at a port that busted the player.

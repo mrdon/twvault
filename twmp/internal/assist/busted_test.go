@@ -56,3 +56,23 @@ func TestBustedPortWarnsOnArrival(t *testing.T) {
 		t.Fatalf("note %q", v.Note)
 	}
 }
+
+// Go to ending at a port that busted them warns as arriving by hand
+// does: the errand's own arrival note carries it.
+func TestBustedPortWarnsAfterGoTo(t *testing.T) {
+	store := &memStore{}
+	c := play(t, store, kelvin16(map[int]bool{16: true}, nil, new([]int)))
+	c.g.reveal(673, 452, 16, 847, 207, 379, 121, 391, 200, 739)
+	c.quiet()
+	c.runID(t, "ssm", "5", "20", "0")
+	c.hangUp(t)
+	next := play(t, store, kelvin16(nil, nil, new([]int)))
+	next.g.reveal(673, 452, 16, 847, 207, 379, 121, 391, 200, 739)
+	next.ready(t)
+	if v := next.run(t, "G", "847"); strings.Contains(v.Note, "sure bust") {
+		t.Fatalf("away from 16: %q", v.Note)
+	}
+	if v := next.run(t, "G", "16"); !strings.Contains(v.Note, "Sector 16: busted here, a steal or rob is a sure bust") || v.NoteRoutine {
+		t.Fatalf("back at 16: %q, routine %v", v.Note, v.NoteRoutine)
+	}
+}
