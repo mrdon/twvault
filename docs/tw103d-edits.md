@@ -208,6 +208,59 @@ The helper's `move` action answers Express, and moves next door
 without the autopilot, so it and Kelvin Helper's Go to and Smart move
 are unchanged (`TestMoveWithSingleStep`).
 
+#### Guards remember the last steal (`last-steal`)
+
+A 1.03d port remembers only the thief it last **caught** (port record
++116, `Robber`): a repeat rob or steal there is a certain bust for
+5,000 ("You suddenly remember that you were caught stealing here
+before"), and docking to trade there is a 1-in-4 bust. A successful
+steal records nothing, so a trader can sell and steal at one port all
+day.
+
+2.0 adds a second memory, found in the overlays of wide betas 1
+(12-18-93), 8 and A (disassembled; no README mentions it): a global
+word, the sector of the last Thievery menu. The menu sets it when its
+loop ends, after one rob, steal or Q (not when it refuses for want of
+holds or a port); the game zeroes it when it starts and never saves
+it. Rob and steal both open with "Robber = me **or** last = here":
+busted for 5,000, with "You realize the guards saw you last time!"
+when it was the sector. Thieving at any other port moves it on, so
+sell-steal-move between two ports works; trading never reads it. v3
+(REVISION.TXT, "Added LastSectRobbed to user record ... This will fix
+the ability to exit the game and reenter to rob the same port twice in
+a row. Should slow down the Steal-Sell cycle") saved it in the
+trader's record; TWGS 2.20b has the same message. 1.03d's trader
+record has no free word, so the backport is 2.0's: a new call forgets.
+
+The patch is in TW2002.OVR's thievery segment (file 0x5E3F: menu
++0x142A, RobPort +0x1B0, StealFromPort +0x7F4). DS:3DB8 holds the
+sector record (`SectorRecNo`, DS:3D7E); no code in TW2002.EXE or .OVR
+touches that word. StealFromPort's own copies of two RobPort messages
+point at RobPort's, and their room holds the new code and message.
+Offsets are within the segment.
+
+| Offset | Stock | Patched |
+|---|---|---|
+| +0x12E7 | `mov di,7C3` ("Maybe some other day", steal's copy) | `mov di,17F` (rob's) |
+| +0x5A9, 72 bytes | steal's copy of "remember ... caught stealing" | 2.0's message; check: `cmp ax,[3DB8]; je r; mov ax,[3D74]; cmp ax,[bp-26]; r: ret` |
+| +0x7C3, 49 bytes | steal's copy of "Maybe some other day" | pick: the message (+0 or +5A9) for the bust; leave: `or al,al; je r; mov ax,[3D7E]; mov [3DB8],ax; mov sp,bp; pop bp; retf; r: ret` |
+| +0x1F9, +0x83D | `mov ax,[3D74]; cmp ax,[bp-26]` (PlayerNum = Robber) | `mov ax,[3D7E]; call check` |
+| +0x217, +0x85B | `mov di,` the bust message | `call pick` |
+| +0x16BA | `or al,al; jnz exit` (the menu's loop) | `call leave; nop` |
+
+The caves are near-called within the segment and touch no fixup.
+`TestLastStealInGame` (internal/tw103d/fixes) steals at 4, at 7, at 4
+again (each works), then at 4 straight after (busted, 2.0's message);
+in a new call a steal at 4 works and a rob after it is busted.
+
+The event stream needs nothing new: the bust is the usual `busted`
+notice. Not yet done for twmp: the helper's sell-steal errand
+alternates its pair, but a second run starts at the port the first
+ended on, which it last stole at; it would need the sector of the
+player's own last `stole` (or thievery `busted`) notice this call. The
+rivals' sell-steal works one port and would be busted every second
+steal.
+
 ### Other limits (not built; proposals)
 
 | Limit | Where | Patchable? |
