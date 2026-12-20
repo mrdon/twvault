@@ -87,6 +87,9 @@ func (h *helper) view() View {
 	if it, ok := h.ssmItem(); ok {
 		here = append(here, it)
 	}
+	if it, ok := h.sellStealItem(); ok {
+		here = append(here, it)
+	}
 	if it, ok := h.attackItem(); ok {
 		here = append(here, it)
 	}
@@ -113,11 +116,21 @@ func (h *helper) view() View {
 			More:   fmt.Sprintf("The nearest unexplored sector is %d, %s away; then the next nearest, and so on. ", to, plural(len(path), "hop")) + h.scanMore(),
 			Asks:   h.exploreAsks()})
 	}
-	here = here[:min(len(here), 9)]
-	for i := range here {
-		here[i].Key = fmt.Sprint(i + 1)
+	// Numbered by place, up to 9; a newer item gets no key, so the
+	// others keep theirs (players learn the keys).
+	var keyed []Item
+	n := 0
+	for _, it := range here {
+		if !unkeyed[it.ID] {
+			if n == 9 {
+				continue
+			}
+			n++
+			it.Key = fmt.Sprint(n)
+		}
+		keyed = append(keyed, it)
 	}
-	v.add(SectionHere, "From here", here)
+	v.add(SectionHere, "From here", keyed)
 
 	// Scripts take their keys from the end of the list; the lists take
 	// what is left from the start.
@@ -458,3 +471,6 @@ func haggleName(mode string) string {
 	}
 	return mode
 }
+
+// unkeyed are the From here items that take no number key.
+var unkeyed = map[string]bool{"sellsteal": true}

@@ -128,7 +128,8 @@ Queries (no turns; only what the player has seen):
                fuel ore, organics, equipment; .stock .fuel_ore .organics
                .equipment, each None if never shown, else .amount
                .percent as last shown, less trades since, regrown daily;
-               .busted: it caught the player stealing or robbing)
+               .busted: it caught the player stealing or robbing;
+               .last_steal: the player's last steal or rob was here)
                .planets [names] .stardock .fedspace (policed: 1-10, the
                StarDock's, or shown as The Federation)
                .fighters .mines (None, or .count .owner .mode: deployed
@@ -152,6 +153,15 @@ Queries (no turns; only what the player has seen):
                both ways that both buy equipment) sell-steal-move may
                work: neither busted, in FedSpace or a hazard; nearest
                first, .a the nearer port
+  sell_steal_ports() -> [.sector .hops] ports Sell-steal may work: they
+               buy equipment, reachable, none busted, in FedSpace or a
+               hazard; nearest first
+  last_steal() -> .sector (None if none known) .remembered .guarded: where
+               the player last stole or robbed, whatever came of it.
+               .remembered: the game has 2.0's last-steal memory, which
+               busts a steal or rob there again before thieving anywhere
+               else, until the call ends; .guarded: that holds now (the
+               steal was this call)
   path_to(n, through_suspects=False) -> [sectors from here to n] or None
                (known warps, around hazards; through_suspects: through
                sectors only a density scan doubts, never known hazards;

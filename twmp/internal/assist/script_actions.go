@@ -47,7 +47,7 @@ var gameActions = []gameAction{
 	{name: "escape", doc: `back to the command prompt from any prompt, spending nothing (at an encounter it ends blocked: choose attack, retreat or pay_toll)`},
 	// Crime.
 	{name: "steal", params: []gameParam{p("product", "str"), opt("count", "amount")},
-		doc: `steal a product from the port here: count a number or "max" (every empty hold), never more than the port has on dock. .stolen is the holds the game took: fewer than asked when its swipe prompt reads only two digits (99 at most). .reason "busted" when caught, or, sending nothing, at a port that busted the player before (a sure bust)`},
+		doc: `steal a product from the port here: count a number or "max" (every empty hold), never more than the port has on dock. .stolen is the holds the game took: fewer than asked when its swipe prompt reads only two digits (99 at most). .reason "busted" when caught, or, sending nothing, at a port that busted the player before, or, in a game that remembers the last steal (last_steal().remembered), where they last stole or robbed this call (a sure bust)`},
 	{name: "rob", params: []gameParam{opt("credits", "amount")},
 		doc: `rob the port here of credits (a number, or "max": what it likely has). .reason "busted" as for steal`},
 	// Planets.
@@ -88,8 +88,10 @@ func gameBuiltins() map[string]builtinFn {
 			if err == nil && ga.name == "attack" {
 				err = h.attackable(p.s.args["who"])
 			}
-			if err == nil && (ga.name == "steal" || ga.name == "rob") && h.w.Busted[h.w.Here] {
-				p = &pending{settled: h.refusedBusted(ga.name)}
+			if err == nil && (ga.name == "steal" || ga.name == "rob") {
+				if why := h.stealRefusal(); why != "" {
+					p = &pending{settled: h.refusedBusted(ga.name, why)}
+				}
 			}
 			return p, err
 		})

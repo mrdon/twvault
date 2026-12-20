@@ -61,6 +61,9 @@ type notes struct {
 	// (shown_days.go).
 	ShownDay   map[int]int `json:"shown_day,omitempty"`
 	ShownSince int         `json:"shown_since,omitempty"`
+	// LastSteal is the sector of the player's own last steal or rob,
+	// whatever came of it (last_steal.go).
+	LastSteal int `json:"last_steal,omitempty"`
 }
 
 const (

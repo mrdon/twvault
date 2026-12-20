@@ -215,6 +215,7 @@ func (s *Server) playSocket(w http.ResponseWriter, r *http.Request) {
 		o := s.helperOptions(ctx, userID)
 		o.Today = u.GameToday(time.Now())
 		o.Regrowth = u.Settings.PortRegen()
+		o.LastSteal = u.LastSteal()
 		o.Game = s.gameRecord(u.ID, userID)
 		o.OnPanic = func(where string, p any, stack []byte) {
 			go panicFeedback(s.feedbackStore(), userID, u.ID, events, where, p, stack)

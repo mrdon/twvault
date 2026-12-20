@@ -127,20 +127,13 @@ func (h *helper) ssmItem() (Item, bool) {
 		return Item{ID: "ssm", Label: "Sell-steal-move", Detail: "no SSM pair known",
 			More: more + " Running it says so and sends nothing."}, true
 	}
-	exp := 0
-	if s.Experience != nil {
-		exp = *s.Experience
-	}
-	div := h.lastCount(lastSSMDiv, defaultSSMDiv)
-	// A steal is the safe size, or every hold when that covers them (SSM
-	// sells first, so the holds are empty). The game may still take
-	// fewer: the run's note tallies what it took.
-	safe := exp / div
-	if s.Holds != nil {
-		safe = min(safe, *s.Holds)
+	exp, div, safe := h.safeSteal()
+	start := pairs[0]
+	if start[0] == h.nb.LastSteal { // as ssm.star starts
+		start[0], start[1] = start[1], start[0]
 	}
 	return Item{ID: "ssm", Label: "Sell-steal-move",
-		Detail: fmt.Sprintf("%d ⇄ %d · %s a steal", pairs[0][0], pairs[0][1], plural(safe, "hold")),
+		Detail: fmt.Sprintf("%d ⇄ %d · %s a steal", start[0], start[1], plural(safe, "hold")),
 		More:   more,
 		Asks: []Ask{
 			{Prompt: "Rounds", Default: fmt.Sprint(h.lastCount(lastSSMRounds, defaultSSMRounds)),
@@ -149,6 +142,23 @@ func (h *helper) ssmItem() (Item, bool) {
 				More: fmt.Sprintf("Steal experience / this many holds at a time. 20 is about 1-3%% a bust, 15 about 4%%, 10 far more. You have %s experience.", num(exp))},
 			h.keepAsk(),
 		}}, true
+}
+
+// safeSteal is the player's experience, the safe-holds divisor last
+// answered, and the steal that makes: the safe size, or every hold when
+// that covers them (SSM sells first, so the holds are empty). The game
+// may still take fewer: a run's note tallies what it took.
+func (h *helper) safeSteal() (exp, div, safe int) {
+	s := h.self.Status
+	if s.Experience != nil {
+		exp = *s.Experience
+	}
+	div = h.lastCount(lastSSMDiv, defaultSSMDiv)
+	safe = exp / div
+	if s.Holds != nil {
+		safe = min(safe, *s.Holds)
+	}
+	return exp, div, safe
 }
 
 const (

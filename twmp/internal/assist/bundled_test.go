@@ -22,7 +22,7 @@ func TestBundledScripts(t *testing.T) {
 			t.Errorf("%s: %q", sc.ID, problems)
 		}
 	}
-	for _, want := range []string{"pair", "explore", "goto", "smart_move", "colonize", "trade", "trade_to", "probe", "bust", "ssm", "attack"} {
+	for _, want := range []string{"pair", "explore", "goto", "smart_move", "colonize", "trade", "trade_to", "probe", "bust", "ssm", "sell_steal", "attack"} {
 		if !slices.Contains(names, "builtin:"+want) || assist.BundledScript(want) == nil {
 			t.Errorf("no bundled %s in %q", want, names)
 		}

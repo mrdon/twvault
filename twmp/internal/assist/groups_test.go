@@ -73,7 +73,7 @@ func TestGroupsBusySpot(t *testing.T) {
 	if it, ok := textui.Pick(v, "7"); !ok || it.ID != "haul:4:1:Home" {
 		t.Fatalf("7 picks %+v", it)
 	}
-	want := "-- Fight\n  5  Attack\n+ Trade (5)\n+ Move (3)\n+ Planets (3)\n"
+	want := "-- Fight\n  5  Attack\n+ Trade (6)\n+ Move (3)\n+ Planets (3)\n"
 	if got := textui.Groups(v); got != want {
 		t.Fatalf("groups:\n%s\nwant:\n%s", got, want)
 	}

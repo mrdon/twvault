@@ -30,9 +30,13 @@ NONE = "No SSM pair to work: two ports a warp apart both ways that both buy equi
 
 def next_pair(skip):
     # The nearest pair SSM may work, not given up on: [port, other].
+    # It starts at the nearer port (here, if here is in it), unless the
+    # player last stole or robbed there: a game with 2.0's last-steal
+    # memory busts a second steal in a row at one port.
+    last = last_steal().sector
     for p in ssm_pairs():
         if [p.a, p.b] not in skip and [p.b, p.a] not in skip:
-            if here() == p.b:
+            if p.a == last:
                 return [p.b, p.a]
             return [p.a, p.b]
     return None

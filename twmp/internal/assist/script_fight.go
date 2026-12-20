@@ -2,7 +2,6 @@ package assist
 
 import (
 	"encoding/json"
-	"fmt"
 	"slices"
 	"strings"
 
@@ -147,13 +146,15 @@ func fightFields(h *helper, m fightMark) map[string]starlark.Value {
 	return out
 }
 
-// refusedBusted is a steal or rob the helper won't send: 1.03d's port
-// remembers the trader it last caught and busts them outright, so the
-// try would only cost holds. Forget hazard lets it through (the port
-// forgets in time, or when it catches someone else).
-func (h *helper) refusedBusted(action string) starlark.Value {
+// refusedBusted is a steal or rob the helper won't send, why being
+// stealRefusal's: 1.03d's port remembers the trader it last caught and
+// busts them outright, and a game with the last-steal backport the port
+// last thieved at, so the try would only cost holds. Forget hazard lets
+// a busted port's through (the port forgets in time, or when it catches
+// someone else).
+func (h *helper) refusedBusted(action, why string) starlark.Value {
 	d := &events.Done{Action: action, Reason: events.ReasonBusted}
 	more := fightFields(h, fightMark{})
-	more["error"] = starlark.String(fmt.Sprintf("Busted at %d before: a sure bust.", h.w.Here))
+	more["error"] = starlark.String(why)
 	return h.doneValue(d, more)
 }

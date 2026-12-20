@@ -36,6 +36,10 @@ type Options struct {
 	// Regrowth is how fast the game's ports regrow (its settings): the
 	// stock forecasts and "retry in" days use it. Zero: 1.03d's.
 	Regrowth fixes.PortRegen
+	// LastSteal: the game has 2.0's memory of the last steal
+	// (fixes.LastSteal), so a steal or rob where the player last
+	// thieved this call is a sure bust (last_steal.go).
+	LastSteal bool
 	// Stars keeps the items the player starred (stars.go); nil: the
 	// defaults, and changes last the call.
 	Stars Stars

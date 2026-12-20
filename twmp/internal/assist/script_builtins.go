@@ -242,7 +242,8 @@ func portValue(h *helper, n int, name string, class int, trade string) starlark.
 		}
 	}
 	return record(map[string]starlark.Value{"name": starlark.String(name), "class": starlark.MakeInt(class),
-		"trade": starlark.String(trade), "stock": record(stock), "busted": starlark.Bool(h.w.Busted[n])})
+		"trade": starlark.String(trade), "stock": record(stock), "busted": starlark.Bool(h.w.Busted[n]),
+		"last_steal": starlark.Bool(n != 0 && h.nb.LastSteal == n)})
 }
 
 // landedValue is the player's own planet the ship is landed on, as

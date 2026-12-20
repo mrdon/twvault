@@ -195,7 +195,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			mode = "auto"
 		}
 		return &autoHaggle{mode: mode}, nil
-	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "probesweep", "bust", "ssm", "attack", "deposit", "haul", "movecol":
+	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "probesweep", "bust", "ssm", "sellsteal", "attack", "deposit", "haul", "movecol":
 		if h.wrecked {
 			return nil, errors.New("Ship destroyed: helper off till your next call.")
 		}
@@ -258,8 +258,11 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 // bundledItems are the menu items that run a bundled script of their
 // own, by kind: each reads its answers into the script's.
 var bundledItems = map[string]func(h *helper, rest string, answers []string) (*scriptErrand, string, error){
-	"bust":    func(h *helper, _ string, a []string) (*scriptErrand, string, error) { return h.bustErrand(a) },
-	"ssm":     func(h *helper, _ string, a []string) (*scriptErrand, string, error) { return h.ssmErrand(a) },
+	"bust": func(h *helper, _ string, a []string) (*scriptErrand, string, error) { return h.bustErrand(a) },
+	"ssm":  func(h *helper, _ string, a []string) (*scriptErrand, string, error) { return h.ssmErrand(a) },
+	"sellsteal": func(h *helper, _ string, a []string) (*scriptErrand, string, error) {
+		return h.sellStealErrand(a)
+	},
 	"attack":  func(h *helper, _ string, a []string) (*scriptErrand, string, error) { return h.attackErrand(a) },
 	"deposit": (*helper).depositErrand,
 	"haul":    (*helper).haulErrand,
@@ -394,7 +397,7 @@ func asksOf(kind string) []string {
 		return []string{"until", "restock", "credits", "keep"}
 	case "probesweep":
 		return []string{"count", "sighting", "loss", "restock", "credits", "planet", "keep"}
-	case "ssm":
+	case "ssm", "sellsteal":
 		return []string{"rounds", "divisor", "keep"}
 	case "attack":
 		return []string{"target", "fighters", "shields", "follows", "keep"}

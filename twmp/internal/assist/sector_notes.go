@@ -113,11 +113,17 @@ func (h *helper) arrivalNote(text string, warn bool) string {
 // arrivalText is what to say on arriving in s: its note, and with warn,
 // that its port busted the player. The port keeps who it last caught:
 // a steal or rob there busts them outright, so say so before they type
-// one (SSM skips the port; a script's steal is refused).
+// one (SSM skips the port; a script's steal is refused). A game with
+// the last-steal backport busts them likewise where they last thieved
+// this call.
 func (h *helper) arrivalText(s int, warn bool) string {
 	n := h.sectorNote(s)
-	if warn && h.w.Busted[s] {
+	switch {
+	case !warn:
+	case h.w.Busted[s]:
 		n = strings.TrimPrefix(n+"; "+bustedHere, "; ")
+	case s != 0 && h.guarded() == s:
+		n = strings.TrimPrefix(n+"; "+stoleHere, "; ")
 	}
 	return n
 }

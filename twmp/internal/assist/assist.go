@@ -109,6 +109,9 @@ type helper struct {
 	// cleared is the density each sector had when a holo scan cleared
 	// it, this call (scan.go).
 	cleared map[int]int
+	// stoleNow: the notebook's LastSteal is from this call, which the
+	// game's last-steal memory lasts (last_steal.go).
+	stoleNow bool
 	// at and left are the sector last displayed up close and the one
 	// displayed before it: where the ship just came from (scan.go).
 	at, left int
@@ -317,6 +320,7 @@ func (h *helper) event(line []byte) {
 		var n events.Notice
 		if json.Unmarshal(line, &n) == nil {
 			h.hurt(&n)
+			h.thieved(&n)
 		}
 	case events.TypeGame:
 		var g events.Game

@@ -106,3 +106,7 @@ func (u *Universe) Backports() []fixes.Fix {
 // mode it is patched in at the Big Bang and fixed after; the universe's
 // fixes keep it.
 func (u *Universe) PortTrades() bool { return slices.Contains(u.Fixes, fixes.PortTrade) }
+
+// LastSteal reports whether the game remembers where a thief last
+// stole, as 2.0 does (fixes.LastSteal): Kelvin Helper plans steals by it.
+func (u *Universe) LastSteal() bool { return slices.Contains(u.Fixes, fixes.LastSteal) }

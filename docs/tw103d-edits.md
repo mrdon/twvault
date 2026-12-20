@@ -254,12 +254,12 @@ again (each works), then at 4 straight after (busted, 2.0's message);
 in a new call a steal at 4 works and a rob after it is busted.
 
 The event stream needs nothing new: the bust is the usual `busted`
-notice. Not yet done for twmp: the helper's sell-steal errand
-alternates its pair, but a second run starts at the port the first
-ended on, which it last stole at; it would need the sector of the
-player's own last `stole` (or thievery `busted`) notice this call. The
-rivals' sell-steal works one port and would be busted every second
-steal.
+notice. Kelvin Helper keeps the sector of the player's own last
+`stole`, `robbed`, `rob_failed` or `busted` notice: Sell-steal-move
+starts at the pair's other port, and with the backport a script's
+steal there this call is refused (twmp/docs/helper-features.md, F13).
+Rivals' sell-steal works two adjacent ports in turn when a game has it
+(twmp/docs/bots.md).
 
 ### Other limits (not built; proposals)
 

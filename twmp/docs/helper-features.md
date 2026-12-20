@@ -466,6 +466,17 @@ and skip any reserved key (see C1).
   steal or rob is a sure bust" (`busted_test.go`). The helper learns
   busts from `busted` notices only, the player's own events; it never
   reads the port record.
+* **Last steal:** the helper keeps the sector of the player's own last
+  steal or rob, whatever came of it (`stole`, `robbed`, `rob_failed`
+  and `busted` notices), in the notebook (`last_steal`), in every game.
+  A game with the `last-steal` backport (2.0's memory, `fixes.LastSteal`;
+  `assist.Options.LastSteal` from the universe's fixes) busts a steal or
+  rob there again before thieving anywhere else, until the call ends.
+  There, this call only, a script's `steal` or `rob` at that sector is
+  refused unsent (`.reason` `busted`, "Stole at 16 last: a sure bust."),
+  and arriving there notes "Sector 16: stole here last, a steal or rob
+  is a sure bust". Scripts read it with `last_steal()` and a port's
+  `.last_steal` (`last_steal_test.go`).
 * **Accept (core):** `hazard_test.go`: never back to where the ship
   died; a hurt sector is avoided; go to detours a hazard on a ring; an
   avoided sector is declined and marked.
@@ -726,7 +737,21 @@ and skip any reserved key (see C1).
   won't buy (after one try at the port's price) or be stolen from
   drops its pair for the next nearest; with none it stops and says so,
   never going to a port outside a pair. At a port with no pair to work
-  its item reads "no SSM pair known".
+  its item reads "no SSM pair known". It starts at the pair's nearer
+  port (here, if here is in it) unless that is where the player last
+  stole or robbed (F13): then at the other, fix on or off.
+* **Sell-steal:** in a game without the `last-steal` backport, `here`
+  "Sell-steal" (ID `sellsteal`, no key; offered where Sell-steal-move
+  is) works one port: sell equipment (exact haggle, once more at the
+  port's price) and steal it back the safe size, for Rounds (2 turns
+  each; Safe holds shared with SSM). The port is the nearest that buys
+  equipment, not busted, in FedSpace or a hazard
+  (`sell_steal_ports()`); away from it, Go to first. A port that won't
+  buy or be stolen from: the next nearest; none left: it stops and says
+  so. A bust stops it. Detail "16 · 118 holds a steal", "→ 379 · …"
+  when it must go there, "no port known" with none. Stock 1.03d lets
+  this run all day (a successful steal is not remembered, and the port's
+  buying amount comes back with the steal).
 * **Ends / Note:** none known: "No SSM pairs known."
 * **Guardrail:** facts sorted by hops; no "best pair" pick; only ports
   and warps the player's session showed.

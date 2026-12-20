@@ -56,7 +56,7 @@ func kindOf(section, id string) string {
 	}
 	name, _, _ := strings.Cut(id, ":")
 	switch name {
-	case "pair", "trade", "tradeto", "ssm", "autohaggle":
+	case "pair", "trade", "tradeto", "ssm", "sellsteal", "autohaggle":
 		return GroupTrade
 	case "explore", "goto", "smartmove", "probe", "probesweep":
 		return GroupMove
