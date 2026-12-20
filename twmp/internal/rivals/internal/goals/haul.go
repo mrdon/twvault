@@ -29,7 +29,7 @@ func Shortage(w *world.World, pr agent.Persona) (*world.Planet, string, int) {
 		n := w.Now(p)
 		lv := nextLevel(n)
 		need, ok := citadelNeed[lv]
-		if !ok || lv > topLevel(w, pr) || p.Number == 0 || n.Population()*10 < need[0]*7 {
+		if !ok || lv > topLevel(w, pr) || p.Number == 0 || n.Population()*10 < need[0]*7 || !inTime(w, n, lv) {
 			continue
 		}
 		// The product shortest after the planet's own making until it

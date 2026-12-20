@@ -328,3 +328,41 @@ func TestRaiderSign(t *testing.T) {
 		t.Error("long ago")
 	}
 }
+
+// In a scored game a level done after the last day scores nothing: in
+// 7 days a baron builds level 1 and no further (level 2 is 8 days in),
+// and none at all in its last 3.
+func TestCitadelInTime(t *testing.T) {
+	baron := agent.Presets["baron"]
+	began := time.Date(1992, 12, 17, 0, 0, 0, 0, time.UTC)
+	w := world.New()
+	w.Ambition = string(agent.PlanetBases)
+	w.Wins = world.Wins{Days: 7, Began: began, Score: true}
+	w.Date = began // day 1: 6 days left
+	if _, level := baseTarget(w); level != 1 {
+		t.Errorf("7-day game, day 1: base level %d, want 1", level)
+	}
+	ready := world.Planet{Number: 3, Colonists: [3]int{400, 400, 400}, Amount: [3]int{900, 900, 900}}
+	at1 := ready
+	at1.Citadel = 1
+	w.Estate.Planets = []*world.Planet{&at1}
+	if WantCitadel(w, baron) != nil {
+		t.Error("7-day game: started level 2, done after the end")
+	}
+	w.Estate.Planets = []*world.Planet{&ready}
+	if WantCitadel(w, baron) == nil {
+		t.Error("7-day game, day 1: no level 1")
+	}
+	w.Date = began.AddDate(0, 0, 4) // day 5: 2 days left
+	if WantCitadel(w, baron) != nil || Racing(w, baron) {
+		t.Error("day 5 of 7: a level 1 that can't finish, or still racing")
+	}
+	// A game without a real end builds on as before.
+	w.Wins.Score = false
+	if WantCitadel(w, baron) == nil {
+		t.Error("no end: no level 1")
+	}
+	if _, level := baseTarget(w); level != knobs.K.VaultLevel {
+		t.Errorf("no end: base level %d, want the knob", level)
+	}
+}

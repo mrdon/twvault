@@ -102,6 +102,7 @@ func replay(args []string) error {
 	began := fl.String("began", "", "victory day 1, YYYY-MM-DD (empty: no race)")
 	days := fl.Int("days", 0, "victory days")
 	cloaks := fl.Bool("cloaks", false, "rivals may cloak")
+	endless := fl.Bool("endless", false, "the game has no end date (no Time win, no score race)")
 	fl.Parse(args)
 	name, preset, ok := strings.Cut(*rival, ":")
 	p, known := rivals.Presets[preset]
@@ -130,7 +131,7 @@ func replay(args []string) error {
 		if err != nil {
 			return fmt.Errorf("-began: %w", err)
 		}
-		wins = rivals.Wins{Days: *days, Began: b, Sectors: victory.Sectors}
+		wins = rivals.Wins{Days: *days, Began: b, Sectors: victory.Sectors, Score: !*endless}
 	}
 	if err := os.MkdirAll(*out, 0o755); err != nil {
 		return err

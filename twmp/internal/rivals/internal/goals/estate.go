@@ -41,6 +41,34 @@ var citadelNeed = map[int][4]int{
 	5: {3000, 300, 400, 1000},
 }
 
+// citadelDays are the days 1.03d takes to build each citadel level
+// (TWO03.PAS): 8 to level 2, so in a 7-day game level 1 is the last.
+var citadelDays = map[int]int{1: 4, 2: 4, 3: 5, 4: 10, 5: 5}
+
+// inTime says whether level lv of planet n, started once the level
+// under way is done, finishes before a scored game ends: a level done
+// after the last day scores nothing, and in a 7-day game barons hauled
+// for level 2 on day 3. Always, in a game without a real end.
+func inTime(w *world.World, n world.Planet, lv int) bool {
+	left, ok := w.DaysLeft()
+	return !ok || n.BuildDays+citadelDays[lv] <= left
+}
+
+// reachLevel is the highest citadel level, at most top, that a planet
+// without one, started today, finishes before a scored game ends.
+func reachLevel(w *world.World, top int) int {
+	left, ok := w.DaysLeft()
+	if !ok {
+		return top
+	}
+	lv, days := 0, 0
+	for lv < top && days+citadelDays[lv+1] <= left {
+		lv++
+		days += citadelDays[lv]
+	}
+	return lv
+}
+
 // safeLevel is the citadel level the rival trusts with its money on
 // planet pl. Below level 2 anyone may land and empty a treasury, and
 // raiders do (goals/plunder.go); but the money's other place is aboard,

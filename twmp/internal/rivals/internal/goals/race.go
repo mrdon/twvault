@@ -20,12 +20,14 @@ import (
 
 // baseTarget is the planets and citadel level the planet bases win
 // asks for, as the game's page shows every player; without it,
-// knobs.K.BasePlanets at knobs.K.VaultLevel.
+// knobs.K.BasePlanets at knobs.K.VaultLevel, or in a scored game the
+// level a new planet can still finish (reachLevel: 1 in 7 days), as a
+// level done after the end scores nothing.
 func baseTarget(w *world.World) (planets, level int) {
 	if w.Wins.Bases > 0 && w.Wins.BaseLevel > 0 {
 		return w.Wins.Bases, w.Wins.BaseLevel
 	}
-	return knobs.K.BasePlanets, knobs.K.VaultLevel
+	return knobs.K.BasePlanets, reachLevel(w, knobs.K.VaultLevel)
 }
 
 // Racing says whether a builder whose ambition is planet bases is still
@@ -42,6 +44,9 @@ func Racing(w *world.World, p agent.Persona) bool {
 		return false
 	}
 	planets, level := baseTarget(w)
+	if level == 0 {
+		return false // too late for any level to finish
+	}
 	done := abandonedBases(w)
 	for _, pl := range w.Estate.Planets {
 		if n := w.Now(pl); n.Citadel >= level || n.Citadel == level-1 && n.BuildDays > 0 {

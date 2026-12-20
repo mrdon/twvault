@@ -14,7 +14,8 @@ func WantCitadel(w *world.World, pr agent.Persona) *world.Planet {
 	for _, p := range w.Estate.Planets {
 		n := w.Now(p)
 		need, ok := citadelNeed[n.Citadel+1]
-		if !ok || n.Citadel >= topLevel(w, pr) || p.Number == 0 || n.BuildDays > 0 || n.Population() < need[0] {
+		if !ok || n.Citadel >= topLevel(w, pr) || p.Number == 0 || n.BuildDays > 0 || n.Population() < need[0] ||
+			!inTime(w, n, n.Citadel+1) {
 			continue
 		}
 		if n.Amount[0] >= need[1] && n.Amount[1] >= need[2] && n.Amount[2] >= need[3] {

@@ -22,6 +22,7 @@ preset=$(jq -r --arg n "$name" '.rivals[] | select(.name == $n) | .preset' "$g")
 seed=$(jq -r '.universe.rival_seed' "$g")
 days=$(jq -r '.universe.victory.days // 0' "$g")
 cloaks=$(jq -r '.universe.rival_cloaks' "$g")
+endless=$(jq -r '.universe.victory.endless // false' "$g")
 before=$out/full/$(printf %02d $((seq - 1)))
 after=$out/full/$(printf %02d "$seq")
 date=$(cat "$after/.tw-maintenance")
@@ -37,7 +38,7 @@ slug=$(tr '[:upper:] ' '[:lower:]_' <<<"$name")
 work=$out/replay/$seq/$slug.dir
 rm -rf "$work"; mkdir -p "$(dirname "$work")"; cp -r "$before" "$work"
 "$bin" replay -dir "$work" -out "$out/replay/$seq" -date "$date" -seed "$seed" -rival "$name:$preset" \
-  -turns "$turns" -began "$began" -days "$days" -cloaks="$cloaks"
+  -turns "$turns" -began "$began" -days "$days" -cloaks="$cloaks" -endless="$endless"
 "$bin" state "$after" | grep -F "$name" | sed 's/^/prod:   /'
 "$bin" state "$work" | grep -F "$name" | sed 's/^/replay: /'
 echo "log: $out/replay/$seq/$slug.log"

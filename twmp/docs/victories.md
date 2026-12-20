@@ -590,6 +590,17 @@ Until the goals each ambition needs exist (Genesis, claim, citadels,
 bank), the ambition is a scoring input and a log line, nothing more.
 Don't build win checking in rivals.
 
+**A scored game without targets** (Time only, December 2026): every
+ambition that builds a part of the score is a win there (money: net
+worth; experience; bases: colonists and citadels; area: sectors held),
+weighed by flavor alone, as no target sets a pace; capitals, not yet
+built, is drawn again. Before, such a game looked to rivals like one
+without wins, and a raider in a 7-day game reached for capitals. With
+a real end (`world.Wins.Score`, any game with Time on), no citadel
+level starts that would finish after the last day (1.03d takes 4 days
+for level 1, 4 more for level 2): a baron in a 7-day game hauled for
+level 2 on day 6.
+
 ### Variety
 
 * **A weighted choice, not the best score.** Pick the focus, and later

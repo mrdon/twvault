@@ -194,3 +194,35 @@ func TestSpoiler(t *testing.T) {
 		t.Errorf("merchant turned spoiler")
 	}
 }
+
+// A scored game without targets (Time only) races the score: each
+// ambition that builds a part of it is a win, so a builder keeps its
+// bases, and capitals, which isn't built, is drawn again.
+func TestAmbitionScoredGame(t *testing.T) {
+	scored := world.Wins{Days: 7, Began: day1, Score: true}
+	var log []string
+	w := dayWorld(t, day1)
+	r := rival(t, "raider", "Lyra Imre", 7, w, &log)
+	r.P.Ambition = agent.Capitals
+	w.Wins = scored
+	Reconsider(r)
+	if w.Ambition == "capitals" || w.Ambition == "none" || w.Ambition == "" {
+		t.Errorf("raider: %q, want a part of the score\n%s", w.Ambition, strings.Join(log, "\n"))
+	}
+	w = dayWorld(t, day1)
+	r = rival(t, "baron", "Oro Wilde", 7, w, &log)
+	r.P.Ambition = agent.PlanetBases
+	w.Wins = scored
+	Reconsider(r)
+	if w.Ambition != "bases" {
+		t.Errorf("baron: %q, want bases kept\n%s", w.Ambition, strings.Join(log, "\n"))
+	}
+	// Reconsidered later, nothing is zeroed for want of a target.
+	w.Date = day1.AddDate(0, 0, 4)
+	w.AmbitionDate = day1.Format(time.DateOnly)
+	log = nil
+	Reconsider(r)
+	if strings.Contains(strings.Join(log, "\n"), "; not a win in this game") {
+		t.Errorf("a scored part was turned off\n%s", strings.Join(log, "\n"))
+	}
+}

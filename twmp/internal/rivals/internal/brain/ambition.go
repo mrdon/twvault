@@ -55,16 +55,18 @@ func reconsider(r *agent.Rival) {
 		r.Logf("ambition %s, from day one: %s", w.Ambition, scoresText(opts, w.Ambition))
 		return
 	}
-	if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && !fits(r.P, a) || idle(r, t) {
+	if a := agent.Ambition(w.Ambition); a != agent.NoAmbition && (!fits(r.P, a) || t.known() && !t.on(a)) || idle(r, t) {
 		// Remembered from before rivals kept to wins they can work, or
-		// from before "none" was drawn again in games with wins.
+		// from before "none" was drawn again in games with wins, or a
+		// win this game doesn't have (capitals, remembered from the
+		// days scored games looked like games without wins).
 		opts := r.P.AmbitionScores(w)
 		fit(r.P, opts)
 		if t.known() {
 			t.weigh(w, opts)
 		}
 		w.AmbitionDate = today
-		redraw(r, opts, "ambition %s is not one it can work, or none in a game with wins", a)
+		redraw(r, opts, "ambition %s is not one it can work or a win in this game, or none in a game with wins", a)
 		r.Logf("ambition %s: %s", w.Ambition, scoresText(opts, w.Ambition))
 		return
 	}

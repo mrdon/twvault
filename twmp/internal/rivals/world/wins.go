@@ -20,4 +20,26 @@ type Wins struct {
 	Sectors int
 	Days    int
 	Began   time.Time
+	// Score is the Time win: the highest score when the last day ends
+	// wins (victory/score.go). Every part of the score is then worth
+	// racing for, targets or not, and the end is real: work that
+	// finishes after it scores nothing.
+	Score bool
+}
+
+// DaysLeft is the game days after today in a scored game (Wins.Score);
+// ok is false in a game without a real end.
+func (w *World) DaysLeft() (left int, ok bool) {
+	if !w.Wins.Score || w.Wins.Began.IsZero() {
+		return 0, false
+	}
+	days := w.Wins.Days
+	if days <= 0 {
+		days = 30
+	}
+	day := w.Age(w.Wins.Began.Format(time.DateOnly)) + 1
+	if day < 1 || day > 1<<10 {
+		return 0, false
+	}
+	return max(0, days-day), true
 }

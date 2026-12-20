@@ -19,12 +19,33 @@ type targets world.Wins
 
 // known says whether the rival knows the game's wins.
 func (t targets) known() bool {
-	return !t.Began.IsZero() && (t.Money > 0 || t.Experience > 0 || t.Bases > 0 || t.Area > 0)
+	return !t.Began.IsZero() && (t.anyTarget() || t.Score)
 }
 
-// on says whether the rules have a win for ambition a. Capitals isn't
-// built (victories.md), so it is never on.
+// on says whether the rules have a win for ambition a: its target, or
+// in a scored game without targets the part of the score it builds
+// (net worth, experience, colonists and citadels, sectors held). A
+// game with targets races for them as before. Capitals isn't
+// built (victories.md), so it is never on: in a 7-day scored game
+// without targets a raider reached for it and did nothing about it.
 func (t targets) on(a agent.Ambition) bool {
+	if t.target(a) {
+		return true
+	}
+	switch a {
+	case agent.MostMoney, agent.MostExperience, agent.PlanetBases, agent.AreaOfControl:
+		return t.Score && !t.anyTarget()
+	}
+	return false
+}
+
+// anyTarget says whether the rules set a target for any win.
+func (t targets) anyTarget() bool {
+	return t.Money > 0 || t.Experience > 0 || t.Bases > 0 || t.Area > 0
+}
+
+// target says whether the rules set a target for ambition a's win.
+func (t targets) target(a agent.Ambition) bool {
 	switch a {
 	case agent.MostMoney:
 		return t.Money > 0
@@ -149,6 +170,9 @@ func (t targets) paceFactor(w *world.World, a agent.Ambition) (int, string) {
 	day := w.Age(t.Began.Format(time.DateOnly)) + 1
 	if day < 1 || day > 1<<10 {
 		return 100, ""
+	}
+	if !t.target(a) {
+		return 100, "scored, no target" // nothing to measure a pace against
 	}
 	share, want := t.share(w, a), t.expected(a, day)
 	ratio := paceHigh

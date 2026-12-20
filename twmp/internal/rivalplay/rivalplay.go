@@ -322,7 +322,7 @@ func winsOf(rules *victory.Rules) rivals.Wins {
 	if rules == nil {
 		return rivals.Wins{}
 	}
-	w := rivals.Wins{Days: rules.Days, Sectors: victory.Sectors}
+	w := rivals.Wins{Days: rules.Days, Sectors: victory.Sectors, Score: rules.Timed()}
 	for _, t := range rules.Targets {
 		switch t.Win {
 		case victory.Money:
