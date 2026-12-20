@@ -103,23 +103,24 @@ func backdoorTest(ctx context.Context, r *agent.Rival, spot int) (bool, error) {
 
 // guardsToLeave is how many fighters to leave guarding the ship (the
 // rest stay aboard), 0 for none. Guards fight about 2:1 and stop any
-// hunter without photons; but a handful against a known threat only
-// walls off a lane for a while and leaves the ship bare (a pirate walks
-// through 50-90 guards), so under a threat they can't hold (guards
-// times GuardMargin tenths below it) they stay aboard, where they still
-// fight. In a game with photon missiles, which put guards out of action
-// but not the ship's own fighters, half stay aboard.
+// hunter without photons. A few against a known threat once stayed
+// aboard instead (a pirate walks through 50-90 guards), but a ship
+// with none out is shown to every ether probe and holo scan, and in a
+// 7-day game a player found all three rivals so and killed each; any
+// fighter kills a probe. So all go out, however few, except in a game
+// with photon missiles, which put guards out of action but not the
+// ship's own fighters: half stay aboard, and half of fewer than
+// minGuards is nothing. Park never leaves them in a space lane (an
+// escape pod's way).
 func guardsToLeave(r *agent.Rival) int {
 	n := r.W.Fighters()
-	m, _ := menace(r.W, r.P)
-	if n < minGuards || m > 0 && n*3 < m {
+	if n <= 0 {
 		return 0
 	}
 	if r.W.PhotonsOn() {
-		n /= 2
-	}
-	if n < minGuards {
-		return 0
+		if n /= 2; n < minGuards {
+			return 0
+		}
 	}
 	return n
 }

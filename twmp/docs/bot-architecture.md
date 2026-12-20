@@ -211,6 +211,22 @@ errand won't buy:
 * defend runs the Merchant planner, and its day ends parked with the
   fighters on guard even with no threat in sight (goals/park.go). Any
   threatened cautious rival parks whatever its focus.
+  The night (December 2026, after a 7-day game where a player found
+  all three rivals with a few ether probes, 0 fighters aboard, a hop
+  or two off their pairs): it looks `ParkHops` away or more (a hop
+  more per `ParkHopCredits` aboard, up to `ParkHopsMax`), prefers a
+  dead end and shuns the sectors beside its pair's ports (a holo scan
+  from either shows them); every fighter it has goes out on guard,
+  however few, since any fighter kills a probe; and each morning it
+  leaves `Pickets` behind in last night's spot as a decoy, so lone
+  fighters dot the places it has hidden and a lost probe says nothing
+  of tonight's. Nothing is dropped beside tonight's spot or on the way
+  in: a picket there, or a trail, only shows where to look. At a
+  crowded table with no deed seen it still carries `TableFighters` to
+  leave on guard, and buys its defence on up to `GuardShops` extra shop
+  trips (again after a new ship, whose trade-in takes the fighters)
+  and on its way to park,
+  even while saving for a ship once `GuardLate` turns are left.
 * build runs the Builder planner (brain/builder.go): trips for
   colonists from Terra and hauls of the next citadel level's products
   first, then trade. A rival that keeps its money on a planet (a

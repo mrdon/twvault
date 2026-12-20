@@ -20,7 +20,7 @@ import (
 // can't wait for a defend day.
 type errands struct {
 	Shops, Yards, Outfits, Banks int
-	CloakTrips                   int
+	CloakTrips, GuardShops       int
 	Armour, Fortify              int
 	Scouted, Outlawed, Busted    bool
 	// veteran is the day's purchase of experience (goals/veteran.go):
@@ -46,6 +46,10 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		// An escape pod gets a trip more: the trips may have gone on
 		// the ship it lost today.
 		e.Yards++
+		// A new ship leaves its fighters with the trade-in: a merchant
+		// bought 230 by noon, a StarMaster in the evening, and parked
+		// with none.
+		e.GuardShops = 0
 		return &goals.Shipyard{}
 	case e.Armour < 1 && goals.WantArmour(r.W, r.P):
 		e.Armour++ // shields before trading on, once hit (goals/survive.go)
@@ -80,6 +84,11 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 		return &goals.Outfit{}
 	case e.Shops < knobs.K.ShopTrips && len(goals.Shopping(r.W, r.P)) > 0:
 		e.Shops++
+		return &goals.Shop{}
+	case e.GuardShops < knobs.K.GuardShops && goals.WantGuardShop(r.W, r.P):
+		// The day's shop trips went on holds and a few fighters while
+		// it was poor; rich by evening, it would park with them.
+		e.GuardShops++
 		return &goals.Shop{}
 	case !e.Scouted && goals.WantScout(r.W):
 		e.Scouted = true

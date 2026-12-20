@@ -94,7 +94,11 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 	// come before the shield floor: parked, the fighters are the
 	// guards, and a hunter judging a ship counts its class's most
 	// shields whatever it carries.
-	if _, ship := NextShip(w, p); !ship && w.Status.Fighters != nil {
+	// Late in the day they come all the same: the ship is bought
+	// tomorrow, if at all, and tonight the ship parks (a raider saving
+	// for its next ship slept with 0 fighters and 70,000 aboard).
+	late := w.Turns() >= 0 && w.Turns() <= knobs.K.GuardLate
+	if _, ship := NextShip(w, p); (!ship || late) && w.Status.Fighters != nil {
 		f := w.Status.Fighters
 		want := DefenceFighters(w, p, lim.Fighters) - *f
 		if n := int(min(int64(want), spare/price("fighters"))); n >= knobs.K.MinBuy {
@@ -167,6 +171,25 @@ func Shopping(w *world.World, p agent.Persona) map[string]int {
 		}
 	}
 	return out
+}
+
+// WantGuardShop says whether a trip to a shop for defence fighters is
+// worth it past the day's shop trips: the rival wants fighters against
+// a threat or a hostile table (DefenceFighters) and can now buy at
+// least half of what it lacks or minGuards, knobs.K.MinBuy at the
+// least: a merchant that could buy 145 of the 400 it lacked bought
+// none and parked with 0. Rivals in a
+// 7-day game bought 10-18 fighters on the morning's trips with 40,000
+// aboard and parked that night with 0 and 300,000.
+func WantGuardShop(w *world.World, p agent.Persona) bool {
+	if w.Status.Fighters == nil || w.Status.ShipLimits == nil {
+		return false
+	}
+	lack := DefenceFighters(w, p, w.Status.ShipLimits.Fighters) - *w.Status.Fighters
+	if lack < knobs.K.MinBuy {
+		return false
+	}
+	return Shopping(w, p)["fighters"] >= max(knobs.K.MinBuy, min(lack/2, minGuards))
 }
 
 // Shop goes to the nearest class 0 port and buys what Shopping says.

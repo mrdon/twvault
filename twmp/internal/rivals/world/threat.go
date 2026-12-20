@@ -121,9 +121,18 @@ func (w *World) ParkSpotStyled(hops int, style ParkStyle) (int, []int) {
 			}
 		}
 	}
-	lanes := map[int]bool{}
+	// The pair's ports, and the sectors beside them: a holo scan from
+	// either port shows those, and a probe sent to the pair passes
+	// them. Rivals in a 7-day game slept a warp or two off their pair
+	// and were found there.
+	lanes, beside := map[int]bool{}, map[int]bool{}
 	if p := w.LastPair; p != nil {
 		lanes[p.Buy], lanes[p.Sell] = true, true
+		for _, port := range []int{p.Buy, p.Sell} {
+			for _, n := range w.warps(port) {
+				beside[n] = true
+			}
+		}
 	}
 	best := cand{s: -1}
 	consider := func(s int, path []int) {
@@ -131,7 +140,12 @@ func (w *World) ParkSpotStyled(hops int, style ParkStyle) (int, []int) {
 		if w.FedSpace(s) || sec == nil || s == w.StarDock() || w.Unsafe(s) || w.Guards[s].Count > 0 || taken[s] || w.Lane(s) || w.Raided(s) {
 			return
 		}
-		cost := len(path)
+		// A hop further costs half a point: a dead end three warps off
+		// beats a corridor beside the pair.
+		cost := (len(path) + 1) / 2
+		if beside[s] {
+			cost += 3
+		}
 		if sec.Port != nil {
 			cost += 4
 		}
@@ -143,6 +157,11 @@ func (w *World) ParkSpotStyled(hops int, style ParkStyle) (int, []int) {
 		}
 		if n := len(w.warps(s)); n > 1 {
 			cost += min(n-1, 3)
+		} else if n == 1 {
+			// A dead end, whatever the night's style: one way in for
+			// guards to hold and no way through for a probe. A
+			// corridor's bonus once beat it every night.
+			cost -= 6
 		}
 		cost -= w.styleBonus(style, s)
 		if best.s < 0 || cost < best.cost {

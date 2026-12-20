@@ -72,7 +72,15 @@ const turnsPerHop = 2
 // maxFighters goes. 0 when nothing threatens it.
 func DefenceFighters(w *world.World, p agent.Persona, maxFighters int) int {
 	m, _ := menace(w, p)
-	return min(maxFighters, max(m*p.Caution()/10, richFighters(w, p), RealmReserve(w, p)))
+	want := max(m*p.Caution()/10, richFighters(w, p), RealmReserve(w, p))
+	if p.Caution() > 0 && hostileTable(w) != "" {
+		// Parked every night at a crowded table, but with nothing to
+		// leave on guard: in a 7-day game all three rivals slept with 0
+		// fighters, where a probe or a holo scan found them and a
+		// player killed each with the fighters he had.
+		want = max(want, knobs.K.TableFighters)
+	}
+	return min(maxFighters, want)
 }
 
 // menace is the threat as this rival sees it (world.Menace): only a
@@ -93,9 +101,19 @@ func menace(w *world.World, p agent.Persona) (int, string) {
 	return m, why
 }
 
-// parkHops is how far the rival goes to park: the more careful, the
-// further from its pair it is willing to go.
-func parkHops(p agent.Persona) int { return p.Caution() / 2 }
+// parkHops is how far the rival goes to park: at least
+// knobs.K.ParkHops, the more careful the further, and a hop more for
+// each knobs.K.ParkHopCredits aboard. Caution/2 alone (1 for a raider,
+// 2 for a merchant) left only the corridor or bubble beside its pair,
+// where a probe sent along the pair's course or a holo scan from its
+// port found it: a 7-day game's rivals died there, never in a dead end.
+func parkHops(w *world.World, p agent.Persona) int {
+	n := max(knobs.K.ParkHops, p.Caution()/2)
+	if per := knobs.K.ParkHopCredits; per > 0 {
+		n += int(AtRisk(w) / int64(per))
+	}
+	return min(n, max(knobs.K.ParkHopsMax, p.Caution()/2))
+}
 
 // Wary says whether the rival should end today parked: it hasn't
 // parked yet, and it has a cloak to sleep in tonight (cloak.go, any
@@ -128,13 +146,14 @@ func Wary(r *agent.Rival) bool {
 // planet's sector.
 func WantPark(r *agent.Rival) bool {
 	w := r.W
-	trip := parkHops(r.P) * turnsPerHop
+	trip := parkHops(w, r.P) * turnsPerHop
 	if pl := watching(r); pl != nil {
 		trip = max(trip, turnsTo(w, pl.Sector))
 	}
 	if b := RealmBed(w, r.P); b != 0 {
 		trip = max(trip, turnsTo(w, b)) // realmsafe.go
 	}
+	trip += guardTrip(w, r.P)
 	return w.Turns() >= 0 && w.Turns() <= trip+knobs.K.ParkSlack && Wary(r) &&
 		Bed(w, r.P) == nil // a citadel in reach beats parking (remain.go)
 }
@@ -149,7 +168,7 @@ func Strands(r *agent.Rival, to int) bool {
 	if w.Turns() < 0 || to == w.Here || !Wary(r) || Bed(w, r.P) != nil {
 		return false
 	}
-	return w.Turns()-turnsTo(w, to) < parkHops(r.P)*turnsPerHop+knobs.K.ParkSlack
+	return w.Turns()-turnsTo(w, to) < parkHops(w, r.P)*turnsPerHop+knobs.K.ParkSlack
 }
 
 // Watch is the planet the rival parks beside tonight, nil for none:
@@ -207,8 +226,10 @@ type Park struct {
 	style           world.ParkStyle
 	chosen, retried bool
 	tested          bool
-	watch           bool // parking beside its own planet
-	near            bool // blocked on the way: a spot near by, not the planet
+	watch           bool  // parking beside its own planet
+	near            bool  // blocked on the way: a spot near by, not the planet
+	shop            *Shop // the evening's trip for guards (guardTrip); nil when done
+	shopped         bool
 }
 
 func (*Park) Name() string { return "park" }
@@ -218,9 +239,25 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	if route, ok := w.NextLaneRoute(); ok {
 		return agent.Running, chartLane(ctx, r, route)
 	}
+	if !g.shopped {
+		// Guards first: the day's errands come between trading runs, and
+		// a merchant that could buy 139 fighters traded on to the last
+		// and parked with none.
+		g.shopped = true
+		if guardTrip(w, r.P) > 0 {
+			g.shop = &Shop{}
+		}
+	}
+	if g.shop != nil {
+		st, err := g.shop.Step(ctx, r)
+		if st == agent.Done || err != nil {
+			g.shop = nil
+		}
+		return agent.Running, err
+	}
 	if !g.chosen {
 		g.chosen = true
-		hops := min(parkHops(r.P), max(0, (w.Turns()-4)/turnsPerHop))
+		hops := min(parkHops(w, r.P), max(0, (w.Turns()-4)/turnsPerHop))
 		if b := RealmBed(w, r.P); b != 0 {
 			// Inside its realm, behind its stacks (realmsafe.go).
 			g.spot, g.tested, g.retried = b, true, true
@@ -331,6 +368,38 @@ func (g *Park) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	return agent.Done, nil
 }
 
+// decoyLeft is the fighters (knobs.K.Pickets) left behind in last
+// night's spot when the guards are recalled. A player found a 7-day
+// game's rivals with a few cheap ether probes. Any fighter kills a
+// probe, but one beside the ship, or a line of them on its way in,
+// only shows where to look; left behind every morning, they dot the
+// places a rival hides, and a probe lost in one says nothing of which
+// holds the ship tonight. Not in a space lane, FedSpace or the
+// StarDock, nor all the guards there were.
+func decoyLeft(w *world.World, at int) int {
+	n := knobs.K.Pickets
+	if n <= 0 || w.ParkedWith <= n || w.FedSpace(at) || at == w.StarDock() || w.Lane(at) {
+		return 0
+	}
+	return n
+}
+
+// guardTrip is the turns to a shop for guards before parking
+// (WantGuardShop), 0 for none wanted or none known.
+func guardTrip(w *world.World, p agent.Persona) int {
+	if !WantGuardShop(w, p) {
+		return 0
+	}
+	shop, path, ok := w.Shop()
+	if !ok {
+		return 0
+	}
+	if shop == w.Here {
+		return 1
+	}
+	return len(path)*turnsPerHop + 2
+}
+
 // WantUnpark says whether the rival left guards with its ship last
 // night and is still there to take them back.
 func WantUnpark(w *world.World) bool { return w.ParkedAt != 0 }
@@ -358,8 +427,10 @@ func (*Unpark) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 		return agent.Done, nil
 	}
 	before := w.Fighters()
-	// A TransWarp beacon parked beside stays (transwarp.go).
-	args := map[string]any{"item": "fighters", "count": w.Beacon(at) + RealmStay(w, at)}
+	// A TransWarp beacon parked beside stays (transwarp.go), and so
+	// does a decoy.
+	decoy := decoyLeft(w, at)
+	args := map[string]any{"item": "fighters", "count": w.Beacon(at) + RealmStay(w, at) + decoy}
 	if m := RealmStayMode(w, r.P, at); m != "" {
 		args["mode"] = m // the realm's claim stays, as a toll again
 	}
@@ -370,6 +441,9 @@ func (*Unpark) Step(ctx context.Context, r *agent.Rival) (agent.Status, error) {
 	_, err := r.Do(ctx, "info", nil)
 	got := w.Fighters() - before
 	r.Logf("unpark: recalled %d fighters from %d", got, at)
+	if decoy > 0 {
+		r.Logf("unpark: %d left in %d as a decoy", decoy, at)
+	}
 	if w.LaneLost > 0 {
 		// Should not happen: lanes are charted before parking. The
 		// Federation's mail named the sector, so it is a lane now.
