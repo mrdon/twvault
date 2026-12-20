@@ -20,8 +20,10 @@ import (
 // for that order; it ranks by goods and stock, never by a profit figure
 // (the helper has none, C9).
 //
-// A pair with a busted port is listed and noted, not demoted: the
-// player may still trade there (BustedPairs).
+// A pair the helper can't trade now (a hazard, no route, a port low)
+// comes after every one it can, so the few in view are ones to run. A
+// pair with a busted port is listed and noted, not demoted: the player
+// may still trade there (BustedPairs).
 func (h *helper) tradingPairs() *Report {
 	w := h.w
 	hops := h.hopsFrom(w.Here)
@@ -46,7 +48,8 @@ func (h *helper) tradingPairs() *Report {
 			}
 			return 1
 		}
-		return cmp.Or(cmp.Compare(a.tier, b.tier), cmp.Compare(a.near, b.near),
+		return cmp.Or(cmp.Compare(unworkable(h.pairTradable(a.p, a.near)), unworkable(h.pairTradable(b.p, b.near))),
+			cmp.Compare(a.tier, b.tier), cmp.Compare(a.near, b.near),
 			cmp.Compare(known(a), known(b)), cmp.Compare(b.units, a.units))
 	})
 
@@ -93,6 +96,13 @@ func (h *helper) tradingPairs() *Report {
 			product(p.Product) + " ⇄ " + product(p.Back), stock, units, hopsCell, strings.Join(notes, ", ")}, "\t"))
 	}
 	return r
+}
+
+// pairTradable says whether a pair trade could run now: no hazard at
+// either end, a route there (near is the hops to its nearer end) and
+// neither port low.
+func (h *helper) pairTradable(p world.Pair, near int) bool {
+	return !h.hazard(p.Buy) && !h.hazard(p.Sell) && near != unreachable && h.lowTag(p) == ""
 }
 
 // pairTier ranks what a two-way pair trades: 0 equipment ⇄ organics, 1

@@ -153,6 +153,29 @@ func TestSSMPairs(t *testing.T) {
 	wantCommands(t, c.g)
 }
 
+// A pair SSM may work lists before a nearer busted one: busted pairs
+// close by once filled the report and hid the clean ones.
+func TestSSMPairsWorkableFirst(t *testing.T) {
+	c := play(t, &memStore{}, func(g *fakeGame) {
+		g.warps[1] = []int{2, 20}
+		g.warps[20], g.warps[21], g.warps[22] = []int{1, 21}, []int{20, 22}, []int{21, 23}
+		g.warps[23], g.warps[24] = []int{22, 24}, []int{23}
+		g.trade[20], g.trade[21], g.trade[22], g.trade[23], g.trade[24] = "SSB", "SSB", "SSS", "SSB", "SSB"
+	})
+	c.g.reveal(20, 21, 22, 23, 24)
+	c.run(t, "G", "20")
+	c.g.wait([]map[string]any{{"type": events.TypeNotice, "kind": "busted",
+		"text": "You start your droids loading the cargo and Suddenly you're Busted!"}}, nil)
+	c.run(t, "G", "1")
+	c.g.forget()
+	r := rows(t, c.run(t, "T"))
+	if len(r) != 2 || !strings.HasPrefix(r[0], "23 ⇄ 24\t") || !strings.HasSuffix(r[0], "\t\t4") ||
+		!strings.HasPrefix(r[1], "20 ⇄ 21\t") || !strings.Contains(r[1], "\tbusted at 20") || !strings.HasSuffix(r[1], "\t1") {
+		t.Fatalf("rows %q", r)
+	}
+	wantCommands(t, c.g)
+}
+
 // A bust shows in Hazards (SSM keeps out of the port), and Forget
 // hazard clears it, for a bust that no longer counts.
 func TestBustInHazards(t *testing.T) {
@@ -285,6 +308,33 @@ func TestTradingPairs(t *testing.T) {
 	}
 	if !strings.Contains(r[3], "\tbusted at 2") || !strings.HasSuffix(r[3], "3 in FedSpace, 2 in FedSpace") {
 		t.Fatalf("busted pair %q", r[3])
+	}
+	wantCommands(t, c.g)
+}
+
+// A pair the helper won't trade (a hazard) lists after a farther one it
+// would, in Trading pairs and in the Pairs list: the few in view are
+// ones to run.
+func TestTradingPairsTradableFirst(t *testing.T) {
+	c := play(t, &memStore{}, func(g *fakeGame) {
+		// 20 ⇄ 21 is as near as 3 ⇄ 2 (by 3, not the hazard), which
+		// leads on its sector without the demotion.
+		g.warps[1], g.warps[3] = []int{2, 3, 20}, []int{1, 2, 4}
+		g.warps[20], g.warps[21] = []int{1, 21}, []int{20}
+		g.trade[20], g.trade[21] = "BSS", "SBB" // like 3 ⇄ 2: equipment ⇄ fuel ore
+	})
+	c.g.reveal(2, 3, 20, 21)
+	if v := c.run(t, "N", "2", "Avoid: mines"); v.Note != "Noted 2: Avoid: mines" {
+		t.Fatalf("note %q", v.Note)
+	}
+	r := rows(t, tradingPairs(t, c))
+	if len(r) != 2 || !strings.HasPrefix(r[0], "20 ⇄ 21\t") || !strings.HasPrefix(r[1], "3 ⇄ 2\t") ||
+		!strings.Contains(r[1], "\t1\tavoided") {
+		t.Fatalf("rows %q", r)
+	}
+	if p := section(t, c.ready(t), assist.SectionPairs); len(p) != 2 || !strings.HasPrefix(p[0], "20 ⇄ 21") ||
+		!strings.HasPrefix(p[1], "3 ⇄ 2") {
+		t.Fatalf("pairs %q", p)
 	}
 	wantCommands(t, c.g)
 }

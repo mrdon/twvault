@@ -128,6 +128,12 @@ func (h *helper) view() View {
 	// Only pairs that trade both ways: a one-way pair wastes every
 	// other trip, and a long list buried the rest of the panel.
 	twoWay := slices.DeleteFunc(slices.Clone(pairs), func(p world.Pair) bool { return p.Back == "" })
+	// Ones it can run first: near avoided or drained pairs filled the
+	// few shown and pushed the runnable ones out of sight.
+	slices.SortStableFunc(twoWay, func(a, b world.Pair) int {
+		near := func(p world.Pair) int { return min(hopsTo(hops, p.Buy), hopsTo(hops, p.Sell)) }
+		return cmp.Compare(unworkable(h.pairTradable(a, near(a))), unworkable(h.pairTradable(b, near(b))))
+	})
 	for _, p := range twoWay[:min(len(twoWay), maxPairs)] {
 		if len(keys) == 0 {
 			break // many scripts can hold every key

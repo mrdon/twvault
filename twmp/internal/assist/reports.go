@@ -254,9 +254,14 @@ func known(w *world.World, s int) int {
 // Sell-steal-move errand works (ssmPairList). A pair that busted the
 // player (and when), lies in FedSpace or is a hazard says so rather
 // than being left out: facts, not a pick. Forget hazard clears a bust.
+// The pairs SSM may work come first, nearest first, then the rest: a
+// player near many busted pairs saw only those and missed the clean ones.
 func (h *helper) ssmPairs() *Report {
 	w := h.w
 	pairs := h.ssmPairList(h.hopsFrom(w.Here))
+	slices.SortStableFunc(pairs, func(x, y ssmPair) int {
+		return cmp.Compare(unworkable(h.ssmWorkable(x)), unworkable(h.ssmWorkable(y)))
+	})
 	r := &Report{Title: "SSM pairs", Columns: []string{"Pair", "Ports", "Equipment", "Note", "Hops"}}
 	name := func(s int) string {
 		if p := w.Ports[s]; p != nil {
@@ -307,4 +312,12 @@ func (h *helper) ssmPairs() *Report {
 			strings.Join(notes, ", "), near}, "\t"))
 	}
 	return r
+}
+
+// unworkable sorts what can't be worked after what can.
+func unworkable(ok bool) int {
+	if ok {
+		return 0
+	}
+	return 1
 }
