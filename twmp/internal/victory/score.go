@@ -41,7 +41,7 @@ var scoreWeights = []scoreWeight{
 	// Terra is often a warp or two from a Genesis planet: at 1 per
 	// 25,000 a day's hauling outscored a day's trading 5 to 20 times
 	// (dist/score-cost.md), so Terra's whole stock is now 100.
-	{"colonists", "Colonists (1,000s)", "Colon.", 100, 1},        // on their own planets
+	{"colonists", "Colonists (1,000s)", "Colon.", 100, 1},       // on their own planets
 	{"citadels", "Citadel levels", "Citadels", 1, 100},          // summed over their own planets
 	{"sectors", "Sectors held (50+ fighters)", "Sectors", 1, 2}, // ScoreFighters of their own
 	{"capitals", "Capitals held", "Capitals", 1, 100},           // 0 until Capitals is built
