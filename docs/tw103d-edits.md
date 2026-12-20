@@ -301,6 +301,15 @@ adapted TWGS edits take 5%; "Original 1.03d" keeps 10%. The `taxed`
 notice reads the amount, not the percent, so the event stream needs
 nothing new.
 
+The add-on `wartax` (Ferrengi War Tax, `internal/game/mod_wartax.go`,
+off unless chosen) ends the tax for good: the tax is "to help support
+the Federation's struggle against the Ferrengi", so each night, once
+Ferrengal (planet record 2, BIGBANG's, owner -1) has another owner or is
+gone, it sets the tax to 0 and adds "Ferrengal has fallen to <name>.
+The Federation ends its war tax!" to the daily log (TWOPENG.DAT). It is
+twvault's own, run in Go in the nightly maintenance, not a DOS
+program.
+
 #### Port regeneration
 
 Ports don't regrow overnight: EXTERN leaves the port records alone.

@@ -58,6 +58,9 @@ type ModStep struct {
 	// only creates once players use what it holds (e.g. GALABANK.DAT,
 	// the bank's accounts): until it exists the step is skipped.
 	Needs string
+	// Host, if set, is one of twvault's own add-ons' steps, run in Go on the
+	// game directory instead of a DOS program (Step is then unused).
+	Host func(gameDir string) error
 }
 
 // modsFile lists the IDs of the mods enabled on a game, in the game dir.
@@ -97,6 +100,10 @@ func (m Mod) WorksWith(v Version) bool {
 	}
 	return false
 }
+
+// Builtin reports whether the mod is one of twvault's own, run in Go
+// (ModStep.Host), rather than a period program with a download.
+func (m Mod) Builtin() bool { return len(m.Archives) == 0 }
 
 // Hooks names when the mod runs, e.g. "daily, after each session".
 func (m Mod) Hooks() string {
@@ -205,6 +212,9 @@ func (s *Session) SetMods(ids []string, status func(string)) error {
 // modInstalled reports whether the programs the mod runs are in place.
 func (s *Session) modInstalled(m Mod) bool {
 	for _, st := range append(append([]ModStep(nil), m.Daily...), m.AfterSession...) {
+		if st.Host != nil {
+			continue
+		}
 		if _, err := os.Stat(filepath.Join(s.GameDir, st.Exe)); err != nil {
 			return false
 		}
@@ -313,7 +323,11 @@ func (s *Session) runMods(hook modHook, status func(string)) error {
 					continue
 				}
 			}
-			if err := s.local(st.Step); err != nil {
+			run := func() error { return s.local(st.Step) }
+			if st.Host != nil {
+				run = func() error { return st.Host(s.GameDir) }
+			}
+			if err := run(); err != nil {
 				log.Error("mod failed", "mod", m.ID, "exe", st.Exe, "err", err)
 				errs = append(errs, fmt.Errorf("%s: %w", m.Name, err))
 			}

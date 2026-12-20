@@ -36,7 +36,7 @@ func TestModsRegistered(t *testing.T) {
 		if m.Hooks() == "" {
 			t.Errorf("%s never runs", m.ID)
 		}
-		if m.URL == "" {
+		if m.URL == "" && !m.Builtin() {
 			t.Errorf("%s has no download URL", m.ID)
 		}
 	}

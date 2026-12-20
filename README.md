@@ -111,6 +111,7 @@ Missions). `twvault --list` describes them all.
 | `hooman`, `hoomlite` HooMan! (Patrick Powers, 1993) | randomizes the Ferrengi and adds three brutes |
 | `events` TW Events (Brandon Bannerman, 1993) | random universe events |
 | `missions` TW Missions (Bannerman, 1993) | missions for traders, with rewards |
+| `wartax` Ferrengi War Tax (twvault's own, 1.03d) | ends the login tax once Ferrengal is taken |
 
 Romulan and the two HooMan! versions all rewrite the Ferrengi, so only
 one of them can be used at a time. They are the unregistered shareware
