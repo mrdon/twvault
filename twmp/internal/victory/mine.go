@@ -40,7 +40,7 @@ type MyWin struct {
 	Held    string // "held 1 of 2 days"; "" for a win without a hold
 	Percent int    // toward the target, 0-100, for the bar
 	// Rank is their place in the game's own rankings, for a win the
-	// game ranks: "#2 of 5 traders in the game's rankings".
+	// game ranks: "#2 of 5 in the rankings".
 	Rank   string
 	RankAt time.Time
 	// News is the latest bulletin about this win everyone was told,
@@ -131,7 +131,7 @@ func MineOf(ctx context.Context, db users.DB, universeID, userID string, r *Rule
 			}
 		}
 		if ranked[t.Win] && place > 0 {
-			w.Rank, w.RankAt = "#"+itoa(place)+" of "+itoa(total)+" traders in the game's rankings", rankAt
+			w.Rank, w.RankAt = "#"+itoa(place)+" of "+itoa(total)+" in the rankings", rankAt
 		}
 		if n, ok := news[t.Win]; ok {
 			w.News, w.NewsAt = n.Text, n.At

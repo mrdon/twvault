@@ -35,10 +35,10 @@
 	{{if .Score}}<p>You: {{.Now}}{{with .Held}} &middot; {{.}}{{end}}</p>
 	{{else if .Now}}<progress max="100" value="{{.Percent}}" aria-label="{{.Label}}: {{.Percent}}%">{{.Percent}}%</progress>
 	<p>You: {{.Now}}{{with .Held}} &middot; {{.}}{{end}}</p>{{end}}
-	{{if .Rank}}<p class="hint">{{.Rank}}, as listed {{when .RankAt}}.</p>{{end}}
+	{{if .Rank}}<p class="hint">{{.Rank}}, {{when .RankAt}}.</p>{{end}}
 	{{if .News}}<p class="hint mywin-news">{{.News}} <span class="dim">({{when .NewsAt}})</span></p>{{end}}</li>{{end}}
 </ul>
-<p class="hint">{{with .Measured}}Measured at the end of the last call, {{when .}}.{{else}}Measured after your first call.{{end}}</p>
+<p class="hint">{{with .Measured}}Measured {{when .}}.{{else}}Not measured yet.{{end}}</p>
 {{end}}
 
 {{/* The Score tab (victory.ScoreTable): while the game is live, totals
@@ -53,5 +53,5 @@
 	</tbody>
 </table>
 </div>
-<p class="hint">{{if .Exact}}Exact scores at the end, day {{.Day}}.{{else}}As of day {{.Day}}. Updated once a day.{{end}}</p>
-{{else}}<p class="dim">No score yet. Each day's is published when the next day begins.</p>{{end}}{{end}}
+<p class="hint">{{if .Exact}}Final, day {{.Day}}.{{else}}As of day {{.Day}}.{{end}}</p>
+{{else}}<p class="dim">No score yet.</p>{{end}}{{end}}

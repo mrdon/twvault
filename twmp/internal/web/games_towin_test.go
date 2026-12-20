@@ -92,9 +92,9 @@ func TestToWinShowsMyStanding(t *testing.T) {
 		"You: 11,240 of 26,000 experience points",
 		"You: 183 of 750 sectors (18% of 75%), at least 50 fighters in each &middot; held 0 of 2 days",
 		`value="43"`, // 11,240 of 26,000
-		"#2 of 3 traders in the game&#39;s rankings",
+		"#2 of 3 in the rankings, 2 hours ago.",
 		otherName + " closing in on 26,000 experience points.",
-		"Measured at the end of the last call, 2 hours ago.",
+		"Measured 2 hours ago.",
 	} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner's tab lacks %q", want)
@@ -120,7 +120,7 @@ func TestToWinBeforeTheFirstCensus(t *testing.T) {
 	st := newSite(t)
 	owner, loc := st.winsGame(t, "invite")
 	_, _, body := owner.get(loc)
-	if !strings.Contains(body, "Measured after your first call.") || !strings.Contains(body, `class="mywins"`) {
+	if !strings.Contains(body, "Not measured yet.") || !strings.Contains(body, `class="mywins"`) {
 		t.Error("no first-call line")
 	}
 	if strings.Contains(body, "<progress max=\"100\"") || !strings.Contains(body, "You: no score yet &middot; 30 days left") {
@@ -175,7 +175,7 @@ func TestScoreTabLive(t *testing.T) {
 	for _, b := range []*browser{owner, onlooker, st.browser(t)} { // the last signed out
 		_, _, body = b.get(loc)
 		for _, want := range []string{`<table class="t scores">`, `<td>1</td><td>Oro <span class="dim">(bot)</span></td><td class="num">1,500</td>`,
-			`<td>2</td><td>` + name + `</td><td class="num">1,200</td>`, "As of day 3. Updated once a day."} {
+			`<td>2</td><td>` + name + `</td><td class="num">1,200</td>`, "As of day 3."} {
 			if !strings.Contains(body, want) {
 				t.Errorf("score tab lacks %s", want)
 			}

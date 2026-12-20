@@ -74,11 +74,11 @@ func DayNumber(daysPlayed int, lastDay *time.Time, today time.Time) int {
 func (r Rules) DayText(day int) string {
 	switch {
 	case r.Endless:
-		return fmt.Sprintf("Day %d, no end date: play until someone wins.", day)
+		return fmt.Sprintf("Day %d. No end date.", day)
 	case day >= r.Days:
-		return fmt.Sprintf("Day %d of %d: the last day. Days count only when someone plays.", min(day, r.Days), r.Days)
+		return fmt.Sprintf("Day %d of %d: the last day.", min(day, r.Days), r.Days)
 	}
-	return fmt.Sprintf("Day %d of %d. Days count only when someone plays.", day, r.Days)
+	return fmt.Sprintf("Day %d of %d.", day, r.Days)
 }
 
 // calendarDay is t's date on its own clock: a game's date is the

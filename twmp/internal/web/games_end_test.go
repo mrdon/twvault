@@ -77,7 +77,7 @@ func TestFinishPage(t *testing.T) {
 		`<script type="application/json" id="race-data">`, `"key":"best"`, "finish.js", "stats-chart.js",
 		"Owner&#39;s secret clip", memberName + " destroyed Lady Vex&#39;s ship", `/thumb.png" alt="" width="720" height="400" loading="lazy"`,
 		// The Score tab, exact with its parts now: a planet (50) at level 4 (100).
-		`<th class="num" title="Citadel levels: 25 each">Citadels</th>`, `<td class="num">150</td>`, "Exact scores at the end, day 1."} {
+		`<th class="num" title="Citadel levels: 25 each">Citadels</th>`, `<td class="num">150</td>`, "Final, day 1."} {
 		if !strings.Contains(body, want) {
 			t.Errorf("owner's page lacks %s", want)
 		}

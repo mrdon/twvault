@@ -31,7 +31,7 @@ func TestDayNumber(t *testing.T) {
 		t.Errorf("past the end: %q", s)
 	}
 	r.Endless = true
-	if s := r.DayText(7); !strings.HasPrefix(s, "Day 7, no end date") {
+	if s := r.DayText(7); !strings.HasPrefix(s, "Day 7. No end date") {
 		t.Errorf("endless: %q", s)
 	}
 }
