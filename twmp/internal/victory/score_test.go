@@ -13,9 +13,9 @@ import (
 func TestScoreFromCensusParts(t *testing.T) {
 	s := victory.ScoreOf(victory.ScoreInput{Experience: 12_345, Worth: 3_609_999, Colonists: 3_010, Citadels: 7,
 		Sectors: 40, Kills: 2})
-	want := map[string]int64{"experience": 123, "worth": 360, "colonists": 120, "citadels": 700, "sectors": 80,
+	want := map[string]int64{"experience": 123, "worth": 360, "colonists": 30, "citadels": 700, "sectors": 80,
 		"capitals": 0, "kills": 200, "aliens": 0}
-	if !reflect.DeepEqual(s.Parts, want) || s.Total != 1583 {
+	if !reflect.DeepEqual(s.Parts, want) || s.Total != 1493 {
 		t.Errorf("score %+v", s)
 	}
 	if len(victory.ScoreParts()) != len(want) {

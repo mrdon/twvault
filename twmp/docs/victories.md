@@ -208,7 +208,7 @@ The weights are one table (`scoreWeights`), a first draft:
 |---|---|
 | Experience | 1 per 100 |
 | Net worth (credits aboard, bank, own planets' treasuries) | 1 per 10,000 |
-| Colonists on own planets (1,000s) | 1 per 25 |
+| Colonists on own planets (1,000s) | 1 per 100 |
 | Citadel levels, summed over own planets | 100 each |
 | Sectors held (50 or more of their own fighters) | 2 each |
 | Capitals held | 100 each (0 until Capitals is built) |
@@ -224,10 +224,13 @@ traded in between censuses takes its kills with it, so it undercounts.
 
 Planets themselves never score (December 2026): at 50 each, an empty
 Genesis planet was worth half a million credits, and in a 7-day game
-torpedoes alone would have won. Colonists cost a day's hauling for
-about 600,000 (about a day's trading for a rival), and a citadel
-level is the real work (500,000 colonists and 4 days for the first,
-1,000,000 and 4 more for the second), so it scores most. Colonists are
+torpedoes alone would have won. Colonists are free and Terra is
+often a warp or two from a Genesis planet: at 1 per 25,000 a day's
+hauling outscored a day's trading 5 to 20 times (turns per point,
+`dist/score-cost.md` of 7-day game data), so they score 1 per 100,000
+and Terra's whole stock is 100. A citadel level is the real work
+(500,000 colonists and 4 days for the first, 1,000,000 and 4 more for
+the second) and one spot to defend, so it scores most. Colonists are
 the planet record's workers as of its last landing (the game grows
 them then), so a planet left alone lags a little.
 

@@ -37,8 +37,11 @@ var scoreWeights = []scoreWeight{
 	// 50, half a million credits' worth, and rivals in a 7-day game
 	// could have won on torpedoes alone. Colonists cost a day's hauling,
 	// and a citadel level (500,000 colonists and 4 days for the first)
-	// is the real work, so it scores most.
-	{"colonists", "Colonists (1,000s)", "Colon.", 25, 1},        // on their own planets
+	// is the real work, so it scores most. Colonists are free and
+	// Terra is often a warp or two from a Genesis planet: at 1 per
+	// 25,000 a day's hauling outscored a day's trading 5 to 20 times
+	// (dist/score-cost.md), so Terra's whole stock is now 100.
+	{"colonists", "Colonists (1,000s)", "Colon.", 100, 1},        // on their own planets
 	{"citadels", "Citadel levels", "Citadels", 1, 100},          // summed over their own planets
 	{"sectors", "Sectors held (50+ fighters)", "Sectors", 1, 2}, // ScoreFighters of their own
 	{"capitals", "Capitals held", "Capitals", 1, 100},           // 0 until Capitals is built

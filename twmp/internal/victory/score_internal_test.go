@@ -29,7 +29,7 @@ func TestScoreKills(t *testing.T) {
 	}
 }
 
-// Colonists on a trader's own planets score, 1 per 25,000; an empty
+// Colonists on a trader's own planets score, 1 per 100,000; an empty
 // planet scores nothing, and others' colonists aren't theirs.
 func TestScoreColonists(t *testing.T) {
 	c := &census.Census{Day: 10, Players: []census.Player{{Index: 2, Name: "Zed", BBSName: "Zed"}},
@@ -44,7 +44,7 @@ func TestScoreColonists(t *testing.T) {
 	if len(hist) != 1 || hist[0].Colonists != 1704 {
 		t.Fatalf("history %+v", hist)
 	}
-	if p := hist[0].Score.Parts; p["colonists"] != 68 || p["citadels"] != 100 || hist[0].Score.Total != 168 {
+	if p := hist[0].Score.Parts; p["colonists"] != 17 || p["citadels"] != 100 || hist[0].Score.Total != 117 {
 		t.Errorf("score %+v", hist[0].Score)
 	}
 }
