@@ -13,7 +13,7 @@ func TestScoreKills(t *testing.T) {
 	prev := []histTrader{{Index: 2, Name: "Zed", Kills: 1}, {Index: 3, Name: "Bob", BlownUp: 1}}
 	now := []histTrader{{Index: 2, Name: "Zed"}, {Index: 3, Name: "Bob", BlownUp: 3, KilledBy: 2}}
 	scoreTraders(now, prev)
-	if now[0].Kills != 3 || now[0].Score.Parts["kills"] != 150 || now[1].Kills != 0 {
+	if now[0].Kills != 3 || now[0].Score.Parts["kills"] != 300 || now[1].Kills != 0 {
 		t.Errorf("kills %+v", now)
 	}
 	self := []histTrader{{Index: 2, Name: "Zed", BlownUp: 1, KilledBy: 2}}
@@ -67,5 +67,21 @@ func TestScoreSectors(t *testing.T) {
 	}
 	if p := hist[0].Score.Parts; p["sectors"] != 4 {
 		t.Errorf("score %+v", hist[0].Score)
+	}
+}
+
+// An alien ship destroyed is the ship's kill count rising beyond the
+// traders' ships credited; a new ship counts from 0.
+func TestScoreAliens(t *testing.T) {
+	prev := []histTrader{{Index: 2, Name: "Zed", ShipKills: 3, Aliens: 1}, {Index: 3, Name: "Bob"}}
+	now := []histTrader{{Index: 2, Name: "Zed", ShipKills: 7}, {Index: 3, Name: "Bob", BlownUp: 1, KilledBy: 2}}
+	scoreTraders(now, prev)
+	if now[0].Kills != 1 || now[0].Aliens != 4 || now[0].Score.Parts["aliens"] != 40 || now[0].Score.Parts["kills"] != 100 {
+		t.Errorf("after 4 kills, one a trader: %+v %+v", now[0], now[0].Score)
+	}
+	again := []histTrader{{Index: 2, Name: "Zed", ShipKills: 2}, {Index: 3, Name: "Bob", BlownUp: 1}}
+	scoreTraders(again, now)
+	if again[0].Aliens != 6 {
+		t.Errorf("a new ship with 2 kills: aliens %d, want 6", again[0].Aliens)
 	}
 }

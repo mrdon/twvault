@@ -212,7 +212,15 @@ The weights are one table (`scoreWeights`), a first draft:
 | Citadel levels, summed over own planets | 100 each |
 | Sectors held (50 or more of their own fighters) | 2 each |
 | Capitals held | 100 each (0 until Capitals is built) |
-| Ships destroyed (other traders', all game) | 50 each |
+| Traders' ships destroyed (others', all game) | 100 each |
+| Alien ships destroyed (all game) | 10 each |
+
+Kills (December 2026): a trader's ship is 100, since it means finding
+a rival who hides and beating its guards; an alien's 10, as Ferrengi
+come to you. Aliens are counted from the ship record's kill count
+(`twdata.ShipKills`, traders' and aliens'), less the traders' ships
+credited since the census before; a new ship starts at 0 and a ship
+traded in between censuses takes its kills with it, so it undercounts.
 
 Planets themselves never score (December 2026): at 50 each, an empty
 Genesis planet was worth half a million credits, and in a 7-day game
@@ -252,8 +260,8 @@ default), December 2026: one fighter a sector made a held sector worth
 2 points for about 200 credits, 100 times cheaper than net worth, and a
 universe of single fighters cheap to lay. 50 is a real stack that a
 scout still clears; a rival's lone decoys (bot-architecture.md) score
-nothing. History rows from before lack the count (`strong`), so their
-sectors score 0.
+nothing. History rows from before lack the count (`strong`): their sectors
+all count when the fighters average 50 a sector, else none.
 
 ### Time
 

@@ -14,8 +14,8 @@ func TestScoreFromCensusParts(t *testing.T) {
 	s := victory.ScoreOf(victory.ScoreInput{Experience: 12_345, Worth: 3_609_999, Colonists: 3_010, Citadels: 7,
 		Sectors: 40, Kills: 2})
 	want := map[string]int64{"experience": 123, "worth": 360, "colonists": 120, "citadels": 700, "sectors": 80,
-		"capitals": 0, "kills": 100}
-	if !reflect.DeepEqual(s.Parts, want) || s.Total != 1483 {
+		"capitals": 0, "kills": 200, "aliens": 0}
+	if !reflect.DeepEqual(s.Parts, want) || s.Total != 1583 {
 		t.Errorf("score %+v", s)
 	}
 	if len(victory.ScoreParts()) != len(want) {
@@ -93,8 +93,8 @@ func TestStatsScoreFirst(t *testing.T) {
 		t.Fatalf("first chart %+v", st.Charts[0])
 	}
 	// a: experience 10, then 20; a planet at level 2, then 3 (100
-	// each); 1 sector, then 2 (2 each).
-	if got := series(st, "score")[0]; !reflect.DeepEqual(got, []int64{212, 324}) {
+	// each); 1 sector held, then still 1 (2 each: 5 fighters hold none).
+	if got := series(st, "score")[0]; !reflect.DeepEqual(got, []int64{212, 322}) {
 		t.Errorf("a's score %v", got)
 	}
 }

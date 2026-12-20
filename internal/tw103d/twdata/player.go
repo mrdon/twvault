@@ -153,9 +153,13 @@ const ShipSize = 115
 // Hardware Emporium and diffing the record; the name and maker by
 // christening ships and reading the info display.
 const (
-	ShipName     = 0   // String[41]: the name the player christened it
-	ShipPorted   = 77  // word: times docked
-	ShipKills    = 79  // word
+	ShipName   = 0  // String[41]: the name the player christened it
+	ShipPorted = 77 // word: times docked
+	// ShipKills is ships this ship destroyed, traders' and aliens'
+	// (the 1.x source's kill routines add 1 for either); a new ship
+	// starts at 0. Not 79, the high word of Ported: in a real game a
+	// player's ship there read 0 and here 2 after two kills.
+	ShipKills    = 95  // word
 	ShipClassNum = 81  // word: the class, SHIPSTAT.DAT's record
 	ShipMakerNum = 83  // word: the maker, an index into Makers
 	ShipCloaks   = 87  // word

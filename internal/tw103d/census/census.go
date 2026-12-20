@@ -52,6 +52,9 @@ type Player struct {
 	// ShipType is the ship's class (twdata.ShipClasses' record, named
 	// by package ships), or -1 when the ship file wasn't read.
 	ShipType int
+	// ShipKills is ships the current ship destroyed, traders' and
+	// aliens' (twdata.ShipKills): 0 for a new ship.
+	ShipKills int
 }
 
 // Fighters are fighters left in a sector.
@@ -114,7 +117,7 @@ func (c *Census) Ships(file []byte) {
 		p := &c.Players[i]
 		p.ShipType = -1
 		if s, ok := twdata.Ships.At(file, p.Index); ok {
-			p.ShipType = s.Class
+			p.ShipType, p.ShipKills = s.Class, s.Kills
 		}
 	}
 }

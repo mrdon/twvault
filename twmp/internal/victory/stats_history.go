@@ -38,6 +38,11 @@ type histTrader struct {
 	// rows from before they were kept lack them.
 	Colonists int64 `json:"colonists,omitempty"`
 	BlownUp   int   `json:"blown"`
+	// ShipKills is the ship's own kill count (census.Player), and
+	// Aliens the alien ships destroyed so far (scoreTraders); rows
+	// from before they were kept lack them.
+	ShipKills int   `json:"ship_kills,omitempty"`
+	Aliens    int64 `json:"aliens,omitempty"`
 	KilledBy  int   `json:"killed_by,omitempty"`
 	// Prog is their share of each win that was on, as the referee
 	// measured it at this census (Measure): the race chart on the game
@@ -49,6 +54,17 @@ type histTrader struct {
 	// (score.go). Rows from before scores were kept lack both.
 	Kills int64   `json:"kills,omitempty"`
 	Score *Scored `json:"score,omitempty"`
+}
+
+// strong is h's sectors with ScoreFighters. A row from before they
+// were kept (Strong 0) counts every sector when its fighters average
+// ScoreFighters a sector, as race.go measures them; in a newer row an
+// average that high means a stack of them, so Strong isn't 0.
+func (h histTrader) strong() int {
+	if h.Strong == 0 && h.Held > 0 && h.Figs/int64(h.Held) >= ScoreFighters {
+		return h.Held
+	}
+	return h.Strong
 }
 
 // histOf is census c's history row: every trader, and the sectors
@@ -63,7 +79,7 @@ func histOf(c *census.Census, recs []census.Record, r *Rules) ([]histTrader, [][
 	for _, p := range c.Players {
 		st := StandingOf(c, p)
 		h := histTrader{Index: p.Index, Name: p.BBSName, Exp: st.Experience, Worth: st.Wealth(),
-			Held: len(st.Fighters), Planets: [][3]int{}}
+			Held: len(st.Fighters), Planets: [][3]int{}, ShipKills: p.ShipKills}
 		if h.Name == "" {
 			h.Name = p.Name
 		}
@@ -141,16 +157,29 @@ func scoreTraders(traders, prev []histTrader) {
 			delete(was, t.Index)
 		}
 	}
+	gained := map[int]int64{} // record number -> traders' ships destroyed since prev
 	for _, t := range traders {
 		if p, ok := was[t.Index]; ok {
 			if k, n := credit(p.BlownUp, t); n > 0 {
 				kills[k] += int64(n)
+				gained[k] += int64(n)
 			}
 		}
 	}
 	for i := range traders {
 		t := &traders[i]
 		t.Kills = kills[t.Index]
+		// Aliens: what the ship's count rose by, less the traders'
+		// ships among it. A new ship counts from 0, and kills by a ship
+		// traded in since prev are lost: it undercounts, never over.
+		if p, ok := was[t.Index]; ok {
+			t.Aliens = p.Aliens
+			rise := int64(t.ShipKills - p.ShipKills)
+			if t.ShipKills < p.ShipKills {
+				rise = int64(t.ShipKills)
+			}
+			t.Aliens += max(rise-gained[t.Index], 0)
+		}
 		s := ScoreOf(scoreInputOf(*t, t.Kills))
 		t.Score = &s
 	}

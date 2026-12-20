@@ -42,17 +42,21 @@ var scoreWeights = []scoreWeight{
 	{"citadels", "Citadel levels", "Citadels", 1, 100},          // summed over their own planets
 	{"sectors", "Sectors held (50+ fighters)", "Sectors", 1, 2}, // ScoreFighters of their own
 	{"capitals", "Capitals held", "Capitals", 1, 100},           // 0 until Capitals is built
-	{"kills", "Ships destroyed", "Kills", 1, 50},                // other traders' ships, all game
+	// Traders' ships most: a kill means finding a rival who hides and
+	// beating what guards it. Aliens' some: a Ferrengi fights back,
+	// but they come to you.
+	{"kills", "Traders' ships destroyed", "Kills", 1, 100}, // other traders' ships, all game
+	{"aliens", "Alien ships destroyed", "Aliens", 1, 10},
 }
 
 // ScoreInput is what a trader's score counts, in each part's own unit
 // (scoreWeights, by place).
 type ScoreInput struct {
-	Experience, Worth, Colonists, Citadels, Sectors, Capitals, Kills int64
+	Experience, Worth, Colonists, Citadels, Sectors, Capitals, Kills, Aliens int64
 }
 
 func (in ScoreInput) values() []int64 {
-	return []int64{in.Experience, in.Worth, in.Colonists, in.Citadels, in.Sectors, in.Capitals, in.Kills}
+	return []int64{in.Experience, in.Worth, in.Colonists, in.Citadels, in.Sectors, in.Capitals, in.Kills, in.Aliens}
 }
 
 // Scored is a trader's score: the total and each part's points, by
@@ -106,8 +110,8 @@ const ScoreFighters = areaFighters
 // scoreInputOf is a history row's trader as the score counts them,
 // with kills their ships destroyed so far.
 func scoreInputOf(h histTrader, kills int64) ScoreInput {
-	in := ScoreInput{Experience: h.Exp, Worth: h.Worth, Colonists: h.Colonists, Sectors: int64(h.Strong),
-		Kills: kills}
+	in := ScoreInput{Experience: h.Exp, Worth: h.Worth, Colonists: h.Colonists, Sectors: int64(h.strong()),
+		Kills: kills, Aliens: h.Aliens}
 	for _, p := range h.Planets {
 		in.Citadels += int64(p[2])
 	}
