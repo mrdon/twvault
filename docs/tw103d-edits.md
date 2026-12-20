@@ -75,8 +75,10 @@ segment's offset in TW2002.OVR) and a disassembler:
 | `take-all` | TW2002.EXE image +0x4709: the planet menu's `cmp al,'A'; jnz` | Always jumps, so (A) shows the menu; MENUFILE.TXT still lists it, as under AEDIT |
 | `path-walk` (not AEDIT's) | TW2002.OVR 0x509AD and EXTERN.EXE segment 0x45E +0x9D1: "is the path to sector N clear of fighters and mines?", +0xD0 the loop's `cmp ax,[bp+6]` | `cmp ax,0`: the walk ends at the path's end, not past it (see KNOWN_BUGS.md) |
 | `cim-report` (not AEDIT's) | TW2002.OVR, Interrogate's overlay segment (0x25853) +0x5252: Interrogate's `R` (port report), per port `b[j2] := Trunc(Cargo[3][j2])`, a store nothing reads | `mov di,[bp-132h]` → `jmp short +25h`: skips the load, the Trunc (its fixup untouched) and the store, landing on the loop's `cmp [bp-132h],3` (see KNOWN_BUGS.md) |
+| `hardware-max` (not AEDIT's) | The hardware prompts' `(Max N)` and the commerce report's "You can buy", all `MinInt(Trunc(credits/price), room left)` with only Trunc's low word pushed: TW2002.OVR Sol's overlay (0x3FD46) +0x35C3, +0x385D; the StarDock's (0x37C23) +0x6A4, +0x93E, +0x334A, +0x3730, +0x4CD8, +0x511D, +0x55A3, +0x5AA3, +0x5E9A, +0x6583, +0x6A95; the report's (0x4B752) +0xB36, +0xBD0. `MinInt` is TW2002.EXE resident unit 0x5E2 +0x1EBB | `MinInt`'s body is cut to 15 bytes, making room for a second entry, `MinSat` (+0x1ED5), that clamps DX:AX to 32,767 first; each site's call goes to it (offset only; the segment fixup stays). Sites indexed by ship class get `mov al,45; mul byte [shiptype]; nop` for `mov ax,45; mul word [shiptype]`, the same product without clearing DX |
 
-Each is a same-length change inside one routine, touching no EXE
+Each is a same-length change inside one routine (`hardware-max`: one
+routine and its call sites), touching no EXE
 relocation or overlay fixup. A fix checks the bytes it replaces, not the
 file's hash, so fixes stack with each other and with ship renames (which
 must go first: `PatchNames` wants stock files).

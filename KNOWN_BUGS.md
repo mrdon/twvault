@@ -42,6 +42,16 @@ running them here. TradeWars 2.x bugs found in its Pascal source are in
   twvault's stale-RAM byte every such report crashes at the first
   port; on real PCs it depended on leftover memory. The `cim-report` fix
   (`internal/tw103d/fixes`) jumps over the unused store.
+- **The hardware Max goes negative with millions of credits (1.03d).**
+  At Sol and the StarDock, "How many shield armor points do you want
+  to buy (Max N)" and the other hardware prompts, and the commerce
+  report's "You can buy" column, show `MinInt(Trunc(credits / price),
+  room left)`, passing only the low 16 bits of the Trunc. From 32,768
+  of an item (about 6 million credits of shields at Sol) the Max is
+  wrong, often negative: 8,100,000 credits showed "(Max -21769)".
+  Buying is unaffected (Enter buys 0; a typed count is checked against
+  the credits). The `hardware-max` fix (`internal/tw103d/fixes`) clamps
+  the count to 32,767.
 - **Big sales break off on any counter-bid (1.03d).** While haggling a
   sale, the port works out how far a refused bid may go and stores the
   limit in a 16-bit Integer (TW2002.OVR, `ds:3D76`). For lots worth

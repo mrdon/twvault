@@ -143,6 +143,17 @@ var All = []Fix{
 			bytesAt("TW2002.OVR", ovrCIM+0x5252, hexb("8bbe"), hexb("eb25")),
 		},
 	},
+	{
+		ID:   "hardware-max",
+		Kind: BugFix,
+		Name: "Negative hardware Max",
+		About: "With millions of credits, the \"(Max N)\" when buying fighters, shields " +
+			"and other hardware at Sol and the StarDock, and the commerce report's " +
+			"\"You can buy\", showed a wrong or negative number: what the credits " +
+			"buy was cut to 16 bits past 32,767. It now stops there, so the ship's " +
+			"room sets the Max. Buying itself was never affected.",
+		patches: maxBuyPatches(),
+	},
 }
 
 // bytesAt is a patch that replaces old with new at off in file, the same

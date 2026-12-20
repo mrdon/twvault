@@ -67,7 +67,7 @@ func TestCatalogue(t *testing.T) {
 		}
 	}
 	// IDs that games have been made with: they must stay.
-	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk", "cim-report", RollingTurns, PortTrade, SingleStep} {
+	for _, id := range []string{"negatives", "steal-holds", "colonists", "take-all", "path-walk", "cim-report", "hardware-max", RollingTurns, PortTrade, SingleStep} {
 		if !seen[id] {
 			t.Errorf("fix %q is gone; games made with it need it", id)
 		}
