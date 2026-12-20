@@ -44,6 +44,9 @@ func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, n
 		return nil, nil, func() {}
 	}
 	stream = teeEvents(stream, events)
+	// The page lists what happened (play_events.go). A page gone is the
+	// call's business: the write fails and the helper carries on.
+	stream = teePage(stream, func(b []byte) { _ = conn.Write(ctx, websocket.MessageText, b) })
 	// Only now, with the helper starting: options read (and decrypt)
 	// the player's model key.
 	o := opts()

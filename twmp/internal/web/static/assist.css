@@ -15,8 +15,7 @@
 .helperpick select { font: 14px var(--vga); background: #000; color: var(--vga-b); border: 1px solid var(--line); width: auto; padding: 2px 4px; }
 .helperpick select:disabled { color: var(--vga-8); }
 
-/* The feedback box under the terminal, for signed-in players
-   (feedback.js). Kept short so the HUD's terminal stays big. */
+/* The feedback box, for signed-in players (feedback.js). */
 .feedbackbox { display: flex; gap: 8px; align-items: stretch; margin-top: 8px; }
 .feedbackbox textarea {
 	flex: 1; min-width: 0; resize: vertical; font: 14px/1.3 var(--vga);
@@ -46,3 +45,13 @@
 	font: 14px/1.3 var(--vga); color: var(--vga-f); background: var(--vga-1); border: 1px solid var(--vga-b); box-shadow: 3px 3px 0 #000a;
 }
 .tw-tip[hidden] { display: none; }
+
+/* On the play page the box is a dialog (play.html), opened from the
+   bar's Feedback button so it takes no room from the terminal. */
+.fbdialog { width: min(640px, 92vw); padding: 0; background: none; border: 0; overflow: visible; }
+.fbdialog::backdrop { background: #0008; }
+.fbdialog .feedbackbox { margin: 0; flex-direction: column; padding: 12px; background: #000; color: var(--vga-7); border: 3px double var(--vga-3); }
+.fbdialog .feedbackbox textarea { min-height: 8em; }
+.fbdialog .fbside { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 8px 12px; }
+.fbdialog .fbwhat { flex-basis: 100%; order: 3; }
+.fbdialog .fbpop { position: static; width: auto; max-height: 40vh; margin-top: 6px; box-shadow: none; }

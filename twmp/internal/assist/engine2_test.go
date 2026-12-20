@@ -116,13 +116,14 @@ func TestGoToSuspectWithHolo(t *testing.T) {
 	})
 	c.ready(t)
 	c.g.reveal(11)
-	if v := c.run(t, "G", "11"); v.Note != "Arrived at 11." {
-		t.Fatalf("note %q", v.Note)
+	// A plain arrival is routine; one with more to say is not.
+	if v := c.run(t, "G", "11"); v.Note != "Arrived at 11." || !v.NoteRoutine {
+		t.Fatalf("note %q, routine %v", v.Note, v.NoteRoutine)
 	}
 	c.g.forget()
 	v := c.run(t, "G", "14")
-	if v.Note != "Arrived at 14. Holo 14 (1 turn): clear (density 40, 0 expected)." {
-		t.Fatalf("note %q, sent %q", v.Note, c.g.commands())
+	if v.Note != "Arrived at 14. Holo 14 (1 turn): clear (density 40, 0 expected)." || v.NoteRoutine {
+		t.Fatalf("note %q, routine %v, sent %q", v.Note, v.NoteRoutine, c.g.commands())
 	}
 	wantCommands(t, c.g, `plot {"to":14}`, `scan {"kind":"density"}`, `move {"sector":12}`, `scan {"kind":"density"}`,
 		`move {"sector":13}`, `scan {"kind":"holo"}`, `scan {"kind":"density"}`, `move {"sector":14}`)

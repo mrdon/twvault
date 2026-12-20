@@ -34,6 +34,8 @@
 <script src="{{static "assist-hud-groups.js"}}" defer></script>
 <script src="{{static "assist-hud-map.js"}}" defer></script>
 <script src="{{static "assist-hud-ask.js"}}" defer></script>
+<script src="{{static "assist-hud-events.js"}}" defer></script>
+<script src="{{static "assist-hud-log.js"}}" defer></script>
 <script src="{{static "assist-hud.js"}}" defer></script>
 <script src="{{static "assist-classic.js"}}" defer></script>
 <script src="{{static "portpanel.js"}}" defer></script>
@@ -50,7 +52,8 @@
 	<span class="helperpicks" hidden id="helper-picks" data-prefs-url="/account/helper" data-csrf="{{.CSRF}}" data-layout="{{.Data.HelperLayout}}" data-skins="{{.Data.HelperSkins}}"><label class="helperpick">Helper <select id="helper-layout"></select></label>
 	<label class="helperpick" id="helper-skin-label">Skin <select id="helper-skin"></select></label></span>
 	<label class="helperpick termpick" title="The terminal's text size: Auto fits the window">Text <select id="term-font"></select></label>
-	<button class="btn sm danger" id="play-hangup" type="button" disabled>Hang up</button>{{end}}
+	{{if .Data.Feedback}}<button class="btn sm" id="feedback-open" type="button" aria-controls="feedback-dialog">Feedback</button>
+	{{end}}<button class="btn sm danger" id="play-hangup" type="button" disabled>Hang up</button>{{end}}
 </div>
 {{if .Data.Wait}}{{with .Data.Wait}}
 <section class="panel playmsg">
@@ -79,7 +82,7 @@
 	<dl class="facts">{{range .Keys}}<dt>{{.Keys}}</dt><dd>{{.Does}}</dd>{{end}}</dl>
 </aside>{{end}}
 </div>
-{{if .Data.Feedback}}{{template "feedbackbox" .}}
+{{if .Data.Feedback}}<dialog class="fbdialog" id="feedback-dialog" aria-label="Feedback">{{template "feedbackbox" .}}</dialog>
 {{end}}<section class="panel playmsg mt" id="play-end" hidden>
 	<p class="lede" id="play-end-msg"></p>
 	<ol class="joblog" id="play-end-log" data-job="/games/{{$u.ID}}/forward" hidden></ol>

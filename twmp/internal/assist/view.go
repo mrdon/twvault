@@ -49,6 +49,9 @@ type View struct {
 	// NoteKind says what Note means, so a front end needn't read its
 	// words: NoteDone, NoteStopped or NoteFailed; omitted with no note.
 	NoteKind string `json:"note_kind,omitempty"`
+	// NoteRoutine marks a Note a front end may leave out of a list of
+	// what mattered: a move that arrived as asked, nothing more to say.
+	NoteRoutine bool `json:"note_routine,omitempty"`
 	// Report is a read-only result (a path, the ports known, dead ends)
 	// for a report pane or the menu box. Cleared by the next Input of
 	// any kind.

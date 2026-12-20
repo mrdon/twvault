@@ -147,14 +147,14 @@ body:has(.playarea.withhud.skin-bbs) { background: #000; }
 .page:has(> .playarea.withhud.skin-bbs) > .playbar h1 { font-size: 20px; }
 .page:has(> .playarea.withhud.skin-bbs) > .playbar :is(.playstatus, .playturns, .helperpick) { color: var(--vga-b); }
 .page:has(> .playarea.withhud.skin-bbs) > .playbar .btn,
-.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox .btn { border: 0; border-radius: 0; background: #000; }
+.page:has(> .playarea.withhud.skin-bbs) .feedbackbox .btn { border: 0; border-radius: 0; background: #000; }
 .page:has(> .playarea.withhud.skin-bbs) > .playbar .btn::before,
-.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox .btn::before { content: "[ "; color: var(--vga-9); }
+.page:has(> .playarea.withhud.skin-bbs) .feedbackbox .btn::before { content: "[ "; color: var(--vga-9); }
 .page:has(> .playarea.withhud.skin-bbs) > .playbar .btn::after,
-.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox .btn::after { content: " ]"; color: var(--vga-9); }
-.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox { padding: 4px; background: var(--vga-1); border: 4px double var(--vga-9); }
-.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox textarea { border: 0; background: #000; color: var(--vga-e); }
-.page:has(> .playarea.withhud.skin-bbs) > .feedbackbox .fbstatus { color: var(--vga-b); }
+.page:has(> .playarea.withhud.skin-bbs) .feedbackbox .btn::after { content: " ]"; color: var(--vga-9); }
+.page:has(> .playarea.withhud.skin-bbs) .feedbackbox { padding: 4px; background: var(--vga-1); border: 4px double var(--vga-9); }
+.page:has(> .playarea.withhud.skin-bbs) .feedbackbox textarea { border: 0; background: #000; color: var(--vga-e); }
+.page:has(> .playarea.withhud.skin-bbs) .feedbackbox .fbstatus { color: var(--vga-b); }
 /* The site bar's tab (sitebar.css) as a door's pull-down: blue, double ruled. */
 .page:has(> .playarea.withhud.skin-bbs) > .sitebar-tab {
 	width: 64px; height: 20px; font: 16px/1 var(--vga); color: var(--vga-e); background: var(--vga-1); border: 3px double var(--vga-9); border-top: 0;

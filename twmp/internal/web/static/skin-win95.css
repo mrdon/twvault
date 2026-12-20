@@ -171,7 +171,7 @@ body:has(.playarea.withhud.skin-win95) { background: #008080; }
 
 /* The page's bar as a Win95 toolbar, the feedback box as a dialog. */
 .page:has(> .playarea.withhud.skin-win95) > .playbar,
-.page:has(> .playarea.withhud.skin-win95) > .feedbackbox {
+.page:has(> .playarea.withhud.skin-win95) .feedbackbox {
 	background: #c0c0c0; color: #000; padding: 3px 4px 3px 8px;
 	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #dfdfdf, inset -2px -2px #808080, inset 2px 2px #fff;
 	font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif;
@@ -180,21 +180,21 @@ body:has(.playarea.withhud.skin-win95) { background: #008080; }
 .page:has(> .playarea.withhud.skin-win95) > .playbar :is(.playstatus, .playturns) {
 	font: inherit; color: #000; padding: 2px 6px; box-shadow: inset -1px -1px #dfdfdf, inset 1px 1px #808080;
 }
-.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) :is(.helperpick, .fbstatus) { font: inherit; color: #000; }
-.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) :is(select, textarea) {
+.page:has(> .playarea.withhud.skin-win95) :is(.playbar, .feedbackbox) :is(.helperpick, .fbstatus) { font: inherit; color: #000; }
+.page:has(> .playarea.withhud.skin-win95) :is(.playbar, .feedbackbox) :is(select, textarea) {
 	font: 11px/1.4 "Pixelated MS Sans Serif", Tahoma, sans-serif; color: #000; background: #fff;
 	border: 0; border-radius: 0; padding: 3px 4px;
 	box-shadow: inset -1px -1px #fff, inset 1px 1px #808080, inset -2px -2px #dfdfdf, inset 2px 2px #0a0a0a;
 }
-.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) .btn {
+.page:has(> .playarea.withhud.skin-win95) :is(.playbar, .feedbackbox) .btn {
 	font: 11px/1 "Pixelated MS Sans Serif", Tahoma, sans-serif; color: #000; background: #c0c0c0;
 	border: 0; border-radius: 0; min-width: 75px; min-height: 23px; padding: 0 12px;
 	box-shadow: inset -1px -1px #0a0a0a, inset 1px 1px #fff, inset -2px -2px #808080, inset 2px 2px #dfdfdf;
 }
-.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) .btn:active:not(:disabled) {
+.page:has(> .playarea.withhud.skin-win95) :is(.playbar, .feedbackbox) .btn:active:not(:disabled) {
 	box-shadow: inset -1px -1px #fff, inset 1px 1px #0a0a0a, inset -2px -2px #dfdfdf, inset 2px 2px #808080;
 }
-.page:has(> .playarea.withhud.skin-win95) > :is(.playbar, .feedbackbox) .btn:disabled { opacity: 1; color: #808080; text-shadow: 1px 1px #fff; }
+.page:has(> .playarea.withhud.skin-win95) :is(.playbar, .feedbackbox) .btn:disabled { opacity: 1; color: #808080; text-shadow: 1px 1px #fff; }
 /* The site bar's tab (sitebar.css) as a small raised Windows button. */
 .page:has(> .playarea.withhud.skin-win95) > .sitebar-tab {
 	width: 40px; height: 16px; font: 8px/1 Tahoma, sans-serif; color: #000; background: #c0c0c0; border: 0;

@@ -349,11 +349,11 @@
 			return null;
 		}
 		const top = els.area.getBoundingClientRect().top + scrollY;
-		// What is under it stays in view: the feedback box, when there is
-		// one, and in the hud layout the page's bar.
+		// What is under it stays in view: in the hud layout the page's
+		// bar. A dialog (feedback) is over the page, not under it.
 		let below = 0;
 		for (let n = els.area.nextElementSibling; n; n = n.nextElementSibling) {
-			if (n.hidden || n.offsetHeight === 0) continue;
+			if (n.hidden || n.offsetHeight === 0 || n.tagName === "DIALOG") continue;
 			below += n.offsetHeight + sum(getComputedStyle(n), "marginTop", "marginBottom");
 		}
 		// The page's own foot padding (a layout's, see assist-hud.css).
@@ -413,6 +413,8 @@
 					if (!portPanel) portPanel = new window.TwPortPanel(els.port, els.area);
 					portPanel.show(v.port);
 				}
+				// A game event for the hud's log (assist-hud-events.js).
+				if (e.data.startsWith("event:")) window.TwEventText.keep(e.data.slice(6));
 				// The game's daily turns left, as the game last showed them.
 				if (e.data.startsWith("turns:")) {
 					const n = Number(e.data.slice(6));

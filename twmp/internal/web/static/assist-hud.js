@@ -1,9 +1,9 @@
 // The "hud" layout for the built-in helper (assist.js is the
 // controller), after the Windows-era helpers (docs/swath-reference.md):
 // left the player's ship (view.ship); middle the game's terminal, as
-// large as the column allows, the report under it; right the helper:
-// title, running errand, the View's sections as button groups (pairs
-// and planets as a list), the question form, a status bar of panes.
+// large as the column allows, the report and the log under it; right
+// the helper: title, running errand, the View's sections as button
+// groups (pairs and planets as a list), the question form.
 //
 // One DOM for every skin: the skin is a class on each root (skin-*.css)
 // and the --hs-* variables it sets. Keys stay the game's, except
@@ -32,6 +32,7 @@
 			this.menu.setAttribute("aria-label", "Kelvin Helper");
 			this.reportBox = el("section", "assist-hud hud-reportbox");
 			this.reportBox.setAttribute("aria-label", "Report");
+			this.log = new window.TwHudLog(); // what the helper said (assist-hud-log.js)
 			// What is too much for the panes opens large (assist-hud-big.js).
 			this.big = new window.TwHudBig(this);
 			this.map = new window.TwSectorMap(); // the sector map, over the actions (assist-hud-map.js)
@@ -49,7 +50,7 @@
 			for (const r of this.panes()) r.hidden = true;
 			this.frame(crt);
 			crt.before(this.stats);
-			crt.after(this.reportBox);
+			crt.after(this.reportBox, this.log.node);
 			area.append(this.menu);
 		}
 
@@ -97,10 +98,8 @@
 			// The page's bar (name, turns, Hang up) goes under the
 			// terminal, a window's foot, and back over it on unmount.
 			this.playbar = this.area.parentElement.querySelector(":scope > .playbar");
-			// Last, after the feedback box too: a taskbar or a door's
-			// bottom line sits at the screen's foot.
-			const fb = document.getElementById("feedback");
-			if (this.playbar) (fb && fb.parentElement === this.area.parentElement ? fb : this.area).after(this.playbar);
+			// A taskbar or a door's bottom line sits at the screen's foot.
+			if (this.playbar) this.area.after(this.playbar);
 			this.term.before(this.termBar);
 			this.term.after(this.termStatus);
 			refit();
@@ -120,7 +119,7 @@
 			this.form = null;
 			refit();
 		}
-		panes() { return [this.stats, this.menu, this.reportBox]; }
+		panes() { return [this.stats, this.menu, this.reportBox, this.log.node]; }
 		// The skin goes on the play area as well, so it can frame the
 		// terminal, and on the page around it (assist-hud.css, :has).
 		roots() { return [...this.panes(), this.area, this.menubar.node, this.menubar.dialog, this.big.node]; }
@@ -152,7 +151,8 @@
 			if (!h.asking) this.form = null;
 			this.stats.replaceChildren(this.statsTitle(), this.side(v));
 			const refocus = this.map.focused();
-			this.menu.replaceChildren(...[this.title(v), this.map.render(v), this.main(v), this.status(v)].filter(Boolean));
+			this.menu.replaceChildren(...[this.title(v), this.map.render(v), this.main(v)].filter(Boolean));
+			this.log.render(v, message);
 			refocus();
 			this.menubar.render(v);
 			this.termStatus.replaceChildren(...this.termPanes(v));
@@ -160,6 +160,7 @@
 			const report = !big && v && v.report && h.reportOpen ? v.report : null;
 			if (report) this.reportBox.replaceChildren(this.report(report));
 			this.reportBox.hidden = !report;
+			this.log.node.hidden = false;
 			// Opening or closing the report changes the terminal's room:
 			// 220px (assist-hud.css) until it is drawn, then what it needs.
 			if (!!report !== this.reporting) {
@@ -168,17 +169,21 @@
 				this.area.style.removeProperty("--term-reserve");
 				refit();
 			}
-			if (report) requestAnimationFrame(() => this.sizeReport());
+			requestAnimationFrame(() => this.sizeReport());
 			if (focused && this.form && this.form.node.contains(focused)) focused.focus();
 		}
 
-		// sizeReport keeps the room under the terminal the report needs
-		// whole (and the grid's gap), up to 220px; past that it scrolls.
+		// sizeReport keeps the room under the terminal the log needs and
+		// the report needs whole (each with the grid's gap), the report up
+		// to 220px; past that it scrolls.
 		sizeReport() {
+			const gap = parseFloat(getComputedStyle(this.area).rowGap) || 0;
+			let need = this.log.node.offsetHeight + gap;
 			const body = this.reportBox.querySelector(".hud-rbody");
-			if (!body || this.reportBox.hidden) return;
-			const need = this.reportBox.offsetHeight - body.clientHeight + body.scrollHeight + 8;
-			const h = Math.min(220, Math.ceil(need)) + "px";
+			if (body && !this.reportBox.hidden) {
+				need += Math.min(220, this.reportBox.offsetHeight - body.clientHeight + body.scrollHeight + gap);
+			}
+			const h = Math.ceil(need) + "px";
 			if (this.area.style.getPropertyValue("--term-reserve") === h) return;
 			this.area.style.setProperty("--term-reserve", h);
 			refit();
@@ -474,22 +479,9 @@
 				el("span", "hud-tpane hud-thint status-bar-field", v && v.running ? "Esc stops the helper" : "Alt+key: helper"),
 			];
 		}
-
-		// status is the bar of sunken panes along the window's foot. Its
-		// message is the only place the Note shows (the next replaces it),
-		// so a long one wraps, and one that failed or was stopped is lit
-		// in the skin's warning colour (note_kind; assist/view.go).
-		status(v) {
-			const bar = el("div", "hud-status");
-			const msg = el("span", "hud-pane hud-msg", message(v));
-			if (v && v.running) msg.classList.add("busy");
-			else if (v && v.note && (v.note_kind === "failed" || v.note_kind === "stopped")) msg.classList.add("warn");
-			bar.append(msg, el("span", "hud-pane", "Sector: " + (v && v.sector ? v.sector : "-")));
-			return bar;
-		}
 	}
 
-	// The status line under the terminal would repeat the status bar.
+	// The status line under the terminal would repeat the log.
 	HudLayout.statusLine = false;
 	HudLayout.skins = ["win95", "bbs", "lcars"];
 

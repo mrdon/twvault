@@ -1,5 +1,5 @@
-// The feedback box under the play page's terminal (and on the game's
-// page), shown to signed-in players (the server decides who, and how
+// The feedback box, in a dialog the play page's Feedback button opens
+// (and under the game's page), shown to signed-in players (the server decides who, and how
 // many a day: web/feedback.go); "What's included" lists what it sends. Send (or Ctrl+Enter) POSTs the words and a
 // snapshot of the page as JSON to the box's data-url, with the form's
 // CSRF token; the server adds what it knows (the live call's recent
@@ -44,7 +44,7 @@
 	// (gaps, overlaps, overflow) that the terminal's picture can't.
 	const REGIONS = {
 		topbar: ".topbar", menubar: ".hud-menubar", playarea: "#play-area", stats: ".hud-stats",
-		terminal: "#play", screen: "#play .xterm-screen", helper: ".hud-menu", report: ".hud-reportbox",
+		terminal: "#play", screen: "#play .xterm-screen", helper: ".hud-menu", report: ".hud-reportbox", log: ".hud-logbox",
 		classic_bar: ".cl-bar", port: "#port-panel", playbar: ".playbar", feedback: "#feedback", footer: "body > .foot",
 	};
 
@@ -182,5 +182,20 @@
 	document.addEventListener("DOMContentLoaded", () => {
 		const box = document.getElementById("feedback");
 		if (box && !document.getElementById("play")) new Feedback({ box });
+		const open = document.getElementById("feedback-open"), dialog = document.getElementById("feedback-dialog");
+		if (open && dialog) {
+			// Close sits beside Send, after it: Feedback takes the box's
+			// first button as Send.
+			const close = document.createElement("button");
+			close.className = "btn sm";
+			close.type = "button";
+			close.textContent = "Close";
+			close.addEventListener("click", () => dialog.close());
+			dialog.querySelector(".fbside button").after(close);
+		}
+		if (open && dialog) open.addEventListener("click", () => {
+			dialog.showModal();
+			dialog.querySelector("textarea").focus();
+		});
 	});
 })();

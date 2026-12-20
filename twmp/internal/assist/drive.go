@@ -133,10 +133,12 @@ func (h *helper) finish(note end) {
 	if h.errand == nil {
 		return
 	}
+	plain := note.note
 	if len(h.told) > 0 && note.note != "" {
 		note.note += " " + strings.Join(h.told, " ")
 	}
 	note.note = h.arrivalNote(note.note)
+	note.routine = note.kind == NoteDone && note.note == plain && isMove(h.errand)
 	if s, ok := h.errand.(*scriptErrand); ok && s.goes && note.kind == NoteFailed && !s.moved {
 		h.again = nil // refused before a warp: Again would only refuse again (QA)
 	}

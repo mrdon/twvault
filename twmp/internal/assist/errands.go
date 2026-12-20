@@ -32,7 +32,12 @@ type errand interface {
 // NoteKind). The zero end means it goes on. reason, if set, says why in
 // a word a script can test: ReasonLow, a port of a pair under a load
 // or the "Stop at" percent.
-type end struct{ note, kind, reason string }
+type end struct {
+	note, kind, reason string
+	// routine: a move that went as asked, with nothing more to say
+	// (View.NoteRoutine).
+	routine bool
+}
 
 // ReasonLow is an end's reason when a pair's port ran low.
 const ReasonLow = "low"

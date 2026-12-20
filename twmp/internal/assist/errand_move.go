@@ -20,7 +20,19 @@ type explore struct {
 	blind      bool // the player said to go on with no scanner
 }
 
-func (e *explore) label() string    { return "Exploring" }
+func (e *explore) label() string { return "Exploring" }
+
+// isMove reports whether e only moves the ship: its plain arrival is
+// routine (View.NoteRoutine). Go to and Explore run as bundled scripts.
+func isMove(e errand) bool {
+	switch e := e.(type) {
+	case *explore, *goTo:
+		return true
+	case *scriptErrand:
+		return e.sc.ID == bundledPrefix+"goto" || e.sc.ID == bundledPrefix+"explore"
+	}
+	return false
+}
 func (e *explore) progress() string { return fmt.Sprintf("%d of %d sectors", e.done, e.want) }
 func (e *explore) summary() string  { return " Explored " + num(e.done) + "." }
 
@@ -74,7 +86,7 @@ type goTo struct {
 	moved   bool // a warp was made
 }
 
-func (e *goTo) label() string  { return fmt.Sprintf("Going to %d", e.to) }
+func (e *goTo) label() string  { return fmt.Sprintf("Warping to %d", e.to) }
 func (*goTo) progress() string { return "" }
 
 func (e *goTo) next(h *helper, d *events.Done) (step, end) {
