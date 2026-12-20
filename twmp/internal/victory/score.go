@@ -33,21 +33,26 @@ type scoreWeight struct {
 var scoreWeights = []scoreWeight{
 	{"experience", "Experience", "Exp.", 100, 1},
 	{"worth", "Net worth", "Worth", 10_000, 1}, // credits aboard, bank and own planets' treasuries
-	{"planets", "Planets owned", "Planets", 1, 50},
-	{"citadels", "Citadel levels", "Citadels", 1, 25}, // summed over their own planets
-	{"sectors", "Sectors held", "Sectors", 1, 2},      // sectors with their own fighters
-	{"capitals", "Capitals held", "Capitals", 1, 100}, // 0 until Capitals is built
-	{"kills", "Ships destroyed", "Kills", 1, 50},      // other traders' ships, all game
+	// Colonists, not planets: a Genesis torpedo's empty planet scored
+	// 50, half a million credits' worth, and rivals in a 7-day game
+	// could have won on torpedoes alone. Colonists cost a day's hauling,
+	// and a citadel level (500,000 colonists and 4 days for the first)
+	// is the real work, so it scores most.
+	{"colonists", "Colonists (1,000s)", "Colon.", 25, 1}, // on their own planets
+	{"citadels", "Citadel levels", "Citadels", 1, 100},   // summed over their own planets
+	{"sectors", "Sectors held", "Sectors", 1, 2},         // sectors with their own fighters
+	{"capitals", "Capitals held", "Capitals", 1, 100},    // 0 until Capitals is built
+	{"kills", "Ships destroyed", "Kills", 1, 50},         // other traders' ships, all game
 }
 
 // ScoreInput is what a trader's score counts, in each part's own unit
 // (scoreWeights, by place).
 type ScoreInput struct {
-	Experience, Worth, Planets, Citadels, Sectors, Capitals, Kills int64
+	Experience, Worth, Colonists, Citadels, Sectors, Capitals, Kills int64
 }
 
 func (in ScoreInput) values() []int64 {
-	return []int64{in.Experience, in.Worth, in.Planets, in.Citadels, in.Sectors, in.Capitals, in.Kills}
+	return []int64{in.Experience, in.Worth, in.Colonists, in.Citadels, in.Sectors, in.Capitals, in.Kills}
 }
 
 // Scored is a trader's score: the total and each part's points, by
@@ -94,7 +99,7 @@ func ScoreParts() []ScorePart {
 // scoreInputOf is a history row's trader as the score counts them,
 // with kills their ships destroyed so far.
 func scoreInputOf(h histTrader, kills int64) ScoreInput {
-	in := ScoreInput{Experience: h.Exp, Worth: h.Worth, Planets: int64(len(h.Planets)), Sectors: int64(h.Held),
+	in := ScoreInput{Experience: h.Exp, Worth: h.Worth, Colonists: h.Colonists, Sectors: int64(h.Held),
 		Kills: kills}
 	for _, p := range h.Planets {
 		in.Citadels += int64(p[2])

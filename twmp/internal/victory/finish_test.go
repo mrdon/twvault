@@ -188,9 +188,9 @@ func TestRaceFromOlderHistory(t *testing.T) {
 	for _, v := range f.Race.Views {
 		got[v.Key] = v.Values[0][0]
 	}
-	// The score: 5 for experience, 50 a planet, 50 for its level 2
-	// citadel, 2 for each of 12 sectors.
-	if want := map[string]int{"best": 100, "experience": 50, "area": 100, "bases": 25, "time": 129}; !reflect.DeepEqual(got, want) {
+	// The score: 5 for experience, 200 for a level 2 citadel (the
+	// planet itself scores nothing), 2 for each of 12 sectors.
+	if want := map[string]int{"best": 100, "experience": 50, "area": 100, "bases": 25, "time": 229}; !reflect.DeepEqual(got, want) {
 		t.Errorf("shares %v, want %v", got, want)
 	}
 	if f.Podium != nil {

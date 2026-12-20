@@ -270,7 +270,8 @@ func build(tl []statRow, order []TraderName) *Stats {
 	for c := range cur {
 		cur[c] = make([]int64, n)
 	}
-	levels := make([]int64, n) // citadel levels summed, at the latest census
+	levels := make([]int64, n)    // citadel levels summed, at the latest census
+	colonists := make([]int64, n) // on their planets, in 1,000s, at the latest census
 	st.scoreIn = make([][]ScoreInput, n)
 	seen := map[[2]int]bool{} // planets seen: [number, sector]
 	blown := map[int]int{}    // record number -> times destroyed at the last census
@@ -283,7 +284,7 @@ func build(tl []statRow, order []TraderName) *Stats {
 		for _, t := range row.traders {
 			k := idx[strings.ToLower(t.Name)]
 			cits := int64(0)
-			levels[k] = 0
+			levels[k], colonists[k] = 0, t.Colonists
 			for _, p := range t.Planets {
 				levels[k] += int64(p[2])
 				if p[2] > 0 {
@@ -316,7 +317,7 @@ func build(tl []statRow, order []TraderName) *Stats {
 		}
 		for k := range n {
 			st.scoreIn[k] = append(st.scoreIn[k], ScoreInput{Experience: cur[0][k], Worth: cur[2][k],
-				Planets: cur[5][k], Citadels: levels[k], Sectors: cur[4][k], Kills: cur[8][k]})
+				Colonists: colonists[k], Citadels: levels[k], Sectors: cur[4][k], Kills: cur[8][k]})
 		}
 		owners := make([]int, 0, 2*len(row.terr))
 		for _, o := range row.terr {

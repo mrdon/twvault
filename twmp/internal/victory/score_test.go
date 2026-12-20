@@ -11,11 +11,11 @@ import (
 
 // The score counts the census's parts by the weights' table.
 func TestScoreFromCensusParts(t *testing.T) {
-	s := victory.ScoreOf(victory.ScoreInput{Experience: 12_345, Worth: 3_609_999, Planets: 3, Citadels: 7,
+	s := victory.ScoreOf(victory.ScoreInput{Experience: 12_345, Worth: 3_609_999, Colonists: 3_010, Citadels: 7,
 		Sectors: 40, Kills: 2})
-	want := map[string]int64{"experience": 123, "worth": 360, "planets": 150, "citadels": 175, "sectors": 80,
+	want := map[string]int64{"experience": 123, "worth": 360, "colonists": 120, "citadels": 700, "sectors": 80,
 		"capitals": 0, "kills": 100}
-	if !reflect.DeepEqual(s.Parts, want) || s.Total != 988 {
+	if !reflect.DeepEqual(s.Parts, want) || s.Total != 1483 {
 		t.Errorf("score %+v", s)
 	}
 	if len(victory.ScoreParts()) != len(want) {
@@ -38,12 +38,12 @@ func TestScorePublishedDaily(t *testing.T) {
 		return s
 	}
 	g.save(1)
-	// a: a planet with a level 2 citadel (100) and experience.
-	g.counted(g.census(100, 1000, map[int]int{3: 2}, nil)) // 110
+	// a: a planet with a level 2 citadel (200) and experience.
+	g.counted(g.census(100, 1000, map[int]int{3: 2}, nil)) // 210
 	if s := scores(); s != nil {
 		t.Fatalf("published during day 1: %+v", s)
 	}
-	g.counted(g.census(100, 7049, map[int]int{3: 2}, nil)) // 170: the day's last
+	g.counted(g.census(100, 7049, map[int]int{3: 2}, nil)) // 270: the day's last
 	if s := scores(); s != nil {
 		t.Fatalf("published during day 1: %+v", s)
 	}
@@ -53,7 +53,7 @@ func TestScorePublishedDaily(t *testing.T) {
 	if s == nil || s.Day != 1 || s.Exact || s.Parts != nil || len(s.Rows) != 3 {
 		t.Fatalf("day 1: %+v", s)
 	}
-	if r := s.Rows[0]; r.Name != g.a || r.Score != 170 || r.Rank != 1 || r.Parts != nil {
+	if r := s.Rows[0]; r.Name != g.a || r.Score != 270 || r.Rank != 1 || r.Parts != nil {
 		t.Errorf("leader %+v", r)
 	}
 	// The rival's 37, then b's 0.
@@ -62,7 +62,7 @@ func TestScorePublishedDaily(t *testing.T) {
 	}
 	// Day 2 goes on: still day 1's.
 	g.counted(g.census(101, 31_000, map[int]int{3: 2}, nil))
-	if s := scores(); s.Day != 1 || s.Rows[0].Score != 170 {
+	if s := scores(); s.Day != 1 || s.Rows[0].Score != 270 {
 		t.Errorf("mid-day 2: %+v", s)
 	}
 	// The member's Time line reads the same: their score and place, and
@@ -71,7 +71,7 @@ func TestScorePublishedDaily(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if w := m.Wins[0]; w.Label != "Time" || !w.Score || w.Now != "score 170 · #1" || w.Held != "6 days left" ||
+	if w := m.Wins[0]; w.Label != "Time" || !w.Score || w.Now != "score 270 · #1" || w.Held != "6 days left" ||
 		w.Target != "the highest score after 30 days" {
 		t.Errorf("time line %+v", w)
 	}
@@ -89,12 +89,12 @@ func TestStatsScoreFirst(t *testing.T) {
 	g.save(2)
 	g.counted(g.census(101, 2000, map[int]int{3: 3}, map[int]int{21: 60, 22: 5}))
 	st := g.stats()
-	if st.Charts[0].Key != "score" || st.Charts[0].Title != "Score" || !strings.Contains(st.Charts[0].Hint, "50 each") {
+	if st.Charts[0].Key != "score" || st.Charts[0].Title != "Score" || !strings.Contains(st.Charts[0].Hint, "100 each") {
 		t.Fatalf("first chart %+v", st.Charts[0])
 	}
-	// a: experience 10, then 20; a planet (50) at level 2, then 3 (25
+	// a: experience 10, then 20; a planet at level 2, then 3 (100
 	// each); 1 sector, then 2 (2 each).
-	if got := series(st, "score")[0]; !reflect.DeepEqual(got, []int64{112, 149}) {
+	if got := series(st, "score")[0]; !reflect.DeepEqual(got, []int64{212, 324}) {
 		t.Errorf("a's score %v", got)
 	}
 }

@@ -70,6 +70,9 @@ type Planet struct {
 	Owner    Owner
 	Citadel  int // finished levels, 0 for none
 	Treasury int64
+	// Colonists are its colonists in 1,000s, as of the last landing
+	// (twdata.Planet.Workers).
+	Colonists int
 }
 
 // Census is the universe as its files hold it.
@@ -162,7 +165,8 @@ func Parse(data, bank []byte) (*Census, error) {
 			continue
 		}
 		c.Planets = append(c.Planets, Planet{Number: twdata.Planets.First + i, Name: strings.TrimSpace(r.Name),
-			Sector: r.Sector, Owner: r.Owner, Citadel: r.Level(c.Day), Treasury: twdata.Credits(r.Treasury)})
+			Sector: r.Sector, Owner: r.Owner, Citadel: r.Level(c.Day), Treasury: twdata.Credits(r.Treasury),
+			Colonists: r.Workers[0] + r.Workers[1] + r.Workers[2]})
 	}
 	return c, nil
 }

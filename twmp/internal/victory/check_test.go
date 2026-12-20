@@ -227,9 +227,10 @@ func TestTimeLeader(t *testing.T) {
 	if _, _, ok := timeLeader([]briefTrader{{Name: "x", Score: sc(0)}}); ok {
 		t.Error("a leader with nothing")
 	}
-	// A brief from before scores is scored from what it holds.
+	// A brief from before scores is scored from what it holds: a
+	// planet alone scores nothing.
 	old := []briefTrader{{Name: "a", Experience: 1000, Credits: 50_000}, {Name: "b", Experience: 100, Planets: 1}}
-	if w, s, _ := timeLeader(old); w.Name != "b" || s != 51 {
+	if w, s, _ := timeLeader(old); w.Name != "a" || s != 15 {
 		t.Errorf("old brief: %+v %d", w, s)
 	}
 }

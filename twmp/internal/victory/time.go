@@ -63,13 +63,13 @@ func TimeWon(who string, score int64) string {
 }
 
 // timeScore is a trader's score in a brief; one from before scores were
-// kept is counted from what it holds (no citadels or kills).
+// kept is counted from what it holds (no colonists, citadels or kills).
 func timeScore(b briefTrader) int64 {
 	if b.Score != nil {
 		return *b.Score
 	}
 	return ScoreOf(ScoreInput{Experience: b.Experience, Worth: b.Credits + b.Bank + b.Treasuries,
-		Planets: int64(b.Planets), Sectors: int64(b.Sectors)}).Total
+		Sectors: int64(b.Sectors)}).Total
 }
 
 // timeLeader is who wins by Time among the last census's traders: the

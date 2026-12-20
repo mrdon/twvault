@@ -112,7 +112,7 @@ func TestUniverseRoundTrip(t *testing.T) {
 	}
 	planets := roundTrip(t, "planet", Planets, data)
 	if p := planets[3-1]; p.Name != "Zed Home" || p.Sector != 21 || p.Level(games[0].Day) != 2 ||
-		Credits(p.Treasury) != 70_000 || p.Owner != (Owner{Player: 2}) {
+		Credits(p.Treasury) != 70_000 || p.Owner != (Owner{Player: 2}) || p.Workers != [3]int{3000, 3000, 3000} {
 		t.Errorf("planet 3 = %+v", p)
 	}
 	if planets[MaxPlanets-1].Used() {

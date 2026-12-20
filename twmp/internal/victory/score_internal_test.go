@@ -1,6 +1,10 @@
 package victory
 
-import "testing"
+import (
+	"testing"
+
+	"github.com/mrdon/twvault/internal/tw103d/census"
+)
 
 // A kill is credited along the timeline: the victim's times destroyed
 // rise with KilledBy naming the killer; aliens and one's own doing
@@ -22,5 +26,25 @@ func TestScoreKills(t *testing.T) {
 	scoreTraders(reused, []histTrader{{Index: 2, Name: "Zed", Kills: 4}})
 	if reused[0].Kills != 0 {
 		t.Errorf("reused record kept kills %+v", reused)
+	}
+}
+
+// Colonists on a trader's own planets score, 1 per 25,000; an empty
+// planet scores nothing, and others' colonists aren't theirs.
+func TestScoreColonists(t *testing.T) {
+	c := &census.Census{Day: 10, Players: []census.Player{{Index: 2, Name: "Zed", BBSName: "Zed"}},
+		Planets: []census.Planet{
+			{Number: 3, Sector: 9, Owner: census.Owner{Player: 2}, Colonists: 1104},
+			{Number: 4, Sector: 9, Owner: census.Owner{Player: 2}, Citadel: 1, Colonists: 600},
+			{Number: 5, Sector: 9, Owner: census.Owner{Player: 2}},
+			{Number: 6, Sector: 9, Owner: census.Owner{Player: 7}, Colonists: 5000},
+		}}
+	hist, _ := histOf(c, nil, nil)
+	scoreTraders(hist, nil)
+	if len(hist) != 1 || hist[0].Colonists != 1704 {
+		t.Fatalf("history %+v", hist)
+	}
+	if p := hist[0].Score.Parts; p["colonists"] != 68 || p["citadels"] != 100 || hist[0].Score.Total != 168 {
+		t.Errorf("score %+v", hist[0].Score)
 	}
 }

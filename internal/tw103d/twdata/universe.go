@@ -122,6 +122,7 @@ const MaxPlanets = 150
 // Planet record fields.
 const (
 	PlanetName     = 0   // String[41]
+	PlanetWorkers  = 86  // 3 words: colonists making fuel ore, organics and equipment, in 1,000s
 	PlanetCitadel  = 110 // word: the citadel level plus one, 0 for no planet
 	PlanetSector   = 112 // word
 	PlanetBuilt    = 114 // word: the day a citadel level being built is done, 0: none
@@ -139,6 +140,10 @@ type Planet struct {
 	Built    int // the day a level being built is done, 0 for none
 	Owner    Owner
 	Treasury float64
+	// Workers are the colonists making fuel ore, organics and
+	// equipment, in 1,000s (the planet display's). The game grows them
+	// when someone next lands, so they lag a planet left alone.
+	Workers [3]int
 
 	raw [RecordSize]byte
 }
@@ -148,6 +153,9 @@ func DecodePlanet(b []byte) Planet {
 	p := Planet{Name: PString(b[PlanetName : PlanetName+NameMax+1]),
 		Citadel: Word(b, PlanetCitadel) - 1, Sector: Word(b, PlanetSector), Built: Word(b, PlanetBuilt),
 		Owner: OwnerOf(Int16(b, PlanetOwner)), Treasury: Real48(b[PlanetTreasury:])}
+	for i := range p.Workers {
+		p.Workers[i] = Word(b, PlanetWorkers+2*i)
+	}
 	copy(p.raw[:], b)
 	return p
 }
@@ -158,7 +166,9 @@ func (p Planet) Encode() ([]byte, error) {
 	b := p.raw[:]
 	err := firstErr(putPString(b[PlanetName:], NameMax, p.Name),
 		putWord(b, PlanetCitadel, p.Citadel+1), putWord(b, PlanetSector, p.Sector),
-		putWord(b, PlanetBuilt, p.Built), putInt16(b, PlanetOwner, p.Owner.number(Int16(b, PlanetOwner))))
+		putWord(b, PlanetBuilt, p.Built), putInt16(b, PlanetOwner, p.Owner.number(Int16(b, PlanetOwner))),
+		putWord(b, PlanetWorkers, p.Workers[0]), putWord(b, PlanetWorkers+2, p.Workers[1]),
+		putWord(b, PlanetWorkers+4, p.Workers[2]))
 	putReal48(b[PlanetTreasury:], p.Treasury)
 	return b, err
 }

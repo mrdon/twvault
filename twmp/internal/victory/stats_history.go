@@ -30,9 +30,12 @@ type histTrader struct {
 	Figs  int64  `json:"figs"`  // fighters deployed, all modes, their own
 	Held  int    `json:"held"`  // sectors with their fighters
 	// Planets they own: [number, sector, citadel level].
-	Planets  [][3]int `json:"planets"`
-	BlownUp  int      `json:"blown"`
-	KilledBy int      `json:"killed_by,omitempty"`
+	Planets [][3]int `json:"planets"`
+	// Colonists are on those planets, in 1,000s (census.Planet);
+	// rows from before they were kept lack them.
+	Colonists int64 `json:"colonists,omitempty"`
+	BlownUp   int   `json:"blown"`
+	KilledBy  int   `json:"killed_by,omitempty"`
 	// Prog is their share of each win that was on, as the referee
 	// measured it at this census (Measure): the race chart on the game
 	// page after the end. Rows from before it was kept lack it, and the
@@ -68,6 +71,7 @@ func histOf(c *census.Census, recs []census.Record, r *Rules) ([]histTrader, [][
 		for _, pl := range c.Planets {
 			if pl.Owner == mine {
 				h.Planets = append(h.Planets, [3]int{pl.Number, pl.Sector, pl.Citadel})
+				h.Colonists += int64(pl.Colonists)
 			}
 		}
 		if rec, ok := byIndex[p.Index]; ok {

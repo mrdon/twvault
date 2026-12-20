@@ -67,9 +67,9 @@ func TestCensus(t *testing.T) {
 		t.Errorf("fighters = %+v", c.Fighters)
 	}
 	planets := []Planet{
-		{1, "Terra", 1, Owner{}, 0, 0}, {2, "Ferrengal", 986, Owner{}, 3, 100_000},
-		{3, "Zed Home", 21, Owner{Player: 2}, 2, 70_000}, {4, "Krell World", 25, Owner{Corp: 1}, 0, 0},
-		{5, "Krell Own", 25, Owner{Player: 3}, 0, 0},
+		{1, "Terra", 1, Owner{}, 0, 0, 1000}, {2, "Ferrengal", 986, Owner{}, 3, 100_000, 1800},
+		{3, "Zed Home", 21, Owner{Player: 2}, 2, 70_000, 9000}, {4, "Krell World", 25, Owner{Corp: 1}, 0, 0, 0},
+		{5, "Krell Own", 25, Owner{Player: 3}, 0, 0, 0},
 	}
 	if !reflect.DeepEqual(c.Planets, planets) {
 		t.Errorf("planets = %+v", c.Planets)
