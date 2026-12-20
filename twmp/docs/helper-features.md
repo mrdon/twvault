@@ -453,6 +453,19 @@ and skip any reserved key (see C1).
   them, routes don't. `settings` `U` "Forget hazard" (ID `forget`, Ask
   "Sector") also clears a bust, for one that no longer counts (a corp
   mate's, say).
+* **Busted ports:** 1.03d's port keeps the one trader it last caught
+  (`Robber`, the port record): a steal or rob there by that trader
+  busts them outright ("caught stealing here before"), and docking to
+  trade busts them one time in four. A successful steal records
+  nothing: four steals in a row at one port went through (real game,
+  December 2026). The port forgets when it catches someone else, or at
+  the 14-day maintenance (README.103). So a script's `steal` or `rob`
+  at a port that busted the player is refused, nothing sent (`.reason`
+  `busted`, "Busted at 16 before: a sure bust."), and arriving there by
+  hand, or starting a call there, notes "Sector 16: busted here, a
+  steal or rob is a sure bust" (`busted_test.go`). The helper learns
+  busts from `busted` notices only, the player's own events; it never
+  reads the port record.
 * **Accept (core):** `hazard_test.go`: never back to where the ship
   died; a hurt sector is avoided; go to detours a hazard on a ring; an
   avoided sector is declined and marked.

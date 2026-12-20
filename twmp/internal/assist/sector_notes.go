@@ -87,8 +87,17 @@ func (h *helper) noteOnArrival() {
 	if h.errand != nil || h.w.Here == h.noted {
 		return
 	}
-	if text := h.arrivalNote(""); text != "" {
-		h.setNote(done(text))
+	s := h.w.Here
+	h.noted = s // as arrivalNote: once per arrival
+	n := h.sectorNote(s)
+	if h.w.Busted[s] {
+		// The port keeps who it last caught: a steal or rob there busts
+		// them outright, so say so before they type one. (An errand
+		// can't: SSM skips the port, a script's steal is refused.)
+		n = strings.TrimPrefix(n+"; "+bustedHere, "; ")
+	}
+	if n != "" {
+		h.setNote(done(fmt.Sprintf("Sector %d: %s", s, n)))
 	}
 }
 
@@ -106,6 +115,9 @@ func (h *helper) arrivalNote(text string) string {
 	}
 	return strings.TrimSpace(text + fmt.Sprintf(" Sector %d: %s", s, n))
 }
+
+// bustedHere is the warning at a port that busted the player.
+const bustedHere = "busted here, a steal or rob is a sure bust"
 
 // withNote adds a sector's note to a report cell.
 func (h *helper) withNote(cell string, s int) string {
