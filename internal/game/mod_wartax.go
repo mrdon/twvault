@@ -5,7 +5,7 @@ import (
 	"os"
 	"path/filepath"
 
-	"github.com/mrdon/twvault/internal/tw103d/fixes"
+	"github.com/mrdon/twvault/internal/tw103d/logintax"
 	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
 
@@ -16,7 +16,7 @@ import (
 // the tax goes to 0 for good and the daily log says who took it. That
 // gives good traders a reason to take the Ferrengi homeworld.
 //
-// The step patches the program's tax (fixes.SetLoginTax), as the
+// The step patches the program's tax (logintax.Set), as the
 // login_tax setting does, between sessions, so a session's recording
 // starts from the program it ran.
 func init() {
@@ -55,11 +55,11 @@ func endWarTax(gameDir string) error {
 	if name == "Ferrengal" && owner == ferrengiOwner {
 		return nil
 	}
-	tax, err := fixes.ReadLoginTax(gameDir)
+	tax, err := logintax.Read(gameDir)
 	if err != nil || tax == 0 {
 		return err
 	}
-	if err := fixes.SetLoginTax(gameDir, 0); err != nil {
+	if err := logintax.Set(gameDir, 0); err != nil {
 		return err
 	}
 	return appendNews(gameDir, warTaxNews(gameDir, name, owner))

@@ -32,11 +32,12 @@
 package fixes
 
 import (
-	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"slices"
+
+	"github.com/mrdon/twvault/internal/tw103d/logintax"
 )
 
 // Fix is one patch set: what it changes in the game, and the changes.
@@ -111,7 +112,7 @@ type patch interface {
 
 // ErrNotStock means a file is neither as a patch expects nor already
 // patched: another version, or another patch over the same bytes.
-var ErrNotStock = errors.New("not the stock 1.03d file")
+var ErrNotStock = logintax.ErrNotStock // one error for every patch, the tax's too
 
 // IDs lists every fix's ID: what a new game gets by default.
 func IDs() []string {

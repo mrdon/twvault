@@ -9,30 +9,16 @@ import (
 	"strconv"
 	"testing"
 
+	"github.com/mrdon/twvault/internal/tw103d/logintax"
 	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
-
-// 10% encodes as the program's own constant, 0.1 rounded up.
-func TestTaxConstants(t *testing.T) {
-	if got := extended(StockLoginTax); !bytes.Equal(got, taxRateStock) {
-		t.Errorf("10%%: % x, want % x", got, taxRateStock)
-	}
-	if got := extended(50); !bytes.Equal(got, hexb("0000000000000080 fe3f")) {
-		t.Errorf("50%%: % x", got)
-	}
-	if !bytes.Equal(extended(0), make([]byte, 10)) {
-		t.Error("0% is not a zero")
-	}
-}
 
 // The real program has the stock rate and message, takes the patch on
 // top of every patch set, and goes back to byte for byte what it was.
 func TestLoginTaxOnProgram(t *testing.T) {
 	dir := installed(t)
-	exe := read(t, dir)["TW2002.EXE"]
-	if !bytes.Equal(exe[exeTaxRate:exeTaxRate+10], taxRateStock) ||
-		!bytes.Equal(exe[exeTaxText:exeTaxText+len(taxTextStock)], taxTextStock) {
-		t.Fatal("the program's tax constants are not where they should be")
+	if p, err := ReadLoginTax(dir); err != nil || p != StockLoginTax {
+		t.Fatalf("the stock program's tax: %d, %v", p, err)
 	}
 	var all []string
 	for _, f := range catalogue() {
@@ -60,7 +46,7 @@ func TestLoginTaxOnProgram(t *testing.T) {
 		t.Error("100% accepted")
 	}
 	b := bytes.Clone(before)
-	b[exeTaxRate] ^= 0xff
+	b[logintax.RateAt] ^= 0xff
 	if err := os.WriteFile(filepath.Join(dir, "TW2002.EXE"), b, 0o644); err != nil {
 		t.Fatal(err)
 	}
@@ -74,7 +60,7 @@ func TestTaxClearOfPatchSets(t *testing.T) {
 	for _, f := range catalogue() {
 		for _, p := range append(f.patches, f.upgrades...) {
 			file, from, to := p.span()
-			if file == "TW2002.EXE" && from < exeTaxText+len(taxTextStock) && to > exeTaxRate {
+			if file == "TW2002.EXE" && from < logintax.TextAt+logintax.TextStock && to > logintax.RateAt {
 				t.Errorf("%s patches %#x-%#x, in the tax constants", f.ID, from, to)
 			}
 		}

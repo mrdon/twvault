@@ -6,7 +6,7 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/mrdon/twvault/internal/tw103d/fixes"
+	"github.com/mrdon/twvault/internal/tw103d/logintax"
 	"github.com/mrdon/twvault/internal/tw103d/twdata"
 )
 
@@ -15,7 +15,7 @@ import (
 func TestModWarTax(t *testing.T) {
 	s := modGame(t)
 	enable(t, s, "wartax")
-	if err := fixes.SetLoginTax(s.GameDir, 5); err != nil {
+	if err := logintax.Set(s.GameDir, 5); err != nil {
 		t.Fatal(err)
 	}
 	data := readTW(t, s, twdata.DataFile)
@@ -24,7 +24,7 @@ func TestModWarTax(t *testing.T) {
 		t.Fatalf("planet %d is %q, owner %d", ferrengal, name, data.int(at+twdata.PlanetOwner))
 	}
 	nightly(t, s)
-	if tax, _ := fixes.ReadLoginTax(s.GameDir); tax != 5 {
+	if tax, _ := logintax.Read(s.GameDir); tax != 5 {
 		t.Fatalf("Ferrengi still hold Ferrengal, tax %d%%", tax)
 	}
 
@@ -35,7 +35,7 @@ func TestModWarTax(t *testing.T) {
 	data.write(s, twdata.DataFile)
 	nightly(t, s)
 	nightly(t, s)
-	if tax, _ := fixes.ReadLoginTax(s.GameDir); tax != 0 {
+	if tax, _ := logintax.Read(s.GameDir); tax != 0 {
 		t.Errorf("Ferrengal taken, tax %d%%", tax)
 	}
 	news, _ := os.ReadFile(filepath.Join(s.GameDir, newsFile))
