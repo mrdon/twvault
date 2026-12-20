@@ -37,10 +37,12 @@ body:has(.playarea.withhud) > .foot { display: none; }
 	height: var(--area-h, auto);
 }
 /* The log's room until assist-hud.js measures it (sizeReport); a report
-   opening keeps 220px more, so the terminal shrinks only when the space
-   under it is less. */
+   opening takes the log's place, up to 330px, so the terminal shrinks
+   only when the space under it is less. */
 .playarea.withhud { --term-reserve: 110px; }
 .playarea.withhud.hud-reporting { --term-reserve: 330px; }
+/* A report sits where the log was, so the log's row can go. */
+.playarea.withhud.hud-reporting > .hud-reportbox { grid-row: 2 / -1; }
 .playarea.withhud > .hud-stats { grid-column: 1; grid-row: 1 / -1; }
 /* The terminal's box is its window (assist-hud.js frame): a column of
    title bar, screen and status line, as tall as they are, so the page
@@ -80,7 +82,8 @@ body:has(.playarea.withhud) > .foot { display: none; }
 		grid-template-rows: none; height: auto;
 	}
 	.playarea.withhud > .crt { grid-column: 1 / -1; grid-row: 1; }
-	.playarea.withhud > .hud-reportbox { grid-column: 1 / -1; grid-row: 2; }
+	.playarea.withhud > .hud-reportbox,
+	.playarea.withhud.hud-reporting > .hud-reportbox { grid-column: 1 / -1; grid-row: 2; }
 	.playarea.withhud > .hud-logbox { grid-column: 1 / -1; grid-row: 3; }
 	.playarea.withhud > .hud-stats { grid-column: 1; grid-row: 4; }
 	.playarea.withhud > .hud-menu { grid-column: 2; grid-row: 4; }
@@ -272,7 +275,8 @@ body:has(.playarea.withhud) > .foot { display: none; }
 .assist-hud .hud-rlinks a { display: block; color: inherit; }
 .assist-hud .hud-table { border-collapse: collapse; width: 100%; }
 .assist-hud .hud-table th {
-	position: sticky; top: 0; text-align: left; font-weight: normal; padding: 1px 6px;
+	/* -3px: over the body's padding, so no row shows above it */
+	position: sticky; top: -3px; text-align: left; font-weight: normal; padding: 1px 6px;
 	background: var(--hs-th-bg, var(--vga-1)); color: var(--hs-th-fg, var(--vga-f)); box-shadow: var(--hs-th-shadow, none);
 }
 .assist-hud .hud-table td { padding: 0 6px; white-space: nowrap; }

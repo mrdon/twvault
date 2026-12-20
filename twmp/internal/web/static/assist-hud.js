@@ -160,7 +160,9 @@
 			const report = !big && v && v.report && h.reportOpen ? v.report : null;
 			if (report) this.reportBox.replaceChildren(this.report(report));
 			this.reportBox.hidden = !report;
-			this.log.node.hidden = false;
+			// A report takes the log's place while open: both at once left
+			// the report a few rows.
+			this.log.node.hidden = !!report;
 			// Opening or closing the report changes the terminal's room:
 			// 220px (assist-hud.css) until it is drawn, then what it needs.
 			if (!!report !== this.reporting) {
@@ -173,15 +175,15 @@
 			if (focused && this.form && this.form.node.contains(focused)) focused.focus();
 		}
 
-		// sizeReport keeps the room under the terminal the log needs and
-		// the report needs whole (each with the grid's gap), the report up
-		// to 220px; past that it scrolls.
+		// sizeReport keeps the room under the terminal the log needs, or
+		// an open report needs whole (with the grid's gap) up to 330px;
+		// past that it scrolls.
 		sizeReport() {
 			const gap = parseFloat(getComputedStyle(this.area).rowGap) || 0;
 			let need = this.log.node.offsetHeight + gap;
 			const body = this.reportBox.querySelector(".hud-rbody");
 			if (body && !this.reportBox.hidden) {
-				need += Math.min(220, this.reportBox.offsetHeight - body.clientHeight + body.scrollHeight + gap);
+				need = Math.min(330, this.reportBox.offsetHeight - body.clientHeight + body.scrollHeight + gap);
 			}
 			const h = Math.ceil(need) + "px";
 			if (this.area.style.getPropertyValue("--term-reserve") === h) return;
