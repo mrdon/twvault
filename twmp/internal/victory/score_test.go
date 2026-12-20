@@ -56,8 +56,8 @@ func TestScorePublishedDaily(t *testing.T) {
 	if r := s.Rows[0]; r.Name != g.a || r.Score != 270 || r.Rank != 1 || r.Parts != nil {
 		t.Errorf("leader %+v", r)
 	}
-	// The rival's 37, then b's 0.
-	if s.Rows[1].Rank != 2 || s.Rows[2].Rank != 3 || s.Rows[1].Score != 37 || s.Rows[2].Score != 0 {
+	// The rival's 35 (its small stack holds no sector), then b's 0.
+	if s.Rows[1].Rank != 2 || s.Rows[2].Rank != 3 || s.Rows[1].Score != 35 || s.Rows[2].Score != 0 {
 		t.Errorf("the rest %+v", s.Rows[1:])
 	}
 	// Day 2 goes on: still day 1's.

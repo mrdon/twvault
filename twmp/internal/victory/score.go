@@ -38,11 +38,11 @@ var scoreWeights = []scoreWeight{
 	// could have won on torpedoes alone. Colonists cost a day's hauling,
 	// and a citadel level (500,000 colonists and 4 days for the first)
 	// is the real work, so it scores most.
-	{"colonists", "Colonists (1,000s)", "Colon.", 25, 1}, // on their own planets
-	{"citadels", "Citadel levels", "Citadels", 1, 100},   // summed over their own planets
-	{"sectors", "Sectors held", "Sectors", 1, 2},         // sectors with their own fighters
-	{"capitals", "Capitals held", "Capitals", 1, 100},    // 0 until Capitals is built
-	{"kills", "Ships destroyed", "Kills", 1, 50},         // other traders' ships, all game
+	{"colonists", "Colonists (1,000s)", "Colon.", 25, 1},        // on their own planets
+	{"citadels", "Citadel levels", "Citadels", 1, 100},          // summed over their own planets
+	{"sectors", "Sectors held (50+ fighters)", "Sectors", 1, 2}, // ScoreFighters of their own
+	{"capitals", "Capitals held", "Capitals", 1, 100},           // 0 until Capitals is built
+	{"kills", "Ships destroyed", "Kills", 1, 50},                // other traders' ships, all game
 }
 
 // ScoreInput is what a trader's score counts, in each part's own unit
@@ -96,10 +96,17 @@ func ScoreParts() []ScorePart {
 	return out
 }
 
+// ScoreFighters is the fighters a sector needs to score as held: the
+// area of control win's default. One fighter a sector made a held
+// sector worth 2 points for about 200 credits (20,000 of net worth),
+// and a universe of single fighters is cheap to lay; 50 is a real
+// stack, and one a scout still clears.
+const ScoreFighters = areaFighters
+
 // scoreInputOf is a history row's trader as the score counts them,
 // with kills their ships destroyed so far.
 func scoreInputOf(h histTrader, kills int64) ScoreInput {
-	in := ScoreInput{Experience: h.Exp, Worth: h.Worth, Colonists: h.Colonists, Sectors: int64(h.Held),
+	in := ScoreInput{Experience: h.Exp, Worth: h.Worth, Colonists: h.Colonists, Sectors: int64(h.Strong),
 		Kills: kills}
 	for _, p := range h.Planets {
 		in.Citadels += int64(p[2])

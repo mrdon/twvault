@@ -210,7 +210,7 @@ The weights are one table (`scoreWeights`), a first draft:
 | Net worth (credits aboard, bank, own planets' treasuries) | 1 per 10,000 |
 | Colonists on own planets (1,000s) | 1 per 25 |
 | Citadel levels, summed over own planets | 100 each |
-| Sectors held (any of their own fighters) | 2 each |
+| Sectors held (50 or more of their own fighters) | 2 each |
 | Capitals held | 100 each (0 until Capitals is built) |
 | Ships destroyed (other traders', all game) | 50 each |
 
@@ -246,6 +246,14 @@ mid-game (866 of its 1,120 points were sectors at day 25, against
 merchants' and barons' 450-500); merchants' net worth is about 90% of
 theirs by day 40; experience is small everywhere (under 100 points).
 Candidates for the next pass: sectors 1 each, experience 1 per 50.
+
+Sectors held need 50 fighters (`ScoreFighters`, the area win's
+default), December 2026: one fighter a sector made a held sector worth
+2 points for about 200 credits, 100 times cheaper than net worth, and a
+universe of single fighters cheap to lay. 50 is a real stack that a
+scout still clears; a rival's lone decoys (bot-architecture.md) score
+nothing. History rows from before lack the count (`strong`), so their
+sectors score 0.
 
 ### Time
 

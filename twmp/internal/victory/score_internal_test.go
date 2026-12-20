@@ -48,3 +48,24 @@ func TestScoreColonists(t *testing.T) {
 		t.Errorf("score %+v", hist[0].Score)
 	}
 }
+
+// A sector scores as held with ScoreFighters of the trader's own
+// fighters: a lone decoy or a thin stack scores nothing.
+func TestScoreSectors(t *testing.T) {
+	zed := census.Owner{Player: 2}
+	c := &census.Census{Day: 10, Players: []census.Player{{Index: 2, Name: "Zed", BBSName: "Zed"}},
+		Fighters: []census.Fighters{
+			{Sector: 10, Count: 1, Owner: zed},
+			{Sector: 11, Count: ScoreFighters - 1, Owner: zed},
+			{Sector: 12, Count: ScoreFighters, Owner: zed},
+			{Sector: 13, Count: 900, Owner: zed},
+		}}
+	hist, _ := histOf(c, nil, nil)
+	scoreTraders(hist, nil)
+	if len(hist) != 1 || hist[0].Held != 4 || hist[0].Strong != 2 {
+		t.Fatalf("history %+v", hist)
+	}
+	if p := hist[0].Score.Parts; p["sectors"] != 4 {
+		t.Errorf("score %+v", hist[0].Score)
+	}
+}

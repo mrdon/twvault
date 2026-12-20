@@ -29,6 +29,9 @@ type histTrader struct {
 	Worth int64  `json:"worth"` // credits aboard, bank, own planets' treasuries
 	Figs  int64  `json:"figs"`  // fighters deployed, all modes, their own
 	Held  int    `json:"held"`  // sectors with their fighters
+	// Strong is the sectors with at least ScoreFighters of them, as
+	// the score counts them; rows from before it lack it.
+	Strong int `json:"strong,omitempty"`
 	// Planets they own: [number, sector, citadel level].
 	Planets [][3]int `json:"planets"`
 	// Colonists are on those planets, in 1,000s (census.Planet);
@@ -67,6 +70,7 @@ func histOf(c *census.Census, recs []census.Record, r *Rules) ([]histTrader, [][
 		for _, n := range st.Fighters {
 			h.Figs += int64(n)
 		}
+		h.Strong = int(st.Guarded(ScoreFighters))
 		mine := census.Owner{Player: p.Index}
 		for _, pl := range c.Planets {
 			if pl.Owner == mine {

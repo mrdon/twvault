@@ -323,6 +323,9 @@ func winsOf(rules *victory.Rules) rivals.Wins {
 		return rivals.Wins{}
 	}
 	w := rivals.Wins{Days: rules.Days, Sectors: victory.Sectors, Score: rules.Timed()}
+	if w.Score {
+		w.AreaFighters = victory.ScoreFighters // a held sector, as the score counts it
+	}
 	for _, t := range rules.Targets {
 		switch t.Win {
 		case victory.Money:
