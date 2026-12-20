@@ -149,8 +149,31 @@ func TestWriteProgram(t *testing.T) {
 	}
 }
 
+// The login tax patches TW2002.EXE, reads back, and its stock value
+// puts the stock program back.
+func TestWriteLoginTax(t *testing.T) {
+	dir, _ := gameDir(t)
+	exe := filepath.Join(dir, "TW2002.EXE")
+	stock, _ := os.ReadFile(exe)
+	if got, _ := Read(dir); got["login_tax"] != 10 {
+		t.Fatalf("stock reads %d%%", got["login_tax"])
+	}
+	if err := Write(dir, Values{"login_tax": 5}); err != nil {
+		t.Fatal(err)
+	}
+	if got, _ := Read(dir); got["login_tax"] != 5 || got["port_regen"] != 5 {
+		t.Errorf("read %d%% tax, %d%% regrowth", got["login_tax"], got["port_regen"])
+	}
+	if err := Write(dir, Values{"login_tax": 10}); err != nil {
+		t.Fatal(err)
+	}
+	if b, _ := os.ReadFile(exe); !bytes.Equal(b, stock) {
+		t.Error("the stock tax left a patched program")
+	}
+}
+
 func TestValidate(t *testing.T) {
-	for _, v := range []Values{{"turns_per_day": 0}, {"initial_credits": 40000}, {"show_stardock": 2}, {"nope": 1}, {"port_regen": 101}, {"port_regen_days": 0}} {
+	for _, v := range []Values{{"turns_per_day": 0}, {"initial_credits": 40000}, {"show_stardock": 2}, {"nope": 1}, {"port_regen": 101}, {"port_regen_days": 0}, {"login_tax": 100}} {
 		if v.Validate() == nil {
 			t.Errorf("%v accepted", v)
 		}

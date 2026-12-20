@@ -118,6 +118,11 @@ func settingEdit(f settings.Field, n int) string {
 		return "Ports regrow " + num + "% a day"
 	case "port_regen_days":
 		return "Ports catch up " + plural(n, "day")
+	case "login_tax":
+		if n == 0 {
+			return "No login tax"
+		}
+		return num + "% login tax"
 	}
 	if f.Bool {
 		return f.Name + yesNo(n, ": yes", ": no")

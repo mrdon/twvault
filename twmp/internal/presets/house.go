@@ -7,10 +7,10 @@ const Default = "casual"
 
 // kelvinWith is BIGBANG's defaults with TW Kelvin's quality-of-life
 // settings (StarDock shown, a 3,000-credit start, photons on, idle
-// traders kept a month) and the given changes.
+// traders kept a month, 2.0's 5% login tax) and the given changes.
 func kelvinWith(v settings.Values) settings.Values {
 	out := classicWith(settings.Values{"show_stardock": 1, "initial_credits": 3000,
-		"photon_duration": 10, "inactive_days": 30})
+		"photon_duration": 10, "inactive_days": 30, "login_tax": 5})
 	for k, n := range v {
 		out[k] = n
 	}
@@ -66,7 +66,7 @@ var house = []Preset{{
 	Mods:       funMods,
 }, {
 	Key: "original", Name: "Original 1.03d",
-	Blurb:    "As BBSes ran it: 250 turns a day, StarDock hidden, no add-ons.",
+	Blurb:    "As BBSes ran it: 250 turns a day, StarDock hidden, 10% tax, no add-ons.",
 	Settings: classicWith(settings.Values{"turns_per_day": 250}),
 	Mods:     []string{},
 }}

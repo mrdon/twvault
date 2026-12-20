@@ -160,6 +160,8 @@ func groupOf(key string) string {
 // shorter names for ship names too long for 1.03d (see fitName).
 func Map(a *Archive, fit map[string]string) Result {
 	r := Result{Settings: settings.Defaults(), Planets: a.PlanetBytes > 0}
+	// These edits were made for later versions, which tax at 2.0's 5%.
+	r.Settings["login_tax"] = 5
 	r.Sectors, _ = number(a.GameStat["Universe/Sectors"])
 	names := make([]string, len(a.Ships))
 	for i, t := range a.Ships {

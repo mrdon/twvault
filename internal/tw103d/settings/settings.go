@@ -71,12 +71,15 @@ var Fields = []Field{
 		Help: "How fast a port's stock grows back once traded down. 0 means ports never regrow."},
 	{Key: "port_regen_days", Name: "Days of regrowth a port catches up", Program: true, Min: 1, Max: fixes.MaxPortRegenDays,
 		Help: "A port left alone longer than this grows no more."},
+	{Key: "login_tax", Name: "Login tax (percent)", Program: true, Min: 0, Max: fixes.MaxLoginTax,
+		Help: "Share of the credits aboard a good trader with over 50,000 pays on entering the game. 1.03d took 10%."},
 }
 
-// Program fields' keys, as fixes.PortRegen holds them.
+// Program fields' keys: fixes.PortRegen's and the login tax.
 const (
 	keyPortRegen     = "port_regen"
 	keyPortRegenDays = "port_regen_days"
+	keyLoginTax      = "login_tax"
 )
 
 // PortRegen is the game's port regrowth, as the program fields hold it.
@@ -107,6 +110,7 @@ func Defaults() Values {
 		"max_corp_members": 5, "max_planets_sector": 5, "colonist_regen": 750,
 		"fedspace_ship_limit": 0, "photon_duration": 0,
 		keyPortRegen: fixes.StockPortRegen.Percent, keyPortRegenDays: fixes.StockPortRegen.Days,
+		keyLoginTax: fixes.StockLoginTax,
 	}
 }
 
@@ -143,8 +147,13 @@ func Read(gameDir string) (Values, error) {
 	if err != nil {
 		return nil, err
 	}
+	tax, err := fixes.ReadLoginTax(gameDir)
+	if err != nil {
+		return nil, err
+	}
 	v := values(g)
 	v[keyPortRegen], v[keyPortRegenDays] = r.Percent, r.Days
+	v[keyLoginTax] = tax
 	return v, nil
 }
 
@@ -215,6 +224,11 @@ func Write(gameDir string, v Values) error {
 	}
 	if err := twdata.WriteGame(gameDir, g); err != nil {
 		return err
+	}
+	if tax, ok := v[keyLoginTax]; ok {
+		if err := fixes.SetLoginTax(gameDir, tax); err != nil {
+			return err
+		}
 	}
 	_, percent := v[keyPortRegen]
 	_, days := v[keyPortRegenDays]

@@ -271,6 +271,35 @@ Rivals' sell-steal works two adjacent ports in turn when a game has it
 | Planets per sector, corp size | TWDATA.DAT settings | Already settings |
 | Text in the overlay (messages) | TW2002.OVR, Pascal strings | Same-length patches only, or in-slot shorter ones; overlay sections are offset-addressed, so lengths can't grow |
 | Port regeneration, 5% of capacity a day | TW2002.OVR, port overlay (0x4B750), below | Yes: the settings `port_regen` and `port_regen_days` patch it (below). TEDIT and the general record have none |
+| Login tax, 10% | TW2002.EXE, StartGame's constants, below | Yes: the setting `login_tax` patches it (below) |
+
+#### Login tax
+
+On entering the game, StartGame (TW2002.EXE, image 0000:14F7) taxes a
+trader of alignment 0 or more with over 50,000 credits aboard 10% of
+them, and gives +1 alignment per 1,500 paid ("Tax time! You are being
+taxed N credits (10%)"). Evil traders pay nothing. 2.0 beta 0.90
+(README.WBA): "The rate was changed to 5 percent a while back"; v3
+taxes once a day instead of at every entry (not done here: that needs
+a saved day per trader).
+
+The setting `login_tax` (percent, 0-99; stock 10) patches it
+(`fixes.SetLoginTax`). The program is built with 8087 emulation: the
+rate is an 80-bit Extended among StartGame's constants, read once by an
+emulated `FLD TBYTE CS:[1404]`, and the message's tail is a Pascal
+string beside it. Neither holds a fixup.
+
+| Offset (TW2002.EXE) | Stock | Patched |
+|---|---|---|
+| 0x3394 (CS:1404), 10 bytes | 0.1 (`cdcccccccccccccc fb3f`) | percent/100, rounded to nearest |
+| 0x33C3, 17 bytes | `"~1 credits (10%)"` | the percent; one digit leaves the slot's last byte |
+
+The stock value puts back the stock bytes. `TestLoginTaxInGame` logs a
+good trader in with 100,000 aboard at 10%, 5%, 25% and 0% and checks
+the line and the credits left. TW Kelvin's house presets and the
+adapted TWGS edits take 5%; "Original 1.03d" keeps 10%. The `taxed`
+notice reads the amount, not the percent, so the event stream needs
+nothing new.
 
 #### Port regeneration
 
