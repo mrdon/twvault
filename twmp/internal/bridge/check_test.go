@@ -59,6 +59,17 @@ func TestCheck(t *testing.T) {
 		{"wrong types", ModeIdle, `{"kind":"quick","run":7}`, Ignore("couldn't read the computer's answer")},
 		{"unknown kind", ModeIdle, `{"kind":"launch","why":"w"}`, Ignore("the computer's answer made no sense")},
 		{"ignore", ModeIdle, `{"kind":"ignore","run":"move","why":"background talk"}`, Ignore("background talk")},
+		// "Create a planet" was ignored as beyond the computer, five
+		// times (2026-12-21): whether it can is the script writer's call.
+		{"ignore refusing an order is a plan", ModeIdle,
+			`{"kind":"ignore","why":"Asks to create a planet, which no item or game order in this ship's computer does"}`, plan("a game order")},
+		{"ignore refusing an order, planning", ModePlanning,
+			`{"kind":"ignore","why":"Genesis torpedo is not an item or game order this ship's computer can carry out"}`, plan("a game order")},
+		{"ignore refusing an order while running", ModeRunning,
+			`{"kind":"ignore","why":"no item does that"}`, Ignore("no item does that")},
+		{"ignore of talk about an item", ModeIdle,
+			`{"kind":"ignore","why":"Background talk about an item on the ship, not an order for the computer"}`,
+			Ignore("Background talk about an item on the ship, not an order for the computer")},
 		{"plan", ModeIdle, `{"kind":"plan","run":"move","answers":["1"],"why":"several steps"}`, Heard{Kind: KindPlan, Why: "several steps"}},
 		{"change while planning", ModePlanning, `{"kind":"change","why":"w"}`, Heard{Kind: KindChange, Why: "w"}},
 		{"change with no plan is a plan", ModeIdle, `{"kind":"change","why":"w"}`, Heard{Kind: KindPlan, Why: "w"}},

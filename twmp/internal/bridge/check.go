@@ -2,6 +2,7 @@ package bridge
 
 import (
 	"encoding/json"
+	"regexp"
 	"strings"
 
 	"github.com/mrdon/twvault/twmp/internal/scriptai"
@@ -56,6 +57,12 @@ func check(h Hearing, r Heard) Heard {
 	}
 	switch r.Kind {
 	case KindIgnore:
+		if refusesOrder(why) && (h.Mode == ModeIdle || h.Mode == ModePlanning) {
+			// Whether the ship can do it is the script writer's call:
+			// it says "No script" when it can't (Bridge, 2026-12-21:
+			// "create a planet" ignored as no item doing it).
+			return asPlan(h, out, "a game order")
+		}
 		return Ignore(why)
 	case KindQuestion:
 		// The classifier only sorts; the answer comes from the
@@ -132,6 +139,13 @@ func checkQuick(h Hearing, r, out Heard) Heard {
 	out.Confirm = cut(r.Confirm, maxLine)
 	return out
 }
+
+// refusal is an ignore's why that refuses a game order as beyond the
+// computer ("no item or game order this computer can carry out"),
+// rather than finding no order in the words.
+var refusal = regexp.MustCompile(`(?i)\bno (single )?(items?|game orders?)\b|\bcomputer can(not|'t|’t)\b|\bcomputer can (carry out|do|perform)\b|\bcan(not|'t|’t) (do|carry out|perform|be done)\b|\bnot (an item|something) (this|the|that)\b`)
+
+func refusesOrder(why string) bool { return refusal.MatchString(why) }
 
 // asPlan is a quick order that didn't fit, as a plan of what was said:
 // the script writer works it out and the player approves it.
