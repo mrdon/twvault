@@ -3,6 +3,7 @@ package assist
 import (
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 
@@ -24,12 +25,7 @@ var gearQueries = map[string]builtinFn{
 	"experience": noArgs("experience", func(h *helper) starlark.Value {
 		return optInt(h.self.Status.Experience)
 	}),
-	"stardock": noArgs("stardock", func(h *helper) starlark.Value {
-		if n := h.w.StarDock(); n != 0 {
-			return starlark.MakeInt(n)
-		}
-		return starlark.None
-	}),
+	"stardock": stardockFn,
 }
 
 var gearActions = map[string]builtinFn{
@@ -62,35 +58,7 @@ var gearActions = map[string]builtinFn{
 		}
 		return withInfo(do("destroy_planet", nil)), nil
 	}),
-	"buy": act(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (*pending, error) {
-		var items *starlark.Dict
-		if err := starlark.UnpackArgs("buy", args, kw, "items", &items); err != nil {
-			return nil, err
-		}
-		m := map[string]any{}
-		for _, kv := range items.Items() {
-			item, ok := starlark.AsString(kv[0])
-			if !ok || item == "" {
-				return nil, fmt.Errorf("buy: item %s is not a name", kv[0])
-			}
-			if s, ok := starlark.AsString(kv[1]); ok && s == "max" {
-				m[item] = "max"
-				continue
-			}
-			n, err := starlark.AsInt32(kv[1])
-			if err != nil {
-				return nil, fmt.Errorf("buy: %s: a count or \"max\"", item)
-			}
-			if n < 1 {
-				return nil, fmt.Errorf("buy: %s: a count of 1 or more", item)
-			}
-			m[item] = n
-		}
-		if len(m) == 0 {
-			return nil, errors.New("buy: buy what?")
-		}
-		return withInfo(do("buy", map[string]any{"items": m})), nil
-	}),
+	"buy": buyFn,
 }
 
 // withInfo has p look at the ship's info once it succeeds, so gear()
@@ -132,4 +100,146 @@ func gearValue(h *helper) starlark.Value {
 		"psychic_probe":     starlark.Bool(g.PsychicProbe),
 		"planet_scanner":    starlark.Bool(g.PlanetScanner),
 	})
+}
+
+// stardockFn is stardock(). Not known yet, it first asks the game: its
+// info (V, no turns) names the StarDock's sector when the sysop allows.
+// It asks once a call, and only from the command prompt.
+func stardockFn(e *scriptErrand, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
+	if err := starlark.UnpackArgs("stardock", args, kw); err != nil {
+		return nil, err
+	}
+	ask := false
+	known := func(h *helper) (starlark.Value, error) {
+		if n := h.w.StarDock(); n != 0 {
+			return starlark.MakeInt(n), nil
+		}
+		ask = !h.gameAsked && h.prompt == events.PromptCommand
+		return starlark.None, nil
+	}
+	v, err := e.call(scriptReq{query: known})
+	if err != nil || !ask {
+		return v, err
+	}
+	if _, err := e.call(scriptReq{act: func(h *helper) (*pending, error) {
+		h.gameAsked = true
+		return do("game_status", nil), nil
+	}}); err != nil {
+		return nil, err
+	}
+	return e.call(scriptReq{query: known})
+}
+
+// buyFn is buy(items). One-of-a-kind gear the ship already has is left
+// out (looking at the ship's info first if its gear isn't known); with
+// nothing left it sends nothing and is ok, bought empty.
+func buyFn(e *scriptErrand, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
+	items, err := buyItems(args, kw)
+	if err != nil {
+		return nil, err
+	}
+	if slices.ContainsFunc(slices.Collect(maps.Keys(items)), func(it string) bool { return oneOff[it] }) {
+		var unknown bool
+		if _, err := e.call(scriptReq{query: func(h *helper) (starlark.Value, error) {
+			unknown = h.self.Status.Gear == nil && h.prompt == events.PromptCommand
+			return starlark.None, nil
+		}}); err != nil {
+			return nil, err
+		}
+		if unknown {
+			if _, err := e.call(scriptReq{act: func(*helper) (*pending, error) { return do("info", nil), nil }}); err != nil {
+				return nil, err
+			}
+		}
+	}
+	var had []string
+	nothing, err := e.call(scriptReq{query: func(h *helper) (starlark.Value, error) {
+		had = h.owned(items)
+		if len(had) < len(items) {
+			return nil, nil
+		}
+		here := h.w.Here
+		return h.doneValue(&events.Done{Action: "buy", OK: true, Sector: &here}, nil), nil
+	}})
+	if err != nil {
+		return nil, err
+	}
+	if len(had) > 0 {
+		var words []string
+		for _, it := range had {
+			words = append(words, "a "+strings.ReplaceAll(it, "_", " "))
+		}
+		msg := "The ship already has " + strings.Join(words, " and ") + ": not buying it."
+		if _, err := e.call(scriptReq{status: &msg}); err != nil {
+			return nil, err
+		}
+	}
+	if nothing != nil {
+		return nothing, nil
+	}
+	for _, it := range had {
+		delete(items, it)
+	}
+	return e.call(scriptReq{act: func(*helper) (*pending, error) {
+		return withInfo(do("buy", map[string]any{"items": items})), nil
+	}})
+}
+
+// oneOff are the items a ship takes one of (the Emporium installs them).
+var oneOff = map[string]bool{"density_scanner": true, "holo_scanner": true, "planet_scanner": true, "psychic_probe": true}
+
+// owned are the one-of-a-kind items asked for that the ship already
+// has, sorted. A holo scanner does a
+// density scanner's scans too.
+func (h *helper) owned(items map[string]any) []string {
+	g := h.self.Status.Gear
+	var out []string
+	for _, it := range slices.Sorted(maps.Keys(items)) {
+		var has bool
+		switch it {
+		case "density_scanner":
+			has = g != nil && g.Scanner != "" || h.hasScanner
+		case "holo_scanner":
+			has = g != nil && g.Scanner == "holo"
+		case "planet_scanner":
+			has = g != nil && g.PlanetScanner
+		case "psychic_probe":
+			has = g != nil && g.PsychicProbe
+		}
+		if has {
+			out = append(out, it)
+		}
+	}
+	return out
+}
+
+// buyItems reads buy's items: {item: count or "max"}.
+func buyItems(args starlark.Tuple, kw []starlark.Tuple) (map[string]any, error) {
+	var items *starlark.Dict
+	if err := starlark.UnpackArgs("buy", args, kw, "items", &items); err != nil {
+		return nil, err
+	}
+	m := map[string]any{}
+	for _, kv := range items.Items() {
+		item, ok := starlark.AsString(kv[0])
+		if !ok || item == "" {
+			return nil, fmt.Errorf("buy: item %s is not a name", kv[0])
+		}
+		if s, ok := starlark.AsString(kv[1]); ok && s == "max" {
+			m[item] = "max"
+			continue
+		}
+		n, err := starlark.AsInt32(kv[1])
+		if err != nil {
+			return nil, fmt.Errorf("buy: %s: a count or \"max\"", item)
+		}
+		if n < 1 {
+			return nil, fmt.Errorf("buy: %s: a count of 1 or more", item)
+		}
+		m[item] = n
+	}
+	if len(m) == 0 {
+		return nil, errors.New("buy: buy what?")
+	}
+	return m, nil
 }

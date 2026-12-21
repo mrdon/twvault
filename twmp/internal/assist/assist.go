@@ -121,8 +121,11 @@ type helper struct {
 	// refused this call while the gear was unknown; scannedAt and holoAt the sector the errand last
 	// scanned from since arriving; wanted the warp the scan came before;
 	// scanning the kind of scan under way; told what the scans said.
-	noScanner         bool
-	hasScanner        bool // a density scan worked this call
+	noScanner  bool
+	hasScanner bool // a density scan worked this call
+	// gameAsked: stardock() asked for the game's info (V) this call,
+	// so it doesn't ask again.
+	gameAsked         bool
 	scannedAt, holoAt int
 	wanted            int
 	scanning          string

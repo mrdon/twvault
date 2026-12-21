@@ -200,3 +200,65 @@ def main(a):
 		t.Fatalf("note %q\n%s", v.Note, strings.Join(c.g.commands(), "\n"))
 	}
 }
+
+// stardock() not yet known asks the game's info (V) once, which names
+// it when the sysop allows.
+func TestStardockAsksGameInfo(t *testing.T) {
+	for _, c := range []struct {
+		shown bool
+		want  string
+	}{{true, "dock 4 4"}, {false, "dock None None"}} {
+		src := `meta = {"name": "Dock"}
+
+def main(a):
+    return "dock %s %s" % (stardock(), stardock())
+`
+		call := playWith(t, assist.Options{Scripts: scripts(src)}, func(g *fakeGame) {
+			g.ext = func(g *fakeGame, action string, _ map[string]any, _ map[string]any) []map[string]any {
+				ev := map[string]any{"type": events.TypeGame, "sectors": 1000}
+				if action == "game_status" && c.shown {
+					ev["stardock"] = 4
+				}
+				return []map[string]any{ev}
+			}
+		})
+		if v := call.runID(t, "script:1", "0"); v.Note != c.want {
+			t.Fatalf("shown %v: note %q\n%q", c.shown, v.Note, call.g.commands())
+		}
+		if got := strings.Count(strings.Join(call.g.commands(), "\n"), "game_status"); got != 1 {
+			t.Fatalf("shown %v: %d game_status, want 1:\n%q", c.shown, got, call.g.commands())
+		}
+	}
+}
+
+// buy leaves out gear the ship already has, looking at its info first
+// when the gear isn't known; with nothing left it sends no buy.
+func TestBuySkipsGearAboard(t *testing.T) {
+	src := `meta = {"name": "Scanner"}
+
+def main(a):
+    b = buy({"density_scanner": 1})
+    return "ok %s, bought %d" % (b.ok, len(b.bought))
+`
+	call := playWith(t, assist.Options{Scripts: scripts(src)}, func(g *fakeGame) {
+		g.gear, g.scanner = false, "density"
+		g.pre = func(g *fakeGame, action string, _ map[string]any, _ map[string]any) ([]map[string]any, bool) {
+			if action == "info" {
+				g.gear = true
+			}
+			return nil, false
+		}
+	})
+	if v := call.runID(t, "script:1", "0"); v.Note != "ok True, bought 0" {
+		t.Fatalf("note %q", v.Note)
+	}
+	cmds := strings.Join(call.g.commands(), "\n")
+	if !strings.Contains(cmds, "info") || strings.Contains(cmds, "buy") {
+		t.Fatalf("want info and no buy:\n%s", cmds)
+	}
+	// Without a scanner it buys one.
+	call = playWith(t, assist.Options{Scripts: scripts(src)})
+	if v := call.runID(t, "script:1", "0"); v.Note != "ok True, bought 1" {
+		t.Fatalf("no scanner: note %q", v.Note)
+	}
+}

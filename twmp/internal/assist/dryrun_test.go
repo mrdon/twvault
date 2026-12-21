@@ -101,10 +101,13 @@ func TestDryRun(t *testing.T) {
 			}
 		},
 	}, {
-		name:  "go to the StarDock and buy a scanner",
-		here:  3,
-		setup: func(h *helper) { h.w.Prices = map[string]int{"density_scanner": 2000} },
-		body:  "    goto(stardock())\n    buy({\"density_scanner\": 1})\n",
+		name: "go to the StarDock and buy a scanner",
+		here: 3,
+		setup: func(h *helper) {
+			h.w.Prices = map[string]int{"density_scanner": 2000}
+			h.self.Status.Gear.Scanner = "" // none aboard, so buy sends it
+		},
+		body: "    goto(stardock())\n    buy({\"density_scanner\": 1})\n",
 		check: func(t *testing.T, sc *Scene) {
 			if got := kinds(sc); got != "move buy end" {
 				t.Fatalf("beats %s", got)

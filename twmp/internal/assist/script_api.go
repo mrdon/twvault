@@ -110,7 +110,10 @@ Queries (no turns; only what the player has seen):
   shields() -> int or None      shields on the ship, as last shown
   ship() -> .type ("Merchant Cruiser"...) .fighters_per_attack (None if
                not shown yet)
-  stardock() -> int or None     the StarDock's sector, if known
+  stardock() -> int or None     the StarDock's sector; not known yet, it
+               first asks the game's info (V, no turns, at most once a
+               session, from the command prompt), which names it if the
+               sysop allows; None if still unknown
   probes() -> int               ether probes aboard
   gear() -> .genesis_torpedoes .atomic_detonators .ether_probes .mines
                .beacons .corbomite .cloaks .mine_disruptors .scanner
@@ -282,7 +285,10 @@ holds a steal took):
                        "cloaks", "mine_disruptors", "photon_missiles";
                        one each of "density_scanner", "holo_scanner",
                        "planet_scanner", "psychic_probe", "transwarp" (an
-                       Imperial StarShip's only); .bought lists them
+                       Imperial StarShip's only); .bought lists them.
+                       One-of-a-kind gear the ship already has is left
+                       out (it checks the ship's info first): with
+                       nothing left it sends nothing, ok, .bought empty
   genesis(name)        launch a Genesis torpedo here, making a planet of
                        that name (unique in the sector, up to 39 characters)
   destroy_planet()     landed on a planet, blow it up with an Atomic

@@ -32,6 +32,9 @@ func (d *dryRun) act(p *pending) starlark.Value {
 		return d.scan(p)
 	case "buy":
 		return d.buy(p)
+	case "game_status":
+		d.stopHere("Where the StarDock is: the game's info (V) shows it if the sysop allows.")
+		return nil
 	case "info", "port_report", "warps", "avoid", "mail", "announce":
 		return d.ok(a, 0)
 	case "land", "liftoff", "escape", "planet", "claim", "build_citadel", "treasury", "planet_warp",
