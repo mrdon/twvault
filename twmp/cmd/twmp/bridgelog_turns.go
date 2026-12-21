@@ -37,10 +37,11 @@ func (o timelineOpts) cut(s string, n int) string {
 
 // timeline folds records into turns.
 type timeline struct {
-	opts     timelineOpts
-	turns    []bridgeTurn
-	lastPlan string
-	lastView string
+	opts      timelineOpts
+	turns     []bridgeTurn
+	lastPlan  string
+	lastPrefs string // the standing orders last shown
+	lastView  string
 }
 
 func buildTurns(recs []logRecord, o timelineOpts) []bridgeTurn {
@@ -92,12 +93,12 @@ func (tl *timeline) hear(r logRecord) {
 		mode += ", addressed"
 	}
 	verdict := []string{strings.ToUpper(r.get("kind"))}
-	for _, k := range []string{"run", "answers", "keys", "confirm", "say"} {
+	for _, k := range []string{"run", "answers", "keys", "confirm", "say", "remember"} {
 		v := r.get(k)
 		if v == "" || v == "[]" {
 			continue
 		}
-		if k == "say" || k == "confirm" {
+		if k == "say" || k == "confirm" || k == "remember" {
 			v = fmt.Sprintf("%q", o.cut(v, 100))
 		}
 		verdict = append(verdict, k+"="+v)
@@ -108,10 +109,18 @@ func (tl *timeline) hear(r logRecord) {
 		head += " · " + o.cut(why, 140)
 	}
 	tl.turns = append(tl.turns, bridgeTurn{Start: r.Time, Head: head})
-	if p := r.get("plan"); p != "" && p != tl.lastPlan {
+	p := r.get("plan")
+	if a := r.get("answer"); p == "" && a != "" {
+		p = "Answer on screen: " + a
+	}
+	if p != "" && p != tl.lastPlan {
 		tl.line(r, "PLAN: "+o.cut(p, 160))
 	}
-	tl.lastPlan = r.get("plan")
+	tl.lastPlan = p
+	if s := r.get("prefs"); s != "" && s != "[]" && s != tl.lastPrefs {
+		tl.line(r, "STANDING: "+o.cut(s, 200))
+		tl.lastPrefs = s
+	}
 }
 
 func (tl *timeline) script(r logRecord) {
