@@ -138,6 +138,34 @@ func TestResumeWindowPasses(t *testing.T) {
 	}
 }
 
+// A player can hang up a suspended call instead of picking it up: it is
+// saved as left at once, not held for the rest of its window.
+func TestHangUpPaused(t *testing.T) {
+	t.Parallel()
+	c := suspendedCall(t, 0)
+	ctx := context.Background()
+	svc2 := c.next()
+	if ok, err := svc2.HangUpPaused(ctx, c.id, "00000000-0000-0000-0000-000000000000"); err != nil || ok {
+		t.Fatalf("someone else hung it up: %v %v", ok, err)
+	}
+	if ok, err := svc2.HangUpPaused(ctx, c.id, c.owner); err != nil || !ok {
+		t.Fatalf("hang up: %v %v", ok, err)
+	}
+	var latest *string
+	var held bool
+	if err := svc2.Pool.QueryRow(ctx, `SELECT u.latest_blob,
+		EXISTS (SELECT 1 FROM universe_turns t WHERE t.universe_id = u.id) FROM universes u WHERE u.id = $1`, c.id).
+		Scan(&latest, &held); err != nil {
+		t.Fatal(err)
+	}
+	if latest == nil || *latest != SnapshotKey(c.id, 1) || held {
+		t.Fatalf("latest %v, still held %v", latest, held)
+	}
+	if ok, err := svc2.HangUpPaused(ctx, c.id, c.owner); err != nil || ok {
+		t.Errorf("hung up twice: %v %v", ok, err)
+	}
+}
+
 // restartCall is a call suspended by a server's shutdown.
 type restartCall struct {
 	t                 *testing.T

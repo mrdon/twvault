@@ -45,6 +45,7 @@ func (s *Server) gameRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /games/{id}/dayends", user(s.ownerOnly(s.setDayEnds)))
 	mux.Handle("POST /games/{id}/forwarding", user(s.ownerOnly(s.setForward)))
 	mux.Handle("POST /games/{id}/done", user(s.doneForToday))
+	mux.Handle("POST /games/{id}/hangup", user(s.hangUp))
 	mux.Handle("POST /games/{id}/forward", user(s.fastForward))
 	mux.Handle("GET /games/{id}/forward", user(s.forwardStatus))
 	mux.Handle("GET /games/{id}/edit", user(s.ownerOnly(s.editGame)))

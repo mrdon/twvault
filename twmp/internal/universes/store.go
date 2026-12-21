@@ -89,6 +89,10 @@ type Universe struct {
 	// Saving: OnNow's session has ended, and the game is held only while
 	// their call is saved (and the rivals play): they aren't on.
 	Saving bool
+	// Paused: the viewer's own call was suspended for a server restart
+	// and waits for them (turns/suspend.go). Nobody is on it: Play picks
+	// it up, and hanging up saves it as left.
+	Paused bool
 	// LastPlayer finished the latest turn, at LastPlayedAt ("" and nil
 	// before anyone has played).
 	LastPlayer   string
@@ -319,6 +323,8 @@ var selectUniverse = `SELECT u.id, u.name, u.description, u.art_seed, u.version,
 			WHERE t.universe_id = u.id AND t.expires_at > now()), ''),
 		coalesce((SELECT t.phase = 'saving' FROM universe_turns t
 			WHERE t.universe_id = u.id AND t.expires_at > now()), false),
+		coalesce((SELECT t.suspended_at IS NOT NULL AND t.user_id::text = $1 FROM universe_turns t
+			WHERE t.universe_id = u.id AND t.expires_at > now()), false),
 		coalesce(lp.handle, ''), lp.last_played_at, u.allow_helpers, u.allow_assist,
 		coalesce((SELECT helper FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), ''),
 		(SELECT turns_left FROM universe_members m WHERE m.universe_id = u.id AND m.user_id::text = $1), u.preset, u.fixes,
@@ -335,7 +341,7 @@ func scan(r pgx.CollectableRow) (*Universe, error) {
 	u := &Universe{}
 	err := r.Scan(&u.ID, &u.Name, &u.Description, &u.ArtSeed, &u.Version, &u.OwnerKind, &u.OwnerID, &u.OwnerName, &u.Visibility,
 		&u.Settings, &u.Ships, &u.Mods, &u.Status, &u.StatusDetail, &u.InitialBlob, &u.CreatedAt, &u.BangedAt,
-		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.Saving, &u.LastPlayer, &u.LastPlayedAt,
+		&u.LastActiveAt, &u.Members, &u.TurnsThisWeek, &u.Role, &u.OnNow, &u.Saving, &u.Paused, &u.LastPlayer, &u.LastPlayedAt,
 		&u.AllowHelpers, &u.AllowAssist, &u.Helper, &u.TurnsLeft, &u.Preset, &u.Fixes, &u.Victory, &u.EndedAt, &u.DaysPlayed, &u.LastDay, &u.over, &u.Awaiting,
 		&u.DayEnds, &u.DayHours, &u.GameDay, &u.DayStartedAt, &u.DoneDay,
 		&u.Turns.Mode, &u.Turns.BankDays, &u.Turns.GrantHours, &u.DayOffset, &u.AllowForward, &u.RivalCloaks)

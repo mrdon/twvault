@@ -10,6 +10,7 @@ import (
 
 	"github.com/mrdon/twvault/internal/log"
 	"github.com/mrdon/twvault/twmp/internal/auth"
+	"github.com/mrdon/twvault/twmp/internal/play"
 	"github.com/mrdon/twvault/twmp/internal/universes"
 )
 
@@ -88,6 +89,11 @@ func (s *Server) doneForToday(w http.ResponseWriter, r *http.Request) {
 		s.errorPage(w, r, http.StatusBadRequest, "That form is out of date. Please reload the page.")
 		return
 	}
+	// Done means off the line too: a call a restart paused is saved as
+	// left instead of holding the game for its window.
+	if _, err := s.hangUpPaused(r, u); err != nil {
+		log.Error("twmp: hanging up a paused call", "universe", u.ID, "err", err)
+	}
 	var ended bool
 	err = pgx.BeginFunc(r.Context(), s.auth.Pool, func(tx pgx.Tx) error {
 		// Deadlines that passed since anyone looked end their days first.
@@ -107,4 +113,29 @@ func (s *Server) doneForToday(w http.ResponseWriter, r *http.Request) {
 		ok = "newday"
 	}
 	http.Redirect(w, r, "/games/"+u.ID+"?ok="+ok, http.StatusSeeOther)
+}
+
+// hangUpPaused ends the asker's own call that a restart suspended, if
+// there is one (play.Hanger).
+func (s *Server) hangUpPaused(r *http.Request, u *universes.Universe) (bool, error) {
+	h, ok := s.play.(play.Hanger)
+	if !ok || !u.Paused {
+		return false, nil
+	}
+	return h.HangUpPaused(r.Context(), u.ID, auth.From(r.Context()).User.ID)
+}
+
+// hangUp is a player ending their call that a server restart paused,
+// rather than picking it up: it is saved as they left it.
+func (s *Server) hangUp(w http.ResponseWriter, r *http.Request) {
+	u := s.viewGame(w, r)
+	if u == nil {
+		return
+	}
+	if _, err := s.hangUpPaused(r, u); err != nil {
+		log.Error("twmp: hanging up a paused call", "universe", u.ID, "err", err)
+		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't hang up that call. Please try again.")
+		return
+	}
+	http.Redirect(w, r, "/games/"+u.ID, http.StatusSeeOther)
 }

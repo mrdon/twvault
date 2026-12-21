@@ -118,6 +118,13 @@ type Suspender interface {
 	Suspended() bool
 }
 
+// Hanger is Sessions that can end a player's own call that a server
+// restart suspended, without picking it up: it is saved as left, and
+// the game is free. False if they had no such call.
+type Hanger interface {
+	HangUpPaused(ctx context.Context, universeID, userID string) (bool, error)
+}
+
 // HelperMarker is a Session that records which helper the play page ran
 // for the call ("kelvin"), for the call's log.
 type HelperMarker interface {

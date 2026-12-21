@@ -50,6 +50,14 @@ func (f *fakeSessions) LoadSave(ctx context.Context, universeID string, seq int,
 	return (&saves.Store{Pool: f.pool}).Load(ctx, saves.Loading{UniverseID: universeID, Seq: seq, ActorID: userID})
 }
 
+// HangUpPaused drops the user's suspended lease, as turns does once it
+// has saved the call (turns' own tests cover the save).
+func (f *fakeSessions) HangUpPaused(ctx context.Context, universeID, userID string) (bool, error) {
+	tag, err := f.pool.Exec(ctx, `DELETE FROM universe_turns WHERE universe_id::text = $1 AND user_id::text = $2
+		AND suspended_at IS NOT NULL`, universeID, userID)
+	return tag.RowsAffected() > 0, err
+}
+
 func (f *fakeSessions) Open(_ context.Context, _, _ string) (play.Session, error) {
 	f.mu.Lock()
 	defer f.mu.Unlock()

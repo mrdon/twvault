@@ -74,3 +74,44 @@ func TestDayEndsSetting(t *testing.T) {
 		t.Error("a press for yesterday counted today")
 	}
 }
+
+// A call a server restart paused is the player's to pick up or hang
+// up, not "another window"; Done for today hangs it up too.
+func TestPausedCall(t *testing.T) {
+	st := newSite(t)
+	ctx := context.Background()
+	owner := st.browser(t)
+	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
+	_, loc, _ := owner.post("/games", newGameForm("Paused "+uniqueHandle()))
+	id := strings.TrimPrefix(loc, "/games/")
+	st.waitReady(t, id)
+	pause := func() {
+		t.Helper()
+		if _, err := st.svc.Pool.Exec(ctx, `INSERT INTO universe_turns (universe_id, user_id, token, expires_at, suspended_at)
+			SELECT $1, owner_id, gen_random_uuid(), now() + interval '10 minutes', now() FROM universes WHERE id = $1`, id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pause()
+	_, _, body := owner.get(loc)
+	if strings.Contains(body, "another window") || !strings.Contains(body, `action="/games/`+id+`/hangup"`) ||
+		!strings.Contains(body, `href="/games/`+id+`/play"`) {
+		t.Fatal("a paused call isn't offered to pick up or hang up")
+	}
+	if code, _, _ := owner.post(loc+"/hangup", nil); code != http.StatusSeeOther {
+		t.Fatalf("hang up: %d", code)
+	}
+	if _, _, body := owner.get(loc); strings.Contains(body, "paused") {
+		t.Error("still paused after hanging up")
+	}
+
+	if _, err := universes.DayFor(ctx, st.svc.Pool, id, time.Date(2026, 12, 5, 9, 0, 0, 0, time.Local)); err != nil {
+		t.Fatal(err)
+	}
+	pause()
+	owner.post(loc+"/done", url.Values{"day": {"2026-12-05"}})
+	var held bool
+	if err := st.svc.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM universe_turns WHERE universe_id = $1)`, id).Scan(&held); err != nil || held {
+		t.Errorf("Done for today left the paused call holding the game: %v %v", held, err)
+	}
+}

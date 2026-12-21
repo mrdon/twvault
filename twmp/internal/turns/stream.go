@@ -30,7 +30,17 @@ type eventTap struct {
 	// catches up (resume.go): a client wants where the game is now,
 	// not the replay of how it got there.
 	muted bool
+	// While muted: the partial line, and the catch-up's last turn with
+	// its events up to turn_end, given to the client on unmute. Without
+	// it a helper never learns the game waits at its command prompt
+	// (the game says nothing more until the player types), so it shows
+	// not ready for as long as the player waits.
+	part, last []byte
+	lastDone   bool
 }
+
+// maxLastTurn bounds the last turn kept while muted.
+const maxLastTurn = 1 << 20
 
 func newEventTap() *eventTap {
 	t := &eventTap{}
@@ -43,8 +53,14 @@ func newEventTap() *eventTap {
 func (t *eventTap) Write(p []byte) (int, error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	if t.off || t.closed || t.muted && !bytes.Contains(p, []byte(`"type":"start"`)) {
+	if t.off || t.closed {
 		return len(p), nil
+	}
+	if t.muted {
+		p = t.keepLast(p)
+		if len(p) == 0 {
+			return len(p), nil
+		}
 	}
 	if len(t.buf)+len(p) > maxTapBuffer {
 		// A client this far behind has stopped reading: end its stream
@@ -57,6 +73,35 @@ func (t *eventTap) Write(p []byte) (int, error) {
 	t.buf = append(t.buf, p...)
 	t.cond.Broadcast()
 	return len(p), nil
+}
+
+// keepLast takes muted events, by line: the stream's start passes (it
+// is returned), the last turn and what follows it to its turn_end are
+// kept for unmute, the rest is dropped.
+func (t *eventTap) keepLast(p []byte) []byte {
+	var pass []byte
+	t.part = append(t.part, p...)
+	for {
+		i := bytes.IndexByte(t.part, '\n')
+		if i < 0 {
+			break
+		}
+		line := t.part[:i+1]
+		switch {
+		case bytes.Contains(line, []byte(`"type":"start"`)):
+			pass = append(pass, line...)
+		case bytes.Contains(line, []byte(`"type":"turn"`)):
+			t.last, t.lastDone = append([]byte(nil), line...), false
+		case t.last != nil && !t.lastDone && len(t.last)+len(line) <= maxLastTurn:
+			t.last = append(t.last, line...)
+			t.lastDone = bytes.Contains(line, []byte(`"type":"turn_end"`))
+		}
+		t.part = t.part[i+1:]
+	}
+	if len(t.part) > maxLastTurn {
+		t.part = nil // no line is this long; drop it
+	}
+	return pass
 }
 
 // Read blocks until there are events, or returns io.EOF after the last.
@@ -95,7 +140,12 @@ func (t *eventTap) unmute() { t.setMuted(false) }
 func (t *eventTap) setMuted(on bool) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
-	t.muted = on
+	if t.muted && !on && !t.off && !t.closed && t.last != nil {
+		// Where the catch-up left the game: its last turn.
+		t.buf = append(t.buf, t.last...)
+		t.cond.Broadcast()
+	}
+	t.muted, t.part, t.last, t.lastDone = on, nil, nil, false
 }
 
 // disable drops the stream: nobody will read it.

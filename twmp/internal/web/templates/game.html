@@ -42,6 +42,9 @@
 		{{if not .Data.Finish}}{{if .Data.Ending.Has}}<a class="btn big" id="see-ending" href="/games/{{$u.ID}}/ending"{{if .Data.Ending.Auto}} data-auto="1"{{end}}>See the ending</a>{{end}}
 		{{if .Data.Stats}}<a class="btn big" href="/games/{{$u.ID}}/stats">Game stats</a>{{end}}{{end}}
 		{{if $u.Over}}
+		{{else if $u.Paused}}<p class="lede">Your call was paused while the server restarted.</p>
+		<a class="btn primary big" href="/games/{{$u.ID}}/play">&#9658; Pick it up</a>
+		<form class="inline" method="post" action="/games/{{$u.ID}}/hangup">{{template "csrf" $}}<button class="btn big" type="submit">Hang up that call</button></form>
 		{{else if $u.OnNow}}{{if not $u.Saving}}{{if .Data.Wait}}<p class="lede">{{$u.OnNow}} is playing. Try again when they hang up.</p>{{else}}<p class="lede">You're on this game in another window.</p>{{end}}
 		{{else if .Data.Wait}}<p class="lede">{{$u.OnNow}}'s call is being saved.</p>{{else}}<p class="lede">Saving your call. This page updates when it's done.</p>{{end}}
 		{{with .Data.Wait}}<form class="inline" method="post" action="/games/{{$u.ID}}/wait">{{template "csrf" $}}<input type="hidden" name="back" value="game">

@@ -16,7 +16,12 @@ type playSessions struct{ s *Service }
 var (
 	_ play.Forwarder = playSessions{}
 	_ play.Loader    = playSessions{}
+	_ play.Hanger    = playSessions{}
 )
+
+func (p playSessions) HangUpPaused(ctx context.Context, universeID, userID string) (bool, error) {
+	return p.s.HangUpPaused(ctx, universeID, userID)
+}
 
 func (p playSessions) LoadSave(ctx context.Context, universeID string, seq int, userID string) error {
 	return playErr(p.s.LoadSave(ctx, universeID, seq, userID))

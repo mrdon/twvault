@@ -73,6 +73,26 @@ func resumeLease(ctx context.Context, db *pgxpool.Pool, universeID, userID strin
 	return &lease{universeID: universeID, token: tok}, nil
 }
 
+// HangUpPaused ends userID's call in universeID that a restart
+// suspended, without picking it up: the window is closed now, and the
+// call is salvaged as a player who never came back would have it. A
+// suspended lease otherwise holds the game, shown as theirs, until the
+// window runs out. False if they had no suspended call.
+func (s *Service) HangUpPaused(ctx context.Context, universeID, userID string) (bool, error) {
+	s.once.Do(s.defaults)
+	tag, err := s.Pool.Exec(ctx, `UPDATE universe_turns SET expires_at = now() - interval '1 second'
+		WHERE universe_id::text = $1 AND user_id::text = $2 AND suspended_at IS NOT NULL AND server_id IS NULL`,
+		universeID, userID)
+	if err != nil {
+		return false, err
+	}
+	if tag.RowsAffected() == 0 {
+		return false, nil
+	}
+	s.Salvage(ctx, universeID)
+	return true, nil
+}
+
 // suspend asks the turn's game to stop for a restart, at its next
 // prompt; false if the call can't be resumed and should be hung up as
 // before: not recorded, played through a period helper's PC (which
