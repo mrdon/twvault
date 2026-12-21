@@ -75,6 +75,14 @@ func (h *helper) ask(goal string) error {
 
 // change has the model change the draft, or a saved script (id).
 func (h *helper) change(id, ask string) error {
+	if id == "" && h.drafting && strings.TrimSpace(ask) != "" {
+		// A change said while the model still writes (the player adds
+		// to an order mid-sentence): kept, and asked of the script it
+		// writes as soon as it is done, all such changes in one ask.
+		h.queued = append(h.queued, strings.TrimSpace(ask))
+		h.setNote(done("Change noted: it goes in once this draft is written."))
+		return nil
+	}
 	if id == "" {
 		if h.draft == nil {
 			return errors.New("No draft.")
@@ -125,6 +133,10 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 	shown := h.report
 	failed := func(h *helper, why string) {
 		h.drafting = false
+		if len(h.queued) > 0 {
+			h.queued = nil
+			why += " Your later change wasn't applied; say it again."
+		}
 		h.setNote(fail("No script: " + why))
 		var items []string
 		if h.draft != nil {
@@ -172,12 +184,35 @@ func (h *helper) write(ask, of string, history []Exchange, current ...string) er
 			}
 			h.drafting = false
 			h.draft = &draft{sc: sc, session: TrimSession(append(history, ex)), of: of}
+			if h.applyQueued() {
+				return
+			}
 			// Shown at once: never run unseen.
 			h.report = h.draftReport(h.draft)
 			h.setNote(done("Draft ready."))
 		})
 	}()
 	return nil
+}
+
+// applyQueued asks for the changes queued while the draft was being
+// written, as one change to it: the draft in between is never shown,
+// so it can't be run before the player's change is in. False when
+// none were queued, or the change couldn't start (the draft is shown).
+func (h *helper) applyQueued() bool {
+	if len(h.queued) == 0 || h.draft == nil {
+		return false
+	}
+	q := h.queued
+	h.queued = nil
+	for len(q) > 1 && len(strings.Join(q, "\n")) > maxGoal {
+		q = q[1:] // the latest words matter most
+	}
+	ask := strings.Join(q, "\n")
+	if r := []rune(ask); len(ask) > maxGoal {
+		ask = string(r[:maxGoal/4])
+	}
+	return h.write(ask, h.draft.of, h.draft.session) == nil
 }
 
 func (h *helper) saveDraft() error {

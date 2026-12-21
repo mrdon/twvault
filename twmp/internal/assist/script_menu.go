@@ -288,7 +288,7 @@ func (h *helper) chooseScript(kind, rest string, answers []string) (errand, erro
 		h.readScript(all[i])
 		return nil, nil
 	case kind == "draft" && rest == "discard":
-		h.draft = nil
+		h.draft, h.queued = nil, nil
 		h.setNote(done("Draft discarded."))
 		return nil, nil
 	case kind == "draft" && rest == "save":

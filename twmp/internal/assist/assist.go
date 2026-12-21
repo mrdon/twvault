@@ -144,6 +144,7 @@ type helper struct {
 	scripts   []*Script
 	draft     *draft
 	runs      []RunLog // the player's last script runs (runlog.go)
+	queued    []string // changes asked for while drafting, for after
 	drafting  bool
 	saving    bool // a save is under way: one at a time, so no duplicates
 	inquiring bool // a game question is out

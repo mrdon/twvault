@@ -142,3 +142,55 @@ func TestChatWhileWriting(t *testing.T) {
 		}
 	}
 }
+
+// queueWriter is the model, faked: each write waits for the gate, then
+// is the next version, keeping what it was asked.
+type queueWriter struct {
+	gate chan struct{}
+	mu   sync.Mutex
+	asks []string
+	hist [][]assist.Exchange
+}
+
+func (w *queueWriter) Write(_ context.Context, history []assist.Exchange, ask string, _ assist.TraderView) (assist.Exchange, error) {
+	<-w.gate
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	w.asks = append(w.asks, ask)
+	w.hist = append(w.hist, slices.Clone(history))
+	src := fmt.Sprintf("meta = {\"name\": \"Hop\"}\ndef main(a):\n    move(%d)\n", len(w.asks)+1)
+	return assist.Exchange{Ask: ask, Source: src}, nil
+}
+
+// A change said while the model still writes isn't refused: it is kept
+// and asked of the new draft, all of them in one ask, before the draft
+// is shown (Bridge, 2026-12-21: "Already writing one.").
+func TestChangeWhileWriting(t *testing.T) {
+	w := &queueWriter{gate: make(chan struct{}, 4)}
+	c := playWith(t, assist.Options{Scripts: scripts(), Writer: w})
+	n := c.quiet()
+	c.in <- assist.Input{Run: "ask", Answers: []string{"find a dead end"}}
+	c.v.after(t, n, "writing", func(v assist.View) bool { return strings.HasPrefix(v.Note, "Writing") })
+	for _, ch := range []string{"skip unknown densities", "and avoid 83"} {
+		n = c.quiet()
+		c.in <- assist.Input{Run: "draft:change", Answers: []string{ch}}
+		if v := c.v.after(t, n, "queued", func(v assist.View) bool { return strings.HasPrefix(v.Note, "Change noted") }); v.NoteKind == "failed" {
+			t.Fatalf("change refused: %q", v.Note)
+		}
+	}
+	n = c.quiet()
+	w.gate <- struct{}{}
+	w.gate <- struct{}{}
+	v := c.v.after(t, n, "draft", func(v assist.View) bool { return strings.HasPrefix(v.Note, "Draft ready") })
+	w.mu.Lock()
+	defer w.mu.Unlock()
+	if !slices.Equal(w.asks, []string{"find a dead end", "skip unknown densities\nand avoid 83"}) {
+		t.Fatalf("asked %q", w.asks)
+	}
+	if got := asks(w.hist[1]); !slices.Equal(got, []string{"find a dead end"}) {
+		t.Fatalf("the queued change was sent with %q", got)
+	}
+	if !slices.ContainsFunc(v.Report.Rows, func(r string) bool { return strings.Contains(r, "move(3)") }) {
+		t.Fatalf("shown %q", v.Report.Rows)
+	}
+}
