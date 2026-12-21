@@ -13,7 +13,7 @@ import (
 // The server checks a choice against these so a stray POST can't store
 // a name no page knows.
 var (
-	HelperLayouts = []string{"classic", "hud", "off"}
+	HelperLayouts = []string{"classic", "hud", "bridge", "off"}
 	HelperSkins   = []string{"win95", "bbs", "lcars"}
 )
 

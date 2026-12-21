@@ -100,6 +100,7 @@ func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, n
 			return false
 		}
 		events.add("input", []byte(body))
+		log.Debug("twmp: helper input", "input", body)
 		var in assist.Input
 		if json.Unmarshal([]byte(body), &in) == nil {
 			select {

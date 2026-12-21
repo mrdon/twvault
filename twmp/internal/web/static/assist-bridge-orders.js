@@ -1,0 +1,341 @@
+// The Bridge layout's orders (assist-bridge.js is the layout): what the
+// player said becomes one of the Inputs the HUD's buttons send
+// (docs/bridge.md, The loop; Quick orders and plans). Each finished
+// utterance goes to the classifier (POST /account/bridge/hear) with the
+// View's items; its verdict picks the Input:
+//
+//   quick     h.run(item, answers); with "confirm", shown first and run
+//             on "engage"
+//   plan      item "ask" (New script) with the words
+//   change    item "draft:change" with the words ("ask" with no draft)
+//   approve   "draft:run", or the quick order waiting (also onEngage)
+//   question  item "question" with the words
+//   ignore    a dimmed line saying why
+//
+// Stop ("stop", "belay that", Esc) bumps an epoch and aborts the
+// request in flight, so an answer that comes back late can't act, then
+// sends Kelvin's Stop, or drops the plan on screen.
+//
+// conv is the exchange on screen: {kind, phase, said, ...}. kind is
+// plan, question, confirm or quick; phase is plotting, plan, failed,
+// confirm, asking, answer or engaged. The plan's steps are copied out
+// of the View's report as they arrive: the next Input clears it.
+(function () {
+	"use strict";
+
+	// dbg records what the orders did, for the server's debug log.
+	const dbg = (kind, data) => { if (window.TwBridgeDebug) window.TwBridgeDebug.log(kind, data); };
+	const { items, usable, asksOf } = window.TwHelperKit;
+	const KEEP_HEARD = 3; // ignored lines kept on screen
+
+	// hearRequest asks the classifier. The CSRF token is the one the
+	// page's helper pickers carry for their own POSTs (assist-prefs.js),
+	// sent the way feedback.js sends its JSON.
+	function hearRequest(body, signal) {
+		const picks = document.getElementById("helper-picks");
+		const csrf = (picks && picks.dataset.csrf) || "";
+		return fetch("/account/bridge/hear", {
+			method: "POST", credentials: "same-origin", signal,
+			headers: { "Content-Type": "application/json", "X-CSRF-Token": csrf },
+			body: JSON.stringify(body),
+		}).then((r) => (r.ok ? r.json() : { kind: "ignore", why: "the computer didn't answer (" + r.status + ")" }));
+	}
+
+	const find = (v, id) => items(v).find((it) => it.id === id);
+
+	// latestReply is the model's last line in a script's chat, or null.
+	function latestReply(r) {
+		const chat = r && Array.isArray(r.chat) ? r.chat : [];
+		for (let i = chat.length - 1; i >= 0; i--) if (chat[i].from === "claude") return chat[i];
+		return null;
+	}
+
+	// answersFor puts the words in the item's one long question (Goal,
+	// Change, Question) and takes the default for the rest.
+	function answersFor(it, text) {
+		const asks = asksOf(it);
+		let at = asks.findIndex((a) => a.long || /^(goal|change|question)$/i.test(a.prompt || ""));
+		if (at < 0) at = 0;
+		return asks.map((a, i) => (i === at ? text : ""));
+	}
+
+	// SCREEN_LINES is how much of the game's screen the classifier reads
+	// when the game is asking: the question and a little before it.
+	const SCREEN_LINES = 8;
+	// QUICK_KEYS answer the game's commonest prompts without a model call.
+	const QUICK_KEYS = {
+		"continue": "\r", "next": "\r", "ok": "\r", "okay": "\r", "enter": "\r", "press enter": "\r", "go on": "\r", "carry on": "\r",
+		"yes": "y", "yeah": "y", "yep": "y", "no": "n", "nope": "n",
+	};
+	const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
+
+	// FEEDBACK is the player's spoken feedback on Bridge itself:
+	// "feedback, the map is too small" (with or without "computer").
+	const FEEDBACK = /^(?:computer[\s,.]+)?feed ?back\b[\s,.:;-]*(.+)$/i;
+
+	// GRACE_MS is how long an order counts as under way before the core
+	// shows it running: Views arrive in between (the draft's report
+	// cleared, say) that show nothing running yet.
+	const GRACE_MS = 4000;
+
+	class Orders {
+		// h is the helper (assist.js); redraw draws the layout again.
+		constructor(h, redraw) {
+			this.h = h;
+			this.redraw = redraw;
+			this.conv = null;
+			this.heard = []; // [{text, why}] ignored, newest last
+			this.hearing = ""; // the utterance the classifier is deciding
+			this.last = null; // {note, kind}: how the last exchange ended
+			this.epoch = 0;
+			this.ctrl = null;
+		}
+
+		// underway: an order was sent and its run hasn't ended: it is
+		// running, or it hasn't been seen running yet but was sent lately.
+		underway() {
+			const c = this.conv;
+			if (!c || c.phase !== "engaged") return false;
+			if (this.h.busy()) return true;
+			return !c.sawRun && Date.now() - (c.at || 0) < GRACE_MS;
+		}
+
+		// launched marks conv as just sent, and draws again once the grace
+		// is over, in case no View comes to end it.
+		launched(c) {
+			c.at = Date.now();
+			c.sawRun = false;
+			setTimeout(() => this.redraw(), GRACE_MS + 100);
+		}
+
+		// engageArmed: a plan or a quick order's confirm waits on screen.
+		engageArmed() {
+			const c = this.conv;
+			return !!(c && ((c.kind === "plan" && c.phase === "plan") || (c.kind === "confirm" && c.phase === "confirm")));
+		}
+
+		abort() {
+			if (this.ctrl) this.ctrl.abort();
+			this.ctrl = null;
+		}
+
+		// mode is what the classifier is told is on screen.
+		// "prompt": the helper isn't ready, so the game itself is asking
+		// something (a pause, the login's questions) and words answer it.
+		mode(v) {
+			if (v && v.running) return "running";
+			if (this.conv) return "planning";
+			return v && !v.ready && !v.offline ? "prompt" : "idle";
+		}
+
+		// offered is the View's items the classifier may pick from: those
+		// that can run now, once each.
+		offered(v) {
+			const seen = new Set();
+			const out = [];
+			for (const it of items(v)) {
+				if (!usable(v, it) || seen.has(it.id)) continue;
+				seen.add(it.id);
+				// The asks as the core sent them: labels and search too, so
+				// the server can check an answer picked by label or found
+				// by searching.
+				out.push({ id: it.id, label: it.label, detail: it.detail || "", more: it.more || "",
+					asks: asksOf(it).map((a) => ({ prompt: a.prompt || "", choices: a.choices || [], labels: a.labels || [],
+						default: a.default || "", search: !!a.search })) });
+			}
+			return out;
+		}
+
+		// hear takes a finished utterance.
+		hear(text, opts) {
+			text = String(text || "").trim();
+			if (!text) return;
+			const fb = FEEDBACK.exec(text);
+			if (fb) { this.feedback(fb[1].trim()); return; }
+			const v = this.h.view;
+			if (!v || v.offline) { this.ignore(text, "not in a call"); return; }
+			// The game's commonest prompts are answered here, at once.
+			const now = this.mode(v) === "prompt" && QUICK_KEYS[norm(text)];
+			if (now) { dbg("local keys", { text, keys: now }); this.typed(text, now); return; }
+			const epoch = ++this.epoch;
+			this.abort();
+			const ctrl = this.ctrl = new AbortController();
+			this.hearing = text;
+			this.redraw();
+			const body = { text, addressed: !!(opts && opts.addressed), mode: this.mode(v), items: this.offered(v) };
+			if (body.mode === "prompt") body.screen = this.h.screen(SCREEN_LINES);
+			if (this.conv && this.conv.steps) body.plan = this.conv.steps;
+			dbg("hear request", { text, mode: body.mode, items: body.items.map((it) => it.id), screen: body.screen });
+			hearRequest(body, ctrl.signal)
+				.catch((err) => (err && err.name === "AbortError" ? null : { kind: "ignore", why: "couldn't reach the computer" }))
+				.then((a) => {
+					dbg("hear verdict", { text, verdict: a, stale: !a || epoch !== this.epoch });
+					if (!a || epoch !== this.epoch) return; // stopped, or a newer utterance
+					this.ctrl = null;
+					this.hearing = "";
+					this.act(text, a);
+					this.redraw();
+				});
+		}
+
+		act(text, a) {
+			switch (a.kind) {
+			case "quick": return this.quick(text, a);
+			case "plan": return this.plan(text, "ask", a);
+			case "change": return this.plan(text, find(this.h.view, "draft:change") ? "draft:change" : "ask", a);
+			case "approve": return this.engage(text);
+			case "question": return this.question(text, a);
+			case "keys": return this.typed(text, a.keys);
+			default: return this.ignore(text, a.why || "not for the computer");
+			}
+		}
+
+		// feedback saves what the player said about Bridge, with the page's
+		// state, through the Feedback box; nothing else happens.
+		feedback(body) {
+			dbg("feedback", { body });
+			const ok = body && this.h.sendFeedback("[Bridge, spoken] " + body);
+			this.last = ok ? { note: "Feedback noted: \u201C" + body + "\u201D", kind: "done" } :
+				{ note: "Couldn't save that feedback", kind: "failed" };
+			if (ok && window.TwBridgeTones) window.TwBridgeTones.play("heard");
+			this.redraw();
+		}
+
+		// typed answers the game's own prompt with keys, and says what it
+		// typed, so the player sees it understood.
+		typed(text, keys) {
+			keys = String(keys || "");
+			if (!keys || this.mode(this.h.view) !== "prompt") { this.ignore(text, "nothing to answer"); return; }
+			dbg("typed", { text, keys });
+			this.h.typeKeys(keys);
+			const shown = keys.replace(/\r/g, "\u23CE");
+			this.last = { note: "\u201C" + text + "\u201D \u2192 typed " + shown, kind: "done" };
+			this.redraw();
+		}
+
+		ignore(text, why) {
+			dbg("ignored", { text, why });
+			this.heard.push({ text, why });
+			if (this.heard.length > KEEP_HEARD) this.heard.splice(0, this.heard.length - KEEP_HEARD);
+			this.redraw();
+		}
+
+		// send runs a View item by ID, or says why it can't now.
+		send(id, answers) {
+			const v = this.h.view, it = find(v, id);
+			if (!it || !usable(v, it)) return "can't do that from here";
+			if (this.h.busy()) return "busy: say \u201Cstop\u201D first";
+			dbg("run", { id, answers });
+			this.h.run(it, answers);
+			return "";
+		}
+
+		// base is what the View shows before an Input: its answer is
+		// whatever comes after.
+		base() {
+			const v = this.h.view || {};
+			return { base: JSON.stringify(v.report || null), baseNote: v.note || "" };
+		}
+
+		// start shows conv and sends its Input; conv goes on screen first,
+		// since h.run draws at once. If the Input can't go, the screen
+		// stays as it was and the words are shown as ignored.
+		start(conv, id, answers, text) {
+			const prev = this.conv;
+			this.conv = conv;
+			const why = this.send(id, answers);
+			if (why) { this.conv = prev; this.ignore(text, why); }
+		}
+
+		quick(text, a) {
+			const v = this.h.view, it = find(v, a.run);
+			if (!it || !usable(v, it)) { this.ignore(text, "can't do that from here"); return; }
+			const asks = asksOf(it);
+			const answers = asks.map((_, i) => (Array.isArray(a.answers) && a.answers[i] != null ? String(a.answers[i]) : ""));
+			if (a.confirm) {
+				this.conv = { kind: "confirm", phase: "confirm", said: text, id: it.id, answers, line: a.confirm, label: it.label };
+				return;
+			}
+			const conv = { kind: "quick", phase: "engaged", said: text, say: a.say || it.label, ...this.base() };
+			this.launched(conv);
+			this.start(conv, it.id, answers, text);
+		}
+
+		plan(text, id, a) {
+			const keep = this.conv && this.conv.kind === "plan" ? this.conv.steps : "";
+			this.start({ kind: "plan", phase: "plotting", said: text, steps: keep, progress: (a && a.say) || "", ...this.base() },
+				id, answersFor(find(this.h.view, id) || {}, text), text);
+		}
+
+		question(text) {
+			this.start({ kind: "question", phase: "asking", said: text, ...this.base() },
+				"question", answersFor(find(this.h.view, "question") || {}, text), text);
+		}
+
+		// engage runs what waits for approval: the quick order on screen,
+		// or the draft.
+		engage(text) {
+			dbg("engage", { text, conv: this.conv && { kind: this.conv.kind, phase: this.conv.phase } });
+			const c = this.conv;
+			if (!this.engageArmed()) { this.ignore(text || "engage", "nothing waiting to engage"); return; }
+			const was = { ...c };
+			Object.assign(c, { phase: "engaged", error: "" }, this.base());
+			this.launched(c);
+			const why = c.kind === "confirm" ? this.send(c.id, c.answers) : this.send("draft:run", []);
+			if (why) Object.assign(c, was, { error: why });
+			this.redraw();
+		}
+
+		// stop: Kelvin's Stop while busy; otherwise belay what's on
+		// screen (a plan is discarded). Nothing in flight can act after.
+		stop() {
+			dbg("stop", { conv: this.conv && this.conv.kind, running: !!(this.h.view && this.h.view.running) });
+			this.epoch++;
+			this.abort();
+			this.hearing = "";
+			const h = this.h, c = this.conv;
+			if (h.busy()) {
+				h.stop();
+				if (c) c.stopping = true;
+			} else if (c) {
+				if (c.kind === "plan" && (c.phase === "plan" || c.phase === "failed")) {
+					const d = find(h.view, "draft:discard");
+					if (d && usable(h.view, d)) h.run(d, []);
+				}
+				this.conv = null;
+				this.last = { note: "Belayed.", kind: "stopped" };
+			}
+			this.redraw();
+		}
+
+		// track follows the View: the plan or answer arriving, the run
+		// starting and ending. Called on every render.
+		track(v) {
+			const c = this.conv;
+			if (!c || !v) return;
+			const r = JSON.stringify(v.report || null);
+			const changed = r !== c.base;
+			const failedNote = v.note_kind === "failed" && (v.note || "") !== c.baseNote;
+			if (c.phase === "plotting") {
+				const last = changed ? latestReply(v.report) : null;
+				if (last && last.pending) c.progress = last.text || c.progress;
+				else if (last && last.failed) Object.assign(c, { phase: "failed", text: last.text });
+				else if (last) Object.assign(c, { phase: "plan", steps: last.text || "" });
+				else if (failedNote) Object.assign(c, { phase: "failed", text: v.note });
+			} else if (c.phase === "asking") {
+				if (changed && v.report) Object.assign(c, { phase: "answer", answer: v.report });
+				else if (failedNote) Object.assign(c, { phase: "failed", text: v.note });
+			} else if (c.phase === "engaged" && v.running) {
+				c.sawRun = true;
+			} else if (c.phase === "engaged" && !this.underway()) {
+				// The run is over (or never started): back to idle with how
+				// it ended, or to the report a quick order brought.
+				this.last = v.note ? { note: v.note, kind: v.note_kind || "" } : null;
+				this.conv = changed && v.report && !v.report.chat ?
+					{ kind: "question", phase: "answer", said: c.said, answer: v.report } : null;
+			}
+		}
+	}
+
+	window.TwBridgeOrders = Orders;
+})();

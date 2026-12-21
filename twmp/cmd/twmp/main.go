@@ -23,6 +23,7 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"strings"
 	"syscall"
 	"time"
 	// The image (alpine) has no zoneinfo: embedded, $TZ sets the host's
@@ -63,7 +64,13 @@ func run(args []string) error {
 	if logTo == "" {
 		logTo = "/dev/stderr"
 	}
-	if err := log.Init(logTo, slog.LevelInfo); err != nil {
+	// TW_LOG_LEVEL=debug logs what's normally too much: every utterance
+	// Bridge hears and what the browser did with it (make serve-debug).
+	level := slog.LevelInfo
+	if strings.EqualFold(os.Getenv("TW_LOG_LEVEL"), "debug") {
+		level = slog.LevelDebug
+	}
+	if err := log.Init(logTo, level); err != nil {
 		return fmt.Errorf("TW_LOG: %w", err)
 	}
 	if len(args) > 0 && args[0] == "admin" {

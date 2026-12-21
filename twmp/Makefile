@@ -1,7 +1,7 @@
 # twmp local development. Run from twmp/ (or `make -C twmp <target>`).
 # The Go module lives at the repository root, so go commands run there.
 
-.PHONY: help up down db db-reset serve test live-ai vet fmt docker-build
+.PHONY: help up down db db-reset serve serve-debug test live-ai vet fmt docker-build
 
 ROOT := ..
 PG_PORT ?= $(or $(TWMP_PG_PORT),5491)
@@ -35,6 +35,12 @@ serve: up ## Run twmp in dev mode on http://localhost:8090 (sign-in links print 
 		TWMP_ADMIN_EMAILS="$${TWMP_ADMIN_EMAILS:-sysop@example.com}" \
 		TWMP_SECRET_KEY="$${TWMP_SECRET_KEY:-$(DEV_SECRET)}" \
 		go run ./twmp/cmd/twmp -data twmp/twmp-data
+
+serve-debug: up ## Like serve, logging at debug level: every Bridge utterance, verdict and browser event, to stderr and twmp/twmp-data/debug.log
+	@cd $(ROOT) && $(ENV) && DATABASE_URL="$${DATABASE_URL:-$(LOCAL_DB)}" TWMP_DEV=1 TW_LOG_LEVEL=debug \
+		TWMP_ADMIN_EMAILS="$${TWMP_ADMIN_EMAILS:-sysop@example.com}" \
+		TWMP_SECRET_KEY="$${TWMP_SECRET_KEY:-$(DEV_SECRET)}" \
+		go run ./twmp/cmd/twmp -data twmp/twmp-data 2>&1 | tee -a twmp/twmp-data/debug.log
 
 test: up ## Run twmp's tests against the local Postgres
 	@cd $(ROOT) && TWMP_TEST_DATABASE_URL="$(LOCAL_DB)" TWMP_TEST_REQUIRE_DB=1 go test ./twmp/...

@@ -14,7 +14,7 @@
 (function () {
 	"use strict";
 
-	const LAYOUTS = ["classic", "hud", "off"];
+	const LAYOUTS = ["classic", "hud", "bridge", "off"];
 	const SKINS = ["win95", "bbs", "lcars"];
 	const KEY_LAYOUT = "twmp.helperLayout";
 	const KEY_SKIN = "twmp.helperSkin."; // + layout: each keeps its own

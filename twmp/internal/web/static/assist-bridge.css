@@ -1,0 +1,258 @@
+/* bridge: Kelvin Helper as a starship's bridge (assist-bridge.js), in
+   LCARS only: the palette and Antonio are skin-lcars.css's, here as
+   literals with their library names, because this layout wears no
+   other skin and must read before the skin class lands.
+
+   The play area is a grid whose areas move with the mode (br-idle,
+   br-planning, br-engaged on the area): idle and planning keep the
+   comm panel large on the left, the viewscreen and a small terminal on
+   the right; engaged puts the terminal centre stage and the comm panel
+   in a strip beside it. assist-bridge.js changes the mode inside a View
+   Transition, so each named panel (view-transition-name) glides from
+   its old box to its new one; the motion tokens are 180, 400 and 700ms
+   on one curve, and reduced motion turns all of it off.
+
+   play.js sizes the terminal (--term-fill: 1, at the game's 80x25);
+   assist-bridge.js sets --term-reserve to the rows beside it.
+
+   The area is named by its id (#play-area): the port panel's and other
+   layouts' rules on .playarea (portpanel.css) are more specific than
+   two classes, and must not place the bridge's terminal. */
+
+#play-area.withbridge {
+	--br-orange: #f93; /* neon carrot */
+	--br-peach: #fc6; /* golden tanoi */
+	--br-lilac: #c9c;
+	--br-blue: #99f; /* melrose */
+	--br-red: #c66; /* chestnut rose */
+	--br-dim: #a3927a;
+	--br-ink: #f0e0c8; /* reading text: sentence case on black */
+	--br-font: "Antonio", "Liberation Sans Narrow", "Arial Narrow", sans-serif;
+	--br-fast: 180ms; --br-mid: 400ms; --br-slow: 700ms;
+	--br-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+	--br-side: clamp(420px, 40vw, 720px);
+	--br-strip: clamp(320px, 25vw, 440px);
+	--term-fill: 1;
+	--term-reserve: 340px;
+	display: grid; gap: 8px 10px; height: var(--area-h, auto); align-items: stretch;
+	grid-template-columns: minmax(0, 1fr) var(--br-side);
+	grid-template-rows: auto minmax(0, 1fr) auto auto;
+	grid-template-areas: "top top" "comm view" "comm term" "foot foot";
+	color: var(--br-peach); font: 17px/1.3 var(--br-font);
+}
+#play-area.withbridge.br-engaged {
+	grid-template-columns: minmax(0, 1fr) var(--br-strip);
+	grid-template-rows: auto auto minmax(0, 1fr) auto;
+	grid-template-areas: "top top" "term comm" "term view" "foot foot";
+}
+/* The bridge is one screen: no site foot, no page scroll. */
+.page.wide:has(> #play-area.withbridge) { max-width: none; padding: 8px 12px 0; }
+@media (min-width: 1101px) { .page.wide:has(> #play-area.withbridge) { overflow-y: clip; } }
+body:has(#play-area.withbridge) { background: #000; }
+body:has(#play-area.withbridge) > .foot { display: none; }
+.page:has(> #play-area.withbridge) > .playbar { font-family: var(--br-font, "Antonio", sans-serif); text-transform: uppercase; letter-spacing: .05em; margin-bottom: 8px; }
+.page:has(> #play-area.withbridge) > .playbar h1 { font: 700 22px/1 "Antonio", sans-serif; color: #f93; }
+.page:has(> #play-area.withbridge) > .playbar :is(.playstatus, .playturns, .helperpick) { font-family: inherit; color: #99f; }
+#play-area.withbridge > :is(.portpanel, .helperkeys, .helperbar) { display: none; }
+
+.assist-bridge[hidden] { display: none; }
+.assist-bridge { box-sizing: border-box; min-width: 0; min-height: 0; text-transform: uppercase; letter-spacing: .03em; }
+.br-fill { flex: 1; }
+.withbridge .c-orange { --c: var(--br-orange); } .withbridge .c-peach { --c: var(--br-peach); }
+.withbridge .c-lilac { --c: var(--br-lilac); } .withbridge .c-blue { --c: var(--br-blue); } .withbridge .c-red { --c: var(--br-red); }
+
+/* Bands: the top (where the ship is) and the foot (the mic). */
+.br-band {
+	display: flex; align-items: center; gap: 10px; height: 30px; padding: 0 6px 0 34px;
+	background: var(--br-peach); color: #000; border-radius: 15px; font-weight: 700; overflow: hidden;
+}
+.br-top { grid-area: top; }
+.br-foot { grid-area: foot; padding-left: 6px; }
+.br-pill {
+	background: var(--c, var(--br-lilac)); color: #000; font-weight: 700; height: 30px; line-height: 30px;
+	padding: 0 18px; border-radius: 15px; border: 3px solid #000; box-sizing: border-box; letter-spacing: .08em; white-space: nowrap;
+}
+.br-facts { display: flex; gap: 4px; align-items: center; height: 100%; }
+.br-fact { background: #000; color: var(--br-orange); padding: 0 12px; height: 24px; line-height: 24px; border-radius: 12px; white-space: nowrap; letter-spacing: .05em; }
+.br-fact b { color: var(--br-dim); font-weight: 400; margin-right: 4px; }
+.br-fact.br-sector { color: var(--br-peach); font-size: 19px; }
+.br-hint { letter-spacing: .08em; white-space: nowrap; }
+
+/* The mic: its state, and its level as a wave. */
+.br-mic { display: flex; align-items: center; gap: 8px; background: #000; color: var(--br-dim); height: 24px; padding: 0 14px 0 10px; border-radius: 12px; letter-spacing: .08em; white-space: nowrap; }
+.br-dot { width: 12px; height: 12px; border-radius: 6px; background: #333; }
+.br-mic[data-state="listening"] { color: var(--br-orange); }
+.br-mic[data-state="listening"] .br-dot { background: var(--br-red); animation: br-breathe 1.4s var(--br-ease) infinite alternate; }
+.br-mic:is([data-state="denied"], [data-state="unsupported"], [data-state="unavailable"]) { color: var(--br-red); }
+.br-mic[data-state="muted"] .br-dot { background: var(--br-dim); }
+.br-wave { display: flex; align-items: center; gap: 3px; height: 24px; padding: 0 10px; background: #000; border-radius: 12px; }
+.br-wave i { display: block; width: 4px; height: 3px; border-radius: 2px; background: var(--br-orange); transition: height 90ms linear; }
+.br-mic:not([data-state="listening"]) + .br-wave i { background: #333; }
+@keyframes br-breathe { from { opacity: .45; transform: scale(.85); } to { opacity: 1; transform: scale(1); } }
+
+/* A window: an elbow down the left bending into the title band. */
+.br-win {
+	display: flex; flex-direction: column; overflow: clip;
+	border-left: 22px solid var(--c); border-radius: 34px 0 0 34px;
+	background: linear-gradient(var(--c) 0 0) 0 0 / 40px 28px no-repeat, #000;
+}
+.br-title, .br-termbar {
+	display: flex; align-items: center; gap: 10px; flex: none; min-height: 28px; margin-left: -1px;
+	padding: 0 22px 0 6px; background: var(--c); color: #000; font-weight: 700; font-size: 18px;
+	letter-spacing: .07em; border-radius: 0 14px 14px 0; position: relative; text-transform: uppercase;
+}
+.br-title::after, .br-termbar::after { content: ""; position: absolute; right: 12px; top: 0; width: 4px; height: 100%; background: #000; }
+.br-name { background: #000; color: var(--c); padding: 0 10px; margin-left: 8px; }
+.br-state { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: color var(--br-fast); }
+
+.br-comm { grid-area: comm; --c: var(--br-blue); }
+.br-screen { grid-area: view; --c: var(--br-lilac); }
+.br-mapbox { flex: 1; min-height: 0; display: flex; flex-direction: column; justify-content: center; }
+.br-mapbox .smap { flex: 1; min-height: 0; margin: 4px 8px; }
+.br-mapbox .smap-svg { height: 100%; max-height: 520px; }
+.br-wait { color: var(--br-dim); text-align: center; }
+
+/* The terminal: its own window, orange, at the game's size. */
+#play-area.withbridge > .crt {
+	--c: var(--br-orange);
+	grid-area: term; min-width: 0; min-height: 0; align-self: start; justify-self: stretch;
+	flex-direction: column; align-items: stretch; padding: 0; border: 0; box-shadow: none;
+	border-left: 22px solid var(--c); border-radius: 34px 0 0 34px;
+	background: linear-gradient(var(--c) 0 0) 0 0 / 40px 28px no-repeat, #000;
+}
+#play-area.withbridge > .crt > #term { display: flex; justify-content: center; padding: 6px 0 8px 10px; background: #000; }
+#play-area.withbridge.br-engaged > .crt { justify-self: center; align-self: center; box-shadow: 0 0 60px #f932; }
+
+/* The comm panel's body: the exchange, newest at the foot of the words. */
+.br-commbody { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 10px 18px 14px; scrollbar-width: thin; scrollbar-color: var(--br-blue) #000; }
+.br-slot[hidden] { display: none; }
+.br-ignored { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.br-ignored li { color: #5c5248; font-size: 16px; display: flex; gap: 12px; align-items: baseline; transition: color var(--br-mid); }
+.br-ignored li span { font-size: 13px; color: #6a5e52; letter-spacing: .08em; }
+.br-said { font-size: 30px; line-height: 1.15; color: var(--br-peach); letter-spacing: .04em; }
+.br-said.live { color: var(--br-orange); opacity: .8; }
+.br-said.live::after { content: "\2581"; margin-left: 4px; animation: br-blink 1s steps(1) infinite; }
+.br-said.hearing { color: var(--br-orange); }
+.br-engaged .br-said { font-size: 19px; }
+@keyframes br-blink { 50% { opacity: 0; } }
+.br-pipeline { display: flex; flex-wrap: wrap; gap: 4px 18px; font-size: 14px; letter-spacing: .1em; }
+.br-pip.br-ok { color: #9d9; } .br-pip.br-now { color: var(--br-orange); } .br-pip.br-wait { color: var(--br-dim); } .br-pip.br-bad { color: #f66; }
+
+/* The card: plain steps for reading, so sentence case. */
+.br-card {
+	text-transform: none; letter-spacing: .02em; color: var(--br-ink); font-size: 20px; line-height: 1.35;
+	background: #111; border-left: 4px solid var(--br-orange); border-radius: 0 12px 12px 0; padding: 10px 16px;
+	transition: font-size var(--br-mid) var(--br-ease), max-height var(--br-slow) var(--br-ease), opacity var(--br-mid);
+}
+.br-card .md-p { margin: 0 0 6px; }
+.br-card .md-h { color: var(--br-orange); font-weight: 700; margin: 4px 0; }
+.br-card strong { color: var(--br-orange); font-weight: 600; }
+.br-card code { font: 15px "VGA", monospace; color: var(--br-blue); }
+.br-card ol.md-list { list-style: none; counter-reset: br-step; margin: 4px 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.br-card ol.md-list > li { counter-increment: br-step; position: relative; padding-left: 38px; }
+.br-card ol.md-list > li::before {
+	content: counter(br-step); position: absolute; left: 0; top: .1em; width: 26px; height: 26px; line-height: 26px; text-align: center; border-radius: 13px;
+	background: var(--br-orange); color: #000; font-weight: 700; font-size: 16px; letter-spacing: 0;
+}
+.br-card ul.md-list { margin: 4px 0; padding-left: 22px; }
+.br-card.plotting > :not(.br-plotting) { opacity: .45; transition: opacity var(--br-mid); }
+.br-plotting { position: relative; color: var(--br-blue); font-size: 17px; letter-spacing: .08em; text-transform: uppercase; padding-bottom: 8px; overflow: hidden; }
+/* Plotting: a scan sweeps under the words while the model writes. */
+.br-plotting::after {
+	content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: 30%; border-radius: 2px;
+	background: linear-gradient(90deg, transparent, var(--br-blue), transparent); animation: br-sweep 1.4s var(--br-ease) infinite;
+}
+@keyframes br-sweep { from { transform: translateX(-100%); } to { transform: translateX(340%); } }
+.br-failed { border-color: var(--br-red); color: #f99; }
+.br-confirm { border-color: var(--br-peach); }
+.br-confirmline { margin: 0; font-size: 22px; }
+.br-cdetail { margin: 4px 0 0; color: var(--br-dim); font-size: 16px; text-transform: uppercase; letter-spacing: .06em; }
+.br-answer { border-color: var(--br-blue); }
+.br-reply { border-color: var(--br-lilac); font-size: 18px; }
+.br-links { display: flex; flex-wrap: wrap; gap: 4px 14px; margin-top: 6px; font-size: 15px; }
+.br-links a { color: var(--br-blue); }
+/* Engaged: the plan shrinks to a strip over the errand. */
+.br-engaged .br-card { font-size: 15px; max-height: 7.5em; overflow: hidden; opacity: .7; -webkit-mask-image: linear-gradient(#000 70%, transparent); mask-image: linear-gradient(#000 70%, transparent); }
+.br-engaged .br-card ol.md-list > li { padding-left: 28px; }
+.br-engaged .br-card ol.md-list > li::before { width: 20px; height: 20px; line-height: 20px; font-size: 13px; }
+.br-engaged .br-overheard { display: none; }
+
+/* The errand under way. */
+.br-running { display: flex; flex-direction: column; gap: 4px; padding: 8px 12px; border-radius: 12px; background: #1a1206; box-shadow: inset 0 0 0 2px var(--br-orange); }
+.br-rlabel { color: var(--br-orange); font-size: 22px; font-weight: 700; }
+.br-rprogress { color: var(--br-peach); text-transform: none; font-size: 17px; }
+.br-bar { display: flex; gap: 3px; height: 12px; }
+.br-bar span { flex: 1; border-radius: 3px; background: #332818; transition: background var(--br-mid); }
+.br-bar span.on { background: var(--br-orange); }
+.br-bar.busy span { animation: br-pulse 1.2s var(--br-ease) infinite; }
+.br-bar.busy span:nth-child(odd) { animation-delay: .3s; }
+@keyframes br-pulse { 50% { background: var(--br-orange); } }
+
+/* What to say: pills, never buttons. */
+.br-nextrow, .br-phrases { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.br-phrases { flex-direction: column; align-items: stretch; gap: 6px; }
+.br-say {
+	display: inline-flex; flex-direction: column; justify-content: center; padding: 2px 18px; min-height: 32px; box-sizing: border-box;
+	border-radius: 16px; background: var(--c, var(--br-lilac)); color: #000; font-weight: 700; font-size: 19px; letter-spacing: .06em; white-space: nowrap;
+}
+.br-say em { font-style: normal; font-weight: 400; font-size: 14px; opacity: .75; white-space: normal; text-transform: none; letter-spacing: .02em; }
+.br-say:is(.c-lilac, .c-red) { background: transparent; color: var(--c); box-shadow: inset 0 0 0 3px var(--c); }
+.br-say.c-red { --c: var(--br-red); }
+.br-phrases .br-say { align-self: flex-start; white-space: normal; }
+.br-phrases .br-say.likely { --c: var(--br-lilac); }
+.br-phrases .br-say.ask { background: transparent; color: var(--br-blue); box-shadow: none; padding-left: 4px; }
+.br-armed .br-nextrow .br-say.c-orange { animation: br-glow 1.6s var(--br-ease) infinite alternate; }
+@keyframes br-glow { to { box-shadow: 0 0 0 3px #000, 0 0 18px var(--br-orange); } }
+.br-sub { background: var(--br-orange); color: #000; font-weight: 700; border-radius: 13px; padding: 0 12px; letter-spacing: .08em; margin-top: 4px; }
+.br-lastnote { color: var(--br-blue); text-transform: none; font-size: 17px; border-left: 4px solid var(--br-blue); padding-left: 10px; }
+.br-lastnote.failed, .br-lastnote.stopped { color: #f99; border-color: var(--br-red); }
+
+/* New content slides in once (assist-bridge-comm.js slot); list items
+   follow one another. */
+.br-in { animation: br-in var(--br-mid) var(--br-ease) both; }
+@keyframes br-in { from { opacity: 0; transform: translateY(10px); } }
+.br-in li, .br-in .br-say { animation: br-in var(--br-mid) var(--br-ease) both; }
+.br-in li:nth-child(2), .br-in .br-say:nth-child(2) { animation-delay: 60ms; }
+.br-in li:nth-child(3), .br-in .br-say:nth-child(3) { animation-delay: 120ms; }
+.br-in li:nth-child(4), .br-in .br-say:nth-child(4) { animation-delay: 180ms; }
+.br-in li:nth-child(5), .br-in .br-say:nth-child(5) { animation-delay: 240ms; }
+.br-in li:nth-child(n+6), .br-in .br-say:nth-child(n+6) { animation-delay: 300ms; }
+
+/* The mode change. Each panel is named so a View Transition carries it
+   from its old box to its new one (the terminal from its corner to the
+   centre); the page around cross-fades fast. */
+#play-area.withbridge > .crt { view-transition-name: br-term; }
+#play-area.withbridge > .br-comm { view-transition-name: br-comm; }
+#play-area.withbridge > .br-screen { view-transition-name: br-view; }
+::view-transition-group(br-term), ::view-transition-group(br-comm), ::view-transition-group(br-view) {
+	animation-duration: 700ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+::view-transition-old(br-term), ::view-transition-new(br-term),
+::view-transition-old(br-comm), ::view-transition-new(br-comm),
+::view-transition-old(br-view), ::view-transition-new(br-view) {
+	animation-duration: 400ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); height: 100%; object-fit: cover; object-position: left top;
+}
+::view-transition-old(root), ::view-transition-new(root) { animation-duration: 180ms; }
+/* Without View Transitions: the panels grow into their places. */
+.br-shift > :is(.crt, .br-comm, .br-screen) { animation: br-grow var(--br-slow) var(--br-ease) both; }
+.br-shift > .crt { transform-origin: 100% 100%; }
+.br-shift.br-engaged > .crt { transform-origin: 0 0; }
+@keyframes br-grow { from { opacity: .3; transform: scale(.6); } }
+
+@media (prefers-reduced-motion: reduce) {
+	#play-area.withbridge *, #play-area.withbridge > * { animation: none !important; transition: none !important; }
+	::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
+}
+
+/* Narrow windows: one column, the terminal first while engaged. */
+@media (max-width: 1100px) {
+	#play-area.withbridge, #play-area.withbridge.br-engaged {
+		--term-fill: width; height: auto;
+		grid-template-columns: minmax(0, 1fr);
+		grid-template-rows: none;
+		grid-template-areas: "top" "comm" "term" "view" "foot";
+	}
+	#play-area.withbridge.br-engaged { grid-template-areas: "top" "term" "comm" "view" "foot"; }
+	.br-band { height: auto; min-height: 30px; flex-wrap: wrap; }
+	.br-mapbox .smap-svg { height: 300px; }
+}

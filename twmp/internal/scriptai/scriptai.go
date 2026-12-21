@@ -191,6 +191,7 @@ func (w *Writer) Write(ctx context.Context, history []assist.Exchange, ask strin
 	if said == "" {
 		said = reply
 	}
+	log.Debug("twmp: script written", "ask", ask, "reply", prose(said), "warnings", d.problems, "source", d.src)
 	return assist.Exchange{Ask: ask, Reply: prose(said), Source: d.src, Warnings: d.problems, At: time.Now()}, nil
 }
 

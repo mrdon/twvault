@@ -43,7 +43,14 @@ type Entry struct {
 }
 
 // Store keeps entries in Postgres (helper_feedback).
-type Store struct{ Pool *pgxpool.Pool }
+//
+// Unlimited drops the per-player limits and the KeepPer pruning: a dev
+// server, where a tester's spoken notes (Bridge's "feedback, ...")
+// come thick and fast and none may be lost.
+type Store struct {
+	Pool      *pgxpool.Pool
+	Unlimited bool
+}
 
 // Limits on one player's entries: how many a day and a minute
 // (counted from the table, so they hold across restarts and instances),
@@ -93,6 +100,7 @@ func (s *Store) Add(ctx context.Context, e Entry) (int64, error) {
 			return err
 		}
 		switch {
+		case s.Unlimited:
 		case day >= PerDay:
 			return ErrDailyLimit
 		case minute >= PerMinute:
@@ -106,6 +114,9 @@ func (s *Store) Add(ctx context.Context, e Entry) (int64, error) {
 		if _, err := tx.Exec(ctx, `DELETE FROM helper_feedback WHERE handled_at < now() - make_interval(days => $1)`,
 			KeepHandledDays); err != nil {
 			return err
+		}
+		if s.Unlimited {
+			return nil
 		}
 		_, err := tx.Exec(ctx, `DELETE FROM helper_feedback WHERE user_id = $1 AND id NOT IN
 			(SELECT id FROM helper_feedback WHERE user_id = $1 ORDER BY id DESC LIMIT $2)`, e.UserID, KeepPer)

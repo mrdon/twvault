@@ -114,6 +114,7 @@ type inputSchema struct {
 
 type toolChoice struct {
 	Type string `json:"type"`
+	Name string `json:"name,omitempty"` // with Type "tool": the one to call
 }
 
 type outputConfig struct {

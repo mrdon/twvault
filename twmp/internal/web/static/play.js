@@ -156,6 +156,19 @@
 		if (bytes.length) sock.send(new Uint8Array(bytes));
 	}
 
+	// screenLines is the bottom n non-blank lines of what the game shows,
+	// as text, for a layout that answers the game's prompts (Bridge).
+	function screenLines(n) {
+		const buf = term.buffer.active, out = [];
+		for (let y = buf.baseY + term.rows - 1; y >= buf.baseY && out.length < n; y--) {
+			const line = buf.getLine(y);
+			const text = line ? line.translateToString(true) : "";
+			if (text.trim() || out.length) out.unshift(text);
+		}
+		while (out.length && !out[0].trim()) out.shift();
+		return out;
+	}
+
 	// fit sizes the terminal: its font and, in a fill layout, its rows.
 	//
 	// By default it picks the largest font, in steps of half the VGA
@@ -442,6 +455,16 @@
 			layoutPicker: els.helperLayout, skinPicker: els.helperSkin, skinLabel: els.helperSkinLabel,
 			focusTerm: () => term.focus(),
 			prefsBox: els.helperPicks,
+			typeKeys: (keys) => sendKeys(keys),
+			screen: (n) => screenLines(n),
+			// Bridge's spoken "feedback: ...": the Feedback box's send,
+			// with the page's state, as if typed there.
+			sendFeedback: (body) => {
+				if (!feedback) return false;
+				feedback.text.value = body;
+				feedback.send();
+				return true;
+			},
 		});
 	}
 

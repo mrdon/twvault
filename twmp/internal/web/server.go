@@ -99,6 +99,7 @@ func (s *Server) Handler() http.Handler {
 	s.accountRoutes(mux)
 	s.helperPrefsRoutes(mux)
 	s.scriptRoutes(mux)
+	s.bridgeRoutes(mux)
 	s.gameRoutes(mux)
 	s.savesRoutes(mux)
 	s.statsRoutes(mux)
@@ -190,7 +191,9 @@ func securityHeaders(https bool, next http.Handler) http.Handler {
 		// on form posts, which CrossOriginProtection rejects wherever
 		// Sec-Fetch-Site isn't sent (plain http off localhost).
 		h.Set("Referrer-Policy", "same-origin")
-		h.Set("Permissions-Policy", "camera=(), microphone=(), geolocation=()")
+		// The microphone is this site's own: the Bridge layout listens for
+		// the player's voice (docs/bridge.md). The browser still asks.
+		h.Set("Permissions-Policy", "camera=(), microphone=(self), geolocation=()")
 		h.Set("Cross-Origin-Opener-Policy", "same-origin")
 		if https {
 			h.Set("Strict-Transport-Security", "max-age=31536000")

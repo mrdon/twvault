@@ -63,7 +63,7 @@
 
 	const Prefs = window.TwHelperPrefs;
 	const LAYOUTS = Prefs.LAYOUTS;
-	const LABELS = { classic: "Classic", hud: "HUD", off: "Off" };
+	const LABELS = { classic: "Classic", hud: "HUD", bridge: "Bridge", off: "Off" };
 	const SKINS = Prefs.SKINS;
 	const SKIN_LABELS = { win95: "Win95", bbs: "BBS", lcars: "LCARS" };
 	const ESC = "\x1b";
@@ -168,9 +168,16 @@
 	class Helper {
 		// prefsBox carries the account's saved layout and skins
 		// (assist-prefs.js); null keeps them in the browser alone.
-		constructor({ send, area, crt, bar, layoutPicker, skinPicker, skinLabel, focusTerm, prefsBox = null }) {
+		// typeKeys and screen are for a layout that answers the game's own
+		// prompts for the player (Bridge, by voice): keys as if typed,
+		// and the bottom lines of the screen as text.
+		constructor({ send, area, crt, bar, layoutPicker, skinPicker, skinLabel, focusTerm, prefsBox = null,
+			typeKeys = () => {}, screen = () => [], sendFeedback = () => false }) {
 			this.send = send;
 			this.focusTerm = focusTerm;
+			this.typeKeys = typeKeys;
+			this.screen = screen;
+			this.sendFeedback = sendFeedback;
 			this.area = area;
 			this.bar = bar;
 			this.view = null;
@@ -283,6 +290,9 @@
 				asking: a ? { id: a.item.id, key: a.item.key, label: a.item.label, asks: a.asks,
 					question: a.i, answers: a.answers, typed: a.answer } : null,
 				view: this.view,
+				// A layout with state of its own (Bridge: what it heard and
+				// made of it) adds it, for feedback.
+				layout_state: this.layout && this.layout.snapshot ? this.layout.snapshot() : null,
 			};
 		}
 

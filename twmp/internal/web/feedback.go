@@ -139,7 +139,7 @@ func (s *Server) postFeedback(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	live := s.calls.live(u.ID, userID)
-	n, err := saveFeedback(r.Context(), &feedback.Store{Pool: s.auth.Pool}, userID, u.ID, live, s.calls.eventsOf(u.ID, userID), body)
+	n, err := saveFeedback(r.Context(), &feedback.Store{Pool: s.auth.Pool, Unlimited: s.cfg.Dev}, userID, u.ID, live, s.calls.eventsOf(u.ID, userID), body)
 	switch {
 	case errors.Is(err, feedback.ErrDailyLimit), errors.Is(err, feedback.ErrMinuteLimit):
 		reply(http.StatusTooManyRequests, map[string]any{"error": feedbackProblem(err)})
