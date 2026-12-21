@@ -52,6 +52,11 @@ type scriptErrand struct {
 	name        string
 	prepared    errand
 	preparedFor string
+	// made is what the run did that lasts past it: "Made planet X in
+	// sector 21." Every ending note says it, so a run that stops later
+	// still tells the player (Bridge, 2026-12-21: a planet made, then a
+	// failed move's note hid it).
+	made []string
 	// dry is a dry run's builtins (dryrun.go); nil: the real ones.
 	dry starlark.StringDict
 }
@@ -147,7 +152,7 @@ func (e *scriptErrand) summary() string {
 	if e.acts == 0 {
 		return ""
 	}
-	return " " + plural(e.acts, "action") + "."
+	return e.madeNote("") + " " + plural(e.acts, "action") + "."
 }
 
 func (e *scriptErrand) sent(id string) {
@@ -263,6 +268,7 @@ func (e *scriptErrand) advance(h *helper, d *events.Done) (step, bool) {
 			d = p.main // then's done only refreshed what the helper knows
 		}
 		e.pend = nil
+		e.lasting(p.s, d, h.w.Here)
 		e.logDone(p.call(), d)
 		e.reply(h.doneValue(d, fightFields(h, p.mark)), nil)
 		return step{}, false
@@ -455,7 +461,7 @@ func (e *scriptErrand) exec(th *starlark.Thread) end {
 	switch {
 	case err == nil:
 		if s, ok := starlark.AsString(v); ok && s != "" {
-			return done(s)
+			return done(s + e.madeNote(s))
 		}
 		if en, ok := endOf(v); ok {
 			return en // a library call's result, returned: how it ended
