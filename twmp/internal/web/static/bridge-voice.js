@@ -49,8 +49,8 @@
 	const ENGAGE_ON_INTERIM = false;
 	// How long a finished sentence waits for more words before it is
 	// acted on, and how long when it ends mid-thought ("...and", "to").
-	const HOLD_MS = 700;
-	const HOLD_OPEN_MS = 1800;
+	const HOLD_MS = 1200;
+	const HOLD_OPEN_MS = 2500;
 	const HOLD_SPEAKING_MS = 6000;
 	const TRAILING = new Set(["and", "then", "to", "the", "a", "an", "of", "for", "with", "uh",
 		"um", "so", "but", "or", "at", "in", "on", "some", "my", "go", "buy", "sell", "until", "till"]);
