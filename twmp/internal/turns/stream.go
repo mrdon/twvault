@@ -51,15 +51,18 @@ func newEventTap() *eventTap {
 // Write takes the event stream. It never blocks or fails: the game
 // must not wait on a client.
 func (t *eventTap) Write(p []byte) (int, error) {
+	// Always the whole of p taken: a short count is an error to the
+	// io.MultiWriter this sits in, which then skips the writers after it.
+	n := len(p)
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	if t.off || t.closed {
-		return len(p), nil
+		return n, nil
 	}
 	if t.muted {
 		p = t.keepLast(p)
 		if len(p) == 0 {
-			return len(p), nil
+			return n, nil
 		}
 	}
 	if len(t.buf)+len(p) > maxTapBuffer {
@@ -68,11 +71,11 @@ func (t *eventTap) Write(p []byte) (int, error) {
 		log.Warn("twmp: event stream client fell behind; ending its stream")
 		t.off, t.closed, t.buf = true, true, nil
 		t.cond.Broadcast()
-		return len(p), nil
+		return n, nil
 	}
 	t.buf = append(t.buf, p...)
 	t.cond.Broadcast()
-	return len(p), nil
+	return n, nil
 }
 
 // keepLast takes muted events, by line: the stream's start passes (it
