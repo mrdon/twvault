@@ -47,6 +47,13 @@
 	// the fast path. Engage waits for the final transcript (a fraction of
 	// a second later in Chrome).
 	const ENGAGE_ON_INTERIM = false;
+	// How long a finished sentence waits for more words before it is
+	// acted on, and how long when it ends mid-thought ("...and", "to").
+	const HOLD_MS = 700;
+	const HOLD_OPEN_MS = 1800;
+	const HOLD_SPEAKING_MS = 6000;
+	const TRAILING = new Set(["and", "then", "to", "the", "a", "an", "of", "for", "with", "uh",
+		"um", "so", "but", "or", "at", "in", "on", "some", "my", "go", "buy", "sell", "until", "till"]);
 
 	const LEVEL_HZ = 30;
 	const ATTACK_MS = 40; // the meter jumps up with the voice...
@@ -227,6 +234,7 @@
 		}
 
 		stop() {
+			this._dropHeld();
 			this._gen++;
 			this._running = false;
 			clearTimeout(this._restartTimer);
@@ -338,10 +346,17 @@
 		}
 
 		_interim(i, raw) {
+			// Still talking: a held sentence waits for this one to finish
+			// (with a fallback, in case its end is never heard).
+			if (this._held) {
+				clearTimeout(this._holdTimer);
+				this._holdTimer = setTimeout(() => this._release(), HOLD_SPEAKING_MS);
+			}
 			if (this._fired.has(i)) return;
 			const norm = normalise(raw);
 			if (voiceCommand(norm)) return; // the final transcript acts on it
 			if (isStopPhrase(norm)) {
+				this._dropHeld();
 				this._fired.set(i, "stop");
 				this.opts.onStop();
 			} else if (ENGAGE_ON_INTERIM && isEngagePhrase(norm) && this.opts.engageArmed()) {
@@ -362,6 +377,7 @@
 			}
 			if (cmd) { this.mute(cmd === "mute"); return; }
 			if (isStopPhrase(norm)) {
+				this._dropHeld(); // "go to StarDock... no, stop": nothing goes out
 				if (fired !== "stop") this.opts.onStop();
 				return;
 			}
@@ -372,6 +388,27 @@
 			// An interim stop that grew into more ("stop" -> "stop at the
 			// next port") has stopped the errand already; the words are
 			// still an order, so they go on like any other.
+			this._hold(raw);
+		}
+
+		// _hold keeps a finished sentence a moment before acting on it: a
+		// breath mid-order ("go to StarDock and... buy a scanner") ends the
+		// recognizer's sentence, and the rest should join it, not be a
+		// second order. Longer when the words so far end mid-thought.
+		_hold(raw) {
+			this._held = this._held ? this._held + " " + raw : raw;
+			clearTimeout(this._holdTimer);
+			const last = normalise(this._held).split(" ").pop();
+			const wait = TRAILING.has(last) ? HOLD_OPEN_MS : HOLD_MS;
+			this._holdTimer = setTimeout(() => this._release(), wait);
+		}
+
+		_dropHeld() { clearTimeout(this._holdTimer); this._held = ""; }
+
+		_release() {
+			const raw = this._held;
+			this._held = "";
+			if (!raw || this._muted) return;
 			const { text, addressed } = addressedText(raw);
 			if (!normalise(text)) return; // "computer" alone, or noise
 			this.opts.onUtterance(text, { addressed });
