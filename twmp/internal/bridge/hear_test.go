@@ -98,3 +98,13 @@ func TestHearPrompt(t *testing.T) {
 		t.Fatalf("message %s", msg)
 	}
 }
+
+// At the game's own prompt an order comes back as a plan with the keys
+// that back out of the prompt first.
+func TestHearOrderAtPrompt(t *testing.T) {
+	srv := fakeAPI(t, http.StatusOK, `{"kind":"plan","goal":"Explore until a trade pair turns up","keys":"n","why":"an order, not an answer"}`, nil)
+	got := New("sk-test", nil, scriptai.WithBaseURL(srv.URL)).Hear(context.Background(), screen(ModePrompt))
+	if got.Kind != KindPlan || got.Keys != "n" || got.Goal != "Explore until a trade pair turns up" {
+		t.Fatalf("heard %+v", got)
+	}
+}

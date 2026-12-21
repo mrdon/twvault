@@ -10,6 +10,8 @@
 //   change    item "draft:change" with the words ("ask" with no draft)
 //   approve   "draft:run", or the quick order waiting (also onEngage)
 //   question  item "question" with the words
+//   keys      typed into the game, at its own prompt; a plan heard
+//             there comes with keys that back out of it first
 //   ignore    a dimmed line saying why
 //
 // Stop ("stop", "belay that", Esc) bumps an epoch and aborts the
@@ -78,11 +80,7 @@
 	const PRESS = /^(?:type|press|hit|push|key)\s+(?:the\s+)?(?:letter\s+|key\s+)?(.+)$/;
 	const NAMED_KEYS = { enter: "\r", return: "\r", space: " ", "space bar": " ", spacebar: " ", escape: "\x1b", yes: "y", no: "n",
 		bee: "b", be: "b", see: "c", sea: "c", why: "y", you: "u", are: "r", eye: "i", oh: "o", queue: "q", tea: "t", jay: "j", kay: "k" };
-	// PAUSED is a last screen line that waits only for a key to go on.
-	const PAUSED = /\[Pause\]|press (?:space|enter|any key|return)|<more>|\[more\]/i;
 	const FEEDBACK_WAIT_MS = 30000;
-	const ADVANCE_MS = 900;
-	const ADVANCE_MAX = 25;
 	const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 
 	// FEEDBACK is the player's spoken feedback on Bridge itself:
@@ -234,7 +232,9 @@
 				(a.goal ? " (" + a.goal + ")" : "") + (a.kind === "ignore" && a.why ? " (" + a.why + ")" : ""));
 			switch (a.kind) {
 			case "quick": return this.quick(text, a);
-			case "plan": return this.plan(text, "ask", a);
+			// At the game's own prompt a plan comes with the keys that
+			// back out of it first (assist-bridge-prompt.js).
+			case "plan": return a.keys ? this.backout(text, a) : this.plan(text, "ask", a);
 			case "change": return this.plan(text, find(this.h.view, "draft:change") ? "draft:change" : "ask", a);
 			case "approve": return this.engage(text);
 			case "question": return this.question(text, a);
@@ -267,40 +267,6 @@
 			const shown = keys.replace(/\r/g, "\u23CE");
 			this.last = { note: "\u201C" + text + "\u201D \u2192 typed " + shown, kind: "done" };
 			this.redraw();
-		}
-
-		// advance presses Enter at each pause until the game asks
-		// something real (it says what) or the helper is ready.
-		advance(text) {
-			dbg("advance", { text });
-			const epoch = this.epoch;
-			let n = 0, before = "";
-			const step = () => {
-				if (epoch !== this.epoch) { // stopped, or new words
-					if (this.last && /Skipping/.test(this.last.note)) this.last = null;
-					return;
-				}
-				const v = this.h.view;
-				if (this.mode(v) !== "prompt") {
-					this.last = { note: "In the game.", kind: "done" };
-					this.redraw();
-					return;
-				}
-				const lines = this.h.screen(3), tail = lines[lines.length - 1] || "", now = lines.join("\n");
-				if (!PAUSED.test(tail) || n >= ADVANCE_MAX || (n > 0 && now === before)) {
-					this.last = { note: "The game asks: " + tail.trim(), kind: "" };
-					dbg("advance stopped", { presses: n, tail });
-					this.redraw();
-					return;
-				}
-				before = now;
-				n++;
-				this.h.typeKeys("\r");
-				setTimeout(step, ADVANCE_MS);
-			};
-			this.last = { note: "Skipping ahead\u2026", kind: "" };
-			this.redraw();
-			step();
 		}
 
 		// before is what was said in the last few seconds and ignored: a

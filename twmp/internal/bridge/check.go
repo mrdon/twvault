@@ -22,7 +22,7 @@ var hearTool = scriptai.ToolSpec{
 		"confirm": map[string]any{"type": "string",
 			"description": "quick only, rarely: one short line saying how what would happen differs from what was said."},
 		"keys": map[string]any{"type": "string",
-			"description": "keys only: what to type into the game, \"\\r\" for Enter."},
+			"description": "keys: what to type into the game, \"\\r\" for Enter. plan in mode prompt: the keys that back out of the game's prompt to its command prompt first."},
 		"goal": map[string]any{"type": "string",
 			"description": "plan: the order as a self-contained goal for the script writer, misheard words fixed, \"there\"/\"that\"/\"do it\" filled in from the plan or answer on screen. change: only what the player changed or added, never a restatement of the whole plan."},
 		"say": map[string]any{"type": "string", "description": "optional: a few words to show the player."},
@@ -66,9 +66,11 @@ func Check(h Hearing, raw json.RawMessage) Heard {
 	if h.Mode == ModeRunning {
 		return Ignore("a run is under way; say stop first")
 	}
-	// At the game's own prompt no item is usable yet.
+	// At the game's own prompt no item is usable yet: an order comes
+	// with the keys that back out of the prompt, and runs as a plan
+	// once the helper is ready (docs/bridge.md, Hearing).
 	if h.Mode == ModePrompt {
-		return Ignore("the game is asking something first")
+		return checkBackout(r, out)
 	}
 	switch r.Kind {
 	case KindChange:
@@ -141,17 +143,46 @@ func checkKeys(h Hearing, r, out Heard) Heard {
 	if h.Mode != ModePrompt {
 		return Ignore("keys only answer the game's own prompts")
 	}
+	keys, bad := cleanKeys(r.Keys)
+	if bad != "" {
+		return Ignore(bad)
+	}
+	out.Keys = keys
+	return out
+}
+
+// checkBackout is an order heard at the game's own prompt: a plan (a
+// change or a quick order becomes one, as no item runs yet) with the
+// keys that get the game back to its command prompt first.
+func checkBackout(r, out Heard) Heard {
+	if r.Kind == KindApprove {
+		return Ignore("the game is asking something first")
+	}
+	out.Goal = cut(r.Goal, MaxGoal)
+	if out.Goal == "" {
+		return Ignore("the game is asking something first")
+	}
+	keys, bad := cleanKeys(r.Keys)
+	if bad != "" {
+		return Ignore("can't back out of the game's prompt: " + bad)
+	}
+	out.Kind, out.Keys = KindPlan, keys
+	return out
+}
+
+// cleanKeys is keys made typeable, or why they can't be: only
+// printable ASCII and Enter, so speech can't send control keys.
+func cleanKeys(keys string) (string, string) {
 	// A model may spell Enter out ("\\r" as two characters) or send a
 	// newline; the game wants a carriage return either way.
-	r.Keys = strings.NewReplacer(`\r`, "\r", `\n`, "\r", "\r\n", "\r", "\n", "\r").Replace(r.Keys)
-	if r.Keys == "" || len(r.Keys) > MaxKeys {
-		return Ignore("those keys don't fit a prompt")
+	keys = strings.NewReplacer(`\r`, "\r", `\n`, "\r", "\r\n", "\r", "\n", "\r").Replace(keys)
+	if keys == "" || len(keys) > MaxKeys {
+		return "", "those keys don't fit a prompt"
 	}
-	for i := 0; i < len(r.Keys); i++ {
-		if c := r.Keys[i]; c != '\r' && (c < 0x20 || c > 0x7e) {
-			return Ignore("those keys can't be typed")
+	for i := 0; i < len(keys); i++ {
+		if c := keys[i]; c != '\r' && (c < 0x20 || c > 0x7e) {
+			return "", "those keys can't be typed"
 		}
 	}
-	out.Keys = r.Keys
-	return out
+	return keys, ""
 }

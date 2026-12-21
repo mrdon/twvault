@@ -370,7 +370,8 @@ Response:
      "answers": ["..."],        // quick only: one per ask, "" for the default
      "confirm": "one line",     // quick only, when what would happen isn't
                                 // what was said (docs: Quick orders and plans)
-     "keys": "y",               // keys only: what to type into the game
+     "keys": "y",               // keys: what to type into the game; plan in
+                                // mode prompt: what backs out of it first
      "say": "a few words",      // optional, for the comm panel
      "why": "short reason"}     // always; shown for "ignore"
 
@@ -378,10 +379,15 @@ Fails closed: no key, a model error, a reply that doesn't parse, or a
 `run` not among the items, or `keys` outside mode `prompt` or not
 1-32 printable ASCII characters and "\r" gives `{"kind": "ignore", "why": ...}` with
 status 200. `addressed` raises the bar for "ignore", it doesn't skip
-the call. In mode `prompt` only `keys` and `question` (and `ignore`)
-are possible: "continue" at a pause is "\r", yes or no is "y" or "n"
-(single-key prompts take no Enter), a name or number line is the text
-and "\r". Code: `internal/bridge` (prompt in `prompts/`, the call, the
+the call. In mode `prompt` an answer to the game is `keys`: "continue"
+at a pause is "\r", yes or no is "y" or "n" (single-key prompts take no
+Enter), a name or number line is the text and "\r". An order there
+(not an answer to the prompt) is a `plan` with a `goal` and `keys` that
+back out of the prompt (declining or aborting, never agreeing); a quick
+order or a change becomes such a plan, and one without both is ignored.
+The layout (`static/assist-bridge-prompt.js`) types the keys, waits up
+to 6 s for the helper to be ready, pressing Enter at pauses, then runs
+the plan, or says the game still asks something. Code: `internal/bridge` (prompt in `prompts/`, the call, the
 parsing) and `internal/web/bridge.go` (the handler).
 
 ### Answering: `POST /account/bridge/answer`
