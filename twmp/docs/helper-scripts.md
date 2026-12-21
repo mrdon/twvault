@@ -20,7 +20,8 @@ scripts page and what the model is told of the API when it drafts one
   `script_actions.go`). What stops it is meta's `stop_on`
   (`script_stopon.go`), a dict over the defaults: `damage` (the ship
   hurt; True), `turns` (spent by the run; 100, 0 for no limit),
-  `density` (a scan shows density nothing known explains; True) and
+  `density` (a scan shows density nothing known explains; False, as
+  moves route around a suspect by themselves and an explore goes on) and
   `anomaly` (a scan shows an anomaly or nav hazard; True). Only a sector
   newly suspected stops it. A script with `"damage": False` fights on,
   and its losses mark no hazards. The helper's own scripts stop only on

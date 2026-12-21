@@ -104,7 +104,7 @@ func TestStopOnParse(t *testing.T) {
 		t.Fatalf("default %+v %v", sc, err)
 	}
 	sc, err = assist.ParseScript("meta = {\"name\": \"X\", \"stop_on\": {\"damage\": False, \"turns\": 0}}\ndef main(a):\n    pass\n")
-	want := assist.StopOn{Turns: 0, Density: true, Anomaly: true}
+	want := assist.StopOn{Turns: 0, Anomaly: true}
 	if err != nil || sc.StopOn != want {
 		t.Fatalf("damage off %+v %v", sc, err)
 	}
@@ -131,16 +131,16 @@ def main(a):
 	}
 }
 
-// stop_on's density and anomaly stop a run whose scan newly suspects a
-// sector, unless the script turns them off. Sector 1's neighbours are
+// stop_on's density (when a script turns it on) and anomaly (unless
+// turned off) stop a run whose scan newly suspects a sector. Sector 1's neighbours are
 // FedSpace, which no density makes a suspect, so it runs outside.
 func TestScriptStopOnScan(t *testing.T) {
 	for _, c := range []struct {
 		name, stopOn, want string
 		setup              func(g *fakeGame)
 	}{
-		{"density", `{}`, "Stopped: unexplained density 105 in 12.", func(g *fakeGame) { g.mass = map[int]int{12: 5} }},
-		{"density off", `{"density": False}`, "scanned", func(g *fakeGame) { g.mass = map[int]int{12: 5} }},
+		{"density on", `{"density": True}`, "Stopped: unexplained density 105 in 12.", func(g *fakeGame) { g.mass = map[int]int{12: 5} }},
+		{"density by default", `{}`, "scanned", func(g *fakeGame) { g.mass = map[int]int{12: 5} }},
 		{"anomaly", `{}`, "Stopped: anomaly in 12.", func(g *fakeGame) { g.anomaly = map[int]bool{12: true} }},
 		{"anomaly off", `{"anomaly": False}`, "scanned", func(g *fakeGame) { g.anomaly = map[int]bool{12: true} }},
 		{"nothing odd", `{}`, "scanned", func(g *fakeGame) {}},
@@ -158,9 +158,30 @@ def main(a):
 	}
 }
 
+// By default a scan that suspects a neighbour (likely someone's ship)
+// doesn't stop the run: it goes on the other way, as an explore should.
+func TestScriptGoesOnPastSuspect(t *testing.T) {
+	src := `meta = {"name": "Explore on"}
+
+def main(a):
+    scan("density")
+    if sector(12).suspect == None:
+        return "12 not suspect"
+    r = move(15)
+    return "in %d" % here()
+`
+	call := playWith(t, assist.Options{Scripts: scripts(src)}, withScanner("density"), outside, func(g *fakeGame) {
+		g.warps[11], g.warps[15] = []int{12, 15}, []int{11}
+		g.mass = map[int]int{12: 5}
+	})
+	if v := call.runID(t, "script:1"); !strings.HasPrefix(v.Note, "in 15") {
+		t.Fatalf("note %q", v.Note)
+	}
+}
+
 // A sector already suspected before the run doesn't stop it again.
 func TestScriptStopOnKnownSuspect(t *testing.T) {
-	src := `meta = {"name": "Look"}
+	src := `meta = {"name": "Look", "stop_on": {"density": True}}
 
 def main(a):
     scan()

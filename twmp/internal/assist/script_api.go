@@ -32,7 +32,7 @@ A script has a top-level meta dict and a main function:
                                             # from, or "any" (see below)
         "sectors": [],                      # optional: only in these sectors
         "stop_on": {"damage": True, "turns": 100,   # optional; these are the defaults.
-                    "density": True, "anomaly": True},  # A fighting script sets "damage": False
+                    "density": False, "anomaly": True},  # A fighting script sets "damage": False
         "asks": [                           # optional questions, up to 6
             {"id": "home", "prompt": "Home sector", "kind": "sector", "remember": True},
             {"id": "mode", "prompt": "Mode", "default": "fast", "choices": ["fast", "slow"]},
@@ -45,9 +45,10 @@ A script has a top-level meta dict and a main function:
         return "Home: " + r.note             # a returned string is the ending note
 
 stop_on: "damage" the ship hurt; "turns" this many spent by the run (0:
-no limit); "density" a scan shows density nothing known explains;
-"anomaly" a scan shows an anomaly or nav hazard. Any key left out keeps
-its default.
+no limit); "density" a scan shows density nothing known explains
+(likely someone's ship: off by default, as moves route around such
+"suspect" sectors by themselves and the run goes on); "anomaly" a scan
+shows an anomaly or nav hazard. Any key left out keeps its default.
 
 "when" is the script's main prompt: where the menu lists it. The helper
 never travels to make it so. at_port: the command prompt in a sector

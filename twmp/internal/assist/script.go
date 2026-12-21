@@ -132,7 +132,11 @@ type StopOn struct {
 }
 
 // DefaultStopOn is a player's script's, before its meta says otherwise.
-var DefaultStopOn = StopOn{Damage: true, Turns: 100, Density: true, Anomaly: true}
+// Density is off: moves already route around a sector a scan suspects
+// (likely someone's ship), so an explore keeps going around it rather
+// than stopping; the note still says what was skipped. Players asked
+// for exactly that, again and again (Bridge, 2026-12-21).
+var DefaultStopOn = StopOn{Damage: true, Turns: 100, Anomaly: true}
 
 // Script is a player's script, read and checked: what it says of
 // itself in meta, and its source.
