@@ -88,7 +88,8 @@
 {{else if .Data.Problem}}
 <section class="panel playmsg">
 	<p class="lede">{{.Data.Problem}}</p>
-	<a class="btn" href="/games/{{$u.ID}}">Back to the game</a>
+	<div class="row">{{if .Data.PlayHere}}<form class="inline" method="post" action="/games/{{$u.ID}}/here">{{template "csrf" $}}<button class="btn primary" type="submit">&#9658; Play here</button></form>
+	{{end}}<a class="btn" href="/games/{{$u.ID}}">Back to the game</a></div>
 </section>
 {{else}}
 <div class="playarea{{if .Data.Helper}} withkeys{{end}}" id="play-area">

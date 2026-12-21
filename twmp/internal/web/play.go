@@ -79,6 +79,9 @@ type playData struct {
 	Helper  *helpers.Helper // the helper the call goes through, if any
 	Problem string          // why the caller can't play; shown instead of the terminal
 	Wait    *waitData       // someone else is on: shown instead of the terminal
+	// PlayHere offers to end the player's own call held elsewhere (a
+	// restart paused it) and play in this window (playHere).
+	PlayHere bool
 	// Saving is the work after the player's own last call (saving, the
 	// rivals' moves), shown instead of the terminal while it runs; the
 	// page reloads into the call once it's done.

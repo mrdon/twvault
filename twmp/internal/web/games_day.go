@@ -124,3 +124,24 @@ func (s *Server) hangUpPaused(r *http.Request, u *universes.Universe) (bool, err
 	}
 	return h.HangUpPaused(r.Context(), u.ID, auth.From(r.Context()).User.ID)
 }
+
+// playHere is a player taking their game back from another window:
+// their call a restart paused is saved as left, and the play page
+// opens a new one, which hangs up a live call of theirs on this server
+// (play_takeover.go). Someone else's call isn't theirs to end.
+func (s *Server) playHere(w http.ResponseWriter, r *http.Request) {
+	u := s.viewGame(w, r)
+	if u == nil {
+		return
+	}
+	if u.Role == "" {
+		s.errorPage(w, r, http.StatusForbidden, msgNotMember)
+		return
+	}
+	if _, err := s.hangUpPaused(r, u); err != nil {
+		log.Error("twmp: hanging up a paused call", "universe", u.ID, "err", err)
+		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't do that. Please try again.")
+		return
+	}
+	http.Redirect(w, r, "/games/"+u.ID+"/play", http.StatusSeeOther)
+}

@@ -141,11 +141,13 @@ from the plan above:
   runs to expire it.
 * A player who calls again while their own call is live on this server
   (a reload, or a second window) takes it over: the old socket closes
-  with 4012 "You opened this game in another window.", its game hangs
-  up and saves as for a browser leaving, and the new call opens as
-  soon as the lease is free (`web/play_takeover.go`, up to 90 s). The
-  play page shows the terminal, not "You're already on this game in
-  another window", which stays for a lease held by no live call here.
+  with 4012 "Opened in another window.", its game hangs up and saves
+  as for a browser leaving, and the new call opens as soon as the
+  lease is free (`web/play_takeover.go`, up to 90 s). The play page
+  shows the terminal, not "This game is open in another window",
+  which stays for a lease held by no live call here. The game page's
+  Play here (`POST /games/<id>/here`) does the same from outside the
+  call, and first saves a call of theirs a restart paused as left.
 * Each turn saves a new snapshot, `universes/<id>/snap-<seq>.zip`;
   `universes.latest_blob` names the game's current one (NULL: still the
   initial blob). It is usually the newest, but not after the owner

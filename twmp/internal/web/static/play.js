@@ -78,7 +78,7 @@
 		els.endMsg.textContent = msg;
 		// Over the play area, not under it: a layout that fills the
 		// window (hud) would leave it below the fold, and a reason such
-		// as "You opened this game in another window." (4012) must be
+		// as "Opened in another window." (4012) must be
 		// seen. Only a restart's call reconnects by itself (RESUME).
 		els.area.before(els.end);
 		els.end.hidden = false;

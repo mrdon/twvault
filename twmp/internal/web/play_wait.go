@@ -16,7 +16,7 @@ import (
 // long, with a button to be emailed once the line is free.
 
 const (
-	msgSelfOn   = "You're already on this game in another window."
+	msgSelfOn   = "This game is open in another window."
 	msgBusyGone = "Someone was on a moment ago. Call again."
 )
 
@@ -57,7 +57,7 @@ func (s *Server) checkLine(r *http.Request, u *universes.Universe, d *playData, 
 		} else if err != nil {
 			log.Error("twmp: call end job", "universe", u.ID, "err", err)
 		}
-		d.Problem = msgSelfOn
+		d.Problem, d.PlayHere = msgSelfOn, u.Paused
 	default:
 		asked, err := waiting.Asked(ctx, s.auth.Pool, u.ID, me)
 		if err != nil {

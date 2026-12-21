@@ -75,8 +75,8 @@ func TestDayEndsSetting(t *testing.T) {
 	}
 }
 
-// A call a server restart paused is the player's to pick up or hang
-// up, not "another window"; Done for today hangs it up too.
+// A call a server restart paused is offered as Play here, which saves
+// it as left and opens the play page; Done for today hangs it up too.
 func TestPausedCall(t *testing.T) {
 	st := newSite(t)
 	ctx := context.Background()
@@ -92,13 +92,27 @@ func TestPausedCall(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+	held := func() bool {
+		t.Helper()
+		var held bool
+		if err := st.svc.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM universe_turns WHERE universe_id = $1)`, id).Scan(&held); err != nil {
+			t.Fatal(err)
+		}
+		return held
+	}
 	pause()
 	_, _, body := owner.get(loc)
-	if strings.Contains(body, "another window") || !strings.Contains(body, `href="/games/`+id+`/play"`) {
-		t.Fatal("a paused call isn't offered to pick up")
+	if !strings.Contains(body, "This game is open in another window.") || !strings.Contains(body, `action="/games/`+id+`/here"`) ||
+		strings.Contains(body, "restart") {
+		t.Fatal("a paused call isn't offered as Play here")
 	}
-	if _, err := st.svc.Pool.Exec(ctx, `DELETE FROM universe_turns WHERE universe_id = $1`, id); err != nil {
-		t.Fatal(err)
+	// The play page, opened straight, offers it too.
+	if _, _, body := owner.get(loc + "/play"); !strings.Contains(body, `action="/games/`+id+`/here"`) {
+		t.Error("the play page doesn't offer Play here for a paused call")
+	}
+	code, to, _ := owner.post(loc+"/here", nil)
+	if code != http.StatusSeeOther || to != loc+"/play" || held() {
+		t.Fatalf("play here: %d %q, still held: %v", code, to, held())
 	}
 
 	if _, err := universes.DayFor(ctx, st.svc.Pool, id, time.Date(2026, 12, 5, 9, 0, 0, 0, time.Local)); err != nil {
@@ -106,8 +120,36 @@ func TestPausedCall(t *testing.T) {
 	}
 	pause()
 	owner.post(loc+"/done", url.Values{"day": {"2026-12-05"}})
-	var held bool
-	if err := st.svc.Pool.QueryRow(ctx, `SELECT EXISTS (SELECT 1 FROM universe_turns WHERE universe_id = $1)`, id).Scan(&held); err != nil || held {
-		t.Errorf("Done for today left the paused call holding the game: %v %v", held, err)
+	if held() {
+		t.Error("Done for today left the paused call holding the game")
+	}
+}
+
+// Someone else's call isn't the viewer's to take over: Play here is
+// only for their own.
+func TestPlayHereOwnOnly(t *testing.T) {
+	st := newSite(t)
+	ctx := context.Background()
+	owner := st.browser(t)
+	st.signInByEmail(t, owner, uniqueEmail(), uniqueHandle())
+	_, loc, _ := owner.post("/games", newGameForm("Here "+uniqueHandle()))
+	id := strings.TrimPrefix(loc, "/games/")
+	st.waitReady(t, id)
+	// The owner's own call, live elsewhere.
+	if _, err := st.svc.Pool.Exec(ctx, `INSERT INTO universe_turns (universe_id, user_id, token, expires_at)
+		SELECT $1, owner_id, gen_random_uuid(), now() + interval '10 minutes' FROM universes WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	if _, _, body := owner.get(loc); !strings.Contains(body, `action="/games/`+id+`/here"`) {
+		t.Error("own call elsewhere isn't offered as Play here")
+	}
+	// A stranger sees no such button.
+	other := st.browser(t)
+	st.signInByEmail(t, other, uniqueEmail(), uniqueHandle())
+	if _, _, body := other.get(loc); strings.Contains(body, "/here") {
+		t.Error("a non-member was offered Play here")
+	}
+	if code, _, _ := other.post(loc+"/here", nil); code == http.StatusSeeOther {
+		t.Error("a non-member's Play here went through")
 	}
 }

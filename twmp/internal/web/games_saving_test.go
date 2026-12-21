@@ -60,7 +60,7 @@ func TestGameSavingPhase(t *testing.T) {
 
 	// Playing.
 	_, _, body := owner.get(game)
-	check("caller's game page, playing", body, []string{zed + " is on", "You're on this game in another window."},
+	check("caller's game page, playing", body, []string{zed + " is on", "This game is open in another window.", "Play here"},
 		[]string{"chip wait saving", "data-saving"})
 	_, _, body = other.get(game)
 	check("member's game page, playing", body, []string{zed + " is on", zed + " is playing."}, []string{"chip wait saving"})

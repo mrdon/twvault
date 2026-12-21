@@ -14,13 +14,13 @@ import (
 // A player who reloads the play page, or opens it again, takes over
 // their own call: the old one hangs up (the game saves, as when a
 // browser leaves) and the new one waits for it rather than being told
-// "You're already on this game in another window" until the old socket
+// "This game is open in another window" until the old socket
 // times out. Only a call on this server can be taken over; a turn held
 // elsewhere (another server, or a crash) still waits out its lease.
 
 const (
 	closeTakenOver = websocket.StatusCode(4012)
-	msgTakenOver   = "You opened this game in another window."
+	msgTakenOver   = "Opened in another window."
 	// takeoverWait is how long a new call waits for the old one to save
 	// and give up the turn.
 	takeoverWait = 90 * time.Second

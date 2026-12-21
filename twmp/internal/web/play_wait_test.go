@@ -67,7 +67,7 @@ func TestPlayWaiting(t *testing.T) {
 		t.Errorf("not on the list: %v", err)
 	}
 	// Zed, in another window, is told so instead.
-	if _, _, body := owner.get(game + "/play"); !strings.Contains(body, "already on this game in another window") {
+	if _, _, body := owner.get(game + "/play"); !strings.Contains(body, msgSelfOn) {
 		t.Error("the caller on the line got no word of it")
 	}
 	// Once that call has hung up and only its saving runs (the rivals'
