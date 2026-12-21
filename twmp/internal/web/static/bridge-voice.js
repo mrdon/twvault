@@ -22,7 +22,13 @@
 
 	const STOP = ["stop", "stop it", "stop now", "cancel", "abort", "belay that",
 		"never mind", "nevermind", "halt", "all stop"];
-	const ENGAGE = ["engage", "make it so", "approve", "approved", "do it", "go", "execute"];
+	const ENGAGE = ["engage", "make it so", "approve", "approved", "do it", "go", "execute",
+		"continue", "proceed", "go ahead", "go for it", "run it", "punch it", "yes", "yeah",
+		"yep", "sure", "ok", "okay", "let s go", "do that", "carry on"];
+	// What the recognizer makes of a lone "engage": only taken as one
+	// while a plan waits for approval.
+	const ENGAGE_HEARD = ["which", "engaged", "in gauge", "and gage", "en gage", "gauge",
+		"enrage", "in gage", "and gauge", "engage engage"];
 	// The voice's own words. Checked before stop, so "stop listening"
 	// mutes rather than stopping the errand (on a final transcript; see
 	// fireOnInterim for the interim case).
@@ -87,7 +93,25 @@
 		}
 		return hits > 0;
 	}
-	function isEngagePhrase(norm) { return ENGAGE.includes(norm); }
+	// Words around an approval that don't change it: "engage you mother
+	// fucker", "ok computer go", "yes please".
+	const ENGAGE_FILLER = new Set([...FILLER, "you", "mother", "motherfucker", "fucker", "fuker",
+		"please", "computer", "ok", "okay", "then", "already", "so", "alright", "right", "yes",
+		"come", "lets", "let", "s", "the", "plan", "that"]);
+	const ENGAGE_SEQS = [...ENGAGE, ...ENGAGE_HEARD].map((p) => p.split(" ")).sort((a, b) => b.length - a.length);
+
+	// isEngagePhrase: the whole utterance is approvals (or a lone
+	// mishearing of "engage"), with fillers and expletives around them.
+	function isEngagePhrase(norm) {
+		if (ENGAGE.includes(norm) || ENGAGE_HEARD.includes(norm)) return true;
+		const w = norm.split(" ").filter(Boolean);
+		let i = 0, hits = 0;
+		while (i < w.length) {
+			const seq = ENGAGE_SEQS.find((q) => q.every((x, k) => w[i + k] === x));
+			if (seq) { i += seq.length; hits++; } else if (ENGAGE_FILLER.has(w[i])) i++; else return false;
+		}
+		return hits > 0;
+	}
 	// voiceCommand gives "mute", "unmute" or null for a normalised utterance.
 	function voiceCommand(norm) { return COMMANDS[norm] || null; }
 
