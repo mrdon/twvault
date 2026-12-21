@@ -66,7 +66,22 @@
 	const QUICK_KEYS = {
 		"continue": "\r", "next": "\r", "ok": "\r", "okay": "\r", "enter": "\r", "press enter": "\r", "go on": "\r", "carry on": "\r",
 		"yes": "y", "yeah": "y", "yep": "y", "no": "n", "nope": "n",
+		"space": " ", "hit space": " ", "press space": " ", "it s space": " ", "hit enter": "\r",
+		"next one": "\r", "keep going": "\r", "move on": "\r", "skip": "\r", "skip it": "\r",
 	};
+	// TO_GAME is "get me past all this": Enter at every pause until the
+	// game asks something real or the helper is ready.
+	const TO_GAME = /^(?:(?:continue|go|skip|get|take me|jump)(?: on| ahead| me)? (?:in)?to the game|skip (?:all )?(?:this|that|the intro|the news|ahead|to the game)|get me in(?:to the game)?)$/;
+	// PRESS is "type B", "press enter": one key at any prompt, the
+	// command prompt included, as if typed.
+	const PRESS = /^(?:type|press|hit|push|key)\s+(?:the\s+)?(?:letter\s+|key\s+)?(.+)$/;
+	const NAMED_KEYS = { enter: "\r", return: "\r", space: " ", "space bar": " ", spacebar: " ", escape: "\x1b", yes: "y", no: "n",
+		bee: "b", be: "b", see: "c", sea: "c", why: "y", you: "u", are: "r", eye: "i", oh: "o", queue: "q", tea: "t", jay: "j", kay: "k" };
+	// PAUSED is a last screen line that waits only for a key to go on.
+	const PAUSED = /\[Pause\]|press (?:space|enter|any key|return)|<more>|\[more\]/i;
+	const FEEDBACK_WAIT_MS = 30000;
+	const ADVANCE_MS = 900;
+	const ADVANCE_MAX = 25;
 	const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 
 	// FEEDBACK is the player's spoken feedback on Bridge itself:
@@ -77,6 +92,13 @@
 	// shows it running: Views arrive in between (the draft's report
 	// cleared, say) that show nothing running yet.
 	const GRACE_MS = 4000;
+
+	// plumbing is Kelvin's script machinery: Bridge drives it from the
+	// kinds of utterance (a plan is New script, a change is Change draft,
+	// engage is Run draft), so the player never names it and the
+	// classifier never sees it.
+	const PLUMBING = new Set(["ask", "change", "question", "scriptsrc"]);
+	const plumbing = (id) => PLUMBING.has(id) || String(id).startsWith("draft:");
 
 	class Orders {
 		// h is the helper (assist.js); redraw draws the layout again.
@@ -134,7 +156,7 @@
 			const seen = new Set();
 			const out = [];
 			for (const it of items(v)) {
-				if (!usable(v, it) || seen.has(it.id)) continue;
+				if (!usable(v, it) || seen.has(it.id) || plumbing(it.id)) continue;
 				seen.add(it.id);
 				// The asks as the core sent them: labels and search too, so
 				// the server can check an answer picked by label or found
@@ -150,13 +172,32 @@
 		hear(text, opts) {
 			text = String(text || "").trim();
 			if (!text) return;
+			// "feedback" said alone, then a breath: the next words are it.
+			if (this.feedbackAt && Date.now() - this.feedbackAt < FEEDBACK_WAIT_MS) {
+				this.feedbackAt = 0;
+				this.feedback(text);
+				return;
+			}
+			if (/^(?:computer[\s,.]+)?feed ?back[\s,.:;-]*$/i.test(text)) {
+				this.feedbackAt = Date.now();
+				this.last = { note: "Listening for your feedback\u2026", kind: "" };
+				this.redraw();
+				return;
+			}
 			const fb = FEEDBACK.exec(text);
 			if (fb) { this.feedback(fb[1].trim()); return; }
 			const v = this.h.view;
 			if (!v || v.offline) { this.ignore(text, "not in a call"); return; }
 			// The game's commonest prompts are answered here, at once.
-			const now = this.mode(v) === "prompt" && QUICK_KEYS[norm(text)];
+			const said = norm(text);
+			if (this.mode(v) === "prompt" && TO_GAME.test(said)) { this.advance(text); return; }
+			const now = this.mode(v) === "prompt" && QUICK_KEYS[said];
 			if (now) { dbg("local keys", { text, keys: now }); this.typed(text, now); return; }
+			const press = this.mode(v) !== "running" && PRESS.exec(said);
+			if (press) {
+				const k = NAMED_KEYS[press[1]] || (/^[a-z0-9]$/.test(press[1]) ? press[1] : "");
+				if (k) { dbg("local keys", { text, keys: k }); this.typed(text, k, true); return; }
+			}
 			const epoch = ++this.epoch;
 			this.abort();
 			const ctrl = this.ctrl = new AbortController();
@@ -203,14 +244,51 @@
 
 		// typed answers the game's own prompt with keys, and says what it
 		// typed, so the player sees it understood.
-		typed(text, keys) {
+		// any: the player named the key ("type B"), so it goes at the
+		// command prompt too, not only at the game's own questions.
+		typed(text, keys, any) {
 			keys = String(keys || "");
-			if (!keys || this.mode(this.h.view) !== "prompt") { this.ignore(text, "nothing to answer"); return; }
+			const mode = this.mode(this.h.view);
+			if (!keys || (any ? mode === "running" : mode !== "prompt")) { this.ignore(text, "nothing to answer"); return; }
 			dbg("typed", { text, keys });
 			this.h.typeKeys(keys);
 			const shown = keys.replace(/\r/g, "\u23CE");
 			this.last = { note: "\u201C" + text + "\u201D \u2192 typed " + shown, kind: "done" };
 			this.redraw();
+		}
+
+		// advance presses Enter at each pause until the game asks
+		// something real (it says what) or the helper is ready.
+		advance(text) {
+			dbg("advance", { text });
+			const epoch = this.epoch;
+			let n = 0, before = "";
+			const step = () => {
+				if (epoch !== this.epoch) { // stopped, or new words
+					if (this.last && /Skipping/.test(this.last.note)) this.last = null;
+					return;
+				}
+				const v = this.h.view;
+				if (this.mode(v) !== "prompt") {
+					this.last = { note: "In the game.", kind: "done" };
+					this.redraw();
+					return;
+				}
+				const lines = this.h.screen(3), tail = lines[lines.length - 1] || "", now = lines.join("\n");
+				if (!PAUSED.test(tail) || n >= ADVANCE_MAX || (n > 0 && now === before)) {
+					this.last = { note: "The game asks: " + tail.trim(), kind: "" };
+					dbg("advance stopped", { presses: n, tail });
+					this.redraw();
+					return;
+				}
+				before = now;
+				n++;
+				this.h.typeKeys("\r");
+				setTimeout(step, ADVANCE_MS);
+			};
+			this.last = { note: "Skipping ahead\u2026", kind: "" };
+			this.redraw();
+			step();
 		}
 
 		ignore(text, why) {
@@ -262,7 +340,25 @@
 		}
 
 		plan(text, id, a) {
-			const keep = this.conv && this.conv.kind === "plan" ? this.conv.steps : "";
+			// A new goal over a draft on screen: Kelvin offers New script
+			// only once the draft is gone, so discard it first.
+			const v = this.h.view;
+			const can = (view, x) => { const it = find(view, x); return !!(it && usable(view, it)); };
+			if (id === "ask" && !can(v, "ask") && can(v, "draft:discard") && !this.h.busy()) {
+				dbg("discard for new plan", { text });
+				this.h.run(find(v, "draft:discard"), []);
+				const epoch = this.epoch, until = Date.now() + 5000;
+				const wait = () => {
+					if (epoch !== this.epoch) return;
+					const now = this.h.view;
+					if (can(now, "ask") && !this.h.busy()) { this.conv = null; this.plan(text, id, a); return; }
+					if (Date.now() < until) setTimeout(wait, 100);
+					else this.ignore(text, "couldn't put the old plan away");
+				};
+				setTimeout(wait, 100);
+				return;
+			}
+			const keep = id !== "ask" && this.conv && this.conv.kind === "plan" ? this.conv.steps : "";
 			this.start({ kind: "plan", phase: "plotting", said: text, steps: keep, progress: (a && a.say) || "", ...this.base() },
 				id, answersFor(find(this.h.view, id) || {}, text), text);
 		}
@@ -337,5 +433,6 @@
 		}
 	}
 
+	Orders.plumbing = plumbing;
 	window.TwBridgeOrders = Orders;
 })();

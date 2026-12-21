@@ -324,7 +324,7 @@
 			const out = [], seen = new Set();
 			const here = (section(v, "here") || {}).items || [];
 			for (const it of [...items(v).filter((x) => x.likely), ...here]) {
-				if (out.length >= 4 || seen.has(it.id) || !usable(v, it)) continue;
+				if (out.length >= 4 || seen.has(it.id) || !usable(v, it) || window.TwBridgeOrders.plumbing(it.id)) continue;
 				seen.add(it.id);
 				const say = speech(it.label);
 				if (say) out.push({ say, more: it.detail || "", cls: "likely" });

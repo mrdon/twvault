@@ -397,3 +397,71 @@ It owns a `TwBridgeVoice` (started on mount, stopped on unmount) and:
   respected). Engaged: the terminal centre stage, 80x24.
 * The plan, while planning: the draft's report (`view.report`, its
   chat), the model's latest reply as the steps.
+
+## Scene interfaces
+
+How the server's dry run (Go) and the browser's scene engine
+(`static/bridge-scene*.js`) meet. One document, two producers: the dry
+run of a draft (a plan waiting for "engage") and, for a move order, the
+course the move will take.
+
+### Delivery
+
+`View.scene` (assist.View, JSON `scene`, omitted when none): the scene
+for what is on screen. Set when a draft is ready (and again after each
+change), and when an errand that moves the ship starts (Go to, Smart
+move: its course). Cleared with the draft, or when that errand ends.
+Other layouts ignore it.
+
+### The document
+
+```json
+{
+  "id": "a hash of the script and the world it was predicted on",
+  "kind": "plan" | "move",
+  "title": "Explore and trade",
+  "here": 3,
+  "world": {
+    "sectors": [
+      {"s": 3, "explored": true, "fed": true,
+       "port": "BSS", "port_name": "Koenig",
+       "stardock": false, "planets": 0,
+       "hazard": "", "hazard_why": "",
+       "fog": false}
+    ],
+    "warps": [[3, 4], [4, 5]]
+  },
+  "beats": [
+    {"t": "move",    "path": [3, 4, 5], "turns": 2},
+    {"t": "avoid",   "at": 112, "why": "mines (Bob's)", "instead": [87, 3]},
+    {"t": "trade",   "at": 5, "label": "sell 20 Equipment ~4,200", "estimate": true},
+    {"t": "buy",     "at": 1, "label": "density scanner, 2,000 cr"},
+    {"t": "scan",    "at": 5, "label": "holo scan"},
+    {"t": "explore", "at": 715, "label": "unexplored: may stop here"},
+    {"t": "risk",    "at": 655, "why": "stops if fighters"},
+    {"t": "loop",    "from": 2, "to": 5, "times": 40, "label": "x 40 rounds"},
+    {"t": "end",     "label": "Explored 10 sectors", "turns": 24}
+  ],
+  "steps": [{"text": "Fly to 5 (2 turns)", "beats": [0]}],
+  "unknown": "what the dry run couldn't predict, in a line, or empty"
+}
+```
+
+* `world` holds only known sectors that matter: on a path, one warp off
+  it, or named by a beat. Fog of war: nothing the player hasn't seen;
+  an unexplored sector is `"fog": true` with no contents.
+* `beats` are in order; a loop beat folds the beats `from`..`to`
+  (indexes) that repeat. `estimate: true` marks a guess from an old
+  port report ("~").
+* `steps` are the plain-words list Bridge shows beside the animation,
+  each pointing at its beats, so the words and the picture agree.
+* Coordinates are the browser's business: it lays the world out itself
+  (rings out from `here` along `warps`), stable for the same document.
+
+### Live
+
+During a run the engine follows the real ship: `View.sector` (and
+`nearby`) as each View arrives. The beat whose `at` (or path's last
+sector) is reached is done; the ship flies the warp between the last
+sector and the new one. A run that leaves the predicted path just
+draws the new warp.

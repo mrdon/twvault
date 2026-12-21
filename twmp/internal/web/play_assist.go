@@ -3,6 +3,7 @@ package web
 import (
 	"context"
 	"encoding/json"
+	"fmt"
 	"io"
 	"runtime/debug"
 	"strings"
@@ -51,7 +52,16 @@ func startHelper(ctx context.Context, conn *websocket.Conn, sess play.Session, n
 	// the player's model key.
 	o := opts()
 	inputs := make(chan assist.Input, 8)
+	var lastShown string
 	show := func(v assist.View) {
+		if log.Enabled() {
+			// What the player sees change: how errands end and start.
+			shown := fmt.Sprintf("ready=%v running=%v note=%q kind=%s", v.Ready, v.Running != nil, v.Note, v.NoteKind)
+			if shown != lastShown {
+				lastShown = shown
+				log.Debug("twmp: helper view", "view", shown)
+			}
+		}
 		b, err := json.Marshal(v)
 		if err != nil {
 			return

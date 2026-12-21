@@ -33,7 +33,10 @@ func CallTool(ctx context.Context, apiKey, model, system, user string, t ToolSpe
 	if !ok {
 		return nil, fmt.Errorf("no such model %q", model)
 	}
-	p := m.params([]textBlock{newText(system)}, []message{userText(user)})
+	// The system prompt is the same on every call, so it is cached: the
+	// classifier runs on everything said, and a cached prefix is read,
+	// not processed again.
+	p := m.params([]textBlock{{Text: system, Type: "text", CacheControl: ephemeral}}, []message{userText(user)})
 	p.MaxTokens = maxTokens
 	p.OutputConfig = &outputConfig{Effort: "low"}
 	p.Tools = []tool{{Name: t.Name, Description: t.Description,
