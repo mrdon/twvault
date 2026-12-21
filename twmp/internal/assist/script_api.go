@@ -110,6 +110,9 @@ Queries (no turns; only what the player has seen):
   shields() -> int or None      shields on the ship, as last shown
   ship() -> .type ("Merchant Cruiser"...) .fighters_per_attack (None if
                not shown yet)
+  gear_shop() -> int or None    the nearest sector where buy() sells
+               holds, fighters and shields: a class 0 port (Sol is
+               sector 1) or the StarDock; here counts; None if none known
   stardock() -> int or None     the StarDock's sector; not known yet, it
                first asks the game's info (V, no turns, at most once a
                session, from the command prompt), which names it if the
@@ -127,8 +130,12 @@ Queries (no turns; only what the player has seen):
                .age (game days since last displayed up close, by holo
                or by probe; None if never; one last displayed before
                the helper kept days counts from when it began)
-               .port (None or .name .class .trade like "BSS": buys/sells
-               fuel ore, organics, equipment; .stock .fuel_ore .organics
+               .port (None or .name .kind (the port class: 0 sells
+               holds, fighters, shields, like Sol in sector 1; 1-8
+               trade; 9 the StarDock; "class" is reserved in Starlark,
+               so read .kind) .shop (True at class 0 and the StarDock:
+               buy() works there) .trade like "BSS": buys/sells
+               fuel ore, organics, equipment, "" at class 0 and 9; .stock .fuel_ore .organics
                .equipment, each None if never shown, else .amount
                .percent as last shown, less trades since, regrown daily;
                .busted: it caught the player stealing or robbing;
@@ -211,7 +218,7 @@ Queries (no turns; only what the player has seen):
                it was destroyed entering)
   planets() -> [the player's own planets, nearest first]: each .name
                .number (0 for one made today and not landed on since)
-               .sector .class ("M"...) .citadel (level) .building (the
+               .sector .kind ("M"...) .citadel (level) .building (the
                level under construction, 0 none) .build_days .colonists
                .daily .amounts, each {product: n}: colonists working on
                it in thousands as its display shows them (a hold carries
@@ -277,7 +284,8 @@ holds a steal took):
                        encounter or a ship's hail it is not ok, reason
                        "blocked": attack, retreat, pay_toll or surrender
   info()               look at the ship's info (no turns): refreshes gear()
-  buy(items)           at a class 0 port or the StarDock: be in its sector,
+  buy(items)           at a class 0 port or the StarDock (gear_shop() is
+                       the nearest, here counting): be in its sector,
                        buy docks and lands by itself. At the StarDock
                        "holds", "fighters", "shields" come from its
                        Shipyards, the rest from the Emporium: one buy()

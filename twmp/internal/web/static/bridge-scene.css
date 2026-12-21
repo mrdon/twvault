@@ -29,3 +29,4 @@
 .br-card ol.br-steps > li.br-done { color: var(--br-dim, #a3927a); }
 .br-card ol.br-steps > li.br-done::before { content: "\2713"; background: #9d9; }
 .br-card .br-unknown { margin: 6px 0 0; color: #fb4; font-size: 15px; }
+.br-card .br-fails { margin: 0 0 8px; color: #f99; font-weight: bold; }

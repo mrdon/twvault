@@ -81,6 +81,11 @@
 	const NAMED_KEYS = { enter: "\r", return: "\r", space: " ", "space bar": " ", spacebar: " ", escape: "\x1b", yes: "y", no: "n",
 		bee: "b", be: "b", see: "c", sea: "c", why: "y", you: "u", are: "r", eye: "i", oh: "o", queue: "q", tea: "t", jay: "j", kay: "k" };
 	const FEEDBACK_WAIT_MS = 30000;
+	// sameGoal: two plan goals that ask for the same thing, as the
+	// classifier words a repeated order (case, punctuation and "more"
+	// aside).
+	const goalKey = (g) => String(g || "").toLowerCase().replace(/\bmore\b/g, "").replace(/[^a-z0-9]+/g, " ").trim();
+	const sameGoal = (a, b) => !!goalKey(a) && goalKey(a) === goalKey(b);
 	const norm = (t) => String(t || "").toLowerCase().replace(/[^a-z ]+/g, " ").replace(/\s+/g, " ").trim();
 
 	// FEEDBACK is the player's spoken feedback on Bridge itself:
@@ -327,6 +332,16 @@
 		}
 
 		plan(text, id, a) {
+			const goal = (a && a.goal) || text;
+			// The same order again while its draft is on screen (or still
+			// being written): keep that draft rather than write it anew.
+			const c = this.conv;
+			if (id === "ask" && c && c.kind === "plan" && (c.phase === "plan" || c.phase === "plotting") && sameGoal(c.goal, goal)) {
+				dbg("same order: keep draft", { text });
+				this.last = { note: "That plan is on screen: say \u201Cengage\u201D to run it.", kind: "" };
+				this.redraw();
+				return;
+			}
 			// A new goal over a draft on screen: Kelvin offers New script
 			// only once the draft is gone, so discard it first.
 			const v = this.h.view;
@@ -346,8 +361,10 @@
 				return;
 			}
 			const keep = id !== "ask" && this.conv && this.conv.kind === "plan" ? this.conv.steps : "";
-			this.start({ kind: "plan", phase: "plotting", said: text, steps: keep, progress: (a && a.say) || "", ...this.base() },
-				id, answersFor(find(this.h.view, id) || {}, (a && a.goal) || text), text);
+			// A change keeps the goal it changes: saying that again is new.
+			this.start({ kind: "plan", phase: "plotting", said: text, steps: keep, progress: (a && a.say) || "",
+				goal: id === "ask" ? goal : "", ...this.base() },
+				id, answersFor(find(this.h.view, id) || {}, goal), text);
 		}
 
 		// question goes to Bridge's answerer, which knows this session;
@@ -429,7 +446,8 @@
 				else if (last) {
 					Object.assign(c, { phase: "plan", steps: last.text || "" });
 					const end = v.scene && (v.scene.beats || []).filter((b) => b.t === "end").pop();
-					this.session.add("Plan drafted: " + (last.text || "") + (end ? " Predicted end: " + (end.label || end.kind || "") : "") +
+					this.session.add("Plan drafted: " + (last.text || "") + (v.scene && v.scene.fails ? " This won't work: " + v.scene.fails : "") +
+						(end ? " Predicted end: " + (end.label || end.kind || "") : "") +
 						(v.scene && v.scene.unknown ? " Can't predict: " + v.scene.unknown : ""));
 				}
 				else if (failedNote) Object.assign(c, { phase: "failed", text: v.note });

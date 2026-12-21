@@ -26,6 +26,12 @@ var gearQueries = map[string]builtinFn{
 		return optInt(h.self.Status.Experience)
 	}),
 	"stardock": stardockFn,
+	"gear_shop": noArgs("gear_shop", func(h *helper) starlark.Value {
+		if s, ok := h.nearestGearShop(); ok {
+			return starlark.MakeInt(s)
+		}
+		return starlark.None
+	}),
 }
 
 var gearActions = map[string]builtinFn{

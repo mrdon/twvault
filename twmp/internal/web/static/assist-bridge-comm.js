@@ -152,6 +152,8 @@
 				key = JSON.stringify([c.phase === "engaged" ? "plan" : c.phase, c.steps || "", replot ? c.progress || "" : "", sc ? sc.id : ""]);
 				build = () => {
 					const card = el("div", "br-card br-plan" + (replot ? " plotting" : ""));
+					// A predicted failure is the headline, not a last step.
+					if (sc && sc.fails) card.append(el("p", "br-fails", "This won\u2019t work: " + sc.fails));
 					if (sc) card.append(...this.sceneSteps(sc));
 					else if (c.steps) card.append(window.TwMarkdown.render([c.steps]));
 					if (replot) card.append(el("div", "br-plotting", c.progress || (c.steps ? "Plotting the change\u2026" : "Plotting a course\u2026")));

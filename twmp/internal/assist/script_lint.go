@@ -191,6 +191,7 @@ var builtinParams = map[string][]string{
 	"gear":             nil,
 	"experience":       nil,
 	"stardock":         nil,
+	"gear_shop":        nil,
 	"alignment":        nil,
 	"fighters":         nil,
 	"shields":          nil,

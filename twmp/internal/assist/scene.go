@@ -24,6 +24,9 @@ type Scene struct {
 	Beats   []Beat      `json:"beats"`
 	Steps   []SceneStep `json:"steps"`
 	Unknown string      `json:"unknown"` // what couldn't be predicted, or ""
+	// Fails: a plan the dry run predicts will fail, why (its failed
+	// end), for a front end's headline; "" if it isn't predicted to.
+	Fails string `json:"fails,omitempty"`
 }
 
 // Scene kinds.
@@ -104,6 +107,9 @@ func (h *helper) buildScene(kind, title string, here int, beats []Beat, unknown 
 	sc := &Scene{Kind: kind, Title: title, Here: here, Beats: beats, Unknown: unknown}
 	if sc.Beats == nil {
 		sc.Beats = []Beat{}
+	}
+	if n := len(sc.Beats); kind == SceneKindPlan && n > 0 && sc.Beats[n-1].T == beatEnd && sc.Beats[n-1].Kind == NoteFailed {
+		sc.Fails = cmpStr(sc.Beats[n-1].Label, "it stops early")
 	}
 	sc.World = h.sceneWorld(here, sc.Beats)
 	sc.Steps = h.sceneSteps(sc.Beats)

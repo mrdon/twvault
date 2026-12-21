@@ -189,8 +189,8 @@ func (d *dryRun) buy(p *pending) starlark.Value {
 	c := d.h
 	here := c.w.Here
 	items, _ := p.s.args["items"].(map[string]any)
-	pi := c.w.Ports[here]
-	if here != c.w.StarDock() && (pi == nil || pi.Class != 0) {
+	// Class 0 ports trade nothing, so only the sector display has them.
+	if here != c.w.StarDock() && !gearShop(c, here) {
 		d.beats.add(Beat{T: beatRisk, At: here, Why: "nothing is sold here"})
 		return d.notOK("buy", events.ReasonNoPort)
 	}

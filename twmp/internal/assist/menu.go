@@ -180,6 +180,9 @@ func (h *helper) view() View {
 			More: "The nearest unexplored sectors, one after another. " + h.scanMore(),
 			Asks: h.exploreAsks()},
 	}
+	if it, ok := h.buyGearItem(); ok {
+		commands = append(commands, it)
+	}
 	if it, ok := h.probeItem(); ok {
 		commands = append(commands, it)
 	}

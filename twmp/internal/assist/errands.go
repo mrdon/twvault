@@ -195,7 +195,7 @@ func (h *helper) choose(id string, answers []string) (errand, error) {
 			mode = "auto"
 		}
 		return &autoHaggle{mode: mode}, nil
-	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "probesweep", "bust", "ssm", "sellsteal", "attack", "deposit", "haul", "movecol":
+	case "pair", "explore", "goto", "smartmove", "colonize", "trade", "tradeto", "probe", "probesweep", "bust", "ssm", "sellsteal", "attack", "deposit", "haul", "movecol", "buygear":
 		if h.wrecked {
 			return nil, errors.New("Ship destroyed: helper off till your next call.")
 		}
@@ -267,6 +267,7 @@ var bundledItems = map[string]func(h *helper, rest string, answers []string) (*s
 	"deposit": (*helper).depositErrand,
 	"haul":    (*helper).haulErrand,
 	"movecol": (*helper).moveColonistsErrand,
+	"buygear": (*helper).buyGearErrand,
 }
 
 // buildErrand builds and checks one of the helper's errands from an
@@ -407,6 +408,8 @@ func asksOf(kind string) []string {
 		return []string{"product", "trips", "keep"}
 	case "movecol":
 		return []string{"source", "target", "trips", "keep"}
+	case "buygear":
+		return []string{"item", "count", "keep"}
 	default:
 		return []string{"count", "keep"}
 	}

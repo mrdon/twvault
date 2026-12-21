@@ -21,7 +21,7 @@ const (
 	GroupMove    = "move"    // explore, go to, smart move, probe
 	GroupFight   = "fight"   // attack, planet bust
 	GroupPlanet  = "planet"  // deposit, haul, colonize, move colonists
-	GroupGear    = "gear"    // StarDock purchases
+	GroupGear    = "gear"    // ship gear: holds, fighters, shields, scanners
 	GroupScripts = "scripts" // the player's scripts, the draft, asking the model
 	GroupOther   = "other"   // an action the helper doesn't sort yet
 )
@@ -39,7 +39,7 @@ var groupOrder = []Group{
 	{ID: GroupMove, Title: "Move"},
 	{ID: GroupFight, Title: "Fight"},
 	{ID: GroupPlanet, Title: "Planets"},
-	{ID: GroupGear, Title: "StarDock"},
+	{ID: GroupGear, Title: "Gear"},
 	{ID: GroupScripts, Title: "Scripts"},
 	{ID: GroupOther, Title: "Other"},
 }
@@ -64,7 +64,7 @@ func kindOf(section, id string) string {
 		return GroupFight
 	case "deposit", "haul", "colonize", "movecol":
 		return GroupPlanet
-	case "buyscanner":
+	case "buyscanner", "buygear":
 		return GroupGear
 	case "script", "draft", "ask", "change", "question", moreScriptsID:
 		return GroupScripts

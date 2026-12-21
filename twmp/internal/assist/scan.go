@@ -422,3 +422,27 @@ func (e *buyScanner) next(h *helper, d *events.Done) (step, end) {
 	h.noScanner = false
 	return step{}, done("Bought a density scanner.")
 }
+
+// gearShop says whether sector s has a class 0 port (Sol, Alpha
+// Centauri, Rylos): its port trades nothing, so the world's port list
+// leaves it out and only the sector display (or a scan) knows it.
+func gearShop(h *helper, s int) bool {
+	v := h.sectorView(s)
+	return v != nil && v.Port != nil && v.Port.Class == 0 && !v.PortDestroyed
+}
+
+// nearestGearShop is the nearest place that sells holds, fighters and
+// shields: a class 0 port, or the StarDock's Shipyards. Here counts.
+// ok false if none is known or none can be reached.
+func (h *helper) nearestGearShop() (sector int, ok bool) {
+	dock := h.w.StarDock()
+	is := func(s int) bool { return gearShop(h, s) || (s == dock && dock != 0) }
+	if is(h.w.Here) {
+		return h.w.Here, true
+	}
+	p := h.w.Path(is)
+	if len(p) == 0 {
+		return 0, false
+	}
+	return p[len(p)-1], true
+}

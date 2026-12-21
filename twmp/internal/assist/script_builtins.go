@@ -247,7 +247,10 @@ func portValue(h *helper, n int, name string, class int, trade string) starlark.
 				"percent": starlark.MakeInt(st.Percent)})
 		}
 	}
+	// "class" is reserved in Starlark (p.class won't parse): .kind is
+	// the same number. .shop: it sells holds, fighters and shields.
 	return record(map[string]starlark.Value{"name": starlark.String(name), "class": starlark.MakeInt(class),
+		"kind": starlark.MakeInt(class), "shop": starlark.Bool(class == 0 || class == 9),
 		"trade": starlark.String(trade), "stock": record(stock), "busted": starlark.Bool(h.w.Busted[n]),
 		"last_steal": starlark.Bool(n != 0 && h.nb.LastSteal == n)})
 }

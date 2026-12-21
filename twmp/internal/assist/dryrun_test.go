@@ -121,6 +121,33 @@ func TestDryRun(t *testing.T) {
 			}
 		},
 	}, {
+		name: "buy holds at a class 0 port (Sol)",
+		here: 6,
+		setup: func(h *helper) {
+			applyEv(t, h, map[string]any{"type": events.TypeSector, "sector": 7, "warps": []int{6, 5},
+				"port": map[string]any{"name": "Sol", "class": 0}})
+			h.w.Here = 6
+			h.w.Prices = map[string]int{"holds": 300}
+		},
+		body: "    s = gear_shop()\n    if not sector(s).port.shop or sector(s).port.kind != 0:\n        stop(\"no\")\n    goto(s)\n    buy({\"holds\": 3})\n",
+		check: func(t *testing.T, sc *Scene) {
+			if got := kinds(sc); got != "move buy end" {
+				t.Fatalf("beats %s %+v", got, sc.Beats)
+			}
+			if sc.Beats[1].Label != "3 holds, 900 cr" || sc.Fails != "" {
+				t.Fatalf("buy %+v fails %q", sc.Beats[1], sc.Fails)
+			}
+		},
+	}, {
+		name: "a buy where nothing is sold fails, said up front",
+		here: 6,
+		body: "    r = buy({\"holds\": 3})\n    if not r.ok:\n        stop(\"Buy failed: \" + r.error, kind = \"failed\")\n",
+		check: func(t *testing.T, sc *Scene) {
+			if !strings.HasPrefix(sc.Fails, "Buy failed: ") {
+				t.Fatalf("fails %q beats %+v", sc.Fails, sc.Beats)
+			}
+		},
+	}, {
 		name: "an explore that meets fog",
 		here: 5,
 		body: "    explore(3)\n    move(1)\n",

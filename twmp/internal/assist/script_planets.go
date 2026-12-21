@@ -81,7 +81,7 @@ func planetValue(h *helper, raw world.Planet, hops map[int]int) starlark.Value {
 	}
 	r := map[string]starlark.Value{
 		"name": starlark.String(p.Name), "number": starlark.MakeInt(p.Number),
-		"sector": starlark.MakeInt(p.Sector), "class": starlark.String(p.Class),
+		"sector": starlark.MakeInt(p.Sector), "class": starlark.String(p.Class), "kind": starlark.String(p.Class),
 		"citadel": starlark.MakeInt(p.Citadel), "building": starlark.MakeInt(building),
 		"build_days": starlark.MakeInt(p.BuildDays),
 		"colonists":  col, "daily": daily, "amounts": amt,
