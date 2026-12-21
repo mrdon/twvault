@@ -79,6 +79,10 @@ type Hearing struct {
 	// drafted, how runs ended, refusals. It lets "go anyway" be read as
 	// an order about the refusal before it.
 	Recent []string `json:"recent,omitempty"`
+	// Before is what the player said in the last few seconds that went
+	// unanswered (a fragment, a half-sentence the recognizer cut off),
+	// oldest first: the utterance may finish it.
+	Before string `json:"before,omitempty"`
 }
 
 // Item is one thing the View offers (assist.Item, as much of it as the
@@ -178,6 +182,7 @@ func Clean(h Hearing) (Hearing, string) {
 	for i, l := range h.Recent {
 		h.Recent[i] = cut(l, maxRecentW)
 	}
+	h.Before = cut(strings.Join(strings.Fields(h.Before), " "), maxRecentW)
 	if len(h.Screen) > MaxScreen {
 		h.Screen = h.Screen[len(h.Screen)-MaxScreen:] // the last lines hold the prompt
 	}
@@ -247,7 +252,8 @@ func userMessage(h Hearing) string {
 		Items    []Item   `json:"items"`
 		Terminal []string `json:"terminal,omitempty"`
 		Recent   []string `json:"recent,omitempty"`
-	}{h.Mode, h.Plan, h.Items, h.Screen, h.Recent})
+		Before   string   `json:"just_before,omitempty"`
+	}{h.Mode, h.Plan, h.Items, h.Screen, h.Recent, h.Before})
 	var b strings.Builder
 	b.WriteString("<screen>\n")
 	b.Write(screen)

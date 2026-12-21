@@ -27,6 +27,7 @@
 	const dbg = (kind, data) => { if (window.TwBridgeDebug) window.TwBridgeDebug.log(kind, data); };
 	const { items, usable, asksOf } = window.TwHelperKit;
 	const KEEP_HEARD = 3; // ignored lines kept on screen
+	const BEFORE_MS = 8000; // an ignored fragment may be finished this long after
 
 	// hearRequest asks the classifier. The CSRF token is the one the
 	// page's helper pickers carry for their own POSTs (assist-prefs.js),
@@ -211,6 +212,7 @@
 			const body = { text, addressed: !!(opts && opts.addressed), mode: this.mode(v), items: this.offered(v) };
 			if (body.mode === "prompt") body.screen = this.h.screen(SCREEN_LINES);
 			body.recent = this.session.recent();
+			body.before = this.before();
 			if (this.conv && this.conv.steps) body.plan = this.conv.steps;
 			else if (this.conv && this.conv.kind === "question" && this.conv.answer) body.plan = "Answer on screen: " + answerText(this.conv.answer);
 			dbg("hear request", { text, mode: body.mode, items: body.items.map((it) => it.id), screen: body.screen });
@@ -227,6 +229,7 @@
 		}
 
 		act(text, a) {
+			if (a.kind !== "ignore") this.unanswered = []; // used up: the order took them in
 			this.session.add("Player said \u201C" + text + "\u201D: read as " + a.kind +
 				(a.goal ? " (" + a.goal + ")" : "") + (a.kind === "ignore" && a.why ? " (" + a.why + ")" : ""));
 			switch (a.kind) {
@@ -300,7 +303,16 @@
 			step();
 		}
 
+		// before is what was said in the last few seconds and ignored: a
+		// fragment the next words may finish.
+		before() {
+			const since = Date.now() - BEFORE_MS;
+			return (this.unanswered || []).filter((u) => u.at >= since).map((u) => u.text).join(" ");
+		}
+
 		ignore(text, why) {
+			this.unanswered = (this.unanswered || []).filter((u) => u.at >= Date.now() - BEFORE_MS);
+			this.unanswered.push({ text, at: Date.now() });
 			dbg("ignored", { text, why });
 			this.heard.push({ text, why });
 			if (this.heard.length > KEEP_HEARD) this.heard.splice(0, this.heard.length - KEEP_HEARD);
