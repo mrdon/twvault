@@ -79,6 +79,9 @@ func run(args []string) error {
 	if len(args) > 0 && args[0] == "feedback" {
 		return feedbackCommand(args[1:])
 	}
+	if len(args) > 0 && args[0] == "bridge-log" {
+		return bridgeLogCommand(args[1:], os.Stdout)
+	}
 	if len(args) > 0 && args[0] == "retag" {
 		return retagCommand(args[1:])
 	}
