@@ -85,6 +85,10 @@ type View struct {
 	// whose one ask's choices are the item IDs it offers here). Set in
 	// the Views after the pick until the next Input.
 	Open string `json:"open,omitempty"`
+	// Scene is what Bridge's viewscreen animates (scene.go): a draft's
+	// dry run, or the course of a Go to or Smart move under way.
+	// Omitted when there is none; other layouts ignore it.
+	Scene *Scene `json:"scene,omitempty"`
 }
 
 // Note kinds.

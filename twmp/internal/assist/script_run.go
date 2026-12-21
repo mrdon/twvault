@@ -52,6 +52,8 @@ type scriptErrand struct {
 	name        string
 	prepared    errand
 	preparedFor string
+	// dry is a dry run's builtins (dryrun.go); nil: the real ones.
+	dry starlark.StringDict
 }
 
 // scriptReq is a script's request of the helper: exactly one is set.
@@ -440,7 +442,11 @@ func (e *scriptErrand) safeExec(th *starlark.Thread) (en end) {
 }
 
 func (e *scriptErrand) exec(th *starlark.Thread) end {
-	g, err := e.sc.prog.Init(th, builtins())
+	predeclared := e.dry
+	if predeclared == nil {
+		predeclared = builtins()
+	}
+	g, err := e.sc.prog.Init(th, predeclared)
 	var v starlark.Value
 	if err == nil {
 		v, err = starlark.Call(th, g["main"], starlark.Tuple{e.answers}, nil)

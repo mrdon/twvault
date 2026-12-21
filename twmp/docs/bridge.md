@@ -411,7 +411,12 @@ course the move will take.
 for what is on screen. Set when a draft is ready (and again after each
 change), and when an errand that moves the ship starts (Go to, Smart
 move: its course). Cleared with the draft, or when that errand ends.
-Other layouts ignore it.
+Other layouts ignore it. A draft's scene is made once for the sector
+the ship is in: made again if the ship moves while nothing runs, kept
+while the draft itself runs (so the live run follows it). A move
+errand's scene is the dry run of its own script (Go to, Smart move), so
+it stops at fog the same way; Smart move's scan before each warp is not
+a beat, `unknown` says it.
 
 ### The document
 
@@ -439,8 +444,9 @@ Other layouts ignore it.
     {"t": "scan",    "at": 5, "label": "holo scan"},
     {"t": "explore", "at": 715, "label": "unexplored: may stop here"},
     {"t": "risk",    "at": 655, "why": "stops if fighters"},
+    {"t": "act",     "at": 5, "label": "land on Home"},
     {"t": "loop",    "from": 2, "to": 5, "times": 40, "label": "x 40 rounds"},
-    {"t": "end",     "label": "Explored 10 sectors", "turns": 24}
+    {"t": "end",     "label": "Explored 10 sectors", "turns": 24, "kind": "done"}
   ],
   "steps": [{"text": "Fly to 5 (2 turns)", "beats": [0]}],
   "unknown": "what the dry run couldn't predict, in a line, or empty"
@@ -449,10 +455,29 @@ Other layouts ignore it.
 
 * `world` holds only known sectors that matter: on a path, one warp off
   it, or named by a beat. Fog of war: nothing the player hasn't seen;
-  an unexplored sector is `"fog": true` with no contents.
+  an unexplored sector is `"fog": true` with no contents (it may still
+  say `fed`/`stardock`, rules everyone knows, and a `hazard` the player
+  marked). Fields that are false or empty are left out; `s` and
+  `explored` are always there. `hazard` is a word ("mines",
+  "fighters", "avoided", "noted avoid", "others' fighters", "suspect"),
+  `hazard_why` the helper's few words on it.
+* `warps` are the known warps between those sectors, each a -> b as
+  `[a, b]`: a two-way warp is listed both ways.
 * `beats` are in order; a loop beat folds the beats `from`..`to`
-  (indexes) that repeat. `estimate: true` marks a guess from an old
-  port report ("~").
+  (indexes) that repeat; it comes after them, and `times` counts the
+  rounds in all (the first included). A last round cut short stays as
+  plain beats after the loop. "x 200+ rounds": the dry run stopped at
+  its cap while the loop went on. `estimate: true` marks a guess from
+  an old port report ("~"); every trade is one.
+* An `avoid` comes before the move that goes round it, with `instead`
+  the way round; without `instead` the helper refused the course and
+  the script went no further that way. `risk` says where the run may
+  stop or what can't be foreseen (a fight, no known course). `act` is
+  any other action (land, deploy, a probe), `at` where.
+* `end` is the last beat: how the script ends (`label`, the helper's
+  note; `kind` done, stopped or failed), or, when the dry run stopped
+  early, "The rest can't be predicted" (or, at the action cap, "It
+  goes on like this") with no `kind`. `turns` is the whole plan's.
 * `steps` are the plain-words list Bridge shows beside the animation,
   each pointing at its beats, so the words and the picture agree.
 * Coordinates are the browser's business: it lays the world out itself

@@ -154,6 +154,8 @@ type helper struct {
 	// stars are the item IDs the player starred; nil until they first
 	// star or unstar one, so the defaults apply (stars.go).
 	stars map[string]bool
+	// sceneAt is View.scene as last made (scene_view.go).
+	sceneAt sceneCache
 }
 
 // today0 is the game's date as the call starts.
