@@ -33,12 +33,19 @@ var hearTool = scriptai.ToolSpec{
 
 // Check is the model's reply, raw, made safe: it parses, its kind fits
 // the mode, and a quick order names an item h offers with one valid
-// answer per ask. Anything else is an Ignore saying why.
+// answer per ask. Anything else is an Ignore saying why. A standing
+// order the player stated (Remember) is kept whatever the kind.
 func Check(h Hearing, raw json.RawMessage) Heard {
 	var r Heard
 	if err := json.Unmarshal(raw, &r); err != nil {
 		return Ignore("couldn't read the computer's answer")
 	}
+	out := check(h, r)
+	out.Remember = cut(r.Remember, maxLine)
+	return out
+}
+
+func check(h Hearing, r Heard) Heard {
 	why := cut(r.Why, maxLine)
 	if why == "" {
 		why = r.Kind
@@ -88,7 +95,11 @@ func Check(h Hearing, raw json.RawMessage) Heard {
 	return checkQuick(h, r, out)
 }
 
-// checkQuick is a quick order checked against the items.
+// checkQuick is a quick order checked against the items. Answers left
+// off the end take their asks' defaults (the model often skips a last
+// "Keep turns"), and empty ones past the asks are dropped. A clear
+// order whose item or answers still don't fit is not dropped: it
+// becomes a plan of the words, shown for approval.
 func checkQuick(h Hearing, r, out Heard) Heard {
 	var item *Item
 	for i := range h.Items {
@@ -98,21 +109,34 @@ func checkQuick(h Hearing, r, out Heard) Heard {
 		}
 	}
 	if item == nil {
-		return Ignore("no such order here")
+		return asPlan(h, out, "no single order here fits")
 	}
-	if len(r.Answers) != len(item.Asks) {
-		return Ignore("the order's answers didn't fit")
+	answers := r.Answers
+	for len(answers) > len(item.Asks) && strings.TrimSpace(answers[len(answers)-1]) == "" {
+		answers = answers[:len(answers)-1]
+	}
+	for len(answers) < len(item.Asks) && item.Asks[len(answers)].Default != "" {
+		answers = append(answers, "")
+	}
+	if len(answers) != len(item.Asks) {
+		return asPlan(h, out, "the order's answers didn't fit")
 	}
 	out.Run = item.ID
 	for i, a := range item.Asks {
-		ans, ok := answer(a, r.Answers[i])
+		ans, ok := answer(a, answers[i])
 		if !ok {
-			return Ignore("an answer isn't one of the choices")
+			return asPlan(h, out, "an answer isn't one of the choices")
 		}
 		out.Answers = append(out.Answers, ans)
 	}
 	out.Confirm = cut(r.Confirm, maxLine)
 	return out
+}
+
+// asPlan is a quick order that didn't fit, as a plan of what was said:
+// the script writer works it out and the player approves it.
+func asPlan(h Hearing, out Heard, why string) Heard {
+	return Heard{Kind: KindPlan, Goal: cut(h.Text, MaxGoal), Say: out.Say, Why: cut(why+"; drafting it as a plan", maxLine)}
 }
 
 // answer is s as the answer to a: "" (the default), one of its choices
@@ -137,11 +161,23 @@ func answer(a Ask, s string) (string, bool) {
 	return "", false
 }
 
-// checkKeys is a keys answer: only at the game's own prompt, and only
+// infoKeys are the command prompt's keys that only show something
+// (D the sector, I the ship's info, V the game's status): the player
+// may have them pressed when the helper is ready, too. Anything else
+// at the command prompt is an order, and goes through an item or plan.
+const infoKeys = "DIV"
+
+// checkKeys is a keys answer: at the game's own prompt, or one of the
+// infoKeys at the command prompt (idle or planning), and only
 // printable ASCII and Enter, so speech can't send control keys.
 func checkKeys(h Hearing, r, out Heard) Heard {
 	if h.Mode != ModePrompt {
-		return Ignore("keys only answer the game's own prompts")
+		k := strings.TrimSpace(r.Keys)
+		if (h.Mode != ModeIdle && h.Mode != ModePlanning) || len(k) != 1 || !strings.ContainsAny(strings.ToUpper(k), infoKeys) {
+			return Ignore("keys only answer the game's own prompts")
+		}
+		out.Keys = strings.ToLower(k)
+		return out
 	}
 	keys, bad := cleanKeys(r.Keys)
 	if bad != "" {

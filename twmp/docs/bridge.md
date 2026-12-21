@@ -132,6 +132,13 @@ silently: a wrong rule nobody saw would bend every plan after it.
   the player to every game; capped in number and length, since they
   ride along with every utterance.
 
+Built so far, for one session only: preferences heard in passing. The
+classifier returns `remember` with any kind when the player states a
+lasting preference ("just avoid sectors with ships", "keep 20 turns");
+`static/bridge-session.js` keeps up to 8 and sends them as `prefs` with
+every utterance and after every new plan's goal for the script writer.
+They're gone on reload; the table above is the next step.
+
 ## The screen
 
 Three modes, animated into each other (elbows extend, panels slide, the
@@ -355,8 +362,10 @@ Request:
      "plan": "the draft's plain summary, when planning",
      "items": [{"id": "...", "label": "...", "more": "...",
                 "asks": [{"prompt": "...", "choices": ["..."], "default": "..."}]}],
+     "answer": "an answer on screen, in any mode",
      "screen": ["the terminal's last lines, plain text"],
-     "recent": ["what just happened, oldest first"]}
+     "recent": ["what just happened, oldest first"],
+     "prefs": ["the session's standing orders"]}
 
 `items` is what the View offers now (the layout sends it). Mode
 `prompt`: the helper isn't ready and nothing runs; the game itself asks
@@ -368,7 +377,12 @@ orders heard and how they were read, plans drafted, how runs ended,
 refusals. It lets "go anyway" after a refusal become a plan that
 accepts the risk (a script's `move(n, through_suspects=...)`). A
 `change` carries only what the player changed, so the script writer
-keeps the rest of the draft.
+keeps the rest of the draft; a change to a plan that failed before a
+draft was written becomes a new plan of the old goal with the change.
+An answer on screen is mode `idle` with `answer`: it waits for nothing,
+so "engage" there runs the last plan again if its run stopped or failed,
+or says nothing waits. "Ignore that and continue" after a stopped run is
+a plan that repeats it with the override, like "go anyway".
 
 Response:
 
@@ -380,12 +394,17 @@ Response:
      "keys": "y",               // keys: what to type into the game; plan in
                                 // mode prompt: what backs out of it first
      "say": "a few words",      // optional, for the comm panel
+     "remember": "one line",    // any kind: a standing order the player gave
      "why": "short reason"}     // always; shown for "ignore"
 
-Fails closed: no key, a model error, a reply that doesn't parse, or a
-`run` not among the items, or `keys` outside mode `prompt` or not
-1-32 printable ASCII characters and "\r" gives `{"kind": "ignore", "why": ...}` with
-status 200. `addressed` raises the bar for "ignore", it doesn't skip
+Fails closed: no key, a model error, a reply that doesn't parse, or
+`keys` outside mode `prompt` (but for one of I, D or V, which only show
+something, at the command prompt in idle or planning) or not 1-32
+printable ASCII characters and "\r" gives `{"kind": "ignore", "why": ...}` with
+status 200. A quick order whose answers leave off asks that have
+defaults gets those defaults; one whose `run` isn't among the items or
+whose answers still don't fit is not dropped but drafted as a `plan` of
+the words. `addressed` raises the bar for "ignore", it doesn't skip
 the call. In mode `prompt` an answer to the game is `keys`: "continue"
 at a pause is "\r", yes or no is "y" or "n" (single-key prompts take no
 Enter), a name or number line is the text and "\r". An order there

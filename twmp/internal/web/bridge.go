@@ -130,6 +130,7 @@ func (s *Server) hear(ctx context.Context, userID string, in bridge.Hearing) bri
 		log.Debug("twmp: bridge hear", "user", userID, "text", in.Text, "addressed", in.Addressed, "mode", in.Mode,
 			"items", len(in.Items), "plan", in.Plan, "screen", in.Screen, "kind", out.Kind, "run", out.Run,
 			"answers", out.Answers, "keys", out.Keys, "confirm", out.Confirm, "say", out.Say, "why", out.Why,
+			"remember", out.Remember, "answer", in.Answer, "prefs", in.Prefs,
 			"ms", time.Since(start).Milliseconds(), "tokens", *tokens)
 	}
 	return out

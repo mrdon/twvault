@@ -10,8 +10,13 @@
 //   change    item "draft:change" with the words ("ask" with no draft)
 //   approve   "draft:run", or the quick order waiting (also onEngage)
 //   question  item "question" with the words
-//   keys      typed into the game, at its own prompt; a plan heard
-//             there comes with keys that back out of it first
+//   keys      typed into the game, at its own prompt (or one key that
+//             only shows something, I D V, at the command prompt); a
+//             plan heard there comes with keys that back out of it first
+//
+// With any kind the verdict may carry "remember": a standing order the
+// player gave for the session, kept in TwBridgeSession and sent with
+// every utterance and every plan's goal.
 //   ignore    a dimmed line saying why
 //
 // Stop ("stop", "belay that", Esc) bumps an epoch and aborts the
@@ -76,8 +81,14 @@
 	// game asks something real or the helper is ready.
 	const TO_GAME = /^(?:(?:continue|go|skip|get|take me|jump)(?: on| ahead| me)? (?:in)?to the game|skip (?:all )?(?:this|that|the intro|the news|ahead|to the game)|get me in(?:to the game)?)$/;
 	// PRESS is "type B", "press enter": one key at any prompt, the
-	// command prompt included, as if typed.
-	const PRESS = /^(?:type|press|hit|push|key)\s+(?:the\s+)?(?:letter\s+|key\s+)?(.+)$/;
+	// command prompt included, as if typed. PRESS_END is the same at
+	// the end of something longer ("yes you do, press the I key"),
+	// unless the words before it say not to; only keys that show
+	// something (I, D, V) or answer a pause, since "I'll hit you" isn't
+	// a key.
+	const PRESS = /^(?:type|press|hit|push|key)\s+(?:the\s+)?(?:letter\s+|key\s+)?(.+?)(?:\s+key)?$/;
+	const PRESS_END = /\b(?:type|press|hit|push)\s+(?:the\s+)?(?:letter\s+|key\s+)?([idv]|eye|enter|return|space)(?:\s+key)?$/;
+	const DONT = /\b(?:don t|dont|do not|never|not)\b/;
 	const NAMED_KEYS = { enter: "\r", return: "\r", space: " ", "space bar": " ", spacebar: " ", escape: "\x1b", yes: "y", no: "n",
 		bee: "b", be: "b", see: "c", sea: "c", why: "y", you: "u", are: "r", eye: "i", oh: "o", queue: "q", tea: "t", jay: "j", kay: "k" };
 	const FEEDBACK_WAIT_MS = 30000;
@@ -145,6 +156,12 @@
 			return !!(c && ((c.kind === "plan" && c.phase === "plan") || (c.kind === "confirm" && c.phase === "confirm")));
 		}
 
+		// answerShown: what is on screen is an answer, not a plan.
+		answerShown() {
+			const c = this.conv;
+			return !!(c && c.kind === "question" && c.phase === "answer" && c.answer);
+		}
+
 		abort() {
 			if (this.ctrl) this.ctrl.abort();
 			this.ctrl = null;
@@ -153,8 +170,11 @@
 		// mode is what the classifier is told is on screen.
 		// "prompt": the helper isn't ready, so the game itself is asking
 		// something (a pause, the login's questions) and words answer it.
+		// An answer on screen waits for nothing: idle, with the answer
+		// sent alongside (an "engage" then didn't approve it).
 		mode(v) {
 			if (v && v.running) return "running";
+			if (this.answerShown()) return v && !v.ready && !v.offline ? "prompt" : "idle";
 			if (this.conv) return "planning";
 			return v && !v.ready && !v.offline ? "prompt" : "idle";
 		}
@@ -202,7 +222,7 @@
 			if (this.mode(v) === "prompt" && TO_GAME.test(said)) { this.advance(text); return; }
 			const now = this.mode(v) === "prompt" && QUICK_KEYS[said];
 			if (now) { dbg("local keys", { text, keys: now }); this.typed(text, now); return; }
-			const press = this.mode(v) !== "running" && PRESS.exec(said);
+			const press = this.mode(v) !== "running" && (PRESS.exec(said) || (!DONT.test(said) && PRESS_END.exec(said)));
 			if (press) {
 				const k = NAMED_KEYS[press[1]] || (/^[a-z0-9]$/.test(press[1]) ? press[1] : "");
 				if (k) { dbg("local keys", { text, keys: k }); this.typed(text, k, true); return; }
@@ -216,8 +236,15 @@
 			if (body.mode === "prompt") body.screen = this.h.screen(SCREEN_LINES);
 			body.recent = this.session.recent();
 			body.before = this.before();
-			if (this.conv && this.conv.steps) body.plan = this.conv.steps;
-			else if (this.conv && this.conv.kind === "question" && this.conv.answer) body.plan = "Answer on screen: " + answerText(this.conv.answer);
+			body.prefs = this.session.prefs.slice();
+			const c = this.conv;
+			if (this.answerShown()) body.answer = answerText(c.answer);
+			else if (c && c.kind === "plan") {
+				// The goal too, and a failed plan's why: "no, sector one" is a
+				// change to it.
+				body.plan = [c.goal ? "Goal: " + c.goal : "", c.steps || "",
+					c.phase === "failed" && c.text ? "It failed: " + c.text : ""].filter(Boolean).join("\n");
+			} else if (c && c.steps) body.plan = c.steps;
 			dbg("hear request", { text, mode: body.mode, items: body.items.map((it) => it.id), screen: body.screen });
 			hearRequest(body, ctrl.signal)
 				.catch((err) => (err && err.name === "AbortError" ? null : { kind: "ignore", why: "couldn't reach the computer" }))
@@ -235,15 +262,26 @@
 			if (a.kind !== "ignore") this.unanswered = []; // used up: the order took them in
 			this.session.add("Player said \u201C" + text + "\u201D: read as " + a.kind +
 				(a.goal ? " (" + a.goal + ")" : "") + (a.kind === "ignore" && a.why ? " (" + a.why + ")" : ""));
+			if (a.remember && this.session.addPref(a.remember)) {
+				dbg("standing order", { text, remember: a.remember });
+				this.fresh = a.remember; // goes with a change too: the draft hasn't heard it
+				if (a.kind === "ignore") {
+					this.unanswered = [];
+					this.last = { note: "Standing order: " + a.remember, kind: "done" };
+					return;
+				}
+			}
 			switch (a.kind) {
 			case "quick": return this.quick(text, a);
 			// At the game's own prompt a plan comes with the keys that
 			// back out of it first (assist-bridge-prompt.js).
 			case "plan": return a.keys ? this.backout(text, a) : this.plan(text, "ask", a);
-			case "change": return this.plan(text, find(this.h.view, "draft:change") ? "draft:change" : "ask", a);
+			case "change": return this.change(text, a);
 			case "approve": return this.engage(text);
 			case "question": return this.question(text, a);
-			case "keys": return this.typed(text, a.keys);
+			// Away from the game's own prompt the server let through only a
+			// key that shows something (I, D, V): it goes at the command prompt.
+			case "keys": return this.typed(text, a.keys, this.mode(this.h.view) !== "prompt");
 			default: return this.ignore(text, a.why || "not for the computer");
 			}
 		}
@@ -361,10 +399,27 @@
 				return;
 			}
 			const keep = id !== "ask" && this.conv && this.conv.kind === "plan" ? this.conv.steps : "";
+			// The script writer hears the standing orders with every new
+			// plan, and with a change that brought one.
+			const fresh = this.fresh;
+			this.fresh = "";
+			const told = id === "ask" ? this.session.withPrefs(goal) :
+				fresh ? goal + "\n\nStanding order from the player: " + fresh : goal;
 			// A change keeps the goal it changes: saying that again is new.
 			this.start({ kind: "plan", phase: "plotting", said: text, steps: keep, progress: (a && a.say) || "",
-				goal: id === "ask" ? goal : "", ...this.base() },
-				id, answersFor(find(this.h.view, id) || {}, goal), text);
+				goal: id === "ask" ? goal : (this.conv && this.conv.goal) || "", ...this.base() },
+				id, answersFor(find(this.h.view, id) || {}, told), text);
+		}
+
+		// change: Change draft with the words; with no draft to change (the
+		// plan failed before one was written) a new plan of the old goal
+		// with the change in it, so "no, sector one" isn't a goal alone.
+		change(text, a) {
+			if (find(this.h.view, "draft:change")) { this.plan(text, "draft:change", a); return; }
+			const c = this.conv;
+			const what = (a && a.goal) || text;
+			const goal = c && c.kind === "plan" && c.goal ? c.goal + " Change: " + what : what;
+			this.plan(text, "ask", { ...a, goal });
 		}
 
 		// question goes to Bridge's answerer, which knows this session;
@@ -399,12 +454,26 @@
 			this.session.add("Player approved (\u201C" + (text || "engage") + "\u201D)");
 			dbg("engage", { text, conv: this.conv && { kind: this.conv.kind, phase: this.conv.phase } });
 			const c = this.conv;
-			if (!this.engageArmed()) { this.ignore(text || "engage", "nothing waiting to engage"); return; }
+			if (!this.engageArmed()) { this.again(text || "engage"); return; }
 			const was = { ...c };
 			Object.assign(c, { phase: "engaged", error: "" }, this.base());
 			this.launched(c);
 			const why = c.kind === "confirm" ? this.send(c.id, c.answers) : this.send("draft:run", []);
 			if (why) Object.assign(c, was, { error: why });
+			this.redraw();
+		}
+
+		// again is "engage" with nothing waiting (an answer on screen, say):
+		// the last plan again if its run stopped or failed and its draft is
+		// still there to run; else there's nothing to approve.
+		again(text) {
+			const v = this.h.view, d = find(v, "draft:run");
+			const ended = this.last && (this.last.kind === "failed" || this.last.kind === "stopped");
+			if (!ended || !d || !usable(v, d) || this.h.busy()) { this.ignore(text, "nothing waiting to engage"); return; }
+			dbg("engage: run the last plan again", { text, last: this.last });
+			const conv = { kind: "plan", phase: "engaged", said: text, goal: this.lastGoal || "", ...this.base() };
+			this.launched(conv);
+			this.start(conv, "draft:run", [], text);
 			this.redraw();
 		}
 
@@ -460,6 +529,7 @@
 				// The run is over (or never started): back to idle with how
 				// it ended, or to the report a quick order brought.
 				this.last = v.note ? { note: v.note, kind: v.note_kind || "" } : null;
+				if (c.kind === "plan") this.lastGoal = c.goal || "";
 				this.conv = changed && v.report && !v.report.chat ?
 					{ kind: "question", phase: "answer", said: c.said, answer: v.report } : null;
 			}

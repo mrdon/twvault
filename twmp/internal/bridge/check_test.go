@@ -15,7 +15,14 @@ func screen(mode string) Hearing {
 		{ID: "haggle", Label: "Haggle", Asks: []Ask{{Prompt: "How hard?", Choices: []string{"best", "quick"}, Default: "best"}}},
 		{ID: "planet", Label: "Land", Asks: []Ask{{Prompt: "Planet?", Choices: []string{"4:12"}, Labels: []string{"Home #12"}}}},
 		{ID: "explore", Label: "Explore"},
+		{ID: "buygear", Label: "Buy gear", Asks: []Ask{{Prompt: "Buy", Default: "holds", Choices: []string{"holds", "fighters"}},
+			{Prompt: "How many", Default: "10"}, {Prompt: "Keep turns", Default: "0"}}},
 	}}
+}
+
+// plan is a quick order that didn't fit, drafted as a plan of the words.
+func plan(why string) Heard {
+	return Heard{Kind: KindPlan, Goal: "move to sector 123", Why: why + "; drafting it as a plan"}
 }
 
 func TestCheck(t *testing.T) {
@@ -33,11 +40,21 @@ func TestCheck(t *testing.T) {
 			Heard{Kind: KindQuick, Run: "planet", Answers: []string{"4:12"}, Why: "w"}},
 		{"quick with confirm", ModeIdle, `{"kind":"quick","run":"move","answers":[""],"confirm":"That route crosses mines at 88.","why":"w"}`,
 			Heard{Kind: KindQuick, Run: "move", Answers: []string{""}, Confirm: "That route crosses mines at 88.", Why: "w"}},
-		{"run not in items", ModeIdle, `{"kind":"quick","run":"selfdestruct","answers":[],"why":"w"}`, Ignore("no such order here")},
-		{"no run", ModeIdle, `{"kind":"quick","why":"w"}`, Ignore("no such order here")},
-		{"too few answers", ModeIdle, `{"kind":"quick","run":"move","answers":[],"why":"w"}`, Ignore("the order's answers didn't fit")},
-		{"too many answers", ModeIdle, `{"kind":"quick","run":"explore","answers":["x"],"why":"w"}`, Ignore("the order's answers didn't fit")},
-		{"choice not allowed", ModeIdle, `{"kind":"quick","run":"haggle","answers":["ruthless"],"why":"w"}`, Ignore("an answer isn't one of the choices")},
+		{"run not in items", ModeIdle, `{"kind":"quick","run":"selfdestruct","answers":[],"why":"w"}`, plan("no single order here fits")},
+		{"no run", ModeIdle, `{"kind":"quick","why":"w"}`, plan("no single order here fits")},
+		{"too few answers", ModeIdle, `{"kind":"quick","run":"move","answers":[],"why":"w"}`, plan("the order's answers didn't fit")},
+		{"too many answers", ModeIdle, `{"kind":"quick","run":"explore","answers":["x"],"why":"w"}`, plan("the order's answers didn't fit")},
+		{"choice not allowed", ModeIdle, `{"kind":"quick","run":"haggle","answers":["ruthless"],"why":"w"}`, plan("an answer isn't one of the choices")},
+		// "Let's buy 30 holds." came back with the Keep turns answer
+		// left off, and was dropped (2026-12-21).
+		{"last answers left to their defaults", ModeIdle, `{"kind":"quick","run":"buygear","answers":["holds","30"],"why":"w"}`,
+			Heard{Kind: KindQuick, Run: "buygear", Answers: []string{"holds", "30", ""}, Why: "w"}},
+		{"empty answers past the asks", ModeIdle, `{"kind":"quick","run":"explore","answers":["",""],"why":"w"}`,
+			Heard{Kind: KindQuick, Run: "explore", Why: "w"}},
+		{"remember kept with any kind", ModeIdle, `{"kind":"ignore","remember":"Avoid sectors with ships","why":"a preference"}`,
+			Heard{Kind: KindIgnore, Why: "a preference", Remember: "Avoid sectors with ships"}},
+		{"remember with a plan", ModeIdle, `{"kind":"plan","goal":"Explore","remember":"Never stop for odd densities","why":"w"}`,
+			Heard{Kind: KindPlan, Goal: "Explore", Why: "w", Remember: "Never stop for odd densities"}},
 		{"garbage", ModeIdle, `not json`, Ignore("couldn't read the computer's answer")},
 		{"wrong types", ModeIdle, `{"kind":"quick","run":7}`, Ignore("couldn't read the computer's answer")},
 		{"unknown kind", ModeIdle, `{"kind":"launch","why":"w"}`, Ignore("the computer's answer made no sense")},
@@ -114,6 +131,10 @@ func TestCheckKeys(t *testing.T) {
 		{"empty", ModePrompt, `{"kind":"keys","keys":"","why":"w"}`, Ignore("those keys don't fit a prompt")},
 		{"too long", ModePrompt, `{"kind":"keys","keys":"` + strings.Repeat("a", MaxKeys+1) + `","why":"w"}`, Ignore("those keys don't fit a prompt")},
 		{"keys when idle", ModeIdle, `{"kind":"keys","keys":"y","why":"w"}`, Ignore("keys only answer the game's own prompts")},
+		{"info key when idle", ModeIdle, `{"kind":"keys","keys":"I","why":"press I"}`, Heard{Kind: KindKeys, Keys: "i", Why: "press I"}},
+		{"info key while planning", ModePlanning, `{"kind":"keys","keys":"d","why":"w"}`, Heard{Kind: KindKeys, Keys: "d", Why: "w"}},
+		{"two keys when idle", ModeIdle, `{"kind":"keys","keys":"ii","why":"w"}`, Ignore("keys only answer the game's own prompts")},
+		{"info key while running", ModeRunning, `{"kind":"keys","keys":"i","why":"w"}`, Ignore("keys only answer the game's own prompts")},
 		{"keys while running", ModeRunning, `{"kind":"keys","keys":"y","why":"w"}`, Ignore("keys only answer the game's own prompts")},
 		{"quick with no goal at a prompt", ModePrompt, `{"kind":"quick","run":"move","answers":["1"],"keys":"n","why":"w"}`, Ignore("the game is asking something first")},
 		{"plan with no goal at a prompt", ModePrompt, `{"kind":"plan","keys":"n","why":"w"}`, Ignore("the game is asking something first")},
@@ -172,6 +193,24 @@ func TestCleanRecent(t *testing.T) {
 		t.Fatalf("recent %q %q", bad, h.Recent)
 	}
 	if m := userMessage(h); !strings.Contains(m, `"recent":["event 4`) {
+		t.Fatalf("message %s", m)
+	}
+}
+
+// Standing orders and an answer on screen reach the classifier, cut to
+// the limits, in any mode.
+func TestCleanPrefsAndAnswer(t *testing.T) {
+	var prefs []string
+	for i := range MaxPrefs + 2 {
+		prefs = append(prefs, fmt.Sprintf("pref %d", i))
+	}
+	prefs = append(prefs, "  ", strings.Repeat("p", maxLine+9))
+	h, bad := Clean(Hearing{Text: "explore", Mode: ModeIdle, Prefs: prefs, Answer: "Q: why?\nA density of 40."})
+	if bad != "" || len(h.Prefs) != MaxPrefs || h.Prefs[0] != "pref 3" || len([]rune(h.Prefs[MaxPrefs-1])) != maxLine+1 {
+		t.Fatalf("prefs %q %q", bad, h.Prefs)
+	}
+	m := userMessage(h)
+	if !strings.Contains(m, `"standing_orders":["pref 3"`) || !strings.Contains(m, `"answer":"Q: why?`) {
 		t.Fatalf("message %s", m)
 	}
 }

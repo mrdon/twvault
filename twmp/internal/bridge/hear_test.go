@@ -73,7 +73,7 @@ func TestHearFailsClosed(t *testing.T) {
 		reply  string
 	}{
 		{"bad key", http.StatusUnauthorized, ""},
-		{"run not offered", http.StatusOK, `{"kind":"quick","run":"warp","answers":[],"why":"w"}`},
+		{"kind not known", http.StatusOK, `{"kind":"warp","why":"w"}`},
 	} {
 		srv := fakeAPI(t, tc.status, tc.reply, nil)
 		got := New("sk-test", nil, scriptai.WithBaseURL(srv.URL)).Hear(context.Background(), screen(ModeIdle))

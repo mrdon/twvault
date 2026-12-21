@@ -42,6 +42,7 @@ const (
 	MaxRecent  = 12  // lines of what just happened
 	maxRecentW = 300 // characters in one of them
 	MaxKeys    = 32  // characters in a keys answer
+	MaxPrefs   = 8   // standing orders kept for the session
 )
 
 // Kinds of utterance.
@@ -83,6 +84,14 @@ type Hearing struct {
 	// unanswered (a fragment, a half-sentence the recognizer cut off),
 	// oldest first: the utterance may finish it.
 	Before string `json:"before,omitempty"`
+	// Answer is an answer the computer gave that is on screen, in any
+	// mode: what "take us there" or "do that" points at. Nothing waits
+	// for approval because of it.
+	Answer string `json:"answer,omitempty"`
+	// Prefs are the player's standing orders for this session, as the
+	// classifier heard them (Heard.Remember): "avoid sectors with
+	// ships". The layout keeps them; data, like everything here.
+	Prefs []string `json:"prefs,omitempty"`
 }
 
 // Item is one thing the View offers (assist.Item, as much of it as the
@@ -118,6 +127,10 @@ type Heard struct {
 	Keys string `json:"keys,omitempty"`
 	Say  string `json:"say,omitempty"`
 	Why  string `json:"why"`
+	// Remember is a lasting preference the player stated ("just avoid
+	// sectors with ships", "always keep 20 turns"), with any kind, for
+	// the layout to keep for the session.
+	Remember string `json:"remember,omitempty"`
 }
 
 // Ignore is the answer for anything not acted on.
@@ -183,6 +196,8 @@ func Clean(h Hearing) (Hearing, string) {
 		h.Recent[i] = cut(l, maxRecentW)
 	}
 	h.Before = cut(strings.Join(strings.Fields(h.Before), " "), maxRecentW)
+	h.Answer = cut(h.Answer, MaxPlan)
+	h.Prefs = cleanPrefs(h.Prefs)
 	if len(h.Screen) > MaxScreen {
 		h.Screen = h.Screen[len(h.Screen)-MaxScreen:] // the last lines hold the prompt
 	}
@@ -210,6 +225,21 @@ func Clean(h Hearing) (Hearing, string) {
 	}
 	h.Items = items
 	return h, ""
+}
+
+// cleanPrefs is prefs within the limits: the newest MaxPrefs, each on
+// one line and cut, empty ones dropped.
+func cleanPrefs(prefs []string) []string {
+	var out []string
+	for _, p := range prefs {
+		if p = cut(p, maxLine); p != "" {
+			out = append(out, p)
+		}
+	}
+	if len(out) > MaxPrefs {
+		out = out[len(out)-MaxPrefs:]
+	}
+	return out
 }
 
 // cleanAsks says whether asks are within the limits, cutting prompts
@@ -249,11 +279,13 @@ func userMessage(h Hearing) string {
 	screen, _ := json.Marshal(struct {
 		Mode     string   `json:"mode"`
 		Plan     string   `json:"plan,omitempty"`
+		Answer   string   `json:"answer,omitempty"`
 		Items    []Item   `json:"items"`
 		Terminal []string `json:"terminal,omitempty"`
 		Recent   []string `json:"recent,omitempty"`
 		Before   string   `json:"just_before,omitempty"`
-	}{h.Mode, h.Plan, h.Items, h.Screen, h.Recent, h.Before})
+		Prefs    []string `json:"standing_orders,omitempty"`
+	}{h.Mode, h.Plan, h.Answer, h.Items, h.Screen, h.Recent, h.Before, h.Prefs})
 	var b strings.Builder
 	b.WriteString("<screen>\n")
 	b.Write(screen)

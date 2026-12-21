@@ -94,7 +94,8 @@ func TestBridgeHear(t *testing.T) {
 
 	reply = `{"kind":"quick","run":"selfdestruct","why":"w"}`
 	code, body = b.postHear(hearBody, b.csrf())
-	if h := heard(t, body); code != http.StatusOK || h.Kind != bridge.KindIgnore {
+	// Not dropped: drafted as a plan of the words, for approval.
+	if h := heard(t, body); code != http.StatusOK || h.Kind != bridge.KindPlan || h.Run != "" || h.Goal == "" {
 		t.Fatalf("run not offered: %d %s", code, body)
 	}
 	if code, body := b.postHear(`{"text":"`+strings.Repeat("a", bridge.MaxText+1)+`"}`, b.csrf()); code != http.StatusOK ||
