@@ -189,6 +189,9 @@ func (h *helper) view() View {
 	if it, ok := h.probeSweepItem(); ok {
 		commands = append(commands, it)
 	}
+	if it, ok := h.genesisItem(); ok {
+		commands = append(commands, it)
+	}
 	if it, ok := h.bustItem(); ok {
 		commands = append(commands, it)
 	}

@@ -108,7 +108,11 @@ while the ship's info shows Genesis torpedoes and Atomic Detonators
 aboard): `genesis(name)`, `land(name=...)`, `destroy_planet()` until
 either runs out or experience reaches the target, then optionally
 `goto` the StarDock, `buy` the most of each, and `goto` back, while
-credits stay above "Keep credits". So is Attack (`attack.star`): it sends
+credits stay above "Keep credits". Make a planet (`genesis.star`, offered
+while a Genesis torpedo is aboard or the gear isn't known yet) is one
+`genesis(name)` in the ship's sector, so Bridge can run "use the Genesis
+torpedo" as a quick order. A run's ending note always says a planet it
+made, whatever ends the run. So is Attack (`attack.star`): it sends
 what the target needs, round after round, and follows a ship that
 flees a warp. Its targets are any trader's, alien's or Ferrengi's ship
 here, good or evil; never a Federal ship (`attack(who=...)` naming one

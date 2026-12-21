@@ -305,7 +305,8 @@ holds a steal took):
                        out (it checks the ship's info first): with
                        nothing left it sends nothing, ok, .bought empty
   genesis(name)        launch a Genesis torpedo here, making a planet of
-                       that name (unique in the sector, up to 39 characters)
+                       that name (unique in the sector, up to 39 characters);
+                       the run's ending note says the planet was made
   destroy_planet()     landed on a planet, blow it up with an Atomic
                        Detonator (planet busting: genesis, land(name=...),
                        destroy_planet())
