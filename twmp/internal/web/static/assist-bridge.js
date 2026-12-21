@@ -249,6 +249,7 @@
 
 		render() {
 			const v = this.h.view;
+			this.orders.session.sawView(v);
 			this.orders.track(v);
 			this.facts.replaceChildren(...this.factsOf(v));
 			const sc = this.scene && v && v.scene && !v.offline ? v.scene : null;

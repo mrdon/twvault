@@ -42,7 +42,6 @@ import (
 	"time"
 
 	"github.com/mrdon/twvault/internal/log"
-	"github.com/mrdon/twvault/twmp/internal/apikeys"
 	"github.com/mrdon/twvault/twmp/internal/auth"
 	"github.com/mrdon/twvault/twmp/internal/bridge"
 	"github.com/mrdon/twvault/twmp/internal/scriptai"
@@ -58,6 +57,7 @@ var hearOptions []scriptai.Option
 
 func (s *Server) bridgeRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /account/bridge/hear", auth.RequireUser(http.HandlerFunc(s.bridgeHear)))
+	mux.Handle("POST /account/bridge/answer", auth.RequireUser(http.HandlerFunc(s.bridgeAnswer)))
 	mux.Handle("GET /account/bridge/debug", auth.RequireUser(http.HandlerFunc(s.bridgeDebug)))
 	mux.Handle("POST /account/bridge/log", auth.RequireUser(http.HandlerFunc(s.bridgeLog)))
 }
@@ -119,29 +119,17 @@ func (s *Server) hear(ctx context.Context, userID string, in bridge.Hearing) bri
 	if _, bad := bridge.Clean(in); bad != "" {
 		return bridge.Ignore(bad) // no key or limit lookups for nothing
 	}
-	key, err := s.keys.Get(ctx, userID, apikeys.Anthropic)
-	if err != nil {
-		log.Error("twmp: bridge read API key", "err", err)
-		return bridge.Ignore("couldn't read your Claude key; try again")
+	hr, tokens, why := s.hearerFor(ctx, userID)
+	if hr == nil {
+		return bridge.Ignore(why)
 	}
-	if key == "" {
-		return bridge.Ignore("set your Claude API key on your account page first")
-	}
-	if over, err := s.tokensUsedUp(ctx, userID); err != nil {
-		log.Error("twmp: bridge check limit", "err", err)
-		return bridge.Ignore("couldn't check today's limit; try again")
-	} else if over {
-		return bridge.Ignore("today's Claude limit is used up; it resets at midnight UTC")
-	}
-	tokens := 0
-	used := func(n int) { tokens += n; s.addTokens(userID, n) }
 	start := time.Now()
-	out := bridge.New(key, used, hearOptions...).Hear(ctx, in)
+	out := hr.Hear(ctx, in)
 	if log.Enabled() {
 		log.Debug("twmp: bridge hear", "user", userID, "text", in.Text, "addressed", in.Addressed, "mode", in.Mode,
 			"items", len(in.Items), "plan", in.Plan, "screen", in.Screen, "kind", out.Kind, "run", out.Run,
 			"answers", out.Answers, "keys", out.Keys, "confirm", out.Confirm, "say", out.Say, "why", out.Why,
-			"ms", time.Since(start).Milliseconds(), "tokens", tokens)
+			"ms", time.Since(start).Milliseconds(), "tokens", *tokens)
 	}
 	return out
 }

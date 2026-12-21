@@ -348,13 +348,20 @@ Request:
      "plan": "the draft's plain summary, when planning",
      "items": [{"id": "...", "label": "...", "more": "...",
                 "asks": [{"prompt": "...", "choices": ["..."], "default": "..."}]}],
-     "screen": ["the terminal's last lines, plain text"]}
+     "screen": ["the terminal's last lines, plain text"],
+     "recent": ["what just happened, oldest first"]}
 
 `items` is what the View offers now (the layout sends it). Mode
 `prompt`: the helper isn't ready and nothing runs; the game itself asks
 something (a pause, a login question). `screen` is up to 8 lines of the
 80x25 terminal, trailing spaces trimmed (more are dropped, each cut to
-100 characters); like item labels it is untrusted data.
+100 characters); like item labels it is untrusted data. `recent` is
+the last 12 lines of the session log (`static/bridge-session.js`):
+orders heard and how they were read, plans drafted, how runs ended,
+refusals. It lets "go anyway" after a refusal become a plan that
+accepts the risk (a script's `move(n, through_suspects=...)`). A
+`change` carries only what the player changed, so the script writer
+keeps the rest of the draft.
 
 Response:
 
@@ -376,6 +383,17 @@ are possible: "continue" at a pause is "\r", yes or no is "y" or "n"
 (single-key prompts take no Enter), a name or number line is the text
 and "\r". Code: `internal/bridge` (prompt in `prompts/`, the call, the
 parsing) and `internal/web/bridge.go` (the handler).
+
+### Answering: `POST /account/bridge/answer`
+
+The classifier only sorts: for `question` it says nothing. The layout
+sends the question with the whole session log (up to 40 lines) and the
+ship's state, `{"question", "log", "state"}`, and gets `{"answer"}` for
+a question about this session (why a run stopped, why nothing
+happened) or `{"defer": true}` for one about the game, which then goes
+to Kelvin's own answerer (guides and notebook). Same key, limit and
+CSRF rules as hearing; a problem is an answer saying so. Code:
+`internal/bridge/answer.go` and `internal/web/bridge_answer.go`.
 
 ### Layout: `static/assist-bridge.js/.css`
 

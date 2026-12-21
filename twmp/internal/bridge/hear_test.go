@@ -16,6 +16,11 @@ import (
 // input (status 200), or with status and no reply; got is the last
 // request body.
 func fakeAPI(t *testing.T, status int, reply string, got *map[string]any) *httptest.Server {
+	return fakeTool(t, "heard", status, reply, got)
+}
+
+// fakeTool is fakeAPI answering as the named tool.
+func fakeTool(t *testing.T, name string, status int, reply string, got *map[string]any) *httptest.Server {
 	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		b, _ := io.ReadAll(r.Body)
 		if got != nil {
@@ -28,7 +33,7 @@ func fakeAPI(t *testing.T, status int, reply string, got *map[string]any) *httpt
 			_, _ = io.WriteString(w, `{"type":"error","error":{"type":"authentication_error","message":"bad key"}}`)
 			return
 		}
-		_, _ = io.WriteString(w, `{"type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"heard","input":`+
+		_, _ = io.WriteString(w, `{"type":"message","role":"assistant","content":[{"type":"tool_use","id":"toolu_1","name":"`+name+`","input":`+
 			reply+`}],"stop_reason":"tool_use","usage":{"input_tokens":10,"output_tokens":5}}`)
 	}))
 	t.Cleanup(srv.Close)

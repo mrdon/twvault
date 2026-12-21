@@ -113,6 +113,8 @@
 			this.hearing = ""; // the utterance the classifier is deciding
 			this.last = null; // {note, kind}: how the last exchange ended
 			this.epoch = 0;
+			// What happened this session, for the classifier and the answerer.
+			this.session = new window.TwBridgeSession();
 			this.ctrl = null;
 		}
 
@@ -208,6 +210,7 @@
 			this.redraw();
 			const body = { text, addressed: !!(opts && opts.addressed), mode: this.mode(v), items: this.offered(v) };
 			if (body.mode === "prompt") body.screen = this.h.screen(SCREEN_LINES);
+			body.recent = this.session.recent();
 			if (this.conv && this.conv.steps) body.plan = this.conv.steps;
 			else if (this.conv && this.conv.kind === "question" && this.conv.answer) body.plan = "Answer on screen: " + answerText(this.conv.answer);
 			dbg("hear request", { text, mode: body.mode, items: body.items.map((it) => it.id), screen: body.screen });
@@ -224,6 +227,8 @@
 		}
 
 		act(text, a) {
+			this.session.add("Player said \u201C" + text + "\u201D: read as " + a.kind +
+				(a.goal ? " (" + a.goal + ")" : "") + (a.kind === "ignore" && a.why ? " (" + a.why + ")" : ""));
 			switch (a.kind) {
 			case "quick": return this.quick(text, a);
 			case "plan": return this.plan(text, "ask", a);
@@ -367,14 +372,36 @@
 				id, answersFor(find(this.h.view, id) || {}, (a && a.goal) || text), text);
 		}
 
+		// question goes to Bridge's answerer, which knows this session;
+		// one about the game itself it hands back for Kelvin's answerer,
+		// which knows the guides and the notebook.
 		question(text) {
-			this.start({ kind: "question", phase: "asking", said: text, ...this.base() },
-				"question", answersFor(find(this.h.view, "question") || {}, text), text);
+			const epoch = this.epoch;
+			const conv = { kind: "question", phase: "asking", said: text, local: true, ...this.base() };
+			this.conv = conv;
+			this.redraw();
+			const body = { question: text, log: this.session.all(), state: window.TwBridgeSession.state(this.h.view) };
+			window.TwBridgeSession.ask(body)
+				.catch(() => ({ defer: true }))
+				.then((r) => {
+					if (epoch !== this.epoch || this.conv !== conv) return; // stopped, or moved on
+					dbg("answer", { text, reply: r });
+					if (r && r.answer) {
+						this.session.add("Computer answered: " + r.answer);
+						Object.assign(conv, { phase: "answer", local: false, answer: { title: "Q: " + text, rows: [r.answer] } });
+						this.redraw();
+						return;
+					}
+					this.conv = null;
+					this.start({ kind: "question", phase: "asking", said: text, ...this.base() },
+						"question", answersFor(find(this.h.view, "question") || {}, text), text);
+				});
 		}
 
 		// engage runs what waits for approval: the quick order on screen,
 		// or the draft.
 		engage(text) {
+			this.session.add("Player approved (\u201C" + (text || "engage") + "\u201D)");
 			dbg("engage", { text, conv: this.conv && { kind: this.conv.kind, phase: this.conv.phase } });
 			const c = this.conv;
 			if (!this.engageArmed()) { this.ignore(text || "engage", "nothing waiting to engage"); return; }
@@ -389,6 +416,7 @@
 		// stop: Kelvin's Stop while busy; otherwise belay what's on
 		// screen (a plan is discarded). Nothing in flight can act after.
 		stop() {
+			this.session.add("Player said stop");
 			dbg("stop", { conv: this.conv && this.conv.kind, running: !!(this.h.view && this.h.view.running) });
 			this.epoch++;
 			this.abort();
@@ -420,9 +448,14 @@
 				const last = changed ? latestReply(v.report) : null;
 				if (last && last.pending) c.progress = last.text || c.progress;
 				else if (last && last.failed) Object.assign(c, { phase: "failed", text: last.text });
-				else if (last) Object.assign(c, { phase: "plan", steps: last.text || "" });
+				else if (last) {
+					Object.assign(c, { phase: "plan", steps: last.text || "" });
+					const end = v.scene && (v.scene.beats || []).filter((b) => b.t === "end").pop();
+					this.session.add("Plan drafted: " + (last.text || "") + (end ? " Predicted end: " + (end.label || end.kind || "") : "") +
+						(v.scene && v.scene.unknown ? " Can't predict: " + v.scene.unknown : ""));
+				}
 				else if (failedNote) Object.assign(c, { phase: "failed", text: v.note });
-			} else if (c.phase === "asking") {
+			} else if (c.phase === "asking" && !c.local) {
 				if (changed && v.report) Object.assign(c, { phase: "answer", answer: v.report });
 				else if (failedNote) Object.assign(c, { phase: "failed", text: v.note });
 			} else if (c.phase === "engaged" && v.running) {

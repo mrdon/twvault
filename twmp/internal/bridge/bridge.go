@@ -39,6 +39,8 @@ const (
 	MaxGoal    = 600 // characters of a plan's goal
 	MaxScreen  = 8   // terminal lines
 	maxScreenW = 100 // characters in a terminal line
+	MaxRecent  = 12  // lines of what just happened
+	maxRecentW = 300 // characters in one of them
 	MaxKeys    = 32  // characters in a keys answer
 )
 
@@ -73,6 +75,10 @@ type Hearing struct {
 	// Screen is the terminal's last lines as plain text. Like item
 	// labels it can show what another player wrote: data only.
 	Screen []string `json:"screen"`
+	// Recent is what just happened, oldest first: orders heard, plans
+	// drafted, how runs ended, refusals. It lets "go anyway" be read as
+	// an order about the refusal before it.
+	Recent []string `json:"recent,omitempty"`
 }
 
 // Item is one thing the View offers (assist.Item, as much of it as the
@@ -166,6 +172,12 @@ func Clean(h Hearing) (Hearing, string) {
 		h.Plan = ""
 	}
 	h.Plan = cut(h.Plan, MaxPlan)
+	if len(h.Recent) > MaxRecent {
+		h.Recent = h.Recent[len(h.Recent)-MaxRecent:] // the newest matter most
+	}
+	for i, l := range h.Recent {
+		h.Recent[i] = cut(l, maxRecentW)
+	}
 	if len(h.Screen) > MaxScreen {
 		h.Screen = h.Screen[len(h.Screen)-MaxScreen:] // the last lines hold the prompt
 	}
@@ -234,7 +246,8 @@ func userMessage(h Hearing) string {
 		Plan     string   `json:"plan,omitempty"`
 		Items    []Item   `json:"items"`
 		Terminal []string `json:"terminal,omitempty"`
-	}{h.Mode, h.Plan, h.Items, h.Screen})
+		Recent   []string `json:"recent,omitempty"`
+	}{h.Mode, h.Plan, h.Items, h.Screen, h.Recent})
 	var b strings.Builder
 	b.WriteString("<screen>\n")
 	b.Write(screen)

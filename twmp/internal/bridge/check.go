@@ -24,7 +24,7 @@ var hearTool = scriptai.ToolSpec{
 		"keys": map[string]any{"type": "string",
 			"description": "keys only: what to type into the game, \"\\r\" for Enter."},
 		"goal": map[string]any{"type": "string",
-			"description": "plan and change only: the order as a self-contained goal for the script writer, in plain words, with misheard words fixed and anything the words point at (\"there\", \"that\", \"do it\") filled in from the plan or answer on screen."},
+			"description": "plan: the order as a self-contained goal for the script writer, misheard words fixed, \"there\"/\"that\"/\"do it\" filled in from the plan or answer on screen. change: only what the player changed or added, never a restatement of the whole plan."},
 		"say": map[string]any{"type": "string", "description": "optional: a few words to show the player."},
 		"why": map[string]any{"type": "string", "description": "a short reason for the kind."},
 	},
@@ -51,6 +51,9 @@ func Check(h Hearing, raw json.RawMessage) Heard {
 	case KindIgnore:
 		return Ignore(why)
 	case KindQuestion:
+		// The classifier only sorts; the answer comes from the
+		// answerer (Answer), so nothing it says here is shown.
+		out.Say = ""
 		return out
 	case KindKeys:
 		return checkKeys(h, r, out)
