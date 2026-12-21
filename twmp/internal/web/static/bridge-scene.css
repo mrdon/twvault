@@ -1,0 +1,31 @@
+/* Bridge's viewscreen scenes (bridge-scene.js): the plan played before
+   "engage", and the run followed live, drawn as a ship's navigational
+   display. Colours are SVG attributes set by the script (they move with
+   time); type is here, in LCARS's condensed face (Antonio, vendored for
+   skin-lcars.css) with wide tracking. */
+
+.bsc { flex: 1; min-height: 0; position: relative; margin: 4px 8px 6px; overflow: hidden; border-radius: 4px; background: #000; }
+.bsc-svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+.bsc text {
+	font-family: "Antonio", "Liberation Sans Narrow", "Arial Narrow", sans-serif;
+	letter-spacing: .08em; paint-order: stroke; stroke: #000; stroke-width: 4px; stroke-linejoin: round;
+}
+.bsc .bsc-lab { font-weight: 400; fill: #7d6c58; letter-spacing: .12em; }
+.bsc .bsc-lab.on { font-weight: 700; fill: #fc6; }
+.bsc .bsc-lab.fog { fill: #6f7286; }
+.bsc .bsc-q { font-weight: 700; stroke-width: 0; }
+/* Pills and readouts: black words on a bar of colour, no halo. */
+.bsc .bsc-pill text, .bsc .bsc-rlab { font-weight: 700; stroke-width: 0; letter-spacing: .1em; }
+.bsc .bsc-rval { font-weight: 700; letter-spacing: .1em; stroke-width: 3px; }
+.bsc .bsc-note, .bsc .bsc-count { stroke-width: 3px; letter-spacing: .1em; }
+@media (max-width: 1100px) { .br-mapbox .bsc { min-height: 320px; } }
+
+/* The comm panel's plan steps when a scene plays (assist-bridge-comm.js
+   markSteps): the step on screen lit, the ones flown ticked. */
+.br-card ol.br-steps > li { color: #8a7d6c; transition: color var(--br-mid, 400ms); }
+.br-card ol.br-steps > li::before { background: #333; transition: background var(--br-mid, 400ms); }
+.br-card ol.br-steps > li.br-live { color: var(--br-ink, #f0e0c8); }
+.br-card ol.br-steps > li.br-live::before { background: var(--br-orange, #f93); }
+.br-card ol.br-steps > li.br-done { color: var(--br-dim, #a3927a); }
+.br-card ol.br-steps > li.br-done::before { content: "\2713"; background: #9d9; }
+.br-card .br-unknown { margin: 6px 0 0; color: #fb4; font-size: 15px; }

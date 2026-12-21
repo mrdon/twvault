@@ -45,6 +45,18 @@
 	grid-template-rows: auto auto minmax(0, 1fr) auto;
 	grid-template-areas: "top top" "term comm" "term view" "foot foot";
 }
+/* Planning with a scene (assist-bridge.js br-wide): the plan played on
+   the viewscreen is the point, so it takes the big region; the comm
+   panel (the words, the steps, what to say) is a column beside it, the
+   terminal small under that. */
+#play-area.withbridge.br-planning.br-wide {
+	grid-template-columns: minmax(0, 1fr) var(--br-col);
+	grid-template-rows: auto minmax(0, 1fr) auto auto;
+	grid-template-areas: "top top" "view comm" "view term" "foot foot";
+}
+#play-area.withbridge { --br-col: clamp(380px, 31vw, 540px); }
+.br-wide .br-said { font-size: 24px; }
+.br-wide .br-card { font-size: 18px; }
 /* The bridge is one screen: no site foot, no page scroll. */
 .page.wide:has(> #play-area.withbridge) { max-width: none; padding: 8px 12px 0; }
 @media (min-width: 1101px) { .page.wide:has(> #play-area.withbridge) { overflow-y: clip; } }
@@ -246,7 +258,7 @@ body:has(#play-area.withbridge) > .foot { display: none; }
 
 /* Narrow windows: one column, the terminal first while engaged. */
 @media (max-width: 1100px) {
-	#play-area.withbridge, #play-area.withbridge.br-engaged {
+	#play-area.withbridge, #play-area.withbridge.br-engaged, #play-area.withbridge.br-planning.br-wide {
 		--term-fill: width; height: auto;
 		grid-template-columns: minmax(0, 1fr);
 		grid-template-rows: none;

@@ -146,10 +146,14 @@
 			let key = null, build = null;
 			if (c && c.kind === "plan" && (c.phase === "plotting" || c.phase === "plan" || c.phase === "engaged")) {
 				const replot = c.phase === "plotting";
-				key = JSON.stringify([c.phase === "engaged" ? "plan" : c.phase, c.steps || "", replot ? c.progress || "" : ""]);
+				// A scene's steps are the plan's words, lit in step with the
+				// viewscreen (markSteps); without one, the model's reply.
+				const sc = !replot && st.scene && st.scene.steps && st.scene.steps.length ? st.scene : null;
+				key = JSON.stringify([c.phase === "engaged" ? "plan" : c.phase, c.steps || "", replot ? c.progress || "" : "", sc ? sc.id : ""]);
 				build = () => {
 					const card = el("div", "br-card br-plan" + (replot ? " plotting" : ""));
-					if (c.steps) card.append(window.TwMarkdown.render([c.steps]));
+					if (sc) card.append(...this.sceneSteps(sc));
+					else if (c.steps) card.append(window.TwMarkdown.render([c.steps]));
 					if (replot) card.append(el("div", "br-plotting", c.progress || (c.steps ? "Plotting the change\u2026" : "Plotting a course\u2026")));
 					return [card];
 				};
@@ -181,6 +185,24 @@
 				build = () => [el("div", "br-card br-reply", c.say)];
 			}
 			this.slot("card", key, build);
+		}
+
+		// sceneSteps lists a scene's steps, and what it couldn't predict.
+		sceneSteps(sc) {
+			const ol = el("ol", "md-list br-steps");
+			this.stepEls = sc.steps.map((s) => { const li = el("li", "", s.text); ol.append(li); return li; });
+			if (this.stepMark) this.markSteps(...this.stepMark);
+			return [ol, sc.unknown ? el("p", "br-unknown", "Can\u2019t predict: " + sc.unknown) : null].filter(Boolean);
+		}
+
+		// markSteps lights the step the viewscreen is playing (live) and
+		// ticks the ones done; bridge-scene.js calls it as they change.
+		markSteps(live, done) {
+			this.stepMark = [live, done];
+			(this.stepEls || []).forEach((li, i) => {
+				li.classList.toggle("br-live", i === live && !done[i]);
+				li.classList.toggle("br-done", !!done[i]);
+			});
 		}
 
 		// run is the errand under way: what, how far, a segmented bar.

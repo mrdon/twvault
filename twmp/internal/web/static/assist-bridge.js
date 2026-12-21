@@ -32,6 +32,7 @@
 	const SLOW = 700; // ms: the mode change, the slowest motion token
 	const WAVE = 18; // bars in the mic's wave
 	const MAP_ROOM = 260; // px the viewscreen keeps over the small terminal
+	const COMM_ROOM = 330; // planning with a scene: the comm column over the small terminal
 	const MIC = { off: "Mic off", listening: "Listening", muted: "Muted", denied: "Mic blocked",
 		unsupported: "No speech here", unavailable: "Voice unavailable" };
 
@@ -64,6 +65,11 @@
 			st.append(el("span", "br-name", "Viewscreen"), el("span", "br-fill"));
 			this.mapBox = el("div", "br-mapbox");
 			this.map = new window.TwSectorMap();
+			// View.scene, when there is one, plays on the viewscreen in the
+			// map's place (bridge-scene.js); its step marks light the plan's
+			// words in the comm panel.
+			this.scene = window.TwBridgeScene ? new window.TwBridgeScene({ onStep: (live, done) => this.comm.markSteps(live, done) }) : null;
+			this.sceneOn = false;
 			this.screen.append(st, this.mapBox);
 			this.foot = el("div", "assist-bridge br-band br-foot");
 			this.mic = el("span", "br-mic");
@@ -110,6 +116,7 @@
 				if (c.startsWith("skin-") || c.startsWith("br-") || c === "withbridge") this.area.classList.remove(c);
 			}
 			this.area.style.removeProperty("--term-reserve");
+			this.wide = false; // its class went with the others
 			this.refit();
 		}
 
@@ -176,7 +183,10 @@
 			let r = this.top.offsetHeight + this.foot.offsetHeight + gap * 3;
 			// Idle and planning: the viewscreen keeps room for its map
 			// (a constant: measuring it would chase the terminal's size).
-			if (this.mode !== "engaged") r += MAP_ROOM + gap;
+			// Planning a scene (br-wide): the terminal shares a narrow column
+			// with the comm panel, which keeps its room.
+			if (this.wide) r += COMM_ROOM + gap;
+			else if (this.mode !== "engaged") r += MAP_ROOM + gap;
 			const px = Math.ceil(r) + "px";
 			if (this.area.style.getPropertyValue("--term-reserve") === px) return;
 			this.area.style.setProperty("--term-reserve", px);
@@ -201,14 +211,19 @@
 		}
 
 		// setMode moves the panels to the new mode's places, animated.
-		setMode(mode) {
-			if (mode === this.mode) return;
-			dbg("mode", { from: this.mode, to: mode });
+		// scene: a scene is showing; planning one, the viewscreen takes
+		// the big region (br-wide) and the comm panel a column.
+		setMode(mode, scene) {
+			const wide = !!scene && mode === "planning";
+			if (mode === this.mode && wide === !!this.wide) return;
+			dbg("mode", { from: this.mode, to: mode, wide });
 			// The mode is the new one from now, so Views arriving while the
 			// panels move don't start the move again; apply reads it.
 			this.mode = mode;
+			this.wide = wide;
 			const apply = () => {
 				for (const m of MODES) this.area.classList.toggle("br-" + m, m === this.mode);
+				this.area.classList.toggle("br-wide", this.wide);
 				window.dispatchEvent(new Event("resize")); // fit the terminal in its new place now
 			};
 			if (this.vt || reduced.matches) {
@@ -236,12 +251,26 @@
 			const v = this.h.view;
 			this.orders.track(v);
 			this.facts.replaceChildren(...this.factsOf(v));
-			const map = this.map.render(v);
-			if (map && map.parentNode !== this.mapBox) this.mapBox.replaceChildren(map);
-			if (!map) this.mapBox.replaceChildren(el("p", "br-wait", v && v.offline ? "Not in a call." : "Sensors waiting for the game."));
-			this.setMode(this.modeOf(v));
+			const sc = this.scene && v && v.scene && !v.offline ? v.scene : null;
+			this.setMode(this.modeOf(v), sc);
+			this.drawScreen(v, sc);
 			this.cue(v);
 			this.drawComm();
+		}
+
+		// drawScreen is the viewscreen: the scene (previewed while
+		// planning, followed live once engaged) or else the sector map.
+		drawScreen(v, sc) {
+			if (sc) {
+				this.scene.show(sc, this.mode === "engaged" ? "live" : "preview", v);
+				if (this.scene.node.parentNode !== this.mapBox) this.mapBox.replaceChildren(this.scene.node);
+			} else {
+				if (this.scene) this.scene.hide();
+				const map = this.map.render(v);
+				if (map && map.parentNode !== this.mapBox) this.mapBox.replaceChildren(map);
+				if (!map) this.mapBox.replaceChildren(el("p", "br-wait", v && v.offline ? "Not in a call." : "Sensors waiting for the game."));
+			}
+			this.sceneOn = !!sc;
 		}
 
 		// cue sounds a tone when the conversation or the mode moves on
@@ -272,7 +301,7 @@
 			this.modePill.textContent = { idle: "Standing by", planning: "Planning", engaged: "Engaged" }[this.mode];
 			this.comm.render({
 				mode: this.mode, conv: o.conv, heard: o.heard, hearing: o.hearing, interim: this.interim,
-				phrases: this.phrases(v), last: o.last, running, title: this.titleOf(v, running),
+				phrases: this.phrases(v), last: o.last, running, title: this.titleOf(v, running), scene: this.sceneOn && v ? v.scene : null,
 			});
 		}
 
