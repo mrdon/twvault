@@ -69,8 +69,12 @@ it does with them. Rival notes and measurements that aren't in it:
   176,000 credits of tax paid gave +118 alignment; destroying a ship
   gave +186 to a thief at -210 and -146 to a merchant at +258; a
   citadel treasury of 45.5M grew to 51.18M in 3 nights.
-* The StarDock's Underground (`U`) asks for a password at any
-  alignment.
+* The StarDock's Underground (`U`) asks for a password; the Tavern's
+  grimy trader sells it (`UNDERGROUND`: "BEWARE THE JAWS THAT BITE!" in
+  a new game). Alignment 200 and more is turned away at the door. A
+  contract there is -1 alignment per 250 credits on any trader (even
+  an evil one, even yourself); a police reward +1 per 1,000 on a
+  trader on the Ten Most Wanted List (December 2026; `goals/bounty.go`).
 * Planets: about 1000 colonist holds on each product is the optimum
   (**verify** the fighters a day: 34 or 55).
 * A found base is left (bots.md, "Leaving a found base"). A planet counts as found if

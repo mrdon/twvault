@@ -620,7 +620,8 @@ compared as calendar dates, not a UTC midnight against local time).
 * **Evil path** (`brain/thief.go`, `goals/evil.go`): the steal focus
   for an Evil persona (the `thief` preset): planet busts (the same
   Genesis price and steps as building; a busted planet leaves the
-  estate), jettisoned colonists, then sell-steal. A port that busted it
+  estate), jettisoned colonists, an Underground contract (`goals/bounty.go`),
+  then sell-steal. A port that busted it
   is never worked again: 1.03d shows no other trader's bust. Sell-steal
   works one port; with the last-steal backport on, two adjacent ports in
   turn (goals/stealpair.go).
@@ -742,7 +743,8 @@ Measured on the emulator (1.03d):
   all are full (up to 4). Goods sold for about 49 (fuel ore), 72
   (organics) and 128 (equipment) a unit.
 * Alignment for the commission (500) came from tax and Genesis by day
-  12-23; there is no action to post bounties yet.
+  12-23. Now a builder short of it posts police rewards instead
+  (`goals/bounty.go`, below).
 
 What the rival does: commission as soon as alignment allows; the ISS
 once it has the planets it wants, a citadel it trusts, and the ship,
@@ -968,6 +970,26 @@ FedSpace's protection (alignment 0+, under 1,000 experience, 50
 fighters or fewer) never covered an armed hunter, and the evil thief
 docks at the StarDock all season unharmed, so nothing was relied on
 there. `Outlaw: 0` turns it off.
+
+**Buying alignment at the StarDock** (`goals/bounty.go`, measured on
+registered 1.03d, December 2026). The Underground (`U` at the
+StarDock, off its menu; the password from the Tavern's grimy trader,
+about 2,000 credits, remembered in the estate) takes a point off for
+each 250 credits of hit contract, on anyone; its door turns away
+alignment 200 and more. The police add a point for each 1,000 credits
+of reward on a trader on the Ten Most Wanted List (evil traders
+only). So a thief with the experience to steal, and an outlaw above
+its line, put a hit on the best-aligned trader in the rankings to
+20 below their line (-120, -30), as far as the money above
+`BustReserve` goes: a quarter of a planet bust's price a point, so
+busts for alignment now stop at the door's 199 and the contract does
+the rest. A builder after the commission with the price of the points
+on top of what the ISS needs posts a reward on the most evil trader in
+the rankings, to 510, and applies the same day. A refused password is
+forgotten (the doorman beats, then kills, a repeat) and bought again
+next time; the doorman's offer to change it is declined. `Bounties: 0`
+turns both off. Unverified: whether the password ever changes by
+itself, and what a contract or reward does to its target.
 
 Seasons (rival lab, seeds 7 11 13 17 19; net worth as the referee
 counts it, credits + bank + treasuries, mean and min-max; tax is the

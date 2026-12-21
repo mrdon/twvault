@@ -23,6 +23,7 @@ type errands struct {
 	CloakTrips, GuardShops       int
 	Armour, Fortify              int
 	Scouted, Outlawed, Busted    bool
+	Contracted                   bool
 	// veteran is the day's purchase of experience (goals/veteran.go):
 	// trips made, and the experience before the last, so a trip that
 	// gains nothing ends it.
@@ -60,6 +61,11 @@ func (e *errands) next(r *agent.Rival) agent.Goal {
 	case !e.Busted && goals.Outlaw(r.P) && goals.WantPlanetBust(r.W, r.P):
 		e.Busted = true // too good for one jettison: planet busts first
 		return &goals.PlanetBust{}
+	case !e.Contracted && goals.WantContract(r.W, r.P) > 0:
+		// A thief ready to steal, or an outlaw, buys its way evil in
+		// the Underground (goals/bounty.go): cheaper than busts.
+		e.Contracted = true
+		return &goals.Contract{}
 	case !e.Outlawed && goals.WantOutlaw(r.W, r.P):
 		e.Outlawed = true // a hunter staying below 0 alignment (goals/outlaw.go)
 		return &goals.Jettison{}

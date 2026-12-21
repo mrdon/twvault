@@ -20,6 +20,10 @@ type Estate struct {
 	// Commissioned: the Federation granted the rival a commission (the
 	// Imperial StarShip's condition).
 	Commissioned bool `json:"commissioned,omitempty"`
+	// Underground is the StarDock Underground's password, as the
+	// Tavern's grimy trader told it (goals/bounty.go); empty when not
+	// known, or forgotten when the door refused it.
+	Underground string `json:"underground,omitempty"`
 	// Site is the sector chosen for the next planet; the back-door test
 	// (World.Confirmed, World.Backdoor) is shared with hiding places.
 	Site int `json:"site,omitempty"`

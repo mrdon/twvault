@@ -24,6 +24,7 @@ const exposedTrips = 15
 // estate is the day's planet errands, counted so none runs twice.
 type estate struct {
 	Genesis, Citadel, Commission, Stash, Colonize, Haul int
+	Reward                                              int
 	Draw, Drive, Beacon, Sell, RaceDraw                 int
 	Spares, Strip                                       int
 	Parked, Logged                                      bool
@@ -60,6 +61,9 @@ func (s *estate) next(r *agent.Rival) agent.Goal {
 	case s.Citadel < most && goals.WantCitadel(w, p) != nil:
 		s.Citadel++
 		return &goals.Citadel{}
+	case s.Reward < 1 && goals.WantReward(w, p) > 0:
+		s.Reward++ // police rewards up to the commission's alignment (goals/bounty.go)
+		return &goals.Reward{}
 	case s.Commission < 1 && goals.WantCommission(w, p):
 		s.Commission++
 		return &goals.Commission{}

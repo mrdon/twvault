@@ -369,6 +369,11 @@ type Knobs struct {
 	// login tax; 0: it drifts good from the tax it pays.
 	Outlaw int
 
+	// Bounties 1: rivals buy alignment at the StarDock (goals/bounty.go):
+	// a thief or outlaw places Underground contracts to go evil, a
+	// builder after the commission posts police rewards; 0: they don't.
+	Bounties int
+
 	// The evil path (goals/evil.go): only rivals whose persona is Evil.
 	StealExp    int // experience a Boldness-5 thief wants before it steals (bolder: less)
 	StealDiv    int // a Boldness-5 thief steals experience/StealDiv holds at a time (bolder: more)
@@ -400,7 +405,7 @@ var Default = Knobs{
 	PlanetRaidFrom: 3, PlanetLoss: 31, ShieldLoss: 20, PlanetMargin: 13, PlanetHope: 400000, PlanetTurns: 40, PlanetTrips: 2, PlanetRetry: 2, PlanetClaim: 6,
 	PhotonWar: 16, PhotonWalled: 2, HuntEvil: 60, PhotonsKept: 1, PhotonFrom: 150000, CloakAboard: 400000, CloakQuiet: 2000000, CloakLapse: 10, RichFighters: 2500, TrickleGuards: 20, MineHit: 10,
 	AmbitionDays: 5, AmbitionHold: 5, AmbitionMargin: 30, AmbitionTilt: 25, ExploreFocus: 200, SpoilFrom: 67, SpoilShare: 33,
-	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseTorpedoAt: 35000, BaseShipFloat: 60000, BaseHolds: 60, BaseShare: 50, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ExpThreat: 3000000, ExpKeep: 200000, ColonistGoal: 1100, ColonizeTrips: 6, TerraEarly: 3, TerraScarce: 3, TerraScarceTrips: 2, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
+	GenesisAt: 150000, VaultAt: 300000, VaultLevel: 2, VaultTurns: 60, VaultGuard: 600, BasePlanets: 3, BaseTorpedoAt: 35000, BaseShipFloat: 60000, BaseHolds: 60, BaseShare: 50, BaseTrips: 30, HuntFloat: 600000, Outlaw: 1, Bounties: 1, BuyExperience: 1, ExpSpare: 3, ExpTrips: 60, ExpDraw: 5, ExpLate: 25, ExpThreat: 3000000, ExpKeep: 200000, ColonistGoal: 1100, ColonizeTrips: 6, TerraEarly: 3, TerraScarce: 3, TerraScarceTrips: 2, StashMin: 50000, TreasuryCap: 0, RestTurns: 0,
 	LeaderHunt: 200, LeaderNear: 60, SurgeExp: 1500, BustAlign: 200, PodFrom: 3000, DigTurns: 60, BedGuard: 100,
 	ScarDays: 10, StruckDays: 3, ShakenDeaths: 2, ShakenDays: 3,
 	VaultThreatAt: 1000000, VaultGuardShare: 150, VaultGuardSpend: 40, FortifyTurns: 150, ArmedDays: 30,

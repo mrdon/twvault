@@ -23,7 +23,8 @@ import (
 //
 // So a hunter, which has no use for the commission, stays evil on
 // purpose: once alignment is above outlawLine it fetches colonists and
-// jettisons them (Jettison, the thief's own goal). Below 0 the tax
+// jettisons them (Jettison, the thief's own goal), or buys a contract
+// in the StarDock's Underground (bounty.go). Below 0 the tax
 // never comes, so nothing pushes it back up but the 1 a day. FedSpace's
 // protection (alignment 0+, under 1,000 experience, 50 fighters or
 // fewer) never covered a hunter's armed ship, and evil thieves have

@@ -112,6 +112,11 @@ func bustLoops(w *world.World, p agent.Persona) int {
 	} else if p.Boldness >= p.Hoard {
 		need = (StealExp(p) - w.Experience() + bustExp - 1) / bustExp
 	}
+	if knobs.K.Bounties > 0 {
+		// The Underground takes it the rest of the way at a quarter of
+		// a bust's price a point (bounty.go), once below its door's line.
+		line = max(line, barredFrom-1)
+	}
 	if w.Status.Alignment != nil {
 		// What the day's jettison can't do, at 40 a planet.
 		over := w.Alignment() - line - w.Holds()

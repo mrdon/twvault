@@ -101,14 +101,25 @@ func TestOutlaw(t *testing.T) {
 	}
 }
 
-// An outlaw too good for one jettison busts planets down to its line;
-// a merchant never does.
+// An outlaw too good for one jettison busts planets down to its line,
+// or with the StarDock's bounties only down to the Underground's door
+// (bounty.go); a merchant never does.
 func TestOutlawBust(t *testing.T) {
 	w := richWorld(1_000_000, 200)
 	holds := 70
 	w.Status.Holds = &holds
+	if n := bustLoops(w, agent.Presets["pirate"]); n != 0 { // the jettison takes it below 200
+		t.Errorf("pirate at 200: %d busts, want the jettison, then the Underground", n)
+	}
+	*w.Status.Alignment = 400
+	if n := bustLoops(w, agent.Presets["pirate"]); n != 4 { // 400-199-70 = 131: 4 at 40
+		t.Errorf("pirate at 400: %d busts", n)
+	}
+	defer func(k knobs.Knobs) { knobs.K = k }(knobs.K)
+	knobs.K.Bounties = 0
+	*w.Status.Alignment = 200
 	if n := bustLoops(w, agent.Presets["pirate"]); n != 4 { // 200+10-70 = 140: 4 at 40
-		t.Errorf("pirate at 200: %d busts", n)
+		t.Errorf("pirate at 200, no bounties: %d busts", n)
 	}
 	*w.Status.Alignment = 50
 	if n := bustLoops(w, agent.Presets["pirate"]); n != 0 {
