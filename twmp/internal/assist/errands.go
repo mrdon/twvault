@@ -477,7 +477,7 @@ func words(d *events.Done) string {
 	case why == "":
 		why = cmp.Or(d.Reason, "it failed")
 	}
-	if d.Reason == events.ReasonAvoided && d.Error != "" {
+	if (d.Reason == events.ReasonAvoided || d.Action == "buy" && d.Reason == events.ReasonRefused) && d.Error != "" {
 		why = d.Error // the decoder's words: "sector 571 is marked to be avoided"
 	}
 	if d.Sector != nil && d.Reason == events.ReasonBlocked {

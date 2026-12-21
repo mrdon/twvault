@@ -277,8 +277,10 @@ holds a steal took):
                        encounter or a ship's hail it is not ok, reason
                        "blocked": attack, retreat, pay_toll or surrender
   info()               look at the ship's info (no turns): refreshes gear()
-  buy(items)           at a class 0 port or the StarDock's Hardware Emporium
-                       (dock there first: move to the StarDock's sector):
+  buy(items)           at a class 0 port or the StarDock: be in its sector,
+                       buy docks and lands by itself. At the StarDock
+                       "holds", "fighters", "shields" come from its port,
+                       the rest from the Emporium: one buy() for each:
                        {item: count or "max"}; items "holds", "fighters",
                        "shields", "genesis_torpedoes", "atomic_detonators",
                        "ether_probes", "mines", "beacons", "corbomite",

@@ -81,10 +81,21 @@ func TestReplayBuyEmporium(t *testing.T) {
 	if !d.OK || len(d.Bought) != 4 || d.Bought[0].Item != "beacons" || d.Bought[0].Count != 48 {
 		t.Errorf("buy at the Emporium: %+v", d)
 	}
-	// What the StarDock does not sell is refused before docking.
-	d = replay(t, "103d_emporium_buy.jsonl", 22, "buy", `{"items":{"shields":5}}`)
+	// Holds, fighters and shields are the StarDock port's (T), not the
+	// Emporium's: mixed with Emporium gear, refused before docking.
+	d = replay(t, "103d_emporium_buy.jsonl", 22, "buy", `{"items":{"shields":5,"mines":1}}`)
 	if d.OK || d.Reason != events.ReasonRefused {
-		t.Errorf("shields at the StarDock: %+v", d)
+		t.Errorf("shields and mines at the StarDock: %+v", d)
+	}
+	act, err := newActions().New("buy", []byte(`{"items":{"holds":2}}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	b := act.(*buy)
+	b.st.view = &events.Sector{SectorView: events.SectorView{Sector: 5, Port: &events.PortSummary{Class: 9}}}
+	b.st.sector = 5
+	if s := b.begin(); s.Done != nil || b.place != "sol" || s.Keys != "p" {
+		t.Errorf("holds at the StarDock: place %q, %+v", b.place, s.Done)
 	}
 }
 

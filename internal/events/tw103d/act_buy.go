@@ -170,6 +170,14 @@ func (b *buy) begin() events.Step {
 	if shop == "" {
 		return fail(events.ReasonNoPort, "equipment is sold at class 0 ports and the StarDock")
 	}
+	// The StarDock's port trades holds, fighters and shields as a class
+	// 0 port does (T); the rest is the Hardware Emporium's.
+	if shop == "emporium" && slices.ContainsFunc(b.order, func(it string) bool { return solItems[it] != "" }) {
+		if slices.ContainsFunc(b.order, func(it string) bool { return solItems[it] == "" }) {
+			return fail(events.ReasonRefused, "at the StarDock, buy holds, fighters and shields apart from Emporium gear")
+		}
+		shop = "sol"
+	}
 	b.place = shop
 	sold := solItems
 	if shop == "emporium" {
