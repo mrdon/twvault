@@ -279,8 +279,9 @@ holds a steal took):
   info()               look at the ship's info (no turns): refreshes gear()
   buy(items)           at a class 0 port or the StarDock: be in its sector,
                        buy docks and lands by itself. At the StarDock
-                       "holds", "fighters", "shields" come from its port,
-                       the rest from the Emporium: one buy() for each:
+                       "holds", "fighters", "shields" come from its
+                       Shipyards, the rest from the Emporium: one buy()
+                       for each:
                        {item: count or "max"}; items "holds", "fighters",
                        "shields", "genesis_torpedoes", "atomic_detonators",
                        "ether_probes", "mines", "beacons", "corbomite",

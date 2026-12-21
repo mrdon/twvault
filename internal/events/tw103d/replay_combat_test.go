@@ -81,7 +81,7 @@ func TestReplayBuyEmporium(t *testing.T) {
 	if !d.OK || len(d.Bought) != 4 || d.Bought[0].Item != "beacons" || d.Bought[0].Count != 48 {
 		t.Errorf("buy at the Emporium: %+v", d)
 	}
-	// Holds, fighters and shields are the StarDock port's (T), not the
+	// Holds, fighters and shields are the StarDock's Shipyards', not the
 	// Emporium's: mixed with Emporium gear, refused before docking.
 	d = replay(t, "103d_emporium_buy.jsonl", 22, "buy", `{"items":{"shields":5,"mines":1}}`)
 	if d.OK || d.Reason != events.ReasonRefused {
@@ -94,8 +94,23 @@ func TestReplayBuyEmporium(t *testing.T) {
 	b := act.(*buy)
 	b.st.view = &events.Sector{SectorView: events.SectorView{Sector: 5, Port: &events.PortSummary{Class: 9}}}
 	b.st.sector = 5
-	if s := b.begin(); s.Done != nil || b.place != "sol" || s.Keys != "p" {
+	if s := b.begin(); s.Done != nil || b.place != "yards" || s.Keys != "p" {
 		t.Errorf("holds at the StarDock: place %q, %+v", b.place, s.Done)
+	}
+	// Dock, land, the Shipyards, Buy Class 0 Items, holds; then out.
+	for _, c := range []struct{ kind, line, want string }{
+		{events.PromptMenu, "Enter your choice [T] ?", "s"},
+		{events.PromptStardock, "<StarDock> Where to? (?=Help) ?", "s"},
+		{events.PromptStardock, "<Shipyards> Your option (?) ?", "p"},
+		{events.PromptMenu, "Which item do you wish to buy? (A,B,C,L,?)", "a"},
+		{events.PromptMenu, "Which item do you wish to buy? (A,B,C,L,?)", "l"},
+		{events.PromptStardock, "<Shipyards> Your option (?) ?", "l"},
+		{events.PromptStardock, "<StarDock> Where to? (?=Help) ?", "l"},
+	} {
+		tr := &events.Turn{Prompt: events.Prompt{Kind: c.kind, Line: c.line}}
+		if s := b.Step(tr, nil); s.Keys != c.want {
+			t.Errorf("at %q typed %q, want %q", c.line, s.Keys, c.want)
+		}
 	}
 }
 

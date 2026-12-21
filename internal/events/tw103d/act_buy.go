@@ -28,14 +28,16 @@ var (
 		"density_scanner": true, "holo_scanner": true, "transwarp": true}
 )
 
-// buy buys ship equipment at the sector's class 0 port or the StarDock's
-// Hardware Emporium, then goes back to the command prompt.
+// buy buys ship equipment at the sector's class 0 port (T) or at the
+// StarDock: holds, fighters and shields in its Shipyards ("Buy Class 0
+// Items", the class 0 port's menu), the rest at its Hardware Emporium.
+// Then it goes back to the command prompt.
 type buy struct {
 	st                      *state
 	items                   map[string]amount
 	order                   []string // items still to buy, in order
 	cur                     string   // the item being bought
-	place                   string   // "sol" or "emporium"
+	place                   string   // "sol", "yards" or "emporium"
 	docked, inShop, leaving bool
 
 	bought []events.BuyResult
@@ -122,6 +124,9 @@ func (b *buy) Step(t *events.Turn, evs []events.Semantic) events.Step {
 			}
 			return keys("s") // land on the StarDock
 		case strings.HasPrefix(line, "Which item do you wish to buy?"):
+			if b.place == "yards" {
+				return b.next(solItems, "l") // "(A,B,C,L,?)"
+			}
 			return b.next(solItems, "q")
 		case strings.HasPrefix(line, "Which would you like? (H/D/Quit)"):
 			if b.cur == "holo_scanner" {
@@ -136,7 +141,15 @@ func (b *buy) Step(t *events.Turn, evs []events.Semantic) events.Step {
 				return keys("l") // back to the ship
 			}
 			b.inShop = true
+			if b.place == "yards" {
+				return keys("s")
+			}
 			return keys("h")
+		case strings.HasPrefix(line, "<Shipyards>"):
+			if b.leaving {
+				return keys("l")
+			}
+			return keys("p") // Buy Class 0 Items
 		case strings.HasPrefix(line, "<Hardware Emporium>"):
 			return b.next(empItems, "l")
 		}
@@ -170,13 +183,14 @@ func (b *buy) begin() events.Step {
 	if shop == "" {
 		return fail(events.ReasonNoPort, "equipment is sold at class 0 ports and the StarDock")
 	}
-	// The StarDock's port trades holds, fighters and shields as a class
-	// 0 port does (T); the rest is the Hardware Emporium's.
+	// At the StarDock holds, fighters and shields are the Shipyards'
+	// (1.03d's MENUFILE.TXT: "<P> Buy Class 0 Items"); the rest is the
+	// Hardware Emporium's.
 	if shop == "emporium" && slices.ContainsFunc(b.order, func(it string) bool { return solItems[it] != "" }) {
 		if slices.ContainsFunc(b.order, func(it string) bool { return solItems[it] == "" }) {
-			return fail(events.ReasonRefused, "at the StarDock, buy holds, fighters and shields apart from Emporium gear")
+			return fail(events.ReasonRefused, "at the StarDock, buy holds, fighters and shields (Shipyards) apart from Emporium gear")
 		}
-		shop = "sol"
+		shop = "yards"
 	}
 	b.place = shop
 	sold := solItems
