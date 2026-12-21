@@ -551,6 +551,9 @@ func (h *helper) doneValue(d *events.Done, more map[string]starlark.Value) starl
 			"count": starlark.MakeInt(b.Count), "price": price}))
 	}
 	r["bought"] = starlark.NewList(bought)
+	// The StarDock's bounties: how far alignment moved; the
+	// Underground's password, when told.
+	r["alignment"], r["password"] = optInt(d.Alignment), starlark.String(d.Password)
 	r["trades"], r["moved"] = starlark.NewList(trades), starlark.NewList(moves)
 	for k, v := range more {
 		r[k] = v

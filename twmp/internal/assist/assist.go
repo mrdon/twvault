@@ -327,6 +327,7 @@ func (h *helper) event(line []byte) {
 		if json.Unmarshal(line, &n) == nil {
 			h.hurt(&n)
 			h.thieved(&n)
+			h.underground(&n)
 		}
 	case events.TypeGame:
 		var g events.Game

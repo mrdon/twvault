@@ -184,8 +184,9 @@ exists and gains goals as actions land.
 | Mail received | `msg` (`private`, `system`) | exists |
 | Planets | `planet`, planet notices | exists |
 
-**Acting (named actions):** all there but the FedPolice (rechecked
-December 2026, after the Shipyards and the Ferrengi's hail were added).
+**Acting (named actions):** all there (rechecked December 2026, after
+the Shipyards, the Ferrengi's hail and the StarDock's bounties were
+added).
 
 | Need | Action |
 |---|---|
@@ -200,7 +201,7 @@ December 2026, after the Shipyards and the Ferrengi's hail were added).
 | Mail, the daily log, the rankings | `mail`, `announce`, `rankings` |
 | Scan, probe, the computer's map | `scan`, `probe`, `warps`, `explored`, `port_report`, `avoid` |
 | Bank | `bank` |
-| FedPolice: commission, post a reward | **missing**, low priority |
+| FedPolice: commission, post a reward; the Underground | `commission`, `police_bounty`, `underground_password`, `underground_bounty` |
 
 So every archetype can be built.
 

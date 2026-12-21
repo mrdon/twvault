@@ -64,6 +64,10 @@ type notes struct {
 	// LastSteal is the sector of the player's own last steal or rob,
 	// whatever came of it (last_steal.go).
 	LastSteal int `json:"last_steal,omitempty"`
+	// UGPassword is the StarDock Underground's password, as the grimy
+	// trader last told it; forgotten when the door turns it away
+	// (underground.go).
+	UGPassword string `json:"underground_password,omitempty"`
 }
 
 const (

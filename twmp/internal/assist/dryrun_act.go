@@ -39,7 +39,8 @@ func (d *dryRun) act(p *pending) starlark.Value {
 		return d.ok(a, 0)
 	case "land", "liftoff", "escape", "planet", "claim", "build_citadel", "treasury", "planet_warp",
 		"planet_defense", "planet_shields", "remain", "evict", "jettison", "deploy", "bank", "genesis",
-		"destroy_planet", "planet_scan", "commission", "buy_ship", "probe":
+		"destroy_planet", "planet_scan", "commission", "buy_ship", "probe",
+		"underground_password", "underground_bounty", "police_bounty":
 		return d.other(p)
 	}
 	// A fight or a theft: what comes of it is the game's to say.

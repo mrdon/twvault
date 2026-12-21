@@ -171,7 +171,7 @@ func list(xs []string) string {
 // keeps the names in step with builtins().
 var builtinParams = map[string][]string{
 	"here": nil, "turns": nil, "credits": nil, "probes": nil, "prompt": nil, "scanner": nil,
-	"holds": nil, "landed": nil, "planets": nil, "nearest_unexplored": nil,
+	"holds": nil, "landed": nil, "planets": nil, "nearest_unexplored": nil, "underground_known": nil,
 	"sector":           {"n"},
 	"path_to":          {"n", "through_suspects?"},
 	"pairs":            {"include_unsure?"},

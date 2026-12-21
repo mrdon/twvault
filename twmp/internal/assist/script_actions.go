@@ -67,6 +67,11 @@ var gameActions = []gameAction{
 	// The StarDock and the computer.
 	{name: "bank", params: []gameParam{opt("deposit", "amount"), opt("withdraw", "amount")},
 		doc: `at the StarDock: the Galactic Bank, deposit or withdraw credits (or "all")`},
+	{name: "underground_password", doc: `at the StarDock: buy the Underground's password from the Tavern's grimy trader (600-1,500 credits); .password is it, and the helper remembers it for this game, for underground_bounty`},
+	{name: "underground_bounty", params: []gameParam{p("who", "str"), p("credits", "int"), opt("password", "str")},
+		doc: `at the StarDock: enter the Underground and place a contract of credits on the trader who (a name: ask the player for it): alignment goes down 1 per 250 credits, .alignment the change (negative). password defaults to the one remembered (an error when none is: call underground_password first). .reason "refused": a wrong password (the helper forgets it; never try another guess, wrong tries escalate to a beating and death) or the trader is too good (alignment 200 or more is turned away); "no_target": no trader of that name; "credits"`},
+	{name: "police_bounty", params: []gameParam{p("who", "str"), p("credits", "int")},
+		doc: `at the StarDock: post a Federal reward of credits on who, a trader on the Ten Most Wanted List (a name: ask the player for it): alignment goes up 1 per 1,000 credits, .alignment the change. .reason "no_target" when who isn't listed (the error names who is), "credits"`},
 	{name: "commission", doc: `at the StarDock: apply for a Federal commission (alignment 500 or more)`},
 	{name: "buy_ship", params: []gameParam{p("ship", "str"), p("name", "str")},
 		doc: `at the StarDock: trade in this ship for a class (its number or name, as a string) and name it`},
@@ -87,6 +92,9 @@ func gameBuiltins() map[string]builtinFn {
 			p, err := ga.build(args, kw)
 			if err == nil && ga.name == "attack" {
 				err = h.attackable(p.s.args["who"])
+			}
+			if err == nil && ga.name == "underground_bounty" {
+				err = h.withPassword(p)
 			}
 			if err == nil && (ga.name == "steal" || ga.name == "rob") {
 				if why := h.stealRefusal(); why != "" {

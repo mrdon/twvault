@@ -68,6 +68,34 @@ A good trader carrying 50,000 credits or more at login pays a 10% tax;
 below 0 alignment pays none. Paying the tax raises alignment by about 1
 per 1,500 credits paid. Alignment drifts back toward 0 one point a day.
 
+### Changing alignment at the StarDock
+
+The quick way to move alignment either way is a bounty at the StarDock
+(measured in 1.03d registered; each landing costs a turn):
+
+- Down (evil, for -100 and the thievery menu): the Underground. Get its
+  password from the grimy trader in the Tavern (T, then T): ask about
+  UNDERGROUND, pay for his answer (600-1,500 credits) and say yes when
+  he offers the password (it cost nothing). Remember it: it stays the
+  same until someone inside gives the doorman a new one (always answer
+  no when he asks). Then at the StarDock's own menu type U (it isn't
+  listed) and give the password. P places a contract on any trader by
+  name: alignment goes down 1 point per 250 credits (20,000 is -80;
+  so 0 to -100 takes about 25,000). Never retry a password that failed:
+  the bouncer threatens first, then beats you and takes every credit
+  aboard, then kills you. Traders with alignment 200 or more are turned
+  away at the door, so a very good trader can't use it.
+- Up (good, for the +500 Federal commission): the police (P). P posts a
+  reward on a trader on the Ten Most Wanted List (by rank; only evil
+  traders the Federation already wants are listed, so it needs one):
+  alignment goes up 1 point per 1,000 credits (30,000 is +30; 500,000
+  takes a trader from 0 to about +500). Then A applies for the
+  commission.
+
+Scripts do these with underground_password(), underground_bounty() and
+police_bounty(). The computer's rankings by values (C, L, V) show other
+traders' alignment.
+
 ## Crime
 
 Safe stealing is about experience / 20 holds (/ 15 is riskier). Safe

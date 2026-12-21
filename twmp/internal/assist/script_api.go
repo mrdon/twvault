@@ -107,6 +107,9 @@ Queries (no turns; only what the player has seen):
   holds() -> .total .empty .fuel_ore .organics .equipment .colonists (None if unknown)
   experience() -> int or None   the trader's experience, as last shown
   alignment() -> int or None    the trader's alignment, as last shown
+               (moved by the StarDock's bounties as they land)
+  underground_known() -> bool   the helper remembers the Underground's
+               password for this game (underground_password() buys it)
   fighters() -> int or None     fighters on the ship, as last shown
   shields() -> int or None      shields on the ship, as last shown
   ship() -> .type ("Merchant Cruiser"...) .fighters_per_attack (None if
