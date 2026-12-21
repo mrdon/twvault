@@ -94,15 +94,11 @@ func TestPausedCall(t *testing.T) {
 	}
 	pause()
 	_, _, body := owner.get(loc)
-	if strings.Contains(body, "another window") || !strings.Contains(body, `action="/games/`+id+`/hangup"`) ||
-		!strings.Contains(body, `href="/games/`+id+`/play"`) {
-		t.Fatal("a paused call isn't offered to pick up or hang up")
+	if strings.Contains(body, "another window") || !strings.Contains(body, `href="/games/`+id+`/play"`) {
+		t.Fatal("a paused call isn't offered to pick up")
 	}
-	if code, _, _ := owner.post(loc+"/hangup", nil); code != http.StatusSeeOther {
-		t.Fatalf("hang up: %d", code)
-	}
-	if _, _, body := owner.get(loc); strings.Contains(body, "paused") {
-		t.Error("still paused after hanging up")
+	if _, err := st.svc.Pool.Exec(ctx, `DELETE FROM universe_turns WHERE universe_id = $1`, id); err != nil {
+		t.Fatal(err)
 	}
 
 	if _, err := universes.DayFor(ctx, st.svc.Pool, id, time.Date(2026, 12, 5, 9, 0, 0, 0, time.Local)); err != nil {

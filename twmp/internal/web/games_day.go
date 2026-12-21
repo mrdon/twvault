@@ -124,18 +124,3 @@ func (s *Server) hangUpPaused(r *http.Request, u *universes.Universe) (bool, err
 	}
 	return h.HangUpPaused(r.Context(), u.ID, auth.From(r.Context()).User.ID)
 }
-
-// hangUp is a player ending their call that a server restart paused,
-// rather than picking it up: it is saved as they left it.
-func (s *Server) hangUp(w http.ResponseWriter, r *http.Request) {
-	u := s.viewGame(w, r)
-	if u == nil {
-		return
-	}
-	if _, err := s.hangUpPaused(r, u); err != nil {
-		log.Error("twmp: hanging up a paused call", "universe", u.ID, "err", err)
-		s.errorPage(w, r, http.StatusInternalServerError, "Couldn't hang up that call. Please try again.")
-		return
-	}
-	http.Redirect(w, r, "/games/"+u.ID, http.StatusSeeOther)
-}
