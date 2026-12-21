@@ -39,6 +39,12 @@ type Config struct {
 	// Optional: without it nobody can set a key, and the helper's Ask
 	// for a script is off.
 	SecretKey string
+	// ElevenLabsKey (ELEVENLABS_API_KEY) lets the Bridge voice hear
+	// through ElevenLabs' realtime speech-to-text: the server mints a
+	// single-use token per session and the key never reaches the
+	// browser. Optional: without it the voice uses the local recognizer
+	// or the browser's own.
+	ElevenLabsKey string
 }
 
 // SMTP configures outgoing mail. An empty Host means "log instead of
@@ -73,14 +79,15 @@ func Load(lookup func(string) string) (*Config, error) { return LoadFor(lookup, 
 func LoadFor(lookup func(string) string, addr string) (*Config, error) {
 	var errs []error
 	c := &Config{
-		DatabaseURL: lookup("DATABASE_URL"),
-		Dev:         truthy(lookup("TWMP_DEV")),
-		AdminEmails: splitEmails(lookup("TWMP_ADMIN_EMAILS")),
-		Google:      OAuthClient{lookup("TWMP_GOOGLE_CLIENT_ID"), lookup("TWMP_GOOGLE_CLIENT_SECRET")},
-		GitHub:      OAuthClient{lookup("TWMP_GITHUB_CLIENT_ID"), lookup("TWMP_GITHUB_CLIENT_SECRET")},
-		MagicTTL:    15 * time.Minute,
-		SessionTTL:  30 * 24 * time.Hour,
-		SecretKey:   lookup("TWMP_SECRET_KEY"),
+		DatabaseURL:   lookup("DATABASE_URL"),
+		Dev:           truthy(lookup("TWMP_DEV")),
+		AdminEmails:   splitEmails(lookup("TWMP_ADMIN_EMAILS")),
+		Google:        OAuthClient{lookup("TWMP_GOOGLE_CLIENT_ID"), lookup("TWMP_GOOGLE_CLIENT_SECRET")},
+		GitHub:        OAuthClient{lookup("TWMP_GITHUB_CLIENT_ID"), lookup("TWMP_GITHUB_CLIENT_SECRET")},
+		MagicTTL:      15 * time.Minute,
+		SessionTTL:    30 * 24 * time.Hour,
+		SecretKey:     lookup("TWMP_SECRET_KEY"),
+		ElevenLabsKey: strings.TrimSpace(lookup("ELEVENLABS_API_KEY")),
 	}
 	st, err := sitecfg.FromEnv(lookup)
 	if err != nil {

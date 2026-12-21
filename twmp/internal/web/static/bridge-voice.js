@@ -13,9 +13,10 @@
 // The mic level comes from a second getUserMedia stream through an
 // AnalyserNode, since Web Speech reports none.
 //
-// When the local streaming recognizer is up (bridge-voice-local.js), it
-// is used instead of Web Speech: its partials take the interim path and
-// its finals the final path, and the level comes from its own frames.
+// A streaming recognizer is used instead of Web Speech when one answers:
+// ElevenLabs' (bridge-voice-cloud.js) when the server mints a token, else
+// the local one (bridge-voice-local.js). Its partials take the interim
+// path and its finals the final path; the level comes from its frames.
 // Every transcript goes through TwBridgeFixup (bridge-voice-fixup.js).
 (function () {
 	"use strict";
@@ -169,15 +170,18 @@
 
 		start() {
 			if (this._running) return;
-			const Local = typeof window !== "undefined" && window.TwLocalEars;
-			if (!Local) { this._startWebSpeech(); return; }
+			const w = typeof window !== "undefined" ? window : {};
+			const engines = [w.TwCloudEars, w.TwLocalEars].filter(Boolean);
 			this._running = true;
 			const gen = this._gen;
-			Local.probe().then((up) => {
-				if (gen !== this._gen || !this._running) return;
-				this._running = false;
-				if (up) this._startLocal(Local); else this._startWebSpeech();
-			});
+			const next = (i) => {
+				if (i >= engines.length) { this._running = false; this._startWebSpeech(); return; }
+				engines[i].probe().then((up) => {
+					if (gen !== this._gen || !this._running) return;
+					if (up) { this._running = false; this._startLocal(engines[i]); } else next(i + 1);
+				});
+			};
+			next(0);
 		}
 
 		_startWebSpeech() {
@@ -191,9 +195,10 @@
 			this._startLevel();
 		}
 
-		// _startLocal listens through the local recognizer. Its segment
-		// numbers stand in for Web Speech's result indexes. If it goes
-		// away mid-game, Web Speech takes over.
+		// _startLocal listens through a streaming recognizer (Local: the
+		// cloud or local ears). Its segment numbers stand in for Web
+		// Speech's result indexes. If it goes away mid-game, the engines
+		// are tried again when it allows (Local.again), else Web Speech.
 		_startLocal(Local) {
 			this._running = true;
 			this._fired.clear();
@@ -220,7 +225,7 @@
 					ears.close();
 					this._local = null;
 					this._running = false;
-					this._startWebSpeech();
+					if (Local.again && Local.again()) this.start(); else this._startWebSpeech();
 				},
 				onDenied: () => {
 					if (this._local !== ears) return;

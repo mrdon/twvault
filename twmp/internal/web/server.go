@@ -174,10 +174,11 @@ const (
 )
 
 // csp allows only this site's own stylesheet, script, font and images,
-// plus https avatars from Google and GitHub. No inline script or style:
-// templates use classes, never style attributes.
+// plus https avatars from Google and GitHub, and ElevenLabs' realtime
+// speech-to-text socket for the Bridge voice (bridge_ears.go). No inline
+// script or style: templates use classes, never style attributes.
 const csp = "default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; " +
-	"img-src 'self' data: https:; connect-src 'self'; form-action 'self'; " +
+	"img-src 'self' data: https:; connect-src 'self' wss://api.elevenlabs.io; form-action 'self'; " +
 	"base-uri 'none'; frame-ancestors 'none'"
 
 // devCSP adds the local speech recognizer the Bridge voice uses when it

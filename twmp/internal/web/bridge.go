@@ -60,6 +60,7 @@ func (s *Server) bridgeRoutes(mux *http.ServeMux) {
 	mux.Handle("POST /account/bridge/answer", auth.RequireUser(http.HandlerFunc(s.bridgeAnswer)))
 	mux.Handle("GET /account/bridge/debug", auth.RequireUser(http.HandlerFunc(s.bridgeDebug)))
 	mux.Handle("POST /account/bridge/log", auth.RequireUser(http.HandlerFunc(s.bridgeLog)))
+	mux.Handle("POST /account/bridge/ears-token", auth.RequireUser(http.HandlerFunc(s.bridgeEarsToken)))
 }
 
 // bridgeDebug tells the layout whether to send its events here
