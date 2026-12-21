@@ -29,7 +29,8 @@ import (
 //     or fighters seen there, or a sector a density scan doubts today.
 //     It doesn't go round on its own map: the player decides, by
 //     avoiding it in the game's computer (then the course goes round)
-//     or by forgetting it.
+//     or by forgetting it. A suspect is the exception (roundSuspect):
+//     players want trips to go round a likely ship, never stop.
 
 // course is the game's last plotted course, from its first sector to
 // its last; zero at the start of each errand.
@@ -86,6 +87,9 @@ func (h *helper) towardsThrough(to int, plotted *bool, pass func(int) bool) (ste
 	}
 	*plotted = false
 	if s := h.offCourse(path[1:], h.scanner() == "holo", pass); s != 0 {
+		if next := h.roundSuspect(to, s); next != 0 {
+			return step{"move", map[string]any{"sector": next}}, end{}
+		}
 		if s == path[1] && h.suspected(s) && !h.hazard(s) && !h.w.Unsafe(s) {
 			// Next door to a sector only a density scan doubts: holoFirst
 			// turns this end into a holo scan of it (F16).
@@ -94,6 +98,23 @@ func (h *helper) towardsThrough(to int, plotted *bool, pass func(int) bool) (ste
 		return step{}, fail(h.notGoing(to, s)).because(ReasonHazard)
 	}
 	return step{"move", map[string]any{"sector": path[1]}}, end{}
+}
+
+// roundSuspect is the next warp of the helper's own known route to a sector
+// that keeps out of every sector it would refuse, when the game's
+// course runs through s, a sector only a density scan doubts (likely
+// someone's ship): players want the trip to go round it, not stop
+// (Bridge, 2026-12-21). 0 when s is the destination itself, a hazard
+// or others' fighters or mines (the player decides those), or no known
+// route goes round. The next leg plots again from where it lands.
+func (h *helper) roundSuspect(to, s int) int {
+	if s == to || !h.suspected(s) || h.hazard(s) || h.w.Unsafe(s) || h.unsafe(to) {
+		return 0
+	}
+	if r := h.route(h.w.Here, to); len(r) > 1 {
+		return r[1]
+	}
+	return 0
 }
 
 // ReasonHazard is why a move went nowhere, for a script: the course

@@ -404,8 +404,11 @@ watching, so the helper keeps its own:
   through both. A course through a sector the helper keeps out of (a
   hazard, others' mines or fighters seen, a suspect) is refused and the
   note names it: "Not going to 4: the game's course runs through 2 (hit
-  by mines there)." It doesn't go round on its own map, nor add the
-  sector to the game's avoid list (that changes the player's game): the
+  by mines there)." Only a suspect (a density nobody explains, likely
+  someone's ship) is gone round, by the helper's own known route, when
+  one keeps out of everything it refuses; a suspect destination is
+  still refused. For the rest it doesn't go round on its own map, nor
+  add the sector to the game's avoid list (that changes the player's game): the
   player avoids it in the computer (C, V) and the next course goes
   round, or forgets it. Why the check: **1.03d doesn't always add a
   sector where mines destroyed the ship to its avoid list**: in QA an

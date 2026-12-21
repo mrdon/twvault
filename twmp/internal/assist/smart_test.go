@@ -57,24 +57,33 @@ func TestProbe(t *testing.T) {
 	wantCommands(t, c.g, `probe {"sector":14}`)
 }
 
-// A suspect on the game's course stops Go to next door to it, naming
-// it; Smart move, asked again, stops there too, before a warp.
+// A suspect on the game's course (likely someone's ship) doesn't stop
+// Go to: it goes round by a known route, saying what it skipped
+// (Bridge, 2026-12-21). Smart move, which flies up to a suspect, stops
+// there, after its scan and before a warp.
 func TestSmartMoveStopsAtKnownSuspect(t *testing.T) {
-	c := play(t, &memStore{}, withScanner("density"), func(g *fakeGame) {
+	ring := func(g *fakeGame) {
 		g.here = 11
 		g.warps = map[int][]int{11: {12}, 12: {11, 13, 15}, 13: {12, 14}, 15: {12, 14}, 14: {13, 15}}
 		g.mass = map[int]int{13: 5}
-	})
+	}
+	c := play(t, &memStore{}, withScanner("density"), ring)
 	c.g.reveal(11, 12, 13, 14, 15)
-	if v := c.run(t, "G", "14"); v.Note != "Not going to 14: the game's course runs through 13 (density 5, 0 expected)." || v.Sector != 12 {
+	if v := c.run(t, "G", "14"); !strings.HasPrefix(v.Note, "Arrived at 14.") || v.Sector != 14 {
 		t.Fatalf("go to: %q in %d", v.Note, v.Sector)
 	}
+	if cmds := strings.Join(c.g.commands(), "\n"); strings.Contains(cmds, `move {"sector":13}`) || !strings.Contains(cmds, `move {"sector":15}`) {
+		t.Fatalf("go to went through the suspect:\n%s", cmds)
+	}
+	c = play(t, &memStore{}, withScanner("density"), ring)
+	c.g.reveal(11, 12, 13, 14, 15)
+	c.run(t, "G", "12")
 	c.g.forget()
 	v := c.run(t, "M", "14")
 	if v.Note != "Stopped in 12: 13 has density 5, 0 expected." || v.Sector != 12 {
 		t.Fatalf("smart move: %q in %d", v.Note, v.Sector)
 	}
-	wantCommands(t, c.g, `plot {"to":14}`)
+	wantCommands(t, c.g, `plot {"to":14}`, `scan {"kind":"density"}`)
 }
 
 // A pair seen by holo scan is offered as unsure; once its far port

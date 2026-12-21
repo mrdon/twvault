@@ -189,6 +189,12 @@ Queries (no turns; only what the player has seen):
                unknown); .hops from near (default here) over known warps
                around hazards, None if unreachable; max_hops drops
                sectors further or unreachable
+  dead_ends() -> [.kind ("dead_end" or "bubble") .sector .entrance .sectors
+               .size .hops] the dead ends and bubbles the player knows
+               that a script can go to (reachable, out of FedSpace, no
+               hazard), nearest first, then biggest. .sector is the one
+               to go to (a bubble's deepest); a sector a density scan
+               suspects is never it: ask again after scanning
   probe_plan(n, near=None, skip=None, weights=None, launches=None)
                -> .targets [.sector .path .shows .new .gain] .value
                .sectors .exact .near .launches: where to send n ether
@@ -254,9 +260,12 @@ neighbour whose .density rose is where it went; a holo scan (1 turn)
 shows it too); .destroyed: whose ships you destroyed; .stolen: the
 holds a steal took):
   move(n)              one warp toward n along the game's course (plotted
-                       first, no turns); call again until here() == n. Not
-                       ok, reason "hazard", when the course runs through a
-                       sector the helper keeps out of (.error names it);
+                       first, no turns); call again until here() == n.
+                       When the course runs through a sector only a density
+                       scan doubts, it goes round by a known route instead.
+                       Not ok, reason "hazard", when n itself is one, or
+                       the course runs through a sector the helper keeps
+                       out of with no way round (.error names it);
                        "no_route" when the game has no course.
                        move(n, through_suspects=True) flies into and
                        through sectors only a density scan doubts, never
