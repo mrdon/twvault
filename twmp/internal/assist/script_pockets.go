@@ -37,7 +37,9 @@ func (h *helper) pockets() []pocket {
 	}
 	var out []pocket
 	for _, s := range w.SectorIDs() {
-		if ws := w.Sectors[s].Warps; len(ws) == 1 && ok(s) {
+		// A dead end: one warp out, and no known warp in from anywhere
+		// else (a one-way warp in is a second way in).
+		if ws := w.Sectors[s].Warps; len(ws) == 1 && ok(s) && slices.Equal(w.Neighbours(s), ws) {
 			out = append(out, pocket{kind: "dead_end", sector: s, entrance: ws[0], sectors: []int{s}, hops: hops[s]})
 		}
 	}
@@ -73,17 +75,28 @@ func (h *helper) pockets() []pocket {
 }
 
 func init() {
-	queries["dead_ends"] = query(func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
-		if err := starlark.UnpackArgs("dead_ends", args, kw); err != nil {
+	queries["dead_ends"] = query(pocketsQuery("dead_ends"))
+	queries["bubbles"] = query(pocketsQuery("bubbles"))
+	builtinParams["dead_ends"] = nil
+	builtinParams["bubbles"] = nil
+}
+
+// pocketsQuery is dead_ends() and bubbles(): bubbles() keeps the
+// bubbles only.
+func pocketsQuery(name string) func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
+	return func(h *helper, args starlark.Tuple, kw []starlark.Tuple) (starlark.Value, error) {
+		if err := starlark.UnpackArgs(name, args, kw); err != nil {
 			return nil, err
 		}
 		var out []starlark.Value
 		for _, p := range h.pockets() {
+			if name == "bubbles" && p.kind != "bubble" {
+				continue
+			}
 			out = append(out, record(map[string]starlark.Value{"kind": starlark.String(p.kind), "sector": starlark.MakeInt(p.sector),
 				"entrance": starlark.MakeInt(p.entrance), "sectors": ints(p.sectors), "size": starlark.MakeInt(len(p.sectors)),
 				"hops": starlark.MakeInt(p.hops)}))
 		}
 		return starlark.NewList(out), nil
-	})
-	builtinParams["dead_ends"] = nil
+	}
 }

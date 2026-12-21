@@ -68,3 +68,36 @@ func TestParkStyle(t *testing.T) {
 		t.Errorf("corridor style parked in %d", s)
 	}
 }
+
+// Sector 21's shape (Bridge, 2026-12-21): a sector whose neighbours
+// are unexplored is unknown ground, not a bubble, however few warps it
+// shows; once every sector beyond the gate is known and closes off, it
+// is one. A known one-way warp in from elsewhere opens it again.
+func TestBubbleNeedsKnownWarps(t *testing.T) {
+	w := threatWorld()
+	link := func(s int, warps ...int) {
+		w.Sectors[s] = &events.Sector{SectorView: events.SectorView{Sector: s}, Warps: warps}
+	}
+	link(20, 21, 60, 61)
+	link(21, 20, 22)
+	w.Here = 20
+	if b, ok := w.BubbleOf(21); ok {
+		t.Fatalf("21 opens onto unexplored 22: not a bubble, got %+v", b)
+	}
+	link(22, 21, 23)
+	w.Sectors[23] = &events.Sector{SectorView: events.SectorView{Sector: 23}} // shown, warps unknown
+	w.Forget()
+	if b, ok := w.BubbleOf(21); ok {
+		t.Fatalf("23's warps are unknown: not a bubble, got %+v", b)
+	}
+	link(23, 22)
+	w.Forget()
+	if b, ok := w.BubbleOf(21); !ok || b.Entrance != 20 || !slices.Equal(b.Sectors, []int{21, 22, 23}) {
+		t.Fatalf("21-23 close off behind 20: %+v %v", b, ok)
+	}
+	w.Map = map[int][]int{70: {23, 61}} // a one-way warp in, from the warp map
+	w.Forget()
+	if b, ok := w.BubbleOf(21); ok {
+		t.Fatalf("70 warps into 23: two ways in, got %+v", b)
+	}
+}

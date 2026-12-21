@@ -53,6 +53,17 @@ What players say, meaning in this game:
 - Evil / good: alignment below 0, or 0 and up.
 - Busted: caught stealing or robbing (see Crime).
 - Ferrengi (Ferrs): the alien raiders that roam and attack.
+- Bubble: a group of sectors whose only connection to the rest of the
+  universe, warps in and out, one-way ones included, is through a
+  single gate sector (the entrance, itself outside the bubble). It is
+  known to be one only when every sector in it has its warps fully
+  known: a sector with an unexplored or unknown neighbour or warp is
+  unknown ground, never "closed". The classic place for a hidden base.
+- Dead end: a single sector with one warp out and no other warp in, a
+  bubble of one.
+- Tunnel: a chain of sectors each with exactly two warps (one each
+  way), usually leading to a dead end or bubble; easy to guard or mine
+  and to trap someone in.
 
 ## Alignment, FedSpace and tax
 
@@ -162,8 +173,8 @@ you can also afford max holds, a scanner and a cloak.
 ## Planets
 
 A Genesis torpedo (25,000; a Merchant Cruiser carries 5) always makes
-a class M planet, +25 experience and +10 alignment. A dead end with one
-warp in and out is the classic site; check for one-way back doors.
+a class M planet, +25 experience and +10 alignment. A dead end or bubble (see Players' words)
+is the classic site; one-way back doors make it neither.
 Terra's colonists are free, 1,000 a hold. Per 1,000 colonists a class
 M planet makes a day about 1/3 fuel ore, 1/7 organics, 1/13 equipment;
 fighters about colonists/70; growth about 1% a day.

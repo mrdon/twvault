@@ -3,14 +3,20 @@ package world
 import "slices"
 
 // Bubbles: small regions of sectors reached through one entrance
-// sector. A bubble is the natural place to park, guard and hide (one
+// sector (the gate): the only connection between the region and the
+// rest of the universe, counting warps both ways, one-way ones
+// included. A bubble is the natural place to park, guard and hide (one
 // way in) and is never a lane; it is also where a hunter who knows the
 // map looks first. Some players prefer a corridor: a sector with two
 // entrances, each one sector, less obvious than a dead end and still
 // guardable at two choke points.
 //
-// Only warps the rival has seen count. It sees only the warps out of
-// sectors it has been shown, so a one-way warp into a bubble from a
+// Only warps known for certain count, and every sector of a bubble
+// must have its warps out fully known (displayed, or in the game's warp
+// map): a sector whose warps are unknown, or a member warping into one,
+// is unknown ground, never closed (Bridge, 2026-12-21: a script took a
+// sector ringed by unexplored ones for a bubble and launched Genesis
+// there). The warps out of sectors not fully known are unknown, so a one-way warp into a bubble from a
 // sector it never saw (a back door) can't be ruled out: a bubble is
 // believed, with Confidence the share of the sectors around it whose
 // warps are known. A bubble where someone got at the rival's parked
@@ -42,6 +48,12 @@ func (w *World) adjacency() map[int][]int {
 			add(n, s)
 		}
 	}
+	for _, s := range sortedKeys(w.Map) {
+		for _, n := range w.Map[s] {
+			add(s, n)
+			add(n, s)
+		}
+	}
 	for _, s := range sortedKeys(w.Links) {
 		for _, n := range w.Links[s] {
 			add(s, n)
@@ -57,7 +69,7 @@ func (w *World) adjacency() map[int][]int {
 // Bubbles lists the bubbles the rival believes in, by entrance then
 // first sector. Cached until more sectors are seen.
 func (w *World) Bubbles() []Bubble {
-	if w.bubbles != nil && w.bubblesAt == len(w.Sectors)+len(w.Links) {
+	if w.bubbles != nil && w.bubblesAt == len(w.Sectors)+len(w.Links)+len(w.Map) {
 		return w.bubbles
 	}
 	adj := w.adjacency()
@@ -86,20 +98,21 @@ func (w *World) Bubbles() []Bubble {
 			out = append(out, b)
 		}
 	}
-	w.bubbles, w.bubblesAt = out, len(w.Sectors)+len(w.Links)
+	w.bubbles, w.bubblesAt = out, len(w.Sectors)+len(w.Links)+len(w.Map)
 	return out
 }
 
 // region is the sectors reachable from start without passing gate, if
-// they close off within maxBubble, all seen up close (their warps out
-// known), none FedSpace, a lane, a port of class 0 or the StarDock.
+// they close off within maxBubble, every one with all its warps out
+// known (a sector with unknown warps leaves the region open), none
+// FedSpace, a lane, a port of class 0 or the StarDock.
 func (w *World) region(adj map[int][]int, start, gate int) ([]int, bool) {
 	in := map[int]bool{start: true}
 	queue := []int{start}
 	for len(queue) > 0 {
 		s := queue[0]
 		queue = queue[1:]
-		if !w.Seen(s) || w.FedSpace(s) || w.Lane(s) || s == w.StarDock() {
+		if w.WarpsKnown(s) != WarpsAll || w.FedSpace(s) || w.Lane(s) || s == w.StarDock() {
 			return nil, false
 		}
 		for _, n := range adj[s] {
@@ -132,7 +145,7 @@ func (w *World) confidence(adj map[int][]int, region []int) int {
 		queue = queue[1:]
 		if depth[s] > 0 {
 			around++
-			if w.Seen(s) {
+			if w.WarpsKnown(s) == WarpsAll {
 				known++
 			}
 		}

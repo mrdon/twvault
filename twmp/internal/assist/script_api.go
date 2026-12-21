@@ -192,9 +192,17 @@ Queries (no turns; only what the player has seen):
   dead_ends() -> [.kind ("dead_end" or "bubble") .sector .entrance .sectors
                .size .hops] the dead ends and bubbles the player knows
                that a script can go to (reachable, out of FedSpace, no
-               hazard), nearest first, then biggest. .sector is the one
-               to go to (a bubble's deepest); a sector a density scan
-               suspects is never it: ask again after scanning
+               hazard), nearest first, then biggest. A bubble: sectors
+               whose only connection to the rest of the universe (warps
+               both ways, one-way included) is the one .entrance sector,
+               every one with its warps fully known; a dead end: one
+               sector, one warp out, no other warp in. A sector with an
+               unexplored neighbour is never in one: explore, then ask
+               again. .sector is the one to go to (a bubble's deepest);
+               a sector a density scan suspects is never it: ask again
+               after scanning. The only way to find these: never work
+               them out from known_map()
+  bubbles() -> dead_ends() with the bubbles only
   probe_plan(n, near=None, skip=None, weights=None, launches=None)
                -> .targets [.sector .path .shows .new .gain] .value
                .sectors .exact .near .launches: where to send n ether
