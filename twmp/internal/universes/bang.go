@@ -59,16 +59,17 @@ func Bang(ctx context.Context, bases *snapshot.Bases, workDir string, e Edits, s
 	if err := s.Prepare(status); err != nil {
 		return nil, err
 	}
+	// Ship names first: renaming refuses anything but the stock
+	// programs, while the settings' program patches (login tax, port
+	// regrowth) and the fixes check only the bytes they change.
+	if err := e.Ships.apply(s.GameDir); err != nil {
+		return nil, err
+	}
 	// After EXTERN: the settings are the sysop's, and maintenance may
 	// rewrite parts of the general record.
 	if err := settings.Write(s.GameDir, e.Settings); err != nil {
 		return nil, err
 	}
-	if err := e.Ships.apply(s.GameDir); err != nil {
-		return nil, err
-	}
-	// After the ship names: renaming needs the stock programs, while the
-	// fixes check only the bytes they change.
 	if err := fixes.Apply(s.GameDir, e.Fixes); err != nil {
 		return nil, err
 	}
