@@ -98,6 +98,9 @@
 	// engage is Run draft), so the player never names it and the
 	// classifier never sees it.
 	const PLUMBING = new Set(["ask", "change", "question", "scriptsrc"]);
+	// answerText is an answer report as plain lines, for the classifier.
+	const answerText = (r) => [r.title || "", ...(r.rows || []).map((x) => (typeof x === "string" ? x : JSON.stringify(x)))]
+		.join("\n").slice(0, 1800);
 	const plumbing = (id) => PLUMBING.has(id) || String(id).startsWith("draft:");
 
 	class Orders {
@@ -206,6 +209,7 @@
 			const body = { text, addressed: !!(opts && opts.addressed), mode: this.mode(v), items: this.offered(v) };
 			if (body.mode === "prompt") body.screen = this.h.screen(SCREEN_LINES);
 			if (this.conv && this.conv.steps) body.plan = this.conv.steps;
+			else if (this.conv && this.conv.kind === "question" && this.conv.answer) body.plan = "Answer on screen: " + answerText(this.conv.answer);
 			dbg("hear request", { text, mode: body.mode, items: body.items.map((it) => it.id), screen: body.screen });
 			hearRequest(body, ctrl.signal)
 				.catch((err) => (err && err.name === "AbortError" ? null : { kind: "ignore", why: "couldn't reach the computer" }))
@@ -360,7 +364,7 @@
 			}
 			const keep = id !== "ask" && this.conv && this.conv.kind === "plan" ? this.conv.steps : "";
 			this.start({ kind: "plan", phase: "plotting", said: text, steps: keep, progress: (a && a.say) || "", ...this.base() },
-				id, answersFor(find(this.h.view, id) || {}, text), text);
+				id, answersFor(find(this.h.view, id) || {}, (a && a.goal) || text), text);
 		}
 
 		question(text) {

@@ -23,6 +23,8 @@ var hearTool = scriptai.ToolSpec{
 			"description": "quick only, rarely: one short line saying how what would happen differs from what was said."},
 		"keys": map[string]any{"type": "string",
 			"description": "keys only: what to type into the game, \"\\r\" for Enter."},
+		"goal": map[string]any{"type": "string",
+			"description": "plan and change only: the order as a self-contained goal for the script writer, in plain words, with misheard words fixed and anything the words point at (\"there\", \"that\", \"do it\") filled in from the plan or answer on screen."},
 		"say": map[string]any{"type": "string", "description": "optional: a few words to show the player."},
 		"why": map[string]any{"type": "string", "description": "a short reason for the kind."},
 	},
@@ -42,6 +44,9 @@ func Check(h Hearing, raw json.RawMessage) Heard {
 		why = r.Kind
 	}
 	out := Heard{Kind: r.Kind, Say: cut(r.Say, maxLine), Why: why}
+	if r.Kind == KindPlan || r.Kind == KindChange {
+		out.Goal = cut(r.Goal, MaxGoal)
+	}
 	switch r.Kind {
 	case KindIgnore:
 		return Ignore(why)

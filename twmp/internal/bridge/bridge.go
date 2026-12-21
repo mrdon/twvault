@@ -36,6 +36,7 @@ const (
 	maxField   = 300 // characters in a label, more, prompt or choice
 	maxID      = 100
 	maxLine    = 200 // characters of say, why, confirm and a free answer
+	MaxGoal    = 600 // characters of a plan's goal
 	MaxScreen  = 8   // terminal lines
 	maxScreenW = 100 // characters in a terminal line
 	MaxKeys    = 32  // characters in a keys answer
@@ -101,9 +102,12 @@ type Heard struct {
 	Run     string   `json:"run,omitempty"`
 	Answers []string `json:"answers,omitempty"`
 	Confirm string   `json:"confirm,omitempty"`
-	Keys    string   `json:"keys,omitempty"`
-	Say     string   `json:"say,omitempty"`
-	Why     string   `json:"why"`
+	// Goal is a plan's or change's order as the script writer should
+	// read it: self-contained, misheard words fixed.
+	Goal string `json:"goal,omitempty"`
+	Keys string `json:"keys,omitempty"`
+	Say  string `json:"say,omitempty"`
+	Why  string `json:"why"`
 }
 
 // Ignore is the answer for anything not acted on.

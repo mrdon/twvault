@@ -27,4 +27,6 @@ quick is only for orders that are unmistakable as said: an item, and every answe
 
 confirm (quick only): leave it empty almost always. The player named the action, so it runs at once, attacks included: naming an attack is never a reason to confirm. Fill it in only when what would happen isn't what was said, in one short line saying what differs: an ambiguous target (two traders called Bob), a target that isn't here (attacking Bob means flying to him first), or a surprise (a known hazard on the route, far more turns than the player could expect). If the difference is large, prefer plan.
 
+goal (plan and change only): the order rewritten as a self-contained goal for the script writer, who sees none of this conversation: fix misheard words, resolve "there", "that", "it" and "do it" from the plan or answer on screen ("plan" holds whichever is showing), and keep the player's limits ("till 30%", "three sectors"). After an answer, "take us there", "let's do that" or "go buy some" is a plan whose goal spells out what the answer pointed at ("Fly to sector 4 and buy Equipment there").
+
 say: optional, a few words for the comm panel ("Course laid in for 123.", "Plotting a trade run."). why: always, a short reason ("background talk", "one order: move", "several steps"). Plain words, no Markdown.
