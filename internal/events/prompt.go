@@ -23,8 +23,9 @@ var promptRules = []struct {
 	{PromptCitadel, regexp.MustCompile(`(?i)^Citadel command`)},
 	{PromptCorp, regexp.MustCompile(`(?i)^Corporate command`)},
 	// The StarDock's shops: "<Hardware Emporium> So what are you
-	// looking for (?) ?", "<FedPolice> ..." (1.03d).
-	{PromptStardock, regexp.MustCompile(`(?i)<stardock>|stardock.*\(\?|^<(Hardware Emporium|FedPolice|Galactic Bank|Tavern|Shipyards)>`)},
+	// looking for (?) ?", "<FedPolice> ...", "<Underground> So, what do
+	// you want, scum? (?)" (1.03d).
+	{PromptStardock, regexp.MustCompile(`(?i)<stardock>|stardock.*\(\?|^<(Hardware Emporium|FedPolice|Galactic Bank|Tavern|Shipyards|Underground)>`)},
 	{PromptPortHaggle, regexp.MustCompile(`^Your offer \[|^How many holds of .* do you want to (buy|sell)`)},
 	// "(Y/N/Single step/Express)" is the autopilot's: Y or N will do.
 	{PromptYesNo, regexp.MustCompile(`(?i)\(y/n[/)]|\(yes/no\)|^Display (Menu|Planet)\?|are you sure .*\?$`)},
@@ -42,8 +43,11 @@ var promptRules = []struct {
 	// Sector Transit Information and Clear Avoids?" (1.03d). In a
 	// citadel: "All Systems Ready, shall we engage?" before a planetary
 	// TransWarp, and "Trade with Krell Raider's Merchant Cruiser?" for
-	// each ship parked there (registered 1.03d).
-	{PromptYesNo, regexp.MustCompile(`^(Is|Are|Do|Does|Did|Should|Will|Would|Shall|Can)\b.*\?$|is what you want\?$|, interested\?$|^Sysop: Is this .*\?$|^Still interested \?$|^Want to buy it\?$|^Reload Sector Transit Information and Clear Avoids\?$|shall we engage\?$|^Trade with .*\?$`)},
+	// each ship parked there (registered 1.03d). The Tavern's grimy
+	// trader and the Underground's doorman quote theirs: "\"Would ye pay
+	// me 600 credits for it?\"", "\"The password will cost ya 0, will ye
+	// pay?\"", "\"Can you give me a new password?\"" (1.03d).
+	{PromptYesNo, regexp.MustCompile(`^"?(Is|Are|Do|Does|Did|Should|Will|Would|Shall|Can)\b.*\?"?$|will ye pay\?"$|is what you want\?$|, interested\?$|^Sysop: Is this .*\?$|^Still interested \?$|^Want to buy it\?$|^Reload Sector Transit Information and Clear Avoids\?$|shall we engage\?$|^Trade with .*\?$`)},
 }
 
 // ClassifyPrompt returns the prompt kind of the line a game is waiting

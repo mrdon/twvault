@@ -40,6 +40,12 @@ type Done struct {
 	Bought []BuyResult   `json:"bought,omitempty"`
 	Moved  []MoveResult  `json:"moved,omitempty"`
 	Ship   *ShipBought   `json:"ship,omitempty"`
+	// Password is the Underground's password the action learned
+	// (underground_password).
+	Password string `json:"password,omitempty"`
+	// Alignment is how far the action moved the trader's alignment:
+	// up positive, down negative (the StarDock's bounties).
+	Alignment *int `json:"alignment,omitempty"`
 }
 
 // ShipBought is the ship a named action bought at the Shipyards.

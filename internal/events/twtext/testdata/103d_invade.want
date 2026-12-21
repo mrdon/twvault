@@ -1,5 +1,7 @@
 {"count":500000,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 500,000 credits (10%)","type":"notice"}
+{"count":333,"kind":"alignment_changed","seq":5,"text":"For this generous contribution your alignment went up by 333 point(s).","type":"notice"}
 {"kind":"planet_claimed","number":3,"planet":"Eve Home","sector":701,"seq":17,"text":"\u003cClaim Ownership of this Planet\u003e","type":"notice"}
+{"count":2,"kind":"alignment_changed","seq":22,"text":"For leaving this Trader alone your alignment went up by 2 point(s).","type":"notice"}
 {"action":"balance","balance":306000,"seq":25,"type":"treasury"}
 {"action":"withdraw","amount":306000,"balance":0,"credits":4806000,"seq":28,"type":"treasury"}
 {"action":"balance","balance":0,"seq":28,"type":"treasury"}
@@ -9,6 +11,7 @@
 {"kind":"evicted","number":4,"planet":"Ann Home","sector":300,"seq":33,"text":"Captain's ships Blasting off: Ann One","type":"notice","who":"Ann One"}
 {"action":"attack_ship","answer":"yes_no","cancel":"n","sector":300,"seq":37,"ship":"Merchant Cruiser","text":"Attack Ann One's Merchant Cruiser (30,000-2,500) (Y/N) [N]?","type":"confirm","who":"Ann One"}
 {"action":"attack_ship","answer":"number","cancel":"0\r","max":1000,"sector":300,"seq":38,"ship":"Merchant Cruiser","text":"How many fighters do you wish to use (0 to 1000) [0]?","type":"confirm","who":"Ann One"}
+{"count":-64,"kind":"alignment_changed","seq":39,"text":"and your alignment went down by 64 point(s).","type":"notice"}
 {"kind":"left_sector","seq":39,"text":"Ann One warps out of the sector!","type":"notice","who":"Ann One"}
 {"enemy_left":1429,"killed":1071,"left":29000,"lost":1000,"sector":300,"sent":1000,"seq":39,"text":"You lost 1000 fighter(s), 29000 remain.\nYou destroyed 1071 enemy fighters, 1429 remain.","type":"combat","who":"Ann One"}
 {"fighters":1000,"kind":"planet","own":29000,"planet":"Bob Home","sector":400,"seq":46,"type":"encounter"}
@@ -33,6 +36,7 @@
 {"action":"balance","balance":0,"seq":71,"type":"treasury"}
 {"kind":"evicted","number":5,"planet":"Bob Home","sector":400,"seq":71,"text":"Captain's ships Blasting off: Bob Two","type":"notice","who":"Bob Two"}
 {"count":10,"kind":"planet_take","planet":"Bob Home","product":"equipment","sector":400,"seq":77,"text":"You load the Equipment aboard your ship.","type":"notice"}
+{"count":2,"kind":"alignment_changed","seq":83,"text":"For leaving this Trader alone your alignment went up by 2 point(s).","type":"notice"}
 {"count":1333,"kind":"quasar_blast","sector":500,"seq":83,"text":"Quasar Blast!\nThe console reports damages of 1333 battle points!\n1333 K3-A Fighters destroyed by the blast!","type":"notice"}
 {"count":2000,"kind":"quasar_blast","sector":500,"seq":87,"text":"Quasar Blast!\nThe console reports damages of 2000 battle points!\n2000 K3-A Fighters destroyed by the blast!","type":"notice"}
 {"count":2087,"kind":"attacked","sector":500,"seq":88,"text":"Fighter Attack!\nCombat computer reports damages of 2087 battle points!\n2087 K3-A Fighters destroyed by the attack!","type":"notice"}
@@ -94,6 +98,7 @@
 {"action":"withdraw","amount":1020000,"balance":0,"credits":6846000,"seq":149,"type":"treasury"}
 {"action":"balance","balance":0,"seq":149,"type":"treasury"}
 {"count":493762,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 493,762 credits (10%)","type":"notice"}
+{"count":329,"kind":"alignment_changed","seq":5,"text":"For this generous contribution your alignment went up by 329 point(s).","type":"notice"}
 {"fighters":3000,"kind":"planet","own":9000,"planet":"Gus Home","sector":117,"seq":17,"type":"encounter"}
 {"action":"attack_planet","answer":"number","cancel":"0\r","planet":"Gus Home","sector":117,"seq":18,"text":"How many fighters do you wish to use?","type":"confirm"}
 {"enemy_left":2488,"killed":512,"left":8000,"lost":1000,"planet":"Gus Home","sector":117,"sent":1000,"seq":19,"text":"You lost 1000 fighter(s)\nYou destroyed 512 enemy fighters.","type":"combat"}
@@ -110,20 +115,26 @@
 {"count":1000,"kind":"fighters_destroyed","planet":"Cy Home","seq":4,"text":"Krell Raider destroyed 1000 of your fighters on planet Cy Home","type":"notice","who":"Krell Raider"}
 {"kind":"planet_invaded","planet":"Cy Home","seq":4,"text":"Krell Raider invaded and captured Cy Home","type":"notice","who":"Krell Raider"}
 {"citadel":3,"class":"M","class_name":"Earth Type","created_by":"Cy Three","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":50,"name":"Cy Home","number":6,"owner":"Cy Three","products":[{"amount":3001,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"qcannon_atmos":50,"qcannon_power":30,"qcannon_sector":50,"sector":500,"seq":5,"treasury":1060800,"type":"planet"}
+{"count":1,"kind":"alignment_changed","seq":5,"text":"and your alignment went up by 1 point(s).","type":"notice"}
 {"count":402750,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 402,750 credits (10%)","type":"notice"}
+{"count":268,"kind":"alignment_changed","seq":5,"text":"For this generous contribution your alignment went up by 268 point(s).","type":"notice"}
 {"citadel":3,"class":"M","class_name":"Earth Type","created_by":"Cy Three","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":50,"name":"Cy Home","number":6,"owner":"Cy Three","products":[{"amount":3001,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"qcannon_atmos":50,"qcannon_power":30,"qcannon_sector":50,"sector":500,"seq":14,"treasury":1060800,"type":"planet"}
 {"count":25,"kind":"shields_destroyed","planet":"Dee Home","seq":4,"text":"Krell Raider destroyed 25 of your Planetary Shields on planet Dee Home","type":"notice","who":"Krell Raider"}
 {"count":175,"kind":"shields_destroyed","planet":"Dee Home","seq":4,"text":"Krell Raider destroyed 175 of your Planetary Shields on planet Dee Home","type":"notice","who":"Krell Raider"}
 {"count":1000,"kind":"fighters_destroyed","planet":"Dee Home","seq":4,"text":"Krell Raider destroyed 1000 of your fighters on planet Dee Home","type":"notice","who":"Krell Raider"}
 {"kind":"planet_invaded","planet":"Dee Home","seq":4,"text":"Krell Raider invaded and captured Dee Home","type":"notice","who":"Krell Raider"}
 {"citadel":5,"class":"M","class_name":"Earth Type","created_by":"Dee Five","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":0,"name":"Dee Home","number":7,"owner":"Dee Five","planet_shields":0,"products":[{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"qcannon_atmos":0,"qcannon_power":80,"qcannon_sector":0,"sector":641,"seq":5,"treasury":0,"type":"planet","warp_hops":20}
+{"count":1,"kind":"alignment_changed","seq":5,"text":"and your alignment went up by 1 point(s).","type":"notice"}
 {"count":402750,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 402,750 credits (10%)","type":"notice"}
+{"count":268,"kind":"alignment_changed","seq":5,"text":"For this generous contribution your alignment went up by 268 point(s).","type":"notice"}
 {"citadel":5,"class":"M","class_name":"Earth Type","created_by":"Dee Five","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":0,"name":"Dee Home","number":7,"owner":"Dee Five","planet_shields":0,"products":[{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"qcannon_atmos":0,"qcannon_power":80,"qcannon_sector":0,"sector":641,"seq":14,"treasury":0,"type":"planet","warp_hops":20}
 {"count":110,"kind":"fighters_destroyed","planet":"Bob Home","seq":4,"text":"Krell Raider destroyed 110 of your fighters on planet Bob Home","type":"notice","who":"Krell Raider"}
 {"count":195,"kind":"fighters_destroyed","planet":"Bob Home","seq":4,"text":"Krell Raider destroyed 195 of your fighters on planet Bob Home","type":"notice","who":"Krell Raider"}
 {"count":695,"kind":"fighters_destroyed","planet":"Bob Home","seq":4,"text":"Krell Raider destroyed 695 of your fighters on planet Bob Home","type":"notice","who":"Krell Raider"}
 {"kind":"planet_invaded","planet":"Bob Home","seq":4,"text":"Krell Raider invaded and captured Bob Home","type":"notice","who":"Krell Raider"}
+{"count":1,"kind":"alignment_changed","seq":5,"text":"and your alignment went up by 1 point(s).","type":"notice"}
 {"count":402750,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 402,750 credits (10%)","type":"notice"}
+{"count":268,"kind":"alignment_changed","seq":5,"text":"For this generous contribution your alignment went up by 268 point(s).","type":"notice"}
 {"citadel":2,"class":"M","class_name":"Earth Type","created_by":"Bob Two","fighters":{"amount":0,"daily":0,"on_board":2500},"military_reaction":0,"name":"Bob Home","number":5,"owner":"Krell Raider","products":[{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":8000,"colonists":3000,"daily":0,"on_board":0,"product":"organics"},{"amount":7990,"colonists":3000,"daily":0,"on_board":0,"product":"equipment"}],"sector":400,"seq":14,"treasury":0,"type":"planet"}
 {"date":"12/05/38","kind":"ferrengi","seq":2,"text":"The Ferrengi moved at 08:38:04 PM, on 12/05/38","type":"news"}
 {"date":"12/05/38","kind":"repelled","planet":"Bob Home","seq":2,"text":"Krell Raider was defeated invading Bob Home","type":"news","who":"Krell Raider"}

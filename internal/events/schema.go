@@ -340,6 +340,9 @@ type Notice struct {
 	// Number is the planet's registry number, when its display showed it.
 	Number  *int   `json:"number,omitempty"`
 	Product string `json:"product,omitempty"`
+	// Password is the StarDock Underground's password, for
+	// underground_password.
+	Password string `json:"password,omitempty"`
 }
 
 // Confirm is a question the game asks before an action against someone

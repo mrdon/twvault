@@ -189,6 +189,13 @@ func fillNotice(n *events.Notice, re *regexp.Regexp, m []string) {
 			n.Product = productName(m[i])
 		case "planet":
 			n.Planet = strings.TrimSpace(m[i])
+		case "password":
+			n.Password = m[i]
 		}
+	}
+	// "your alignment went down by 80 point(s)": a loss.
+	if i := re.SubexpIndex("down"); i > 0 && m[i] != "" && n.Count != nil {
+		c := -*n.Count
+		n.Count = &c
 	}
 }

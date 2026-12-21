@@ -31,6 +31,7 @@ type Decoder struct {
 	holds     int                // holds a class 0 port priced
 	deploying *events.Deploy     // a deploy asked for, not yet done
 	wanted    string             // the trader a reward is being posted on
+	hit       string             // the trader an Underground contract is being placed on
 	standoff  *events.Encounter  // the fighters stopping the ship
 	hail      *events.Encounter  // the ship hailing the player's
 	landing   string             // the planet being landed on, by name, until back in space

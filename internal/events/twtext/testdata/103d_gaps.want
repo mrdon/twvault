@@ -6,15 +6,18 @@
 {"kind":"rob_failed","seq":19,"text":"There aren't that many credits in their account!","type":"notice"}
 {"action":"attack_port","answer":"yes_no","cancel":"n","sector":442,"seq":21,"text":"Are you sure you want to really destroy this port?","type":"confirm","who":"Asgard"}
 {"action":"attack_port","answer":"number","cancel":"0\r","max":2000,"sector":442,"seq":22,"text":"How many fighters do you wish to use?","type":"confirm","who":"Asgard"}
+{"count":-5,"kind":"alignment_changed","seq":23,"text":"For attacking this port your alignment went down by 5 point(s).","type":"notice"}
 {"count":898,"kind":"attacked","sector":442,"seq":23,"text":"Incoming laser barrage from Asgard\nThe laser blasts rock your ship!\nThe console reports damages of 898 battle points!\n898 K3-A Fighters destroyed by the blast!","type":"notice","who":"Asgard"}
 {"lost":20,"port":"Asgard","sector":442,"sent":20,"seq":23,"text":"You lost 20 fighter(s)","type":"combat"}
 {"action":"attack_port","answer":"number","cancel":"0\r","max":1082,"sector":442,"seq":23,"text":"How many fighters do you wish to use?","type":"confirm","who":"Asgard"}
 {"action":"attack_port","answer":"number","cancel":"0\r","max":1082,"sector":442,"seq":24,"text":"How many fighters do you wish to use?","type":"confirm","who":"Asgard"}
+{"count":-5,"kind":"alignment_changed","seq":25,"text":"For attacking this port your alignment went down by 5 point(s).","type":"notice"}
 {"kind":"attacked","sector":442,"seq":25,"text":"Incoming laser barrage from Asgard\nThe laser blasts rock your ship!\nThe console reports damages of 109 battle points!","type":"notice","who":"Asgard"}
 {"kind":"ship_destroyed","seq":25,"text":"You rush to your escape pod and abandon ship.","type":"notice","who":"Asgard"}
 {"lost":1082,"port":"Asgard","sector":442,"sent":1082,"seq":25,"text":"You lost 1082 fighter(s)","type":"combat"}
 # 103d_bank.jsonl
 {"count":100000,"kind":"taxed","seq":5,"text":"Tax time! You are being taxed 100,000 credits (10%)","type":"notice"}
+{"count":66,"kind":"alignment_changed","seq":5,"text":"For this generous contribution your alignment went up by 66 point(s).","type":"notice"}
 {"action":"balance","balance":0,"seq":10,"type":"bank"}
 {"action":"deposit","amount":100000,"seq":11,"type":"bank"}
 {"action":"balance","balance":100000,"seq":12,"type":"bank"}
@@ -26,8 +29,10 @@
 {"fighters":100,"mode":"toll","own":2499,"sector":501,"seq":23,"type":"encounter","who":"Bob"}
 {"fighters":100,"mode":"toll","own":2499,"sector":501,"seq":24,"toll":500,"type":"encounter","who":"Bob"}
 {"count":500,"kind":"toll_paid","sector":501,"seq":25,"text":"These fighters will let you pass for a toll of 500 credits.","type":"notice","who":"Bob"}
+{"count":20,"kind":"alignment_changed","seq":28,"text":"your alignment went up by 20 point(s).","type":"notice"}
 {"left":2294,"lost":205,"sector":501,"sent":1000,"seq":28,"text":"You lost 205 fighter(s), 2294 remain.","type":"combat","who":"Bob"}
 {"count":100000,"kind":"destroyed_ship","seq":29,"text":"└┌┐┘└TARGET DESTROYED\nYou find Bob's credits worth 100,000!\nYou destroyed the ship and salvaged these cargo holds:","type":"notice","who":"Bob"}
+{"count":250,"kind":"alignment_changed","seq":29,"text":"your alignment went up by 250 point(s).","type":"notice"}
 {"kind":"left_sector","seq":29,"text":"An Escape Pod warps out of this sector!","type":"notice","who":"Bob"}
 {"kind":"entered_sector","seq":40,"text":"Captain Zyrain warps into the sector.","type":"notice","who":"Captain Zyrain"}
 # 103d_toll_mail.jsonl
@@ -38,14 +43,18 @@
 {"kind":"ship_destroyed","seq":4,"text":"Cat destroyed your *** Escape Pod ***!!!","type":"notice","who":"Cat"}
 {"kind":"escape_pod","sector":254,"seq":4,"text":"You fled in your Escape Pod to sector 254","type":"notice"}
 # 103d_reward.jsonl
+{"count":3,"kind":"alignment_changed","seq":13,"text":"your alignment went up by 3 point(s).","type":"notice"}
 {"count":25,"kind":"destroyed_ship","seq":14,"text":"└┌┐┘└TARGET DESTROYED\nYou find Bob's credits worth 25!","type":"notice","who":"Bob"}
+{"count":250,"kind":"alignment_changed","seq":14,"text":"your alignment went up by 250 point(s).","type":"notice"}
 {"kind":"left_sector","seq":17,"text":"Captain Zyrain warps out of the sector.","type":"notice","who":"Captain Zyrain"}
 {"count":23500,"kind":"reward_claimed","seq":24,"text":"Well, I guess you're right!  Here's your reward of 23,500 credits!","type":"notice","who":"BOB"}
 # 103d_port_destroyed.jsonl
 {"cluster":"Alba Longa","fighters":{"count":100,"mode":"toll","owner":"Bob"},"port":{"class":1,"name":"Zaibon","trade":"BBS"},"sector":501,"seq":31,"type":"sector","warps":[95,436,781]}
 {"action":"attack_port","answer":"yes_no","cancel":"n","sector":501,"seq":33,"text":"Are you sure you want to really destroy this port?","type":"confirm","who":"Zaibon"}
 {"action":"attack_port","answer":"number","cancel":"0\r","max":2260,"sector":501,"seq":34,"text":"How many fighters do you wish to use?","type":"confirm","who":"Zaibon"}
+{"count":-5,"kind":"alignment_changed","seq":35,"text":"For attacking this port your alignment went down by 5 point(s).","type":"notice"}
 {"kind":"port_destroyed","sector":501,"seq":35,"text":"You destroyed the Star Port!","type":"notice","who":"Zaibon"}
+{"count":-50,"kind":"alignment_changed","seq":35,"text":"and your alignment went down by 50 point(s).","type":"notice"}
 {"lost":723,"port":"Zaibon","sector":501,"sent":2000,"seq":35,"text":"You lost 723 fighter(s)","type":"combat"}
 {"cluster":"Alba Longa","fighters":{"count":100,"mode":"toll","owner":"Bob"},"port_destroyed":true,"sector":501,"seq":36,"type":"sector","warps":[95,436,781]}
 # 103d_fed_deploy.jsonl

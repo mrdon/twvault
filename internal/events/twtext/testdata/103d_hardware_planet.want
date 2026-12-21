@@ -1,4 +1,5 @@
 {"count":90000,"kind":"taxed","seq":6,"text":"Tax time! You are being taxed 90,000 credits (10%)","type":"notice"}
+{"count":60,"kind":"alignment_changed","seq":6,"text":"For this generous contribution your alignment went up by 60 point(s).","type":"notice"}
 {"count":5,"credits":802555,"item":"holds","price":7445,"seq":11,"type":"buy"}
 {"count":100,"credits":784739,"item":"shields","price":17816,"seq":13,"type":"buy"}
 {"count":1,"credits":782739,"item":"density_scanner","price":2000,"seq":29,"type":"buy"}
@@ -9,6 +10,7 @@
 {"kind":"left_sector","seq":47,"text":"Captain Zyrain warps out of the sector.","type":"notice","who":"Captain Zyrain"}
 {"kind":"density","sectors":[{"density":0,"sector":1000,"warp_count":4},{"density":489,"sector":830,"warp_count":6},{"density":0,"sector":178,"warp_count":4},{"density":100,"sector":344,"warp_count":2},{"density":0,"sector":817,"warp_count":2},{"density":0,"sector":359,"warp_count":2}],"seq":48,"type":"scan"}
 {"action":"genesis","answer":"yes_no","cancel":"n","sector":1000,"seq":51,"text":"Do you wish to launch one (Y/N) [N]?","type":"confirm"}
+{"count":10,"kind":"alignment_changed","seq":53,"text":"and your alignment went up by 10 point(s).","type":"notice"}
 {"kind":"planet_created","planet":"Home","sector":1000,"seq":53,"text":"For building this planet you receive 25 experience point(s).","type":"notice"}
 {"class":"M","class_name":"Earth Type","created_by":"Alice","fighters":{"amount":0,"daily":0,"on_board":2500},"name":"Home","number":3,"owner":"Alice","products":[{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"fuel_ore"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"organics"},{"amount":0,"colonists":0,"daily":0,"on_board":0,"product":"equipment"}],"sector":1000,"seq":54,"type":"planet"}
 {"count":500,"kind":"planet_leave","planet":"Home","product":"fighters","sector":1000,"seq":61,"text":"Done!","type":"notice"}

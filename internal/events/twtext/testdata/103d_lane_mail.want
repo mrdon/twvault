@@ -28,3 +28,4 @@
 {"count":1,"kind":"lane_cleared","product":"fighters","sector":736,"seq":7,"text":"We destroyed your 1 fighters in sector 736.","type":"notice"}
 {"count":1,"kind":"lane_cleared","product":"fighters","sector":39,"seq":7,"text":"We destroyed your 1 fighters in sector 39.","type":"notice"}
 {"count":1,"kind":"lane_cleared","product":"fighters","sector":388,"seq":8,"text":"We destroyed your 1 fighters in sector 388.","type":"notice"}
+{"count":1,"kind":"alignment_changed","seq":9,"text":"and your alignment went up by 1 point(s).","type":"notice"}

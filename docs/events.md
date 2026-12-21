@@ -115,7 +115,8 @@ game exits.
 
 Prompt kinds: `command`, `computer`, `cim`, `port_haggle` (any prompt in
 port trading: quantity or offer), `planet`, `citadel`, `stardock` (the
-StarDock and its shops: `<Hardware Emporium>`, `<FedPolice>`...),
+StarDock and its shops: `<Hardware Emporium>`, `<FedPolice>`,
+`<Underground>`...),
 `corp`, `yes_no`, `number`, `text`, `pause`, `menu`, `unknown`.
 Classification is heuristic (`internal/events/prompt.go`); `unknown` is
 an honest answer.
@@ -744,6 +745,11 @@ while the player was away. Defined so far:
 | `planet_take`, `planet_leave` | the player took `count` of `product` from the planet they are on (one notice per product for "Take all"), or left it there; Terra's colonists included |
 | `stole` | the player stole `count` holds of `product` from a port |
 | `bounty_posted` | the player posted a Federal reward of `count` credits on `who` |
+| `contract_posted` | the player placed an Underground contract (a hit) of `count` credits on `who` (as the Underground printed the name: 1.03d upper-cases it) |
+| `alignment_changed` | the game moved the player's alignment by `count` points, down negative ("For this noble act your alignment went up by 30 point(s).", "For this malevolent act your alignment went down by 80 point(s).", the login's and the tax's) |
+| `underground_password` | the Tavern's grimy trader told the StarDock Underground's password, in `password` (`The password today is "BEWARE THE JAWS THAT BITE!"`) |
+| `underground_turned_away` | the Underground's door refused the password given. 1.03d's strings escalate on later wrong tries: threats, a beating that takes every credit aboard, then death |
+| `underground_barred` | the Underground's guard turned the player away for being too good ("We don't want your kind in here!"; measured December 2026: alignment 200 and more turned away, 193 let in) |
 | `bounty_received` | the player was paid `count` bounty credits (for destroying Ferrengi fighters) |
 | `robbed` | the player robbed `count` credits from the port in `sector` |
 | `rob_failed` | the port had fewer credits than the player tried to rob; nothing happened |
@@ -1027,6 +1033,8 @@ typing anything).
 | `trades` | list | `trade`: `{product, side, quantity, price}` for each trade that went through |
 | `bought` | list | `buy`: `{item, count, price}` for each item bought (`price` when shown) |
 | `ship` | object | `buy_ship`: `{class, name, cost, trade_in}`: the new ship, its price, and what the old one was worth toward it |
+| `password` | string | `underground_password`: the Underground's password the grimy trader told |
+| `alignment` | int | `underground_bounty`, `police_bounty`: how far the bounty moved the trader's alignment (down is negative) |
 | `moved` | list | `planet`: `{product, side, count, group}` for each move made; `side` is `take` (onto the ship) or `leave`; `group` is the production colonists left or taken work |
 
 Reasons: `no_turns`, `blocked` (enemy fighters stopped the ship, or a ship hails it: the
@@ -1064,6 +1072,9 @@ Actions (1.03d):
 | `planet_shields` | `planet`, `citadel` | `leave` or `take`: planetary shields (ten ship shields each), or `"max"` (every ten aboard; the whole system) | moves ship shields to or from the planet's shield system (`C`, `G`, `T` or `F`, the count), leaves the citadel and shows the planet (`D`). Any citadel level takes them; only level 5's display shows `planet_shields`. Ends at the planet prompt. Not ok (`refused`, the game's words): "You don't have the shields, you only have 180 tens of shields", "Your ship is structurally limited to 400 shield points." |
 | `remain` | `planet`, `citadel` | optional `trade`: true lets others in the citadel take the ship (and its credits) in exchange for theirs; default false | ends the day asleep in the citadel (`C`, `R`, yes, the trade answer; an Imperial StarShip is not asked, so `trade` does nothing for it, measured December 2026): the game exits. `ok` once the game shows the trader retiring; the next `login` ends at the planet prompt. Not ok (`refused`): no citadel, or one not finished |
 | `evict` | `planet`, `citadel` | | enters the citadel (`C`) and blasts every ship asleep in it off into the sector (`V`, yes; anyone landed may, owner or not, with no claim); an `evicted` notice per ship. Ends at the planet prompt. Not ok: `no_target` when nobody is asleep there ("There are no other Traders in the Citadel"), `refused` with no citadel |
+| `underground_password` | `command` (at the StarDock), `stardock` | | docks, asks the Tavern's grimy trader (`T`, `T`) about `UNDERGROUND` and pays for his answer (600 and 1,500 credits seen) and the password (0 seen), leaves; `password` in `done`, and an `underground_password` notice. Ends at the command prompt. Not ok: `no_port`, `credits` (the trader's "Tryin to cheat me eh?"), `refused` when no password was told |
+| `underground_bounty` | `command` (at the StarDock), `stardock` | `who`: a trader's name; `credits`: the contract; `password`: the Underground's | docks, enters the Underground (`U`, not on the StarDock's menu; the password at "Your reply :"; the doorman's "Can you give me a new password?" is answered no, which keeps it for everyone), places a contract on `who` (`P`; the game offers each trader the name matches, "Do you mean BOB?": only `who` is taken), leaves. Alignment goes down a point for each 250 credits (measured December 2026: 20,000 is -80, 400,000 is -1,600); `alignment` in `done`. Ends at the command prompt. Not ok: `refused` for a wrong password (the door threatens; 1.03d's later wrong tries beat the trader and take every credit, then kill: never retry a password that failed) or a trader too good (alignment 200 or more is turned away at the door), `no_target` when no trader is named `who`, `credits`, `no_port` |
+| `police_bounty` | `command` (at the StarDock), `stardock` | `who`: a trader's name; `credits`: the reward | docks, posts a Federal reward at the police (`P`, `P`) on `who`, by their rank on the Ten Most Wanted List (only evil traders the Federation already wants are listed), leaves. Alignment goes up a point for each 1,000 credits (30,000 is +30, 900,000 is +900); `alignment` in `done`. Ends at the command prompt. Not ok: `no_target` when `who` is not on the list (the error names who is), `credits`, `no_port` |
 | `commission` | `command` (at the StarDock), `stardock` | | docks and applies for a Federal commission at the police (`P`, `A`): granted from alignment 500, it sets alignment to 1,000 and lets the Shipyards sell the Imperial StarShip ("Only those with Federal Commissions can buy a StarShip!"). ok when granted or already held; `refused` when "not worthy"; `no_port` away from the StarDock |
 | `genesis` | `command` | `name`: the new planet's (one line, at most 39 characters); optional `corp`, as `claim`'s | launches a Genesis torpedo (`U`) and names the planet (a corporation's member is asked whose it is, as by `claim`); ends at the command prompt. Not ok (`refused`) when no planet was made, e.g. with no torpedoes aboard |
 | `mail` | `command`, `computer` | `who`: the trader's whole name (any case); `body`: one line of at most 160 characters (line breaks become spaces) | sends it from the computer (`C`, `S`; as the player, when the sysop is asked whom from) for the trader's next login; ends at the command prompt. `no_target` when no trader has that name: a partial name the game offers to complete is declined |
