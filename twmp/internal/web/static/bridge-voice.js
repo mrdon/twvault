@@ -12,6 +12,11 @@
 //
 // The mic level comes from a second getUserMedia stream through an
 // AnalyserNode, since Web Speech reports none.
+//
+// When the local streaming recognizer is up (bridge-voice-local.js), it
+// is used instead of Web Speech: its partials take the interim path and
+// its finals the final path, and the level comes from its own frames.
+// Every transcript goes through TwBridgeFixup (bridge-voice-fixup.js).
 (function () {
 	"use strict";
 
@@ -63,7 +68,25 @@
 		return words.join(" ");
 	}
 
-	function isStopPhrase(norm) { return STOP.includes(norm); }
+	// Said around a stop without changing it: "oh fucking stop", "stop,
+	// damn it". Only ever skipped when the rest is all stop words.
+	const FILLER = new Set(["uh", "um", "oh", "no", "just", "fucking", "fuckin", "fuck", "damn",
+		"dammit", "it", "shit", "god", "jesus", "wait", "hold", "on", "now"]);
+	const STOP_SEQS = STOP.map((p) => p.split(" ")).sort((a, b) => b.length - a.length);
+
+	// isStopPhrase: the whole utterance is stop phrases ("cancel cancel",
+	// "stop stop stop", "belay that"), with fillers and expletives around
+	// them allowed, and at least one real stop.
+	function isStopPhrase(norm) {
+		if (STOP.includes(norm)) return true;
+		const w = norm.split(" ").filter(Boolean);
+		let i = 0, hits = 0;
+		while (i < w.length) {
+			const seq = STOP_SEQS.find((q) => q.every((x, k) => w[i + k] === x));
+			if (seq) { i += seq.length; hits++; } else if (FILLER.has(w[i])) i++; else return false;
+		}
+		return hits > 0;
+	}
 	function isEngagePhrase(norm) { return ENGAGE.includes(norm); }
 	// voiceCommand gives "mute", "unmute" or null for a normalised utterance.
 	function voiceCommand(norm) { return COMMANDS[norm] || null; }
@@ -79,6 +102,11 @@
 		if (!m) return { text, addressed: false };
 		const rest = text.slice(m[0].length).trim();
 		return { text: rest.charAt(0).toUpperCase() + rest.slice(1), addressed: true };
+	}
+
+	function fixup(text) {
+		const f = typeof window !== "undefined" && window.TwBridgeFixup;
+		return f ? f.fix(text) : String(text || "");
 	}
 
 	function speechCtor() {
@@ -102,12 +130,26 @@
 			this._fired = new Map(); // result index -> "stop" | "engage", this session
 			this._gen = 0; // bumped by stop(), so a late getUserMedia is let go
 			this._audio = null; // {stream, ctx, analyser, buf, timer, env}
+			this._local = null; // TwLocalEars, when the local recognizer is in use
+			this._env = 0; // the local engine's level envelope
 		}
 
 		get state() { return this._state; }
 
 		start() {
 			if (this._running) return;
+			const Local = typeof window !== "undefined" && window.TwLocalEars;
+			if (!Local) { this._startWebSpeech(); return; }
+			this._running = true;
+			const gen = this._gen;
+			Local.probe().then((up) => {
+				if (gen !== this._gen || !this._running) return;
+				this._running = false;
+				if (up) this._startLocal(Local); else this._startWebSpeech();
+			});
+		}
+
+		_startWebSpeech() {
 			const Ctor = speechCtor();
 			if (!Ctor) { this._setState("unsupported"); return; }
 			this._running = true;
@@ -116,6 +158,48 @@
 			this._rec = this._makeRecognizer(Ctor);
 			this._begin();
 			this._startLevel();
+		}
+
+		// _startLocal listens through the local recognizer. Its segment
+		// numbers stand in for Web Speech's result indexes. If it goes
+		// away mid-game, Web Speech takes over.
+		_startLocal(Local) {
+			this._running = true;
+			this._fired.clear();
+			this._setState(this._muted ? "muted" : "listening");
+			const ears = new Local({
+				onPartial: (seg, t) => {
+					if (this._local !== ears) return;
+					const live = fixup(t).trim();
+					if (this._muted) return;
+					this.opts.onInterim(live);
+					if (live) this._interim(seg, live);
+				},
+				onFinal: (seg, t) => {
+					if (this._local !== ears) return;
+					if (!this._muted) this.opts.onInterim("");
+					this._final(seg, t);
+				},
+				onFrame: (buf, ms) => {
+					this._env = envelope(this._env, this._muted ? 0 : levelOf(buf), ms);
+					this.opts.onLevel(this._env);
+				},
+				onDown: () => {
+					if (this._local !== ears) return;
+					ears.close();
+					this._local = null;
+					this._running = false;
+					this._startWebSpeech();
+				},
+				onDenied: () => {
+					if (this._local !== ears) return;
+					this._local = null;
+					this._running = false;
+					this._setState("denied");
+				},
+			});
+			this._local = ears;
+			ears.open().catch(() => ears.opts.onDown());
 		}
 
 		stop() {
@@ -129,6 +213,7 @@
 				try { rec.abort(); } catch { /* already ended */ }
 			}
 			this._stopLevel();
+			if (this._local) { this._local.close(); this._local = null; this.opts.onLevel(0); }
 			this.opts.onInterim("");
 			if (this._state !== "unsupported" && this._state !== "denied") this._setState("off");
 		}
@@ -222,7 +307,7 @@
 					parts.push(t);
 				}
 			}
-			const live = parts.join("").trim();
+			const live = fixup(parts.join("")).trim();
 			if (this._muted) return;
 			this.opts.onInterim(live);
 			if (live) this._interim(first, live);
@@ -242,6 +327,7 @@
 		}
 
 		_final(i, raw) {
+			raw = fixup(raw);
 			const fired = this._fired.get(i);
 			this._fired.delete(i);
 			const norm = normalise(raw);
@@ -335,7 +421,7 @@
 	}
 
 	TwBridgeVoice.phrases = {
-		STOP, ENGAGE, COMMANDS, normalise, isStopPhrase, isEngagePhrase,
+		STOP, ENGAGE, COMMANDS, FILLER, normalise, isStopPhrase, isEngagePhrase,
 		voiceCommand, addressedText, levelOf, envelope,
 	};
 	window.TwBridgeVoice = TwBridgeVoice;

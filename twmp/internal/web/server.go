@@ -114,7 +114,7 @@ func (s *Server) Handler() http.Handler {
 	h = s.auth.CSRF(h)
 	h = s.auth.LoadSession(h)
 	h = limitBody(h)
-	return securityHeaders(s.cfg.SecureCookies(), h)
+	return securityHeaders(s.cfg.SecureCookies(), s.cfg.Dev, h)
 }
 
 func (s *Server) home(w http.ResponseWriter, r *http.Request) {
@@ -180,10 +180,20 @@ const csp = "default-src 'none'; script-src 'self'; style-src 'self'; font-src '
 	"img-src 'self' data: https:; connect-src 'self'; form-action 'self'; " +
 	"base-uri 'none'; frame-ancestors 'none'"
 
-func securityHeaders(https bool, next http.Handler) http.Handler {
+// devCSP adds the local speech recognizer the Bridge voice uses when it
+// is running (bridge-voice-local.js): a WebSocket on this machine only.
+// Dev only; config refuses TWMP_DEV off localhost.
+var devCSP = strings.Replace(csp, "connect-src 'self'",
+	"connect-src 'self' ws://127.0.0.1:8793 http://127.0.0.1:8793", 1)
+
+func securityHeaders(https, dev bool, next http.Handler) http.Handler {
+	policy := csp
+	if dev {
+		policy = devCSP
+	}
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		h := w.Header()
-		h.Set("Content-Security-Policy", csp)
+		h.Set("Content-Security-Policy", policy)
 		h.Set("X-Content-Type-Options", "nosniff")
 		h.Set("X-Frame-Options", "DENY")
 		// same-origin keeps sign-in tokens in URLs from leaking to other
