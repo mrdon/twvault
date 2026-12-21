@@ -14,7 +14,9 @@
 	"use strict";
 	const NS = "http://www.w3.org/2000/svg";
 	const T = () => window.TwBridgeSceneTime;
-	const C = { orange: "#f93", peach: "#fc6", lilac: "#c9c", blue: "#99f", red: "#f55", amber: "#fb4", dim: "#a3927a", ink: "#f0e0c8", wire: "#3b3328", wireOn: "#6b5638", off: "#6d5c48" };
+	const C = { orange: "#f93", peach: "#fc6", lilac: "#c9c", blue: "#99f", red: "#f55", amber: "#fb4", dim: "#a3927a", ink: "#f0e0c8", wire: "#3b3328", wireOn: "#6b5638", off: "#6d5c48",
+		// Past the explored map (a "guess"): the same marks, greyed and dashed.
+		guess: "#8d8aa3", guessWire: "#3a3946" };
 	let uid = 0;
 
 	function mk(parent, tag, attrs, text) {
@@ -53,6 +55,12 @@
 	// a hazard's cross. Returns the text element and its width estimate.
 	function nodeLabel(g, x, onRoute) {
 		const fs = onRoute ? 16 : 13;
+		// A placeholder has no number: it is no real sector. A port of the
+		// illustrative pair says only that it is one.
+		if (x.guess) {
+			const t = mk(g, "text", { class: "bsc-lab fog", "font-size": 12, fill: C.guess }, x.port ? "\u25C6 PORT ?" : "");
+			return { el: t, w: x.port ? textW("\u25C6 PORT ?", 12) : 0, h: x.port ? 12 : 0 };
+		}
 		const t = mk(g, "text", { class: "bsc-lab" + (onRoute ? " on" : "") + (x.fog ? " fog" : ""), "font-size": fs });
 		let chars = String(x.s);
 		mk(t, "tspan", {}, String(x.s));
@@ -104,7 +112,8 @@
 			this.links = lay.edges.map(([a, b]) => {
 				const on = routeEdge.has(a < b ? a + ":" + b : b + ":" + a);
 				const fog = (lay.nodes.get(a) || {}).fog || (lay.nodes.get(b) || {}).fog;
-				const l = { a, b, on, el: mk(this.g.links, "line", { stroke: on ? C.wireOn : C.wire, "stroke-width": on ? 2 : 1.5, "stroke-dasharray": fog ? "3 5" : undefined }) };
+				const guess = (lay.nodes.get(a) || {}).guess || (lay.nodes.get(b) || {}).guess;
+				const l = { a, b, on, el: mk(this.g.links, "line", { stroke: guess ? C.guessWire : on ? C.wireOn : C.wire, "stroke-width": on && !guess ? 2 : 1.5, "stroke-dasharray": guess ? "2 6" : fog ? "3 5" : undefined }) };
 				// A one-way warp carries a small arrowhead midway, pointing the way it goes.
 				const ow = lay.oneway || new Set();
 				if (ow.has(a + ">" + b) || ow.has(b + ">" + a)) {
@@ -115,6 +124,12 @@
 			});
 			this.plan = mk(this.g.plan, "path", { fill: "none", stroke: C.orange, "stroke-width": 2, "stroke-linejoin": "round", "stroke-linecap": "round", "stroke-dasharray": "6 4", opacity: 0.7 });
 			this.trail = mk(this.g.trail, "path", { fill: "none", stroke: C.peach, "stroke-width": 3, "stroke-linejoin": "round", "stroke-linecap": "round", opacity: 0.9 });
+			// The plan and the trail past the explored map: dashed and grey,
+			// an illustration of the search, not a course anyone knows.
+			this.planGuess = mk(this.g.plan, "path", { fill: "none", stroke: C.guess, "stroke-width": 1.6, "stroke-dasharray": "3 5", opacity: 0.6 });
+			this.trailGuess = mk(this.g.trail, "path", { fill: "none", stroke: C.guess, "stroke-width": 2.4, "stroke-linecap": "round", "stroke-dasharray": "6 5", opacity: 0.9 });
+			const isGuess = (s) => (lay.nodes.get(s) || {}).guess;
+			this.routeGuess = lay.route.map((s, i) => i > 0 && (isGuess(s) || isGuess(lay.route[i - 1])));
 			this.nodes = new Map();
 			for (const [s, x] of lay.nodes) {
 				const on = onRoute.has(s);
@@ -122,12 +137,13 @@
 				const n = { s, x, on, g, routeIdx: Math.max(0, lay.route.indexOf(s)) };
 				// Fog is a dotted, unlit circle with a question mark: the sensors
 				// have nothing there.
-				if (x.fog) n.cloud = mk(g, "circle", { r: 15, fill: "#11131c", stroke: "#6f7286", "stroke-width": 1.2, "stroke-dasharray": "1.5 3.5" });
+				if (x.fog) n.cloud = mk(g, "circle", { r: x.guess ? 13 : 15, fill: x.guess ? "#0c0c12" : "#11131c", stroke: x.guess ? C.guessWire : "#6f7286", "stroke-width": 1.2, "stroke-dasharray": x.guess ? "2 3" : "1.5 3.5" });
 				if (x.stardock) stardock(g);
 				else if (x.fed) n.ring = mk(g, "circle", { r: 11, fill: "none", stroke: C.blue, "stroke-width": 1, "stroke-dasharray": "2 3" });
 				// Fog and StarDock have no dot: their own marks are the sector.
 				n.dot = mk(g, "circle", { r: x.fog || x.stardock ? 0 : on ? 6 : 3.5, fill: x.hazard ? C.red : on ? C.orange : C.off });
-				if (x.fog && !x.stardock) n.q = mk(g, "text", { class: "bsc-q", "text-anchor": "middle", "font-size": 15, fill: "#b8bccc" }, "?");
+				if (x.fog && !x.stardock) n.q = mk(g, "text", { class: "bsc-q", "text-anchor": "middle", "font-size": x.guess ? 13 : 15, fill: x.guess ? C.guess : "#b8bccc" }, "?");
+				n.base = x.guess ? 0.75 : 1; // a placeholder stays dimmer than the known map
 				const lab = nodeLabel(this.g.labels, x, on);
 				n.lab = lab.el; n.labW = lab.w; n.labH = lab.h;
 				this.nodes.set(s, n);
@@ -191,14 +207,16 @@
 				}
 			}
 			const route = this.lay.route.map(P);
-			this.plan.setAttribute("d", partD(route, st.planFrac));
-			this.trail.setAttribute("d", st.ship.trail.map((line) => polyD(line.map(P))).join(" "));
+			this.drawPlan(route, st.planFrac);
+			this.trail.setAttribute("d", st.ship.trail.filter((l) => !l.guess).map((line) => polyD(line.map(P))).join(" "));
+			this.trailGuess.setAttribute("d", st.ship.trail.filter((l) => l.guess).map((line) => polyD(line.map(P))).join(" "));
+			this.trailGuess.setAttribute("stroke-dashoffset", (-t * 14).toFixed(1));
 			const visited = new Set(st.visited || []);
 			for (const n of this.nodes.values()) {
 				const p = P(n.s);
 				const appear = st.live ? 1 : n.on ? seg(t, 0.12 * n.routeIdx, 0.12 * n.routeIdx + 0.5) : seg(t, 0.3, 1.3);
 				n.g.setAttribute("transform", "translate(" + p[0].toFixed(1) + " " + p[1].toFixed(1) + ")");
-				n.g.setAttribute("opacity", appear * (n.on ? 1 : 0.8));
+				n.g.setAttribute("opacity", appear * (n.on ? 1 : 0.8) * n.base);
 				// A fog sector the run has reached is fog no longer.
 				if (n.q) { const seen = st.live && visited.has(n.s); set(n.q, { y: 5, opacity: seen ? 0 : 1 }); set(n.cloud, { opacity: seen ? 0.25 : 1 }); }
 				const lit = n.on && visited.has(n.s);
@@ -210,6 +228,21 @@
 			for (const m of this.marks) m.update(t, st, P);
 			this.tac.frame(st, P);
 			this.drawShip(st, P);
+		}
+
+		// drawPlan draws the planned route in as frac goes 0..1: solid
+		// orange where the map is known, grey dashes past it.
+		drawPlan(route, frac) {
+			const n = route.length - 1;
+			let known = "", guess = "";
+			for (let i = 1; i <= n; i++) {
+				const k = Math.max(0, Math.min(1, frac * n - (i - 1)));
+				if (k <= 0) break;
+				const piece = partD([route[i - 1], route[i]], k);
+				if (this.routeGuess[i]) guess += piece; else known += piece;
+			}
+			this.plan.setAttribute("d", known);
+			this.planGuess.setAttribute("d", guess);
 		}
 
 		// drawStars: few, faint, drifting slowly the one way. Stars that

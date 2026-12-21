@@ -391,6 +391,11 @@ func uniquePairs(pairs []world.Pair, hops map[int]int) []world.Pair {
 
 // pairOf finds the known pair of two sectors, either way round.
 func (h *helper) pairOf(a, b int) (world.Pair, bool) {
+	if h.dry != nil {
+		if p, ok := h.dry.fogPair(a, b); ok {
+			return p, true
+		}
+	}
 	for _, p := range h.w.SeenPairs() {
 		if p.Buy == a && p.Sell == b || p.Buy == b && p.Sell == a {
 			return p, true

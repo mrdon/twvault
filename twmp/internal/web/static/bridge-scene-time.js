@@ -17,6 +17,9 @@
 	// flown faster a hop so the whole scene stays under half a minute.
 	const INTRO = 1.8, HOLD = 1.8, FLY = 4.8;
 	const LEN = { avoid: 2.6, trade: 2.2, buy: 2.2, scan: 1.9, explore: 2.4, risk: 2.0, act: 1.8, loop: 2.6, end: 2.6 };
+	// Past the explored map (a beat's "guess") the search plays brisker:
+	// a dozen placeholder hops still read as searching, not as a slog.
+	const GUESS = { scan: 0.8, explore: 0.9, trade: 1.6, find: 2.6 };
 	const CAM = 0.9; // seconds the camera takes to reframe
 
 	// compile turns the beats into blocks: {kind, i, beat, t0, t1,
@@ -34,7 +37,7 @@
 				if (path.length && path[0] !== cur && lay.pos.has(cur)) path.unshift(cur);
 				const hops = Math.max(0, path.length - 1);
 				blk.path = path;
-				blk.per = hops ? clamp(FLY / hops, 0.5, 1.0) : 0;
+				blk.per = hops ? clamp(FLY / hops, 0.5, b.guess ? 0.6 : 1.0) : 0;
 				t += 0.25 + hops * blk.per;
 				cur = path.length ? path[path.length - 1] : cur;
 				turns += moveTurns(b);
@@ -49,7 +52,7 @@
 				t += LEN.loop;
 				turns += span * (blk.times - 1);
 			} else {
-				t += LEN[b.t] || 1.6;
+				t += (b.guess && GUESS[b.t]) || LEN[b.t] || 1.6;
 				if (b.t === "end" && Number(b.turns) > 0) turns = Number(b.turns);
 			}
 			blk.t1 = t;
@@ -86,6 +89,7 @@
 			const i = Math.min(n - 1, Math.floor(k)), f = ease(k - i);
 			const a = P(b.path[i]), c = P(b.path[i + 1]);
 			const line = b.path.slice(0, i + 1).map(P);
+			line.guess = !!(b.beat && b.beat.guess);
 			if (k >= n) { line.push(c); pt = c; sector = b.path[n]; ang = heading(a, c); }
 			else {
 				pt = [lerp(a[0], c[0], f), lerp(a[1], c[1], f)];

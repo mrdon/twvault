@@ -42,6 +42,8 @@ func (d *dryRun) dock(sell, buy map[string]any) (*events.Done, bool) {
 	switch {
 	case c.prompt != events.PromptCommand:
 		return &events.Done{Action: "trade", Reason: events.ReasonWrongPrompt}, true
+	case d.fog.inPair(here):
+		return d.fogDock()
 	case c.w.Ports[here] == nil || len(c.w.Ports[here].Trade) != 3:
 		return &events.Done{Action: "trade", Reason: events.ReasonNoPort}, true
 	case !d.spend(cmpOr(c.nb.Cost["trade"], 1)):

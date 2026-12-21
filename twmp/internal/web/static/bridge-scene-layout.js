@@ -44,7 +44,8 @@
 		const w = doc.world || {};
 		const m = new Map();
 		for (const x of w.sectors || []) m.set(x.s, x);
-		const add = (s) => { if (typeof s === "number" && s > 0 && !m.has(s)) m.set(s, { s, explored: false }); };
+		// A placeholder past the explored map is a negative number ("guess").
+		const add = (s) => { if (typeof s === "number" && s !== 0 && !m.has(s)) m.set(s, { s, explored: false }); };
 		add(doc.here);
 		for (const [a, b] of w.warps || []) { add(a); add(b); }
 		for (const b of doc.beats || []) {

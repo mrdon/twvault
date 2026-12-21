@@ -15,7 +15,7 @@ func (d *dryRun) library(sub errand) (end, bool) {
 	case *goTo:
 		return d.goTo(x.to)
 	case *explore:
-		return d.explore()
+		return d.explore(x.want)
 	case *pairTrade:
 		return d.pair(x)
 	case *tradeHere:
@@ -38,6 +38,12 @@ func (d *dryRun) goTo(to int) (end, bool) {
 		if c.w.Here == to {
 			return done(fmt.Sprintf("Arrived at %d.", to)), true
 		}
+		if to < 0 || d.fog.lost {
+			if d.moveInFog(to) == nil {
+				return end{}, false
+			}
+			continue
+		}
 		path := d.course(to)
 		if path == nil {
 			d.noCourse(to)
@@ -55,19 +61,30 @@ func (d *dryRun) goTo(to int) (end, bool) {
 	return end{}, false
 }
 
-// explore heads for the nearest sector not yet seen: the prediction
-// ends on arriving there.
-func (d *dryRun) explore() (end, bool) {
-	path := d.h.unexplored()
-	if path == nil {
-		return fail("Nothing unexplored in reach. Explored 0."), true
-	}
-	for _, s := range path {
-		if !d.warp(s) {
-			return end{}, false
+// explore visits n sectors not yet seen, nearest first; past the
+// explored map each is a placeholder (dryrun_fog.go).
+func (d *dryRun) explore(n int) (end, bool) {
+	got := 0
+	for got < n {
+		if d.fog.lost {
+			if !d.fogStep() {
+				return end{}, false
+			}
+			got++
+			continue
 		}
+		path := d.h.unexplored()
+		if path == nil {
+			return fail(fmt.Sprintf("Nothing unexplored in reach. Explored %s.", num(got))), true
+		}
+		for _, s := range path {
+			if !d.warp(s) {
+				return end{}, false
+			}
+		}
+		got++
 	}
-	return done("Explored 1 sector."), true // not reached: the last is unexplored
+	return done("Explored " + plural(got, "sector") + "."), true
 }
 
 // pair trades a pair round after round: a dock at each end and the

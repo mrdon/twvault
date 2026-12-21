@@ -125,14 +125,25 @@ func TestDryRun(t *testing.T) {
 		here: 5,
 		body: "    explore(3)\n    move(1)\n",
 		check: func(t *testing.T, sc *Scene) {
-			if got := kinds(sc); got != "move explore end" {
+			// Past 8 the run goes on into placeholders, then one warp
+			// back the way it came.
+			if got := kinds(sc); got != "move explore scan move explore scan move explore move end" {
 				t.Fatalf("beats %s", got)
 			}
-			if b := sc.Beats[1]; b.At != 8 || !strings.Contains(b.Label, "may stop") {
+			if b := sc.Beats[1]; b.At != 8 || b.Guess || !strings.Contains(b.Label, "guess") {
 				t.Fatalf("explore %+v", b)
 			}
-			if !strings.Contains(sc.Unknown, "8") {
+			if b := sc.Beats[8]; !b.Guess || !slices.Equal(b.Path, []int{-2, -1}) {
+				t.Fatalf("back %+v", b)
+			}
+			if !strings.Contains(sc.Unknown, "placeholders") || !strings.Contains(sc.Unknown, "way in") {
 				t.Fatalf("unknown %q", sc.Unknown)
+			}
+			want := []string{"Fly to 8 (1 turn)", "Explore 8: the map ends here; past it is a guess",
+				"Explore ~2 unknown sectors past the map, scanning ahead (illustrative)",
+				"Fly back the way it came (1 turn, assumed)", "Ends: Test: done. 2 actions (4 turns)"}
+			if got := stepTexts(sc); !slices.Equal(got, want) {
+				t.Fatalf("steps %q", got)
 			}
 			eight := sc.World.Sectors[slices.IndexFunc(sc.World.Sectors, func(s SceneSector) bool { return s.S == 8 })]
 			if !eight.Fog || eight.Explored || eight.Port != "" {

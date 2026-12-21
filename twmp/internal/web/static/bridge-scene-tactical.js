@@ -140,8 +140,9 @@
 			const { C } = D();
 			if (st.live || !st.block) return null;
 			const b = st.block, beat = b.beat || {};
-			const col = { avoid: C.red, risk: C.amber, act: C.lilac, explore: C.amber, scan: C.blue, trade: C.peach, buy: C.peach, loop: C.lilac };
-			if (b.kind === "move" && b.path && b.path.length) return { s: b.path[b.path.length - 1], col: C.orange, t0: b.t0 };
+			const col = { avoid: C.red, risk: C.amber, act: C.lilac, explore: C.amber, scan: C.blue, trade: C.peach, buy: C.peach, loop: C.lilac, find: C.peach };
+			if (beat.guess && b.kind !== "find") Object.keys(col).forEach((k) => { col[k] = C.guess; });
+			if (b.kind === "move" && b.path && b.path.length) return { s: b.path[b.path.length - 1], col: beat.guess ? C.guess : C.orange, t0: b.t0 };
 			if (beat.at && col[b.kind]) return { s: beat.at, col: col[b.kind], t0: b.t0 };
 			return null;
 		}
@@ -203,8 +204,10 @@
 			// A round trip's course names where it turns, not where it ends.
 			const from = this.draw.lay.here, to = r.length > 1 ? (r[r.length - 1] === r[0] ? this.far(r) : r[r.length - 1]) : 0;
 			let x = 16;
-			x = this.reads.sector.at(String(sh.sector || from), x, 38);
-			x = this.reads.course.at(to && to !== from ? from + " \u2192 " + to : to ? from + " \u21BA" : "", x, 38);
+			// A placeholder past the explored map has no number to show.
+			const num = (s) => (s < 0 ? "?" : String(s));
+			x = this.reads.sector.at(num(sh.sector || from), x, 38);
+			x = this.reads.course.at(to && to !== from ? num(from) + " \u2192 " + num(to) : to ? num(from) + " \u21BA" : "", x, 38);
 			if (x < W - 120) x = this.reads.turns.at(st.total ? st.turns + "/" + st.total : "", x, 38);
 			else this.reads.turns.at("", 0, 0);
 			if (x < W - 80) this.reads.eta.at(st.total && !st.live ? Math.max(0, st.total - st.turns) + " T" : "", x, 38);

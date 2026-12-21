@@ -54,6 +54,7 @@ type helper struct {
 	panics *panicLog // rescue.go
 
 	w      *world.World
+	dry    *dryRun // set only on a dry run's copy (dryrun.go)
 	send   func([]byte)
 	show   func(View)
 	prompt string // the kind of prompt the game waits at

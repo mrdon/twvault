@@ -90,10 +90,10 @@
 
 	function dock(draw, b, blk) {
 		const { mk, set, up, C } = D();
-		const rings = [0, 1, 2].map(() => mk(draw.g.under, "circle", { fill: "none", stroke: C.orange, "stroke-width": 1.2, opacity: 0 }));
+		const rings = [0, 1, 2].map(() => mk(draw.g.under, "circle", { fill: "none", stroke: b.guess ? C.guess : C.orange, "stroke-width": 1.2, "stroke-dasharray": b.guess ? "3 4" : undefined, opacity: 0 }));
 		let text = up(b.label || (b.t === "buy" ? "Buy" : "Trade"));
 		if (b.estimate && !text.includes("~")) text = "~ " + text;
-		const pop = Pill(draw.g.labels, C.peach, 15);
+		const pop = Pill(draw.g.labels, b.guess ? C.guess : C.peach, 15);
 		const est = b.estimate ? mk(draw.g.labels, "text", { class: "bsc-est", "text-anchor": "middle", "font-size": 12, fill: C.dim, opacity: 0 }, "ESTIMATE FROM AN OLD PORT REPORT") : null;
 		const m = { key: "m" + blk.i, anchor: b.at };
 		m.update = (t, st, P) => {
@@ -117,19 +117,21 @@
 
 	function scan(draw, b, blk) {
 		const { mk, set, up, C } = D();
-		const waves = [0, 1].map(() => mk(draw.g.under, "circle", { fill: "none", stroke: C.blue, "stroke-width": 1.2, opacity: 0 }));
-		const text = up(b.label || "Scan");
+		// A scan in the search past the map is a quick grey pulse with no
+		// words: the HUD's tag says it is searching.
+		const waves = [0, 1].map(() => mk(draw.g.under, "circle", { fill: "none", stroke: b.guess ? C.guess : C.blue, "stroke-width": 1.2, opacity: 0 }));
+		const text = b.guess ? "" : up(b.label || "Scan");
 		const lab = Pill(draw.g.labels, C.blue, 13);
 		const m = { key: "m" + blk.i, anchor: b.at };
 		m.update = (t, st, P) => {
 			const L = local(blk, t), seg = T().seg, c = P(b.at), on = !L.before && !L.past;
 			const reach = window.TwBridgeSceneLayout.SPACING * 1.6 * st.cam.s;
 			waves.forEach((w, i) => {
-				const k = seg(L.p, 0.1 + i * 0.5, 1.3 + i * 0.5);
+				const k = b.guess ? seg(L.p, i * 0.2, 0.6 + i * 0.2) : seg(L.p, 0.1 + i * 0.5, 1.3 + i * 0.5);
 				set(w, { cx: c[0], cy: c[1], r: 6 + reach * k, opacity: on && k > 0 ? (1 - k) * 0.9 : 0 });
 			});
 			lab.at(text, c[0], c[1] + 38, "middle");
-			lab.show(on ? seg(L.p, 0.2, 0.6) * (1 - seg(L.p, L.len - 0.4, L.len)) : 0);
+			lab.show(on && text ? seg(L.p, 0.2, 0.6) * (1 - seg(L.p, L.len - 0.4, L.len)) : 0);
 		};
 		return m;
 	}
@@ -137,21 +139,25 @@
 	function explore(draw, b, blk) {
 		const { mk, set, up, textW, C } = D();
 		const n = draw.nodes.get(b.at);
-		const text = pillText(b.label || "Unexplored: may stop here");
+		// A placeholder explored in the search says nothing: a grey ring
+		// lights it as the ship looks in, and stays faint.
+		const guess = !!b.guess, col = guess ? C.guess : C.amber;
+		const text = guess ? "" : pillText(b.label || "Unexplored: may stop here");
 		const lab = Pill(draw.g.labels, C.amber, 12);
-		const ring = mk(draw.g.over, "circle", { fill: "none", stroke: C.amber, "stroke-width": 1.2, "stroke-dasharray": "4 6", opacity: 0 });
-		const m = { key: "m" + blk.i, anchor: b.at, label: { w: PW(text, 12), h: 18 } };
+		const ring = mk(draw.g.over, "circle", { fill: "none", stroke: col, "stroke-width": 1.2, "stroke-dasharray": "4 6", opacity: 0 });
+		const m = { key: "m" + blk.i, anchor: b.at, label: guess ? undefined : { w: PW(text, 12), h: 18 } };
 		m.update = (t, st, P) => {
 			const L = local(blk, t), seg = T().seg, c = P(b.at);
 			set(ring, { cx: c[0], cy: c[1], r: 24 + 6 * (1 - seg(L.p, 0, 0.8)), transform: "rotate(" + (t * 30).toFixed(1) + " " + c[0].toFixed(1) + " " + c[1].toFixed(1) + ")",
-				opacity: L.before ? 0 : L.past ? 0.55 : seg(L.p, 0, 0.6) });
+				opacity: L.before ? 0 : L.past ? (guess ? 0.25 : 0.55) : seg(L.p, 0, guess ? 0.3 : 0.6) });
 			// The fog thins where the plan will look: not lifted (the
 			// dry run can't see in), but marked as the place to watch.
 			const k = L.before ? 0 : L.past ? 1 : seg(L.p, 0.2, 1.4);
 			if (n && n.cloud && !(st.live && (st.visited || []).includes(b.at))) {
-				set(n.cloud, { r: 15 + 4 * k, stroke: k > 0 ? C.amber : "#6f7286", opacity: 1 - 0.2 * k });
-				set(n.q, { opacity: 1 - 0.5 * k, fill: k > 0 ? C.amber : "#b8bccc" });
+				set(n.cloud, { r: (guess ? 13 : 15) + 4 * k, stroke: k > 0 ? col : "#6f7286", opacity: 1 - 0.2 * k });
+				set(n.q, { opacity: 1 - 0.5 * k, fill: k > 0 ? col : "#b8bccc" });
 			}
+			if (guess) { lab.show(0); return; }
 			const q = labelAt(m, draw, P, [18, 30]);
 			lab.at(text, q[0], q[1]);
 			lab.show((m.off ? 0 : 1) * (L.past ? quiet(draw, st, m.anchor) * 0.9 : seg(L.p, 1.0, 1.5)));
@@ -248,7 +254,39 @@
 		return m;
 	}
 
-	const BUILD = { avoid, trade: dock, buy: dock, scan, explore, risk, loop, act };
+	// find is the search past the map turning something up (a pair):
+	// two placeholders become ports, a dashed line joins them, and the
+	// pill says it is an illustration. Their labels show from then on.
+	function find(draw, b, blk) {
+		const { mk, set, C } = D();
+		const ends = (b.path || []).filter((s) => draw.lay.pos.has(s));
+		const link = mk(draw.g.over, "path", { fill: "none", stroke: C.peach, "stroke-width": 1.6, "stroke-dasharray": "4 4", opacity: 0 });
+		const marks = ends.map(() => mk(draw.g.over, "path", { d: "M0 -8 L8 0 L0 8 L-8 0 Z", fill: "#000", stroke: C.blue, "stroke-width": 1.6, opacity: 0 }));
+		const text = pillText("Pair found (illustrative)");
+		const lab = Pill(draw.g.labels, C.peach, 12);
+		const m = { key: "m" + blk.i, anchor: b.at, label: { w: PW(text, 12), h: 18 } };
+		m.update = (t, st, P) => {
+			const L = local(blk, t), seg = T().seg;
+			const k = st.live ? 1 : L.before ? 0 : L.past ? 1 : seg(L.p, 0.2, 0.9);
+			ends.forEach((s, i) => {
+				const c = P(s);
+				set(marks[i], { transform: "translate(" + c[0].toFixed(1) + " " + c[1].toFixed(1) + ") scale(" + (1 + 0.8 * (1 - k)).toFixed(2) + ")", opacity: k * 0.8 });
+				const n = draw.nodes.get(s);
+				if (n) n.lab.setAttribute("opacity", k * 0.9);
+			});
+			if (ends.length === 2) {
+				const a = P(ends[0]), c = P(ends[1]);
+				link.setAttribute("d", D().partD([a, c], k));
+				set(link, { "stroke-dashoffset": (-t * 12).toFixed(1), opacity: (L.past ? 0.5 : 0.9) * k });
+			}
+			const q = labelAt(m, draw, P, [16, 30]);
+			lab.at(text, q[0], q[1]);
+			lab.show((m.off ? 0 : 1) * (L.before ? 0 : L.past ? quiet(draw, st, m.anchor) * 0.8 : seg(L.p, 0.6, 1.0)));
+		};
+		return m;
+	}
+
+	const BUILD = { avoid, trade: dock, buy: dock, scan, explore, risk, loop, act, find };
 
 	function build(draw, doc, lay, tl) {
 		const out = [];

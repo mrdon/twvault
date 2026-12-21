@@ -133,7 +133,10 @@
 			const end = tl.blocks[tl.blocks.length - 1];
 			const endK = end.kind === "end" ? tm.seg(t, end.t0 + 0.3, end.t0 + 0.9) : tm.seg(t, tl.rest, tl.rest + 0.5);
 			const visited = ship.trail.flat().map((p) => this.sectorAt(p)).filter(Boolean);
-			const tag = t < 1.2 ? "PLOTTING" : t >= tl.rest ? "AWAITING ORDERS" : "PLAN PREVIEW";
+			const blk = tl.blocks[tm.blockAt(tl, t)], bt = (blk && blk.beat) || {};
+			// Past the explored map the preview says it is acting the search out.
+			const tag = t < 1.2 ? "PLOTTING" : t >= tl.rest ? "AWAITING ORDERS" : !bt.guess ? "PLAN PREVIEW" :
+				bt.t === "trade" || bt.t === "find" || bt.t === "loop" ? "ILLUSTRATIVE" : "SEARCHING \u00B7 ILLUSTRATIVE";
 			this.draw.frame({ t, cam, ship, W: this.W, H: this.H, planFrac: tm.ease(tm.seg(t, 0.4, 1.7)), visited, block: tl.blocks[tm.blockAt(tl, t)],
 				turns: tm.turnsAt(tl, t), total: tl.turns, tag, endK, live: false });
 			const s = tm.stepsAt(this.doc, tl, t);

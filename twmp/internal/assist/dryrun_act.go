@@ -102,6 +102,8 @@ func (d *dryRun) move(p *pending) starlark.Value {
 		return moveResult(here, wrongPrompt("move", c.prompt), events.ReasonWrongPrompt)
 	case here == p.to:
 		return moveResult(here, "", "")
+	case d.fog.lost || p.to < 0:
+		return d.moveInFog(p.to)
 	}
 	path := d.course(p.to)
 	if path == nil {
@@ -126,22 +128,30 @@ func (d *dryRun) noCourse(to int) {
 	d.stopHere(fmt.Sprintf("The course to %d: only the game's computer knows it.", to))
 }
 
-// warp flies one warp to n. Entering a sector never seen ends the
-// prediction there: what is in it is anyone's guess.
+// warp flies one warp to n. Entering a sector never seen no longer
+// ends the prediction: past it the run goes on with placeholders
+// (dryrun_fog.go), each beat marked a guess.
 func (d *dryRun) warp(n int) bool {
 	c := d.h
 	turns := cmpOr(c.nb.PerWarp, 1)
 	if !d.spend(turns) {
 		return false
 	}
-	from := c.w.Here
-	d.setHere(n)
-	d.beats.add(Beat{T: beatMove, Path: []int{from, n}, Turns: turns})
-	if c.sectorView(n) == nil {
-		d.beats.add(Beat{T: beatExplore, At: n, Label: "unexplored: may stop here"})
-		d.stopHere(fmt.Sprintf("What lies in %d and past it.", n))
-		return false
+	from, guess := c.w.Here, d.guessed(n)
+	fresh := n < 0 && !slices.Contains(d.fog.trail, n) && !d.fog.inPair(n) && len(d.fog.neighbours(n)) == 0
+	mv := Beat{T: beatMove, Path: []int{from, n}, Turns: turns, Guess: guess}
+	if t := d.fog.trail; guess && len(t) > 1 && t[len(t)-2] == n && !(d.fog.inPair(n) && d.fog.inPair(from)) {
+		mv.Label = "back the way it came"
 	}
+	d.setHere(n)
+	d.beats.add(mv)
+	switch {
+	case fresh:
+		d.beats.add(Beat{T: beatExplore, At: n, Label: "unknown sector", Guess: true})
+	case n > 0 && c.sectorView(n) == nil:
+		d.beats.add(Beat{T: beatExplore, At: n, Label: "the map ends here; past it is a guess"})
+	}
+	d.arrived(from, n)
 	return true
 }
 

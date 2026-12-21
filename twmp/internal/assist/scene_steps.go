@@ -17,7 +17,7 @@ func (bs *beats) add(b Beat) {
 	n := len(*bs)
 	if n > 0 && b.T == beatMove {
 		last := &(*bs)[n-1]
-		if last.T == beatMove && len(last.Path) > 0 && len(b.Path) > 0 && last.Path[len(last.Path)-1] == b.Path[0] {
+		if last.T == beatMove && last.Guess == b.Guess && len(last.Path) > 0 && len(b.Path) > 0 && last.Path[len(last.Path)-1] == b.Path[0] {
 			last.Path = append(last.Path, b.Path[1:]...)
 			last.Turns += b.Turns
 			last.key = beatKey(*last)
@@ -69,7 +69,8 @@ func fold(in []Beat, capped bool) []Beat {
 		if rest := in[i+p*k:]; capped && (len(rest) == 0 || len(rest) == 1 && rest[0].T == beatEnd) {
 			label = fmt.Sprintf("x %d+ rounds", k)
 		}
-		out = append(out, Beat{T: beatLoop, From: &from, To: &to, Times: k, Label: label})
+		guess := !slices.ContainsFunc(in[i:i+p], func(b Beat) bool { return !b.Guess })
+		out = append(out, Beat{T: beatLoop, From: &from, To: &to, Times: k, Label: label, Guess: guess})
 		i += p * k
 	}
 	return out
@@ -101,7 +102,22 @@ func (h *helper) sceneSteps(bs []Beat) []SceneStep {
 	steps := []SceneStep{}
 	at := map[int]int{} // beat index -> step index
 	var avoids []int
-	for i, b := range bs {
+	for i := 0; i < len(bs); i++ {
+		b := bs[i]
+		if n, k := searchRun(bs, i); n > 0 {
+			ids := []int{}
+			for j := i; j < i+k; j++ {
+				ids = append(ids, j)
+				at[j] = len(steps)
+			}
+			text := fmt.Sprintf("Explore ~%s past the map (illustrative)", plural(n, "unknown sector"))
+			if slices.ContainsFunc(bs[i:i+k], func(b Beat) bool { return b.T == beatScan }) {
+				text = fmt.Sprintf("Explore ~%s past the map, scanning ahead (illustrative)", plural(n, "unknown sector"))
+			}
+			steps = append(steps, SceneStep{Text: text, Beats: ids})
+			i += k - 1
+			continue
+		}
 		if b.T == beatAvoid {
 			avoids = append(avoids, i)
 			continue
@@ -126,8 +142,76 @@ func (h *helper) sceneSteps(bs []Beat) []SceneStep {
 	return steps
 }
 
+// searchRun is the search past the map that starts at beat i: how
+// many placeholder sectors it explores and how many beats it takes (a
+// run of guessed scans, moves and explores); 0 if none starts there.
+func searchRun(bs []Beat, i int) (sectors, n int) {
+	for j := i; j < len(bs) && bs[j].Guess; j++ {
+		switch bs[j].T {
+		case beatExplore:
+			sectors++
+		case beatScan, beatMove:
+			// Part of the search only on the way into a new sector.
+			if !leadsToExplore(bs, j) {
+				return runOf(sectors, j-i)
+			}
+		default:
+			return runOf(sectors, j-i)
+		}
+		n = j - i + 1
+	}
+	return runOf(sectors, n)
+}
+
+// leadsToExplore is whether beat j (a scan or a move) goes on, through
+// a move, into a guessed explore.
+func leadsToExplore(bs []Beat, j int) bool {
+	for k := j + 1; k < len(bs) && k <= j+2; k++ {
+		switch {
+		case bs[k].T == beatExplore && bs[k].Guess:
+			return bs[k-1].T == beatMove
+		case bs[k].T != beatMove || bs[j].T == beatMove:
+			return false
+		}
+	}
+	return false
+}
+
+func runOf(sectors, n int) (int, int) {
+	if sectors == 0 {
+		return 0, 0
+	}
+	return sectors, n
+}
+
+// guessText is a beat past the map in words: no sector numbers, since
+// the placeholders are none.
+func (h *helper) guessText(b Beat) string {
+	switch b.T {
+	case beatMove:
+		to := b.Path[len(b.Path)-1]
+		switch {
+		case to > 0:
+			return fmt.Sprintf("Fly back to %d the way it came (%s, assumed)", to, plural(b.Turns, "turn"))
+		case b.Label != "":
+			return fmt.Sprintf("Fly %s (%s, assumed)", b.Label, plural(b.Turns, "turn"))
+		case h.dry != nil && h.dry.fog.inPair(to):
+			return fmt.Sprintf("Cross to the pair's other port (%s)", plural(b.Turns, "turn"))
+		}
+		return fmt.Sprintf("Fly on into unknown sectors (%s, illustrative)", plural(b.Turns, "turn"))
+	case beatFind:
+		return "Find " + b.Label
+	case beatTrade:
+		return "Trade at the pair's port (illustrative)"
+	}
+	return upFirst(b.T + " (illustrative)")
+}
+
 // stepText is one beat in words.
 func (h *helper) stepText(b Beat, at map[int]int) string {
+	if b.Guess && b.T != beatLoop {
+		return h.guessText(b)
+	}
 	switch b.T {
 	case beatMove:
 		return fmt.Sprintf("Fly to %d (%s)", b.Path[len(b.Path)-1], plural(b.Turns, "turn"))

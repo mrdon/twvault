@@ -180,8 +180,15 @@ clock, randomness or I/O, and every action goes through one channel, so:
 * A stand-in for the game answers actions with predicted events, built
   from the notebook: moves exact (the warp map is player knowledge),
   trades estimated from the last port report (shown with "~"), unknowns
-  (an unexplored sector, combat, a scan) left as fog or a "may stop
-  here" beat.
+  (combat, what a scan shows) a "may stop here" beat.
+* Past the explored map it goes on, illustrated: the ship enters the
+  unexplored sector, and since its warps out are unknown, each further
+  sector explored is a placeholder (no number, drawn as a grey "?").
+  A script looking for a pair "finds" one after a few of them (two
+  placeholders become ports) and trades it, so "explore until you find
+  a pair and trade it" shows the search, the find and the trading, not
+  one hop. A course back to a known sector is assumed to be the way in.
+  Every beat out there is marked a guess; at most 12 placeholders.
 * Queries are recorded too: `path_to` beside the game's own shortest
   path gives what was avoided, and the notebook says why.
 * Loops run a few rounds and fold.
@@ -439,7 +446,7 @@ Other layouts ignore it. A draft's scene is made once for the sector
 the ship is in: made again if the ship moves while nothing runs, kept
 while the draft itself runs (so the live run follows it). A move
 errand's scene is the dry run of its own script (Go to, Smart move), so
-it stops at fog the same way; Smart move's scan before each warp is not
+it meets fog the same way; Smart move's scan before each warp is not
 a beat, `unknown` says it.
 
 ### The document
@@ -456,7 +463,8 @@ a beat, `unknown` says it.
        "port": "BSS", "port_name": "Koenig",
        "stardock": false, "planets": 0,
        "hazard": "", "hazard_why": "",
-       "fog": false}
+       "fog": false},
+      {"s": -1, "explored": false, "fog": true, "guess": true, "port": "???"}
     ],
     "warps": [[3, 4], [4, 5]]
   },
@@ -466,7 +474,9 @@ a beat, `unknown` says it.
     {"t": "trade",   "at": 5, "label": "sell 20 Equipment ~4,200", "estimate": true},
     {"t": "buy",     "at": 1, "label": "density scanner, 2,000 cr"},
     {"t": "scan",    "at": 5, "label": "holo scan"},
-    {"t": "explore", "at": 715, "label": "unexplored: may stop here"},
+    {"t": "explore", "at": 715, "label": "the map ends here; past it is a guess"},
+    {"t": "move",    "path": [715, -1], "turns": 1, "guess": true},
+    {"t": "find",    "at": -2, "path": [-1, -2], "label": "a trading pair (illustrative)", "guess": true},
     {"t": "risk",    "at": 655, "why": "stops if fighters"},
     {"t": "act",     "at": 5, "label": "land on Home"},
     {"t": "loop",    "from": 2, "to": 5, "times": 40, "label": "x 40 rounds"},
@@ -485,6 +495,10 @@ a beat, `unknown` says it.
   `explored` are always there. `hazard` is a word ("mines",
   "fighters", "avoided", "noted avoid", "others' fighters", "suspect"),
   `hazard_why` the helper's few words on it.
+* A negative `s` is a placeholder past the explored map (`"guess":
+  true`, always fog): no real sector, so it is shown as "?" and never
+  by its number. A placeholder that is one of an illustrative pair's
+  ports has `"port": "???"`.
 * `warps` are the known warps between those sectors, each a -> b as
   `[a, b]`: a two-way warp is listed both ways.
 * `beats` are in order; a loop beat folds the beats `from`..`to`
@@ -498,6 +512,12 @@ a beat, `unknown` says it.
   the script went no further that way. `risk` says where the run may
   stop or what can't be foreseen (a fight, no known course). `act` is
   any other action (land, deploy, a probe), `at` where.
+* `guess: true` on a beat marks it past the explored map: an
+  illustration of the plan's shape (drawn grey and dashed, the tag
+  "SEARCHING · ILLUSTRATIVE"), not a prediction. `find` is such a
+  find: `path` the two placeholders that become the pair's ports. A
+  run of guessed scans, moves and explores is one step ("Explore ~4
+  unknown sectors past the map (illustrative)").
 * `end` is the last beat: how the script ends (`label`, the helper's
   note; `kind` done, stopped or failed), or, when the dry run stopped
   early, "The rest can't be predicted" (or, at the action cap, "It

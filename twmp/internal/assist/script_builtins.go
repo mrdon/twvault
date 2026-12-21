@@ -119,6 +119,9 @@ var queries = map[string]builtinFn{
 	"holds":  noArgs("holds", holdsValue),
 	"landed": noArgs("landed", landedValue),
 	"nearest_unexplored": noArgs("nearest_unexplored", func(h *helper) starlark.Value {
+		if h.dry != nil && h.dry.fog.lost {
+			return starlark.MakeInt(h.dry.fog.next()) // a placeholder (dryrun_fog.go)
+		}
 		if p := h.unexplored(); p != nil {
 			return starlark.MakeInt(p[len(p)-1])
 		}
@@ -170,6 +173,9 @@ var queries = map[string]builtinFn{
 				"sell": starlark.MakeInt(p.Sell), "product": starlark.String(p.Product),
 				"back": starlark.String(p.Back), "unsure": starlark.Bool(p.Unsure), "hops": hv,
 				"low": starlark.String(h.pairLow(p, h.nb.stopAt()))}))
+		}
+		if p, ok := h.dryPair(); ok && len(out) == 0 {
+			out = append(out, pairsValue(p))
 		}
 		return starlark.NewList(out), nil
 	}),

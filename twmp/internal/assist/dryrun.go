@@ -48,9 +48,10 @@ type dryRun struct {
 	spent   int    // turns the predicted actions take
 	beats   beats
 	unknown []string
-	capped  bool // stopped at maxDryActions
-	over    bool // ended, or can't be predicted past here
-	scans   int  // scans made, for a move scene's one line on them
+	capped  bool   // stopped at maxDryActions
+	over    bool   // ended, or can't be predicted past here
+	scans   int    // scans made, for a move scene's one line on them
+	fog     dryFog // past the explored map (dryrun_fog.go)
 }
 
 // dryRec is what the script's path_to queries returned, kept on the
@@ -76,6 +77,7 @@ func (h *helper) dryScene(sc *Script, args *starlark.Dict, kind, title string) *
 	c, cancel := h.dryCopy()
 	defer cancel()
 	d := &dryRun{h: c, kind: kind, start: c.w.Here, turns0: c.w.Turns(), rec: &dryRec{}}
+	c.dry = d
 	switch {
 	case !c.runnable(sc):
 		d.refuse(fmt.Sprintf("%s runs %s.", sc.Name, whereWords(sc)))
@@ -206,6 +208,9 @@ func (d *dryRun) scene(title, salt string) *Scene {
 	bs := []Beat(d.beats)
 	if d.kind == SceneKindPlan {
 		bs = fold(bs, d.capped)
+	}
+	if d.fog.used() {
+		d.unknown = append(d.unknown, "Past the explored map the sectors are placeholders: illustrative, not real numbers.")
 	}
 	if d.scans > 0 && d.kind == SceneKindMove {
 		d.unknown = append(d.unknown, "Each warp is scanned first: it stops at anything odd.")

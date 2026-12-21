@@ -54,6 +54,7 @@ type SceneSector struct {
 	Hazard    string `json:"hazard,omitempty"`     // in a word: "mines", "fighters", "avoided"...
 	HazardWhy string `json:"hazard_why,omitempty"` // why the helper keeps out, in a few words
 	Fog       bool   `json:"fog,omitempty"`
+	Guess     bool   `json:"guess,omitempty"` // a placeholder past the explored map: s is no real sector
 }
 
 // Beat is one timed thing the plan does, in order. Which fields are
@@ -71,6 +72,7 @@ type Beat struct {
 	To       *int   `json:"to,omitempty"`       // loop: the last
 	Times    int    `json:"times,omitempty"`    // loop: how many rounds in all
 	Kind     string `json:"kind,omitempty"`     // end: done, stopped or failed
+	Guess    bool   `json:"guess,omitempty"`    // past the explored map: illustrative
 	key      string // what makes two beats the same, for folding loops
 }
 
@@ -82,6 +84,7 @@ const (
 	beatBuy     = "buy"
 	beatScan    = "scan"
 	beatExplore = "explore"
+	beatFind    = "find" // an illustrative find past the map (a pair)
 	beatRisk    = "risk"
 	beatAct     = "act" // another action: land, deploy, probe...
 	beatLoop    = "loop"
@@ -115,7 +118,7 @@ func (h *helper) buildScene(kind, title string, here int, beats []Beat, unknown 
 func (h *helper) sceneWorld(here int, beats []Beat) SceneWorld {
 	named := map[int]bool{}
 	add := func(s int) {
-		if s > 0 {
+		if s != 0 {
 			named[s] = true
 		}
 	}
@@ -136,10 +139,21 @@ func (h *helper) sceneWorld(here int, beats []Beat) SceneWorld {
 			all[n] = true
 		}
 	}
+	var fog *dryFog
+	if h.dry != nil {
+		fog = &h.dry.fog
+	}
 	out := SceneWorld{Sectors: []SceneSector{}, Warps: [][2]int{}}
 	for _, s := range slices.Sorted(maps.Keys(all)) {
 		out.Sectors = append(out.Sectors, h.sceneSector(s))
-		for _, n := range warpsOf(h.w, s) {
+		ws := warpsOf(h.w, s)
+		if fog != nil {
+			// Warps flown past the map: assumed two-way.
+			ws = append(ws, fog.neighbours(s)...)
+			slices.Sort(ws)
+			ws = slices.Compact(ws)
+		}
+		for _, n := range ws {
 			if all[n] {
 				out.Warps = append(out.Warps, [2]int{s, n})
 			}
@@ -152,6 +166,9 @@ func (h *helper) sceneWorld(here int, beats []Beat) SceneWorld {
 // it (nearby.go): contents only from what the game showed.
 func (h *helper) sceneSector(s int) SceneSector {
 	w := h.w
+	if s < 0 && h.dry != nil {
+		return h.dry.fogSector(s)
+	}
 	out := SceneSector{S: s, Fed: h.fedSpace(s), Stardock: s == w.StarDock()}
 	if h.unsafe(s) {
 		out.Hazard, out.HazardWhy = h.hazardWord(s), h.keepsOut(s)
