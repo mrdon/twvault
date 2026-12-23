@@ -57,6 +57,16 @@ func (s *Server) viewGame(w http.ResponseWriter, r *http.Request) *universes.Uni
 		return nil
 	}
 	u, err := universes.Get(r.Context(), s.auth.Pool, id, viewer(r))
+	if err == nil && u.Victory != nil && u.Over() && u.EndedAt == nil && !u.Awaiting {
+		// Its last day has ended (at midnight, say, with no call or fast
+		// forward to settle it) but nobody has said who won: settle it,
+		// so the page has the result.
+		if serr := (&victory.Referee{Pool: s.auth.Pool}).SettleGame(r.Context(), id, time.Now()); serr != nil {
+			log.Error("twmp: settle game", "universe", id, "err", serr)
+		} else {
+			u, err = universes.Get(r.Context(), s.auth.Pool, id, viewer(r))
+		}
+	}
 	if errors.Is(err, universes.ErrNotFound) || err == nil && u.Role == "" && u.Visibility != universes.Public {
 		s.errorPage(w, r, http.StatusNotFound, "There's no such game, or it's private.")
 		return nil

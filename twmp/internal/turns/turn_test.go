@@ -361,6 +361,8 @@ func (r *referee) Look(dir, universeID, userID string, at time.Time) Judgement {
 	}
 }
 
+func (r *referee) SettleGame(context.Context, string, time.Time) error { return nil }
+
 func (r *referee) got() []Count {
 	r.mu.Lock()
 	defer r.mu.Unlock()

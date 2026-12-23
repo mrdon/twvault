@@ -107,6 +107,9 @@ func (s *Service) FastForward(ctx context.Context, universeID, userID string, re
 	err = s.forward(ctx, l, u.version, gs, userID, u.turns.Rolling(), report)
 	// Released whatever happened; a no-op if the turn was lost.
 	err = errors.Join(err, l.release(context.Background(), s.Pool))
+	// The day that just ended may have been the last: the winner is
+	// known before the fast forward counts as done.
+	s.settleGame(universeID)
 	if s.Freed != nil {
 		s.Freed(universeID, userID)
 	}

@@ -6,6 +6,9 @@
 ROOT := ..
 PG_PORT ?= $(or $(TWMP_PG_PORT),5491)
 LOCAL_DB := postgres://twmp:twmp@localhost:$(PG_PORT)/twmp?sslmode=disable
+# Tests have their own database: settings changed in the dev site's admin
+# (limits, say) would fail them.
+TEST_DB := postgres://twmp:twmp@localhost:$(PG_PORT)/twmp_test?sslmode=disable
 # ENV loads the repository's .env (game keys, a Claude key), if there is
 # one, into a recipe's shell without echoing it.
 ENV := set -a; [ -f .env ] && . ./.env; set +a
@@ -43,7 +46,9 @@ serve-debug: up ## Like serve, logging at debug level: every Bridge utterance, v
 		go run ./twmp/cmd/twmp -data twmp/twmp-data 2>&1 | tee -a twmp/twmp-data/debug.log
 
 test: up ## Run twmp's tests against the local Postgres
-	@cd $(ROOT) && TWMP_TEST_DATABASE_URL="$(LOCAL_DB)" TWMP_TEST_REQUIRE_DB=1 go test ./twmp/...
+	@docker compose exec -T postgres psql -U twmp -d twmp -tAc "SELECT 1 FROM pg_database WHERE datname = 'twmp_test'" | grep -q 1 || \
+		docker compose exec -T postgres createdb -U twmp twmp_test
+	@cd $(ROOT) && TWMP_TEST_DATABASE_URL="$(TEST_DB)" TWMP_TEST_REQUIRE_DB=1 go test ./twmp/...
 
 live-ai: ## Try script writing and Ask on the real Claude API (CLAUDE_API_KEY in .env; costs cents)
 	@cd $(ROOT) && $(ENV) && ANTHROPIC_API_KEY="$${ANTHROPIC_API_KEY:-$$CLAUDE_API_KEY}" \

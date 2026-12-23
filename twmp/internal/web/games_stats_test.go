@@ -77,3 +77,36 @@ func TestStatsPage(t *testing.T) {
 		t.Errorf("an onlooker of a public game, once it's over: %d", code)
 	}
 }
+
+// A game whose last day has just ended has its result on the first page
+// view: nobody waits for the referee's next sweep.
+func TestGamePageSettlesEndedGame(t *testing.T) {
+	st := newSite(t)
+	ctx := context.Background()
+	owner, loc := st.readyGame(t, "public")
+	id := strings.TrimPrefix(loc, "/games/")
+	var ownerID, name string
+	if err := st.pool.QueryRow(ctx, `UPDATE universes u SET victory = '{"days": 7, "targets": null}'
+		FROM universe_members m WHERE u.id = $1 AND m.universe_id = u.id AND m.user_id = u.owner_id
+		RETURNING m.user_id::text, m.trader_name`, id).Scan(&ownerID, &name); err != nil {
+		t.Fatal(err)
+	}
+	st.fakeCall(t, id, ownerID, 1)
+	c := &census.Census{Day: 100, Players: []census.Player{{Index: 2, Name: name, BBSName: name, Credits: 900_000,
+		Experience: 77}}}
+	if err := (&victory.Referee{Pool: st.pool}).Counted(ctx, victory.Count{UniverseID: id, UserID: ownerID,
+		Census: c, At: time.Now()}); err != nil {
+		t.Fatal(err)
+	}
+	// As midnight after the last day leaves it.
+	if _, err := st.pool.Exec(ctx, `UPDATE universes SET days_played = 7, day_ends = 'midnight', last_day = current_date,
+			last_day_ends = now() WHERE id = $1`, id); err != nil {
+		t.Fatal(err)
+	}
+	_, _, page := owner.get(loc)
+	for _, want := range []string{"wins by Time", "Keep playing", loc + "/stats"} {
+		if !strings.Contains(page, want) {
+			t.Errorf("the page lacks %q", want)
+		}
+	}
+}

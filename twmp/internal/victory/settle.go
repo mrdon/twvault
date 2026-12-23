@@ -36,10 +36,23 @@ func (r *Referee) StartSettling(ctx context.Context, every time.Duration) {
 // (time.go). A game someone is playing waits for the turn to end, so
 // its last check counts. It returns the games settled.
 func (r *Referee) Settle(ctx context.Context, now time.Time) (int, error) {
+	return r.settleDue(ctx, "", now)
+}
+
+// SettleGame is Settle for one game, as its day advances (turns) or
+// someone opens it: the winner is known then, not when the next sweep
+// comes round.
+func (r *Referee) SettleGame(ctx context.Context, universeID string, now time.Time) error {
+	_, err := r.settleDue(ctx, universeID, now)
+	return err
+}
+
+// settleDue settles the games due by now, or only universeID if set.
+func (r *Referee) settleDue(ctx context.Context, universeID string, now time.Time) (int, error) {
 	rows, err := r.Pool.Query(ctx, `SELECT id::text FROM universes u
-		WHERE victory IS NOT NULL AND ended_at IS NULL AND `+DaysUp("u", "$1::timestamptz")+`
+		WHERE ($2 = '' OR id::text = $2) AND victory IS NOT NULL AND ended_at IS NULL AND `+DaysUp("u", "$1::timestamptz")+`
 		AND NOT EXISTS (SELECT 1 FROM game_results g WHERE g.universe_id = u.id)
-		AND NOT EXISTS (SELECT 1 FROM universe_turns t WHERE t.universe_id = u.id AND t.expires_at > now())`, now)
+		AND NOT EXISTS (SELECT 1 FROM universe_turns t WHERE t.universe_id = u.id AND t.expires_at > now())`, now, universeID)
 	if err != nil {
 		return 0, err
 	}

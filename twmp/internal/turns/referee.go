@@ -26,10 +26,24 @@ type Referee interface {
 	// saved, so a state that was never kept decides nothing; nil means
 	// nothing to judge.
 	Look(dir, universeID, userID string, at time.Time) Judgement
+	// SettleGame decides the game if its last day has ended by now. It
+	// is asked once the turn that may have ended the day is released.
+	SettleGame(ctx context.Context, universeID string, now time.Time) error
 }
 
 // Judgement is what a Referee makes of one look at the game's files.
 type Judgement = func(context.Context) error
+
+// settleGame has the referee decide the game if its last day has just
+// ended. Failing loses nothing: the game's page asks again.
+func (s *Service) settleGame(universeID string) {
+	if s.Referee == nil {
+		return
+	}
+	if err := s.Referee.SettleGame(context.Background(), universeID, time.Now()); err != nil {
+		log.Error("twmp: settling the game", "universe", universeID, "err", err)
+	}
+}
 
 // look shows the referee the game's files, if there is one.
 func (t *Turn) look() Judgement {

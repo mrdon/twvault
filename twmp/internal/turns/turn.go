@@ -241,6 +241,8 @@ func (t *Turn) run() {
 	if rerr := t.lease.release(context.Background(), t.svc.Pool); rerr != nil {
 		err = errors.Join(err, rerr)
 	}
+	// The call may have ended the last day (every player done).
+	t.svc.settleGame(t.lease.universeID)
 	if t.svc.Freed != nil {
 		t.svc.Freed(t.lease.universeID, t.userID)
 	}

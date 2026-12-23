@@ -43,6 +43,8 @@ func (r *heldAtLook) Look(_, universeID, _ string, _ time.Time) Judgement {
 	return nil
 }
 
+func (r *heldAtLook) SettleGame(context.Context, string, time.Time) error { return nil }
+
 // A game with no rivals due releases the turn with the player's save,
 // as before rivals; only one with rivals keeps it for them.
 func TestTurnKeptOnlyForRivals(t *testing.T) {

@@ -9,6 +9,7 @@ import (
 	"github.com/mrdon/twvault/internal/game"
 	"github.com/mrdon/twvault/twmp/internal/db/testdb"
 	"github.com/mrdon/twvault/twmp/internal/universes"
+	"github.com/mrdon/twvault/twmp/internal/victory"
 )
 
 // setPlayed records that the member last played on the game date day.
@@ -128,6 +129,28 @@ func TestFastForward(t *testing.T) {
 	}
 	if f, _ := universes.ForwardState(ctx, svc.Pool, id, u.GameToday(time.Now())); f.Due() || len(f.Waiting) != 2 {
 		t.Error("the page would offer another fast forward")
+	}
+}
+
+// A fast forward past the last day settles the game before it returns:
+// the player's page has the result as soon as the day has advanced.
+func TestFastForwardSettlesLastDay(t *testing.T) {
+	svc, key := realService(t)
+	ctx := context.Background()
+	owner, _ := newPlayer(t, svc.Pool)
+	id := newUniverse(t, svc.Pool, key, owner)
+	svc.Referee = &victory.Referee{Pool: svc.Pool}
+	if _, err := svc.Pool.Exec(ctx, `UPDATE universes SET victory = '{"days": 7, "targets": null}', day_ends = 'midnight',
+			days_played = 7, last_day = $2, last_day_ends = now() + interval '1 day' WHERE id = $1`,
+		id, calendarDate(gameNow(t, svc, key))); err != nil {
+		t.Fatal(err)
+	}
+	setPlayed(t, svc, id, owner, gameNow(t, svc, key))
+	if err := svc.FastForward(ctx, id, owner, nil); err != nil {
+		t.Fatal(err)
+	}
+	if res, err := victory.GameResult(ctx, svc.Pool, id); err != nil || res == nil || !res.Awaiting() {
+		t.Errorf("result after the last day: %+v %v", res, err)
 	}
 }
 

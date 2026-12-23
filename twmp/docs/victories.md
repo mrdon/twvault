@@ -320,7 +320,9 @@ all count when the fighters average 50 a sector, else none.
     with, kept in `universe_members.trader_name`) to the player record's BBS
     name, writes bulletins, records a won game's result (see "When a
     game is won", below), and settles games that have played their
-    length every few minutes, by score (Time).
+    length by score (Time): as the fast forward or call that ended the
+    last day finishes, or when anyone opens the game (`SettleGame`),
+    else every few minutes.
   * **Pages:** `FormFor` and `ParseForm` are the new-game form's "How
     to win" as generic rows (the template renders any win's inputs),
     `SummaryOf` the game page's day, wins and result, and
